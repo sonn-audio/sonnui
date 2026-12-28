@@ -4,7 +4,7 @@
  * The other half of what Home says about the house's music beside what it played. The server keeps
  * the order (`/collection/album?sort=added`); only the rows a service dated are kept, so a house
  * whose services say nothing about when gets nothing rather than the alphabet under another name.
- * Fewer than four is not worth a word on Home, as it is not a shelf on the server's own pages.
+ * Lately is the last three months: what came in before that is the collection, not news.
  *
  * Read when Home is shown and again when the collection moved. A server that cannot order by it
  * answers with none.
@@ -16,7 +16,7 @@ import { useServer } from '@/state/ServerContext';
 
 /** As many as the list of what the house played holds. */
 const COUNT = 8;
-const AT_LEAST = 4;
+const MONTHS = 3;
 /** The collection moves in bursts while it is read; one answer for a burst. */
 const SETTLE_MS = 1500;
 
@@ -47,9 +47,13 @@ export function useHouseAdded(enabled: boolean): CatalogueItem[] {
     let current = true;
     void api
       .getCataloguePage('album', { sort: 'added', limit: COUNT })
-      .then((page) => page.items.filter((item) => item.addedAt))
+      .then((page) => {
+        const since = new Date();
+        since.setMonth(since.getMonth() - MONTHS);
+        return page.items.filter((item) => item.addedAt && new Date(item.addedAt) >= since);
+      })
       .catch(() => [])
-      .then((dated) => current && setItems(dated.length >= AT_LEAST ? dated : []));
+      .then((fresh) => current && setItems(fresh));
     return () => {
       current = false;
     };

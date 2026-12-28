@@ -176,14 +176,11 @@ export type HouseRoom = Channel & { room: ApiZoneState };
 
 /**
  * Every room of the house, in its order. A room of a group stands there as itself, with the group's
- * music: where the house is shown, no room is left out because it plays along with another.
+ * music: where the house is shown, no room is left out because it plays along with another. Rooms
+ * that play together stand together, at the place of the first of them.
  */
 export function houseRooms(zones: ApiZoneState[]): HouseRoom[] {
-  const channels = channelsOf(zones);
-  return zones.flatMap((room) => {
-    const channel = channels.find((candidate) => candidate.members.some((member) => member.id === room.id));
-    return channel ? [{ ...channel, room }] : [];
-  });
+  return channelsOf(zones).flatMap((channel) => channel.members.map((room) => ({ ...channel, room })));
 }
 
 /**

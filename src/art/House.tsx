@@ -1,11 +1,14 @@
 /**
  * Home: the house.
  *
- * One row, every room the same width, in the house's own order; rooms that play together each stand
- * there, with the same record and how many more play it. A room keeps its place whatever it
- * is doing, so the row is the house and not a list of what happens to be on: a room that sounds
- * stands a little higher with a mark before its name, a paused one is dimmed, and one with nothing
- * on is a dark pane. Under a sleeve the room's name, what is on, and a hairline of how far along.
+ * One row, every room the same width, in the house's own order. A room keeps its place whether it
+ * plays or not, so the row is the house and not a list of what happens to be on: one that sounds is
+ * lit, a paused one is dimmed, and one with nothing on is a dark pane. Under a sleeve the room's
+ * name, what is on, and a hairline of how far along.
+ *
+ * Rooms that play together stand side by side, each with its own sleeve and name, over what they
+ * have in common said once: the record, and one line that runs under all of them. A room that joins
+ * or leaves slides to its place.
  *
  * Nothing on this page belongs to one room. What a room played lately and what it keeps are on its
  * own page, the record (`Stage`); the way to the catalogue is the frame's. What is left under the
@@ -21,13 +24,13 @@
  * the tally counts rooms, and played lately is the row already.
 
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
-import { outsideLine } from '@/art/outside';
+import { isOutside, outsideLine } from '@/art/outside';
 import { greeting } from '@/art/Stage';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
@@ -47,6 +50,8 @@ const LATELY_KEY = 'sonn.player.homeLately';
 
 /* How long the list that was open takes to go, while the other one's rows come in after it. */
 const LATE_OUT_MS = 200;
+/** How long a room takes to its place beside the ones it joined. */
+const SLIDE_MS = 640;
 
 function heldLately(): Lately {
   try {
@@ -197,6 +202,30 @@ export function House({
         ));
 
   const count = roomless ? lately.length : rooms.length;
+
+  /* Rooms that changed places slide there: a group comes together, and comes apart, in sight. */
+  const row = useRef<HTMLDivElement>(null);
+  const places = useRef({ order: '', at: new Map<string, { x: number; y: number }>() });
+  const order = rooms.map(({ room }) => room.id).join();
+  useLayoutEffect(() => {
+    const before = places.current;
+    const at = new Map<string, { x: number; y: number }>();
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const room of row.current?.querySelectorAll<HTMLElement>('[data-room]') ?? []) {
+      const id = room.dataset.room ?? '';
+      const now = { x: room.offsetLeft, y: room.offsetTop };
+      const was = before.at.get(id);
+      at.set(id, now);
+      if (was && before.order !== order && !calm && (was.x !== now.x || was.y !== now.y)) {
+        room.animate([{ translate: `${was.x - now.x}px ${was.y - now.y}px` }, { translate: '0 0' }], {
+          duration: SLIDE_MS,
+          easing: getComputedStyle(room).getPropertyValue('--m-ease') || 'ease',
+        });
+      }
+    }
+    places.current = { order, at };
+  });
+
   /* The light in the house is what plays in it: the room you stand in if it plays, else the first
      that does. Nothing playing, no light. */
   const playing = roomless
@@ -235,8 +264,9 @@ export function House({
         label={!roomless ? t('house.rooms') : onConfigure ? t('house.noRoomsLately') : undefined}
         onConfigure={onConfigure}
         trouble={trouble}
+        row={row}
       >
-        {roomless &&
+        {(across) => roomless ?
           lately.map((item) => (
             <button type="button" className="cx-home-room" key={item.key} onClick={item.play} title={t('house.play', { title: item.title })}>
               <span className="cx-home-room-cov" style={item.cover ? { backgroundImage: item.cover } : undefined} aria-hidden="true" />
@@ -246,18 +276,29 @@ export function House({
               <span className="cx-home-room-title">{item.title}</span>
               {item.sub && <span className="cx-home-room-artist">{item.sub}</span>}
             </button>
-          ))}
-        {!roomless && rooms.map((channel) => {
+          )) : rooms.map((channel, index) => {
           const { music, room } = channel;
           const lit = isLit(channel);
           const cover = lit ? zoneSleeveCss(api, music, 640) : undefined;
           const off = room.powerState?.power === 'off';
-          const pct = lit && music.duration > 0 ? Math.min(100, (music.position / music.duration) * 100) : null;
+          /* Its group, as far as it stands on this row: how many before it and after it. */
+          const line = Math.floor(index / across);
+          const along = (step: 1 | -1): number => {
+            let n = 0;
+            for (let i = index + step; rooms[i]?.key === channel.key && Math.floor(i / across) === line; i += step) n += 1;
+            return n;
+          };
+          const before = along(-1);
+          const together = before + 1 + along(1);
+          /* One line under all of them: each room draws its stretch of it. */
+          const pct = lit && music.duration > 0 ? Math.min(100, Math.max(0, (music.position / music.duration) * together - before) * 100) : null;
           return (
             <button
               type="button"
               className="cx-home-room"
               key={room.id}
+              data-room={room.id}
+              data-joined={(lit && before + 1 < together) || undefined}
               data-current={room.id === currentId || undefined}
               data-on={(lit && channel.playing) || undefined}
               data-quiet={!lit || undefined}
@@ -265,18 +306,20 @@ export function House({
               onClick={() => (lit ? onOpen(room.id) : onSelect(room.id))}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
-              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}` } as React.CSSProperties}
+              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--together': together } as React.CSSProperties}
             >
               {/* A quiet room wears the house's sleeve with its meter laid flat; one that is off, the same, darker. */}
-              <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />
+              {lit && isOutside(music) && !music.track?.coverUrl ? (
+                <OutsideSleeve name={music.track?.title || music.source?.name || room.name} />
+              ) : (
+                <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />
+              )}
               <span className="cx-home-room-name mono">
-                {lit && channel.playing && <i aria-hidden="true" />}
                 <span>{room.name}</span>
-                {channel.members.length > 1 && <em> +{channel.members.length - 1}</em>}
                 {/* How the room is, on the room's own line: a pause is the room's, not the artist's. */}
                 {lit && !channel.playing && <b className="cx-home-room-state">{t('house.paused')}</b>}
               </span>
-              {lit ? (
+              {lit && before > 0 ? null : lit ? (
                 <>
                   <span className="cx-home-room-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>
                   <span className="cx-home-room-artist">{[music.track?.artist, outsideLine(music)].filter(Boolean).join(' · ')}</span>
@@ -390,6 +433,19 @@ export function House({
 }
 
 /**
+ * The sleeve of a source that has none, a television on the speaker's own input: its name, set as
+ * large as the sleeve takes its longest word.
+ */
+function OutsideSleeve({ name }: { name: string }) {
+  const longest = Math.max(...name.split(/\s+/).map((word) => word.length), 1);
+  return (
+    <span className="cx-home-room-cov cx-home-room-own" aria-hidden="true">
+      <span style={{ fontSize: `${Math.min(27, 160 / longest)}cqi` }}>{name}</span>
+    </span>
+  );
+}
+
+/**
  * The house's row: every room the same width, under its name and an admin's way to set them up.
  *
  * How many stand side by side: all of them, while each keeps a width worth a sleeve (`--least`). A
@@ -402,6 +458,7 @@ export function RoomsRow({
   label,
   onConfigure,
   trouble = false,
+  row: house,
   children,
 }: {
   count: number;
@@ -411,10 +468,11 @@ export function RoomsRow({
   onConfigure?: (() => void) | undefined;
   /** A room cannot play: `configure` carries a mark. */
   trouble?: boolean;
-  children: ReactNode;
+  row: RefObject<HTMLDivElement>;
+  /** Told how many stand side by side. */
+  children: (across: number) => ReactNode;
 }) {
   const t = useT();
-  const house = useRef<HTMLDivElement>(null);
   const [across, setAcross] = useState(count);
   useLayoutEffect(() => {
     const row = house.current;
@@ -436,10 +494,11 @@ export function RoomsRow({
     const watch = new ResizeObserver(fit);
     watch.observe(page);
     return () => watch.disconnect();
-  }, [count]);
+  }, [count, house]);
 
+  const side = Math.min(across, count) || 1;
   return (
-    <div className="cx-home-rooms" style={{ '--across': Math.min(across, count) || 1 } as React.CSSProperties}>
+    <div className="cx-home-rooms" style={{ '--across': side } as React.CSSProperties}>
       {label && (
         <div className="cx-home-sec-head cx-home-rooms-head">
           <span className="cx-home-lbl mono">{label}</span>
@@ -451,7 +510,7 @@ export function RoomsRow({
         </div>
       )}
       <div className="cx-home-house" ref={house}>
-        {children}
+        {children(side)}
       </div>
     </div>
   );

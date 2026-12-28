@@ -3050,7 +3050,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-home-rooms-head + .cx-home-house {
-  padding-top: 34px;
+  padding-top: 28px;
 }
 
 .cx-home-room {
@@ -3078,14 +3078,24 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: rgb(255 255 255 / 14%);
   transition:
     opacity 0.5s var(--cx-ease),
-    translate 0.5s var(--cx-ease),
     transform 0.3s var(--cx-ease),
     box-shadow 0.3s var(--cx-ease);
 }
 
-/* A room that sounds stands higher than the rest of the row. */
-.cx-home-room[data-on] .cx-home-room-cov {
-  translate: 0 -14px;
+/* A source without a sleeve, by its name: see `OutsideSleeve`. */
+.cx-home-room-own {
+  container-type: inline-size;
+  place-items: end start;
+  background: radial-gradient(circle at 50% 34%, #26282e, #131417 78%);
+}
+
+.cx-home-room-own > span {
+  padding: 0 9cqi 8cqi;
+  font-family: var(--font-display);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--t2);
 }
 
 .cx-home-room:not([data-on], [data-quiet]) .cx-home-room-cov {
@@ -3138,21 +3148,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   text-overflow: ellipsis;
 }
 
-.cx-home-room-name i {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--t1);
-}
-
-.cx-home-room-name em {
-  flex: none;
-  font-style: normal;
-  color: var(--t7);
-}
-
-/* The room's state, at the end of its name's line: quiet as the +2, the play's own dot the one lit. */
+/* The room's state, at the end of its name's line: quiet beside it. */
 .cx-root .cx-home-room-state {
   flex: none;
   margin-left: auto;
@@ -3211,6 +3207,18 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   height: 1px;
   margin-top: auto;
   background: rgb(255 255 255 / 9%);
+}
+
+/*
+ * Rooms that play together, side by side: what they play is said once, over the width of all of
+ * them, and their line runs on through the space between them.
+ */
+.cx-home-room[data-joined] :is(.cx-home-room-title, .cx-home-room-artist) {
+  width: calc(var(--together) * 100% + (var(--together) - 1) * var(--gap));
+}
+
+.cx-home-room[data-joined] .cx-home-room-prog {
+  width: calc(100% + var(--gap));
 }
 
 .cx-home-room-prog i {
@@ -4021,12 +4029,13 @@ html[data-swap='arrive']::view-transition-new(cx-out-3) {
  * What the house played lately: the stage's own rows (`.cx-upnext-item`), four across, with the
  * room each played in at the end of its row.
  *
- * With a list under them the rooms and the list are centred as one thing: the rooms no longer
- * stand alone in the middle of an empty page. Two rows where the window is tall enough for them,
- * one where it is not; two across where four would leave no room for a name.
+ * With a list under them the rooms stand straight under the head, and what height is left goes
+ * under them and under the list: the rooms are what the page is about. Two rows where the window
+ * is tall enough for them, one where it is not; two across where four would leave no room for a
+ * name.
  */
-.cx-home[data-lately] .cx-home-house {
-  margin: auto 0 0;
+.cx-home[data-lately] .cx-home-rooms {
+  margin: 0 0 auto;
 }
 
 /* A part as the house's lists: the head's hairline, and the rows straight under it. */
@@ -8799,7 +8808,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-pbar-cov,
 .cx-root .cx-np-cover,
 .cx-root .cx-mini-cov,
-.cx-root .cx-home-room:not([data-quiet]) .cx-home-room-cov,
+.cx-root .cx-home-room:not([data-quiet]) .cx-home-room-cov:not(.cx-home-room-own),
 .cx-root .cx-pick-cov,
 .cx-root .cx-hroom:not([data-quiet]) .cx-hroom-cov,
 .cx-root .cx-sig-cover,
