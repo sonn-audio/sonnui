@@ -1796,7 +1796,7 @@ export type FoundSpeaker = {
   address: string;
   name: string;
   model: string;
-  ways: { protocol: 'sendspin' | 'sonos' | 'bluos' | 'squeezelite' | 'snapcast' | 'airplay' | 'googleCast' | 'dlna'; device: Record<string, unknown> }[];
+  ways: { protocol: 'sendspin' | 'sonos' | 'bluos' | 'squeezelite' | 'snapcast' | 'airplay' | 'googleCast' | 'dlna' | 'beolink'; device: Record<string, unknown> }[];
   suggested: string;
 };
 

@@ -111,6 +111,7 @@ export const PROTOCOL_WORDS: Record<string, string> = {
   airplay: 'AirPlay',
   googleCast: 'Cast',
   dlna: 'DLNA',
+  beolink: 'BeoLink',
   musicassistant: 'Music Assistant',
 };
 
@@ -178,6 +179,8 @@ export function outputFromWay(way: FoundSpeaker['ways'][number], before: RoomOut
       const port = Number(device.port);
       return { id: 'bluos', host: said('host'), ...(port && port !== BLUOS_DEFAULT_PORT ? { port: String(port) } : {}) };
     }
+    case 'beolink':
+      return { id: 'beolink', jid: said('jid'), host: said('host'), name: said('name') };
   }
 }
 

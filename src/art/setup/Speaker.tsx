@@ -38,6 +38,7 @@ const SEARCHES: Record<string, string> = {
   dlna: 'dlna/devices',
   sonos: 'sonos/devices',
   bluos: 'bluos/devices',
+  beolink: 'beolink/devices',
   squeezelite: 'squeezelite/clients',
   snapcast: 'snapcast/clients',
   sendspin: 'sendspin/clients',
