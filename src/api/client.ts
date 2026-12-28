@@ -629,6 +629,38 @@ export class ApiClient {
     return this.admin('POST', '/amazonmusic/login/finish', { loginId, url }, TRYING_TIMEOUT_MS);
   }
 
+  /** The library as a whole: whether it is being read (`status` 1), what it holds, when it was last read through. */
+  libraryStatus(): Promise<LibraryStatus> {
+    return this.admin('GET', '/content/library/status');
+  }
+
+  /** The shares on the network mounted into the library. */
+  async libraryShares(): Promise<LibraryShare[]> {
+    const answer = await this.admin<{ storages?: LibraryShare[] }>('GET', '/content/library/storages');
+    return answer.storages ?? [];
+  }
+
+  /** What one share holds, as the library has read it. */
+  shareStatus(id: string): Promise<Pick<LibraryStatus, 'trackCount' | 'albumCount' | 'artistCount'>> {
+    return this.admin('GET', `/content/library/storages/${encodeURIComponent(id)}/status`);
+  }
+
+  /** Reads the library through again: the folder and every share. */
+  rescanLibrary(): Promise<void> {
+    return this.admin('POST', '/content/library/rescan');
+  }
+
+  /** Takes a share out of the library; its music goes with it. */
+  removeShare(id: string): Promise<void> {
+    return this.admin('DELETE', `/content/library/storages/${encodeURIComponent(id)}`);
+  }
+
+  /** What is wrong on the server now: a share that cannot be reached, an account refused. */
+  async conditions(): Promise<Condition[]> {
+    const answer = await this.admin<{ conditions?: Condition[] }>('GET', '/conditions');
+    return answer.conditions ?? [];
+  }
+
   /** Mounts a share on the network into the library; the server tries it before it answers. */
   addShare(share: { name: string; server: string; folder: string; username?: string; password?: string; guest?: boolean }): Promise<void> {
     return this.admin('POST', '/content/library/storages', { ...share, type: 'cifs' }, TRYING_TIMEOUT_MS);
@@ -1476,6 +1508,15 @@ export type SonnDevice = {
     beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };
   } | null;
 };
+
+/** The library as the server reads it; `status` 1 while it is reading. */
+export type LibraryStatus = { status: number; lastScanAt?: number | null; trackCount?: number | null; albumCount?: number | null; artistCount?: number | null };
+
+/** A share on the network in the library. */
+export type LibraryShare = { id: string; name: string; server: string; folder: string; type: string; username?: string; guest?: boolean };
+
+/** Something wrong on the server now, of a kind (`share`, `account`, …), with what it is about. */
+export type Condition = { kind: string; id: string; detail?: string };
 
 /** A piece of software on a Sonn Client, as it reports it. */
 export type SonnComponent = { name?: string; version?: string | null; state?: string };

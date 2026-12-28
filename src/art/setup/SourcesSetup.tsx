@@ -5,12 +5,15 @@
  * in the catalogue's place. Every source there is, in Home's own rows (`SetupRow`): the ones that
  * are in at the top, each where its word stood in the line, and the ones that are not under them,
  * dim, with the word that brings each in. A source opens in the settings panel: Spotify's whole
- * setup (`SpotifyPanel`), another's sign-in and accounts (`SourcePanel`).
+ * setup (`SpotifyPanel`), another's sign-in and accounts (`SourcePanel`), the library its folder
+ * and its shares (`LibraryPanel`). The library is always there, as the radio is: a share is added
+ * in it, not as a source of its own.
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FolderGlyph, RadioGlyph } from '@/art/glyphs';
 import { OWN, SERVICES, sourcesIn, type Ins, type Source } from '@/art/FirstMusic';
 import { SetupRow, brand } from '@/art/setup/parts';
+import { LibraryPanel, holds } from '@/art/setup/LibraryPanel';
 import { SourcePanel } from '@/art/setup/SourcePanel';
 import { SpotifyPanel } from '@/art/setup/SpotifySource';
 import { useApi } from '@/state/ServerContext';
@@ -55,7 +58,8 @@ export function flies(source: string): CSSProperties {
   return { '--vt-src': `cx-src-${source}` } as CSSProperties;
 }
 
-const ALL = [...SERVICES, ...OWN];
+/* A share is part of the library, added in its panel. */
+const ALL = [...SERVICES, ...OWN].filter(({ id }) => id !== 'share');
 
 function named(id: Source, name: string): string {
   return id === 'share' ? 'Network share' : name;
@@ -65,13 +69,18 @@ function named(id: Source, name: string): string {
 export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   const api = useApi();
   const [ins, setIns] = useState<Ins>(known ?? {});
-  const [opened, setOpened] = useState<Source | null>(null);
+  const [opened, setOpened] = useState<Source | 'library' | null>(null);
+  const [library, setLibrary] = useState<string | null>(null);
 
   const read = useCallback(() => {
     api
       .serverConfig()
       .then((config) => setIns(sourcesIn(config)))
       .catch(() => undefined);
+    void Promise.all([api.libraryStatus().catch(() => null), api.libraryShares().catch(() => [])]).then(([status, shares]) => {
+      const share = shares.length === 0 ? null : shares.length === 1 ? 'a share' : `${shares.length} shares`;
+      setLibrary([holds(status) ?? 'your music folder', share].filter(Boolean).join(' · '));
+    });
   }, [api]);
   useEffect(read, [read]);
 
@@ -113,13 +122,22 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
         </div>
         <ol className="cx-setup-list">
           {configured.map((entry, at) => tile(entry, at))}
-          {/* Radio is always there: nothing to sign in to. */}
+          {/* The library and the radio are always there: nothing to sign in to. */}
+          <SetupRow
+            mark={<FolderGlyph size={22} />}
+            name="Library"
+            line={library ?? 'your music folder'}
+            on
+            onClick={() => setOpened('library')}
+            title="Open the library"
+            style={{ ...flies('library'), '--i': configured.length } as CSSProperties}
+          />
           <SetupRow
             mark={<RadioGlyph size={22} />}
             name="Radio"
             line="Radio Paradise and more"
             on
-            style={{ ...flies('radio'), '--i': configured.length } as CSSProperties}
+            style={{ ...flies('radio'), '--i': configured.length + 1 } as CSSProperties}
           />
         </ol>
       </section>
@@ -128,9 +146,16 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
           <div className="cx-home-sec-head">
             <span className="cx-home-lbl mono">available</span>
           </div>
-          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 1 + at))}</ol>
+          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 2 + at))}</ol>
         </section>
       )}
+      <LibraryPanel
+        open={opened === 'library'}
+        onClose={() => {
+          setOpened(null);
+          read();
+        }}
+      />
       <SpotifyPanel
         open={opened === 'spotify'}
         onClose={() => {
