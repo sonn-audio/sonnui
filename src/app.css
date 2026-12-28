@@ -4449,50 +4449,71 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 /*
- * The server as a place (`ServerPlace`): the head as Home's; how it stands, in four facts; the ways
- * in as a line of rows; who can sign in beside how it plays and its upkeep; and a quiet foot.
+ * The server as a place (`ServerPlace`): the lines of the rooms' setup (`.cx-cfg-dev`), a subject
+ * where a device stands and its parts in the four columns after it, each its label, how it stands
+ * and a word on it. One form for all of it, so it is read down and across.
  */
-.cx-server-facts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 26px clamp(20px, 2vw, 30px);
-  margin: 34px 0 10px;
+.cx-server .cx-cfg-dev {
+  padding: 20px 0;
+}
+
+.cx-server .cx-cfg-dev-name {
+  margin: 0;
+}
+
+.cx-server-parts {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.cx-root .cx-server-fact {
+.cx-server-parts > li {
+  min-width: 0;
+}
+
+.cx-root .cx-server-part {
   display: block;
   width: 100%;
   text-align: left;
 }
 
-.cx-root button.cx-server-fact {
+.cx-root button.cx-server-part {
   cursor: pointer;
 }
 
-.cx-server-fact > b {
+.cx-root .cx-server-part > .cx-home-lbl {
   display: block;
-  margin: 10px 0 6px;
   overflow: hidden;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--t2);
 }
 
-.cx-server-fact > b::first-letter {
+.cx-server-part > b {
+  display: block;
+  margin: 8px 0 4px;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t1);
+}
+
+.cx-server-part > b::first-letter {
   text-transform: uppercase;
 }
 
-.cx-server-fact > i {
+.cx-server-part[data-off] > b {
+  color: var(--t5);
+}
+
+.cx-server-part > i {
   display: block;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 12.5px;
   font-style: normal;
   font-weight: 300;
   text-overflow: ellipsis;
@@ -4501,42 +4522,31 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   transition: color 0.18s;
 }
 
-.cx-root button.cx-server-fact:hover > b,
-.cx-root button.cx-server-fact:hover > i {
+.cx-root button.cx-server-part:hover > b,
+.cx-root button.cx-server-part:hover > i,
+.cx-root .cx-server-part[data-open]:not([data-off]) > b,
+.cx-root .cx-server-part[data-open] > .cx-home-lbl {
   color: var(--t1);
 }
 
-.cx-root button.cx-server-fact:focus-visible {
+.cx-root button.cx-server-part:focus-visible {
   outline: 1px solid var(--t5);
   outline-offset: 6px;
 }
 
-.cx-server-cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(20px, 2vw, 30px);
-  align-items: start;
-}
-
-.cx-server-foot {
-  margin: 34px 0 auto;
-  padding-bottom: 30px;
-}
-
-.cx-server-foot > .cx-sx-form {
-  max-width: 620px;
-  padding-top: 10px;
-}
-
-/* A narrower page (the settings panel beside it): accounts above how it plays. */
-@container pane (max-width: 1000px) {
-  .cx-server-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Beside the panel its parts stay four abreast: it is still the overview. */
+@container pane (max-width: 900px) {
+  .cx-server .cx-cfg-house {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
 
-  .cx-server-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* What to give an app. */
+.cx-server-address {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--t2);
+  user-select: all;
 }
 
 /* Who it is, as the top line's circle has them: the first letter. */
@@ -5276,14 +5286,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cx-server-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .cx-server-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   /* The settings on a phone: its margins, and a thumb's height for every word that does something. */
   .cx-sx-head {
     padding: 28px 20px 20px;
@@ -5328,7 +5330,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* A phone in the hand: one thing to a line, its name whole. */
 @media (max-width: 600px) {
-  .cx-cfg-dev-rooms:not([data-await]) > * {
+  .cx-cfg-dev-rooms:not([data-await], .cx-server-parts) > * {
     grid-column: 1 / -1;
   }
 

@@ -1,10 +1,9 @@
 {
-  "forHomeAutomation": "for home automation",
-  "connectedTo": "connected to {host}",
-  "notConnected": "not connected",
-  "notConnectedError": "not connected: {error}",
   "off": "Off",
-  "connected": { "one": "Connected · {count} update sent", "other": "Connected · {count} updates sent" },
+  "connected": {
+    "one": "Connected · {count} update sent",
+    "other": "Connected · {count} updates sent"
+  },
   "notConnectedBroker": "Not connected to the broker",
   "publish": "Publish to the broker",
   "publishNote": "what each room plays goes out, and commands come back",

@@ -1,11 +1,11 @@
 /**
  * The server, as a place: an admin's, beside Home and Music.
  *
- * Read from the top as someone comes to it. First how it stands (`Standing`): its version and
- * whether there is a newer one, what went wrong lately, its Miniserver, and since when it runs.
- * Then the ways apps and devices reach Sonn, each turned on and off where it stands; side by side,
- * who can sign in and how it plays with its upkeep; and at the foot, as quiet words, what is
- * seldom wanted: the text for a bug report, and starting over.
+ * An overview, and nothing on it is worked: one line for each subject, the subject first and after it,
+ * in the same columns and the same form, how each part of it stands. A press opens the subject in the
+ * panel beside it, where it is changed. It reads as the rooms do where they are set up (`Configure`):
+ * the server's upkeep, its smart home, the ways in for apps and devices, who can sign in, and how it
+ * plays.
  *
  * The rooms are set up on Home, where they are (`Configure`), and where the music comes from on
  * Music, where the sources are (`SourcesSetup`).
@@ -13,31 +13,23 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { AccessWays, Account, MqttStatus, RoomsConfig, ServerInfo } from '@/api/client';
 import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
-import { FolderGlyph, MqttGlyph, ScreenGlyph } from '@/art/glyphs';
-import { MqttPanel, mqttWord } from '@/art/Mqtt';
+import { MqttPanel } from '@/art/Mqtt';
 import { LogPanel } from '@/art/Log';
-import { Btn } from '@/art/settings/Panel';
-import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
+import { Btn, Group, SettingsPanel } from '@/art/settings/Panel';
+import { Act, Acts, Field, Row, Said, Toggle, numberOf, useChange } from '@/art/setup/parts';
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
 import { UpdatesDialog, updatesWord, useUpdates } from '@/art/Updates';
 import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
 
-/** How long the log is looked back over for the Log row. */
+/** How long the log is looked back over for how many warnings it has. */
 const LOG_HOUR_MS = 60 * 60_000;
 
 /** A way in that is on, as its row says it: what to give an app, or what a television lists. */
 function wayLine(state: NonNullable<AccessWays[Way]>): string {
   return 'url' in state ? state.url.replace(/^https?:\/\//, '') : t('server.ways.listedAs', { name: state.name ?? 'Sonn' });
 }
-
-const WAY_MARK: Record<Way, ReactNode> = {
-  dlna: <ScreenGlyph size={22} />,
-  subsonic: brand('subsonic'),
-  jellyfin: brand('jellyfin'),
-  webdav: <FolderGlyph size={22} />,
-};
 
 /** How long it has run, in the largest unit that says it. */
 function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: number } {
@@ -48,21 +40,57 @@ function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: n
   return { unit: 'days', count: Math.floor(hours / 24) };
 }
 
-/** A part's head: its word, and at the right the one thing to do about it. */
-function Head({ word, act }: { word: string; act?: ReactNode }) {
+/** What is open beside the page. */
+type Open = 'updates' | 'log' | 'backup' | 'self' | 'mqtt' | 'access' | 'accounts' | 'between' | 'alerts';
+
+/** A subject's line: its name, then how its parts stand. */
+function Subject({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div className="cx-home-sec-head">
-      <span className="cx-home-lbl mono">{word}</span>
-      {act}
-    </div>
+    <section className="cx-cfg-dev">
+      <div className="cx-cfg-dev-head">
+        <h2 className="cx-cfg-dev-name">{name}</h2>
+      </div>
+      <ul className="cx-cfg-dev-rooms cx-server-parts">{children}</ul>
+    </section>
+  );
+}
+
+/** One part of a subject: what it is, how it stands, and a word on it. Pressed, it opens; lit while it is. */
+function Part({ label, stands, line, off, opened, onOpen }: { label: string; stands: string | null; line?: string | null | undefined; off?: boolean; opened?: boolean; onOpen?: (() => void) | undefined }) {
+  const inner = (
+    <>
+      <span className="cx-home-lbl mono">{label}</span>
+      <b>{stands ?? '\u00a0'}</b>
+      <i title={line ?? undefined}>{line ?? '\u00a0'}</i>
+    </>
+  );
+  const marks = { 'data-off': off || undefined, 'data-open': opened || undefined };
+  return (
+    <li>
+      {onOpen ? (
+        <button type="button" className="cx-server-part" {...marks} onClick={onOpen}>
+          {inner}
+        </button>
+      ) : (
+        <div className="cx-server-part" {...marks}>
+          {inner}
+        </div>
+      )}
+    </li>
   );
 }
 
 export function ServerPlace() {
   const api = useApi();
   const t = useT();
+  const [open, setOpen] = useState<Open | null>(null);
   const [info, setInfo] = useState<ServerInfo | null>(null);
   const [config, setConfig] = useState<RoomsConfig | null>(null);
+  const [problems, setProblems] = useState<number | null>(null);
+  const [ways, setWays] = useState<AccessWays | null>(null);
+  const [mqtt, setMqtt] = useState<MqttStatus | null>(null);
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const updates = useUpdates(info);
 
   const readInfo = useCallback(async (): Promise<ServerInfo | null> => {
     try {
@@ -77,13 +105,31 @@ export function ServerPlace() {
     try {
       setConfig(await api.roomsConfig());
     } catch {
-      // The rows that read it say nothing until it comes.
+      // The parts that read it say nothing until it comes.
     }
   }, [api]);
+  const readAccounts = useCallback(async (): Promise<void> => setAccounts(await api.accounts()), [api]);
+  /* Each part says how it stands once it is known; one that cannot be read stays empty. */
   useEffect(() => {
     void readInfo();
     void readConfig();
-  }, [readInfo, readConfig]);
+    readAccounts().catch(() => undefined);
+    api.problemCount(LOG_HOUR_MS).then(setProblems, () => undefined);
+    api.accessWays().then(setWays, () => undefined);
+    api.mqtt().then(setMqtt, () => undefined);
+  }, [api, readInfo, readConfig, readAccounts]);
+
+  const close = (): void => setOpen(null);
+  const opens = (what: Open): { opened: boolean; onOpen: () => void } => ({ opened: open === what, onOpen: () => setOpen(what) });
+
+  const up = info?.uptime === undefined ? null : upSpan(info.uptime);
+  const loxone = info?.paired === true || info?.loxoneEnabled === true;
+  const admins = accounts?.filter((account) => account.admin) ?? [];
+  const listeners = accounts?.filter((account) => !account.admin) ?? [];
+  const names = (who: Account[]): string => who.map((account) => account.username).join(', ');
+  const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
+  const gapless = config?.system?.audioserver?.gapless !== false;
+  const mixed = config?.groups?.mixedGroupEnabled === true;
 
   return (
     <div className="cx-home cx-server">
@@ -95,128 +141,139 @@ export function ServerPlace() {
           </h1>
         </div>
       </header>
-      <Standing info={info} readInfo={readInfo} config={config} />
-      <WaysIn />
-      <div className="cx-server-cols">
-        <Accounts loxone={info?.paired === true || info?.loxoneEnabled === true} />
-        <div>
-          <Playing config={config} readConfig={readConfig} />
-          <Upkeep readInfo={readInfo} />
-        </div>
+
+      <div className="cx-cfg-house">
+        <Subject name={t('server.subjects.upkeep')}>
+          <Part label={t('server.standing.version')} stands={info ? updatesWord(updates) : null} line={info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : undefined} {...opens('updates')} />
+          <Part label={t('server.standing.log')} stands={problems === null ? null : problems === 0 ? t('server.standing.fine') : t('server.standing.warnings', { count: problems })} line={t('server.standing.lastHour')} {...opens('log')} />
+          <Part label={t('server.standing.running')} stands={up && t(`server.up.${up.unit}`, { count: up.count })} line={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ') || undefined} {...opens('self')} />
+          <Part label={t('server.backup.name')} stands={t('server.backup.stands')} line={t('server.backup.note')} {...opens('backup')} />
+        </Subject>
+
+        <Subject name={t('server.subjects.home')}>
+          <Part
+            label="Loxone"
+            stands={!info ? null : t(info.paired ? 'server.standing.paired' : info.loxoneEnabled ? 'server.standing.waiting' : 'server.standing.notUsed')}
+            off={info !== null && !loxone}
+            line={
+              !info
+                ? undefined
+                : info.paired
+                  ? [t('server.standing.rooms', { count: info.zones ?? 0 }), info.miniserverIp].filter(Boolean).join(' · ')
+                  : t(info.loxoneEnabled ? 'server.standing.waitingLine' : 'server.standing.notUsedLine')
+            }
+          />
+          {mqtt && (
+            <Part
+              label="MQTT"
+              stands={t(!mqtt.enabled ? 'server.off' : mqtt.connected ? 'server.mqtt.connected' : 'server.mqtt.notConnected')}
+              off={!mqtt.enabled}
+              line={!mqtt.enabled ? t('server.mqtt.for') : mqtt.connected ? mqtt.host : (mqtt.lastError ?? mqtt.host)}
+              {...opens('mqtt')}
+            />
+          )}
+        </Subject>
+
+        <Subject name={t('server.subjects.access')}>
+          {WAYS.filter(({ way }) => !ways || ways[way]).map(({ way, name }) => {
+            const state = ways?.[way] ?? undefined;
+            return <Part key={way} label={name} stands={state ? t(state.on ? 'server.on' : 'server.off') : null} off={state?.on === false} line={state?.on ? wayLine(state) : t(`server.ways.for.${way}`)} {...opens('access')} />;
+          })}
+        </Subject>
+
+        <Subject name={t('server.subjects.accounts')}>
+          <Part label={t('server.accounts.admins')} stands={accounts && (admins.length > 0 ? String(admins.length) : t('server.accounts.none'))} line={accounts && (names(admins) || t('server.accounts.adminsFor'))} {...opens('accounts')} />
+          <Part label={t('server.accounts.listeners')} stands={accounts && (listeners.length > 0 ? String(listeners.length) : t('server.accounts.none'))} off={accounts !== null && listeners.length === 0} line={accounts && (names(listeners) || t('server.accounts.listenersFor'))} {...opens('accounts')} />
+          {loxone && <Part label={t('server.accounts.loxoneUsers')} stands={t('server.on')} line={t('server.accounts.loxoneUsersNote')} {...opens('accounts')} />}
+        </Subject>
+
+        <Subject name={t('server.subjects.playing')}>
+          <Part
+            label={t('server.playing.between')}
+            stands={!config ? null : fade > 0 ? t('server.playing.fades', { seconds: fade }) : t(gapless ? 'server.playing.gapless' : 'server.playing.shortGap')}
+            line={t('server.playing.betweenFor')}
+            {...opens('between')}
+          />
+          <Part label={t('server.playing.mixedName')} stands={config && t(mixed ? 'server.on' : 'server.off')} off={config !== null && !mixed} line={t('server.playing.mixedFor')} {...opens('between')} />
+          <Part label={t('server.playing.alerts')} stands={config && voiceWord(config.content?.tts)} line={t('server.playing.alertsFor')} {...opens('alerts')} />
+        </Subject>
       </div>
-      <Foot info={info} config={config} />
+
+      <UpdatesDialog open={open === 'updates'} onClose={close} info={info} updates={updates} readInfo={readInfo} />
+      <LogPanel open={open === 'log'} onClose={close} />
+      <SettingsPanel open={open === 'self'} onClose={close} label={t('server.self.title')} title={t('server.self.title')} sub={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ')}>
+        <Self info={info} config={config} readInfo={readInfo} />
+      </SettingsPanel>
+      <SettingsPanel open={open === 'backup'} onClose={close} label={t('server.backup.name')} title={t('server.backup.name')} sub={t('server.backup.note')}>
+        <Backup />
+      </SettingsPanel>
+      <MqttPanel open={open === 'mqtt'} onClose={close} changed={setMqtt} />
+      <SettingsPanel open={open === 'access'} onClose={close} label={t('server.subjects.access')} title={t('server.subjects.access')} sub={t('server.ways.sub')}>
+        <Access ways={ways} setWays={setWays} />
+      </SettingsPanel>
+      <SettingsPanel open={open === 'accounts'} onClose={close} label={t('server.subjects.accounts')} title={t('server.subjects.accounts')} sub={t('server.accounts.sub')}>
+        <Accounts loxone={loxone} accounts={accounts} load={readAccounts} />
+      </SettingsPanel>
+      <SettingsPanel open={open === 'between'} onClose={close} label={t('server.subjects.playing')} title={t('server.subjects.playing')} sub={t('server.playing.sub')}>
+        <Playing config={config} readConfig={readConfig} />
+      </SettingsPanel>
+      <AlertsDialog open={open === 'alerts'} onClose={close} tts={config?.content?.tts} saved={readConfig} />
     </div>
   );
 }
 
 // --- the ways in -------------------------------------------------------------
 
-/** The ways apps and devices reach Sonn, each switched where it stands; why not, in its row's line. */
-function WaysIn() {
+/** The ways apps and devices reach Sonn, each with what it is for, its address and its switch. */
+function Access({ ways, setWays }: { ways: AccessWays | null; setWays: (ways: AccessWays) => void }) {
   const api = useApi();
   const t = useT();
-  const [ways, setWays] = useState<AccessWays | null>(null);
-  const [busy, setBusy] = useState<Way | null>(null);
-  const [said, setSaid] = useState<{ way: Way; text: string } | null>(null);
-  const [mqtt, setMqtt] = useState<MqttStatus | null>(null);
-  const [mqttOpen, setMqttOpen] = useState(false);
-  const [mqttBusy, setMqttBusy] = useState(false);
-  const [mqttSaid, setMqttSaid] = useState<string | null>(null);
-
-  const read = useCallback((): void => {
-    void api
-      .accessWays()
-      .then(setWays)
-      .catch(() => undefined);
-    void api
-      .mqtt()
-      .then(setMqtt)
-      .catch(() => undefined);
-  }, [api]);
-
-  /* Switched on without a broker it could never connect: the panel opens to say where. */
-  const flipMqtt = async (on: boolean): Promise<void> => {
-    if (on && !mqtt?.host) {
-      setMqttOpen(true);
-      return;
-    }
-    setMqttBusy(true);
-    setMqttSaid(null);
-    try {
-      setMqtt(await api.saveMqtt({ enabled: on }));
-    } catch (err) {
-      setMqttSaid(refused(err));
-    } finally {
-      setMqttBusy(false);
-    }
-  };
-  useEffect(read, [read]);
-
-  const flip = async (way: Way, on: boolean): Promise<void> => {
-    setBusy(way);
-    setSaid(null);
-    try {
+  const { busy, said, run } = useChange();
+  const flip = (way: Way, on: boolean): Promise<boolean> =>
+    run(way, async () => {
       await api.setAccess(way, on);
       setWays(await api.accessWays());
-    } catch (err) {
-      setSaid({ way, text: refused(err) });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const offered = WAYS.filter(({ way }) => !ways || ways[way]);
+    });
   return (
-    <section className="cx-home-sec cx-setup-sec">
-      <Head word={t('server.ways.head')} />
-      <ol className="cx-setup-list">
-        {offered.map(({ way, name }) => {
-          const state = ways?.[way] ?? undefined;
-          const on = state?.on === true;
-          const line = said?.way === way ? said.text : on && state ? wayLine(state) : t(`server.ways.for.${way}`);
-          const toggle = <Toggle on={on} onChange={(next) => void flip(way, next)} busy={busy === way} disabled={!state || (busy !== null && busy !== way)} title={t(on ? 'server.turnOff' : 'server.turnOn', { name })} />;
-          return <SetupRow key={way} mark={WAY_MARK[way]} name={name} line={line} on={on} act={toggle} />;
-        })}
-        {mqtt && (
-          <SetupRow
-            mark={<MqttGlyph size={22} />}
-            name="MQTT"
-            line={mqttSaid ?? mqttWord(mqtt)}
-            on={mqtt.enabled}
-            onClick={() => setMqttOpen(true)}
-            title={t('server.ways.setUpMqtt')}
-            act={<Toggle on={mqtt.enabled} onChange={(next) => void flipMqtt(next)} busy={mqttBusy} title={t(mqtt.enabled ? 'server.turnOff' : 'server.turnOn', { name: 'MQTT' })} />}
-          />
-        )}
-      </ol>
-      <MqttPanel open={mqttOpen} onClose={() => setMqttOpen(false)} changed={setMqtt} />
-    </section>
+    <Group>
+      {WAYS.filter(({ way }) => !ways || ways[way]).map(({ way, name, say }) => {
+        const state = ways?.[way] ?? undefined;
+        const on = state?.on === true;
+        return (
+          <Row
+            key={way}
+            name={name}
+            note={say}
+            on={on}
+            act={<Toggle on={on} onChange={(next) => void flip(way, next)} busy={busy === way} disabled={!state || (busy !== null && busy !== way)} title={t(on ? 'server.turnOff' : 'server.turnOn', { name })} />}
+          >
+            {on && state && 'url' in state && <code className="cx-server-address">{wayLine(state)}</code>}
+            {said?.what === way && <Said text={said.text} />}
+          </Row>
+        );
+      })}
+    </Group>
   );
 }
 
 // --- who can sign in ---------------------------------------------------------
 
-function Accounts({ loxone }: { loxone: boolean }) {
+function Accounts({ loxone, accounts, load }: { loxone: boolean; accounts: Account[] | null; load: () => Promise<void> }) {
   const api = useApi();
   const t = useT();
   const session = useSession();
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ who: string; text: string } | null>(null);
 
-  const load = (): Promise<void> => api.accounts().then(setAccounts);
   useEffect(() => {
     let live = true;
-    api
-      .accounts()
-      .then((found) => live && setAccounts(found))
-      .catch((err: unknown) => live && setSaid({ who: '', text: refused(err) }));
+    load().catch((err: unknown) => live && setSaid({ who: '', text: refused(err) }));
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [load]);
 
   /* Answers whether it went, so a form empties only then. */
   const change = async (who: string, does: () => Promise<void>): Promise<boolean> => {
@@ -237,22 +294,7 @@ function Accounts({ loxone }: { loxone: boolean }) {
 
   const me = session?.username;
   return (
-    <section className="cx-home-sec cx-setup-sec" aria-busy={accounts === null || undefined}>
-      <Head
-        word={t('server.accounts.head')}
-        act={
-          <button type="button" className="cx-home-lbl mono" data-act onClick={() => setAdding((was) => !was)} aria-expanded={adding}>
-            {t(adding ? 'server.accounts.cancel' : 'server.accounts.add')}
-          </button>
-        }
-      />
-      {adding && (
-        <div className="cx-set-under">
-          <AddSomeone busy={busy === '+'} add={(username, password) => change('+', () => api.saveAccount({ username, password, admin: false }))} />
-          <Said text={said?.who === '+' ? said.text : null} />
-          <p className="cx-set-say">{t('server.accounts.adminNote')}</p>
-        </div>
-      )}
+    <Group>
       {(accounts ?? []).map((account) => {
         const you = account.username === me;
         const opened = open === account.username;
@@ -285,8 +327,12 @@ function Accounts({ loxone }: { loxone: boolean }) {
         );
       })}
       {loxone && <Row name={t('server.accounts.loxoneUsers')} note={t('server.accounts.loxoneUsersNote')} value={t('server.on')} />}
+      <Row name={t('server.accounts.someone')} note={t('server.accounts.adminNote')} onOpen={() => setAdding((was) => !was)} expanded={adding}>
+        {adding && <AddSomeone busy={busy === '+'} add={(username, password) => change('+', () => api.saveAccount({ username, password, admin: false }))} />}
+        <Said text={said?.who === '+' ? said.text : null} />
+      </Row>
       <Said text={said?.who === '' ? said.text : null} />
-    </section>
+    </Group>
   );
 }
 
@@ -299,80 +345,8 @@ function runsAs(info: ServerInfo | null, installed: string = t('server.installed
   return info.gitBranch ? `git ${info.gitBranch}` : installed;
 }
 
-/** One thing the server says of itself: its label, how it stands, and a word on it. Pressed, it opens. */
-function Fact({ label, stands, line, onOpen }: { label: string; stands: string | null; line?: string | undefined; onOpen?: (() => void) | undefined }) {
-  const inner = (
-    <>
-      <span className="cx-home-lbl mono">{label}</span>
-      <b>{stands ?? '\u00a0'}</b>
-      <i>{line ?? '\u00a0'}</i>
-    </>
-  );
-  return (
-    <li>
-      {onOpen ? (
-        <button type="button" className="cx-server-fact" onClick={onOpen}>
-          {inner}
-        </button>
-      ) : (
-        <div className="cx-server-fact">{inner}</div>
-      )}
-    </li>
-  );
-}
-
-/** How the server stands, the first thing asked of it: four facts, large, in the columns of the page. */
-function Standing({ info, readInfo, config }: { info: ServerInfo | null; readInfo: () => Promise<ServerInfo | null>; config: RoomsConfig | null }) {
-  const api = useApi();
-  const t = useT();
-  const updates = useUpdates(info);
-  const [updating, setUpdating] = useState(false);
-  const [logging, setLogging] = useState(false);
-  const [problems, setProblems] = useState<number | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    api
-      .problemCount(LOG_HOUR_MS)
-      .then((count) => live && setProblems(count))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [api]);
-
-  const up = info?.uptime === undefined ? null : upSpan(info.uptime);
-  return (
-    <>
-      <ol className="cx-server-facts" aria-label={t('server.standing.label')}>
-        <Fact label={t('server.standing.version')} stands={info ? updatesWord(updates) : null} line={info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : undefined} onOpen={info ? () => setUpdating(true) : undefined} />
-        <Fact
-          label={t('server.standing.lastHour')}
-          stands={problems === null ? null : problems === 0 ? t('server.standing.fine') : t('server.standing.warnings', { count: problems })}
-          line={t('server.standing.log')}
-          onOpen={() => setLogging(true)}
-        />
-        <Fact
-          label="Loxone"
-          stands={!info ? null : t(info.paired ? 'server.standing.paired' : info.loxoneEnabled ? 'server.standing.waiting' : 'server.standing.notUsed')}
-          line={
-            !info
-              ? undefined
-              : info.paired
-                ? [t('server.standing.rooms', { count: info.zones ?? 0 }), info.miniserverIp].filter(Boolean).join(' · ')
-                : t(info.loxoneEnabled ? 'server.standing.waitingLine' : 'server.standing.notUsedLine')
-          }
-        />
-        <Fact label={t('server.standing.running')} stands={up && t(`server.up.${up.unit}`, { count: up.count })} line={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ') || undefined} />
-      </ol>
-      <UpdatesDialog open={updating} onClose={() => setUpdating(false)} info={info} updates={updates} readInfo={readInfo} />
-      <LogPanel open={logging} onClose={() => setLogging(false)} />
-    </>
-  );
-}
-
-/** What is done to it now and then: its configuration kept and put back, and starting it again. */
-function Upkeep({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
+/** Its configuration, kept as a file and put back from one. */
+function Backup() {
   const api = useApi();
   const t = useT();
   const [kept, setKept] = useState<string | null>(null);
@@ -429,46 +403,35 @@ function Upkeep({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
   };
 
   return (
-    <section className="cx-home-sec cx-setup-sec">
-      <Head word={t('server.upkeep')} />
+    <Group>
+      <Row name={t('server.backup.export')} note={t('server.backup.exportNote')} act={<Act onClick={() => void backup()}>{t('server.backup.export')}</Act>}>
+        {kept && <Said text={kept} />}
+      </Row>
       <Row
-        name={t('server.backup.name')}
-        note={t('server.backup.note')}
-        on
+        name={t('server.backup.restore')}
+        note={t('server.backup.restoreNote')}
         act={
-          <Acts>
-            <Act quiet onClick={() => void backup()}>{t('server.backup.export')}</Act>
-            <Act quiet onClick={() => file.current?.click()} busy={restoring}>
-              {t('server.backup.restore')}
-            </Act>
-          </Acts>
+          <Act onClick={() => file.current?.click()} busy={restoring}>
+            {t('server.backup.restore')}
+          </Act>
         }
       >
-        {kept || restored ? (
-          <>
-            <Said text={kept} />
-            {restored && <p className="cx-set-say">{restored}</p>}
-          </>
-        ) : null}
+        {restored && <p className="cx-set-say">{restored}</p>}
       </Row>
-      <Restart readInfo={readInfo} />
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(event) => void restore(event.target.files?.[0])} />
-    </section>
+    </Group>
   );
 }
 
 /**
- * How it plays, in every room: from one track into the next, whether rooms on different speaker
- * systems may share a group, and what announcements and alarms sound like. Each saved as it is
- * changed.
+ * How it plays, in every room: from one track into the next, and whether rooms on different speaker
+ * systems may share a group. Each saved as it is changed.
  */
 function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfig: () => Promise<void> }) {
   const api = useApi();
   const t = useT();
   const { busy, said, run } = useChange();
-  const [open, setOpen] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
-  const [alerting, setAlerting] = useState(false);
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
   const mixed = config?.groups?.mixedGroupEnabled === true;
@@ -486,23 +449,15 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
     await change('fade', () => api.setPlayback({ crossfadeSec: seconds }));
   };
 
-  const now = !config ? undefined : fade > 0 ? t('server.playing.fades', { seconds: fade }) : t(gapless ? 'server.playing.gapless' : 'server.playing.shortGap');
   return (
-    <section className="cx-home-sec cx-setup-sec">
-      <Head word={t('server.playing.head')} />
-      <Row name={t('server.playing.between')} value={now} onOpen={() => setOpen((was) => !was)} disabled={!config} expanded={open}>
-        {open && (
-          <>
-            <Field name={t('server.playing.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.playing.fadeNote')} onSave={saveFade} />
-            <Row
-              name={t('server.playing.gaplessName')}
-              note={t(fade > 0 ? 'server.playing.gaplessFade' : 'server.playing.gaplessNote')}
-              on={gapless}
-              act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.gaplessName') })} />}
-            />
-            <Said text={wrong ?? (said?.what === 'mixed' ? null : said?.text)} />
-          </>
-        )}
+    <Group>
+      <Field name={t('server.playing.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.playing.fadeNote')} onSave={saveFade} />
+      <Row
+        name={t('server.playing.gaplessName')}
+        note={t(fade > 0 ? 'server.playing.gaplessFade' : 'server.playing.gaplessNote')}
+        act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={!config || busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.gaplessName') })} />}
+      >
+        <Said text={wrong ?? (said?.what === 'mixed' ? null : said?.text)} />
       </Row>
       <Row
         name={t('server.playing.mixedName')}
@@ -511,9 +466,7 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
       >
         {said?.what === 'mixed' && <Said text={said.text} />}
       </Row>
-      <Row name={t('server.playing.alerts')} value={config ? voiceWord(config.content?.tts) : undefined} onOpen={() => setAlerting(true)} disabled={!config} />
-      <AlertsDialog open={alerting} onClose={() => setAlerting(false)} tts={config?.content?.tts} saved={readConfig} />
-    </section>
+    </Group>
   );
 }
 
@@ -536,9 +489,8 @@ function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
     <Row
       name={t('server.restart.name')}
       note={t(done ? 'server.restart.restarted' : 'server.restart.note')}
-      on
       act={
-        <Act quiet onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
+        <Act onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
           {t(asking ? 'server.restart.keep' : 'server.restart.restart')}
         </Act>
       }
@@ -595,8 +547,8 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
     .join('\n');
 }
 
-/** The foot: what is seldom wanted, as quiet words, and what one of them asks under it. */
-function Foot({ info, config }: { info: ServerInfo | null; config: RoomsConfig | null }) {
+/** The server itself: starting it again, what to send with a bug report, and starting it over. */
+function Self({ info, config, readInfo }: { info: ServerInfo | null; config: RoomsConfig | null; readInfo: () => Promise<ServerInfo | null> }) {
   const t = useT();
   const session = useSession();
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -606,20 +558,33 @@ function Foot({ info, config }: { info: ServerInfo | null; config: RoomsConfig |
     window.setTimeout(() => setCopied(null), 2000);
   };
   return (
-    <footer className="cx-server-foot">
-      <span className="cx-sx-acts">
-        <Act quiet onClick={() => void take()} disabled={!info} title={t('server.diagnostics.note')}>
-          {t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}
-        </Act>
-        {session?.clearServer && (
-          <Act quiet onClick={() => setClearing((now) => !now)} expanded={clearing}>
-            {t(clearing ? 'server.clear.keep' : 'server.clear.name')}
+    <Group>
+      <Restart readInfo={readInfo} />
+      <Row
+        name={t('server.diagnostics.name')}
+        note={t('server.diagnostics.note')}
+        act={
+          <Act onClick={() => void take()} disabled={!info}>
+            {t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}
           </Act>
-        )}
-      </span>
-      {copied === false && <Said text={t('server.diagnostics.notCopied')} />}
-      {clearing && session?.clearServer && <Clear clear={session.clearServer} />}
-    </footer>
+        }
+      >
+        {copied === false && <Said text={t('server.diagnostics.notCopied')} />}
+      </Row>
+      {session?.clearServer && (
+        <Row
+          name={t('server.clear.name')}
+          note={t('server.clear.note')}
+          act={
+            <Act onClick={() => setClearing((now) => !now)} expanded={clearing}>
+              {t(clearing ? 'server.clear.keep' : 'server.clear.clear')}
+            </Act>
+          }
+        >
+          {clearing && <Clear clear={session.clearServer} />}
+        </Row>
+      )}
+    </Group>
   );
 }
 

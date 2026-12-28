@@ -13,7 +13,7 @@ import { refused } from '@/art/FirstMusic';
 import { MqttGlyph } from '@/art/glyphs';
 import { Btn, Group, SettingsPanel } from '@/art/settings/Panel';
 import { Choose, Row, Said, Toggle } from '@/art/setup/parts';
-import { t, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 /** How often the connection is asked after while the panel is open. */
@@ -30,12 +30,6 @@ function draftOf(status: MqttStatus | null): Draft {
     password: '',
     topicPrefix: status?.topicPrefix ?? '',
   };
-}
-
-/** What a row on the Server page says of it. */
-export function mqttWord(status: MqttStatus | null): string {
-  if (!status?.enabled) return t('mqtt.forHomeAutomation');
-  return status.connected ? t('mqtt.connectedTo', { host: status.host }) : status.lastError ? t('mqtt.notConnectedError', { error: status.lastError }) : t('mqtt.notConnected');
 }
 
 export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: () => void; changed: (status: MqttStatus) => void }) {

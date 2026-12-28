@@ -2,30 +2,43 @@
   "label": "Server",
   "nameTitle": "Its name, in apps and on the network",
   "up": {
-    "minutes": { "one": "{count} minute", "other": "{count} minutes" },
-    "hours": { "one": "{count} hour", "other": "{count} hours" },
-    "days": { "one": "{count} day", "other": "{count} days" }
+    "minutes": {
+      "one": "{count} minute",
+      "other": "{count} minutes"
+    },
+    "hours": {
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    }
   },
   "standing": {
-    "label": "How the server stands",
     "version": "version",
-    "lastHour": "last hour",
+    "lastHour": "in the last hour",
     "fine": "All well",
-    "warnings": { "one": "{count} warning", "other": "{count} warnings" },
-    "log": "open the log",
+    "warnings": {
+      "one": "{count} warning",
+      "other": "{count} warnings"
+    },
+    "log": "log",
     "paired": "Paired",
     "waiting": "Waiting",
     "waitingLine": "for a Miniserver to pair",
     "notUsed": "Not used",
     "notUsedLine": "the rooms are set up here",
-    "rooms": { "one": "{count} room", "other": "{count} rooms" },
+    "rooms": {
+      "one": "{count} room",
+      "other": "{count} rooms"
+    },
     "running": "running for"
   },
   "turnOff": "{name}: turn off",
   "turnOn": "{name}: turn on",
-  "on": "on",
+  "on": "On",
   "ways": {
-    "head": "access",
     "listedAs": "listed as {name}",
     "for": {
       "dlna": "for TVs and receivers",
@@ -33,12 +46,9 @@
       "jellyfin": "for Finamp and Jellyfin apps",
       "webdav": "your music folder as a drive"
     },
-    "setUpMqtt": "Set up MQTT"
+    "sub": "how apps and devices reach your music"
   },
   "accounts": {
-    "head": "accounts",
-    "cancel": "cancel",
-    "add": "add",
     "adminNote": "An admin changes what is here; the others listen, here and in the apps.",
     "admin": "admin",
     "listens": "listens",
@@ -59,10 +69,16 @@
     "passwordLabel": "Password",
     "passwordPlaceholder": "password",
     "adding": "Adding",
-    "addButton": "Add"
+    "addButton": "Add",
+    "admins": "admins",
+    "listeners": "listeners",
+    "none": "None",
+    "adminsFor": "change what is here",
+    "listenersFor": "listen, here and in the apps",
+    "someone": "Add someone",
+    "sub": "who can sign in, here and in the apps"
   },
   "installed": "installed",
-  "upkeep": "upkeep",
   "backup": {
     "name": "Backup",
     "note": "rooms, services and accounts in one file",
@@ -73,7 +89,10 @@
     "restoredDropped": {
       "one": "Restored from {file}. {names} did not come along: another server sealed that password. Add it again under accounts.",
       "other": "Restored from {file}. {names} did not come along: another server sealed those passwords. Add them again under accounts."
-    }
+    },
+    "stands": "Save or restore",
+    "exportNote": "downloads everything as one file",
+    "restoreNote": "puts a file you exported back"
   },
   "clear": {
     "name": "Clear this server",
@@ -82,15 +101,15 @@
     "clearing": "Clearing. The server starts again new.",
     "what": "Rooms, services, accounts and any pairing with Loxone go. There is no undo.",
     "passwordLabel": "Your password, to clear",
-    "passwordPlaceholder": "your password"
+    "passwordPlaceholder": "your password",
+    "note": "every room, service and account goes"
   },
   "playing": {
-    "head": "how it plays",
-    "between": "Between tracks",
+    "between": "between tracks",
     "fadeRange": "A fade is 0 to 20 seconds.",
-    "fades": "fades {seconds} s",
-    "gapless": "gapless",
-    "shortGap": "a short gap",
+    "fades": "Fades {seconds} s",
+    "gapless": "Gapless",
+    "shortGap": "A short gap",
     "fade": "Fade",
     "fadeNote": "seconds one track fades into the next; 0 is none",
     "gaplessName": "Gapless",
@@ -98,7 +117,11 @@
     "gaplessNote": "one track runs into the next where the music allows",
     "mixedName": "Mixed groups",
     "mixedNote": "rooms on different speaker systems may play in one group",
-    "alerts": "Announcements and alarms"
+    "alerts": "announcements",
+    "sub": "in every room",
+    "betweenFor": "from one into the next",
+    "mixedFor": "across speaker systems",
+    "alertsFor": "the voice and the sounds"
   },
   "restart": {
     "name": "Restart",
@@ -111,9 +134,26 @@
     "now": "Restart now"
   },
   "diagnostics": {
-    "note": "versions and where it runs, as text for a bug report",
+    "note": "versions and where it runs, as text",
     "copied": "Copied",
-    "copy": "Copy diagnostics",
-    "notCopied": "The browser did not let it be copied."
+    "copy": "Copy",
+    "notCopied": "The browser did not let it be copied.",
+    "name": "For a bug report"
+  },
+  "subjects": {
+    "upkeep": "Upkeep",
+    "home": "Smart home",
+    "access": "Access",
+    "accounts": "Accounts",
+    "playing": "Playback"
+  },
+  "off": "Off",
+  "mqtt": {
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "for": "for home automation"
+  },
+  "self": {
+    "title": "The server itself"
   }
 }

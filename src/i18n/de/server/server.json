@@ -16,7 +16,6 @@
     }
   },
   "standing": {
-    "label": "",
     "version": "",
     "lastHour": "",
     "fine": "",
@@ -40,7 +39,6 @@
   "turnOn": "",
   "on": "",
   "ways": {
-    "head": "",
     "listedAs": "",
     "for": {
       "dlna": "",
@@ -48,12 +46,9 @@
       "jellyfin": "",
       "webdav": ""
     },
-    "setUpMqtt": ""
+    "sub": ""
   },
   "accounts": {
-    "head": "",
-    "cancel": "",
-    "add": "",
     "adminNote": "",
     "admin": "",
     "listens": "",
@@ -74,10 +69,16 @@
     "passwordLabel": "",
     "passwordPlaceholder": "",
     "adding": "",
-    "addButton": ""
+    "addButton": "",
+    "admins": "",
+    "listeners": "",
+    "none": "",
+    "adminsFor": "",
+    "listenersFor": "",
+    "someone": "",
+    "sub": ""
   },
   "installed": "",
-  "upkeep": "",
   "backup": {
     "name": "",
     "note": "",
@@ -88,7 +89,10 @@
     "restoredDropped": {
       "one": "",
       "other": ""
-    }
+    },
+    "stands": "",
+    "exportNote": "",
+    "restoreNote": ""
   },
   "clear": {
     "name": "",
@@ -97,10 +101,10 @@
     "clearing": "",
     "what": "",
     "passwordLabel": "",
-    "passwordPlaceholder": ""
+    "passwordPlaceholder": "",
+    "note": ""
   },
   "playing": {
-    "head": "",
     "between": "",
     "fadeRange": "",
     "fades": "",
@@ -113,7 +117,11 @@
     "gaplessNote": "",
     "mixedName": "",
     "mixedNote": "",
-    "alerts": ""
+    "alerts": "",
+    "sub": "",
+    "betweenFor": "",
+    "mixedFor": "",
+    "alertsFor": ""
   },
   "restart": {
     "name": "",
@@ -129,6 +137,23 @@
     "note": "",
     "copied": "",
     "copy": "",
-    "notCopied": ""
+    "notCopied": "",
+    "name": ""
+  },
+  "subjects": {
+    "upkeep": "",
+    "home": "",
+    "access": "",
+    "accounts": "",
+    "playing": ""
+  },
+  "off": "",
+  "mqtt": {
+    "connected": "",
+    "notConnected": "",
+    "for": ""
+  },
+  "self": {
+    "title": ""
   }
 }

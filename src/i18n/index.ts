@@ -6,7 +6,7 @@
  * has the same files with the same keys (`npm run i18n` keeps them so), and a key it leaves empty
  * reads in English until it is written.
  *
- * - A value is a string, with `{name}` for what is filled in: `t('mqtt.connectedTo', { host })`.
+ * - A value is a string, with `{name}` for what is filled in: `t('server.ways.listedAs', { name })`.
  * - A value that depends on a count is an object of plural forms, picked by the language's rules:
  *   `{ "one": "{count} line", "other": "{count} lines" }`, asked as `t('log.lines', { count })`.
  * - A text with markup in it is asked with `t.rich`, which fills placeholders with elements.
