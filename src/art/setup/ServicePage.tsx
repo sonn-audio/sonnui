@@ -20,7 +20,7 @@ const QUALITIES: TidalQuality[] = ['LOW', 'HIGH', 'LOSSLESS', 'HI_RES_LOSSLESS']
 
 const TIERS = { unlimited: 'Music Unlimited', prime: 'Prime Music' } as const;
 
-/** Signed in elsewhere and waited for: a sign-in again replaces who the account is. */
+/** Signed in at the service itself: a sign-in again replaces who the account is. */
 const ELSEWHERE: Partial<Record<Source, true>> = { applemusic: true, tidal: true, amazonmusic: true };
 
 /** A server of one's own, found at its address. */
@@ -147,10 +147,11 @@ export function ServicePage({
             }
           />
         )}
-        {elsewhere && !signing ? (
+        {/* Tidal's sign-in asks for a code as soon as it is shown, so it waits for a press; the others have their own. */}
+        {tidal && !signing ? (
           <Row
-            name={t(tidal && !stored.tidal ? 'servicePage.signIn' : 'servicePage.signInAgain')}
-            note={tidal && !stored.tidal ? asks : t('servicePage.signInAgainNote')}
+            name={t(!stored.tidal ? 'servicePage.signIn' : 'servicePage.signInAgain')}
+            note={!stored.tidal ? asks : t('servicePage.signInAgainNote')}
             act={
               <Act
                 onClick={() => {
@@ -163,7 +164,7 @@ export function ServicePage({
             }
           />
         ) : (
-          <Row name={t(elsewhere ? 'servicePage.signInAgain' : server ? 'servicePage.theServer' : 'servicePage.whatItSignsInWith')} note={asks}>
+          <Row name={t(elsewhere ? 'servicePage.signInAgain' : server ? 'servicePage.theServer' : 'servicePage.whatItSignsInWith')} note={elsewhere ? t('servicePage.signInAgainNote') : asks}>
             <SignIn
               key={JSON.stringify(stored)}
               id={source}

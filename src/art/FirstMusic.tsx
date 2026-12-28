@@ -256,17 +256,54 @@ function Spotify({ onIn }: { onIn: (as: string) => void }) {
   );
 }
 
-/** Apple's sign-in runs in a window of its own, from the server's page, which posts the token back. */
+/** What the server's Apple page offers the frame it stands in, once it has loaded. */
+type AppleSignIn = { ready: Promise<void>; signIn: () => Promise<string | null> };
+
+/** How long Apple's script may take before the panel says it does not come. */
+const APPLE_READY_MS = 20_000;
+
+/**
+ * Apple's sign-in runs in Apple's own window, opened by Apple's script. That script stays in the
+ * server's page, in a frame that is not shown, ready before the button can be pressed: the press
+ * then opens Apple's window itself, with nothing of ours between.
+ */
 function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
   const t = useT();
   const landed = useLatest(onIn);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [apple, setApple] = useState<AppleSignIn | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  /* The try that counts: one given up for another says nothing more. */
+  const trying = useRef(0);
   /* The token a sign-in fetches, pasted by hand: folded away until asked for. */
   const [pasting, setPasting] = useState(false);
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(
+    () => () => {
+      trying.current += 1;
+    },
+    [],
+  );
+
+  const loaded = (): void => {
+    const page = (frame.current?.contentWindow as (Window & { sonnAppleMusic?: AppleSignIn }) | null)?.sonnAppleMusic;
+    if (!page) {
+      setSaid(t('firstMusic.apple.notReady'));
+      return;
+    }
+    const late = window.setTimeout(() => setSaid(tNow('firstMusic.apple.notReady')), APPLE_READY_MS);
+    page.ready
+      .then(() => {
+        setSaid(null);
+        setApple(page);
+      })
+      .catch(() => setSaid(tNow('firstMusic.apple.notReady')))
+      .finally(() => window.clearTimeout(late));
+  };
 
   const paste = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -282,42 +319,42 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
     }
   };
 
-  useEffect(() => {
-    if (!waiting) return undefined;
-    const onMessage = (event: MessageEvent): void => {
-      if (event.origin !== window.location.origin) return;
-      const data = event.data as { type?: string; token?: string } | null;
-      if (data?.type === 'applemusic-auth-close') {
-        setWaiting(false);
-        return;
-      }
-      if (data?.type !== 'applemusic-token' || !data.token) return;
-      setWaiting(false);
-      api
-        .addService(over(keep, { provider: 'applemusic', label: 'Apple Music', userToken: data.token }))
-        .then(() => landed.current('in'))
-        .catch((err: unknown) => setSaid(refused(err)));
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [waiting, api, landed, keep]);
-
+  /* Called from the press itself, so the browser lets Apple's window open. */
   const start = (): void => {
+    if (!apple) return;
+    const mine = ++trying.current;
+    const signedIn = apple.signIn();
     setSaid(null);
-    const page = window.open(api.appleMusicSignIn(), 'sonn-applemusic', 'popup,width=520,height=420');
-    if (!page) {
-      setSaid(t('firstMusic.apple.popupBlocked'));
-      return;
-    }
     setWaiting(true);
+    signedIn
+      .then(async (userToken) => {
+        if (trying.current !== mine) return;
+        if (!userToken) throw new Error('no token');
+        await api.addService(over(keep, { provider: 'applemusic', label: 'Apple Music', userToken }));
+        if (trying.current === mine) landed.current('in');
+      })
+      .catch((err: unknown) => {
+        if (trying.current !== mine) return;
+        setWaiting(false);
+        setSaid(err instanceof ApiError ? refused(err) : tNow('firstMusic.apple.failed'));
+      });
+  };
+  /* Apple does not always say that its window was closed: a way back to the button. */
+  const giveUp = (): void => {
+    trying.current += 1;
+    setWaiting(false);
   };
 
   return (
     <div className="cx-sx-signin">
+      <iframe ref={frame} src={api.appleMusicSignIn()} title={t('firstMusic.apple.signIn')} hidden onLoad={loaded} />
       {waiting ? (
         <>
           <span>{t('firstMusic.apple.inWindow')}</span>
           <Waiting>{t('firstMusic.apple.waiting')}</Waiting>
+          <button type="button" className="cx-sx-btn" data-quiet onClick={giveUp}>
+            {t('firstMusic.cancel')}
+          </button>
         </>
       ) : pasting ? (
         <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void paste(event)} data-busy={busy || undefined}>
@@ -334,7 +371,9 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
         </form>
       ) : (
         <>
-          <Go onClick={start}>{t('firstMusic.apple.signIn')}</Go>
+          <Go onClick={start} disabled={!apple}>
+            {t('firstMusic.apple.signIn')}
+          </Go>
           <button type="button" className="cx-sx-btn" data-quiet onClick={() => setPasting(true)}>
             {t('firstMusic.apple.pasteInstead')}
           </button>

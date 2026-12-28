@@ -27,7 +27,8 @@
     "signIn": "Sign in at Spotify"
   },
   "apple": {
-    "popupBlocked": "The browser stopped the sign-in window. Allow pop-ups for Sonn and try again.",
+    "notReady": "Apple’s sign-in did not load. Check that this browser can reach Apple, then open this again.",
+    "failed": "Apple did not sign you in. If no window opened, allow pop-ups for Sonn and try again.",
     "inWindow": "Sign in with your Apple ID in the window that opened.",
     "waiting": "Waiting for Apple Music",
     "tokenSay": "The Music User Token a sign-in gives, copied from where it was fetched.",

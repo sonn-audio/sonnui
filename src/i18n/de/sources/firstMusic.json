@@ -36,7 +36,8 @@
     "signIn": ""
   },
   "apple": {
-    "popupBlocked": "",
+    "notReady": "",
+    "failed": "",
     "inWindow": "",
     "waiting": "",
     "tokenSay": "",

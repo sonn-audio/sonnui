@@ -596,7 +596,7 @@ export class ApiClient {
     await this.admin('POST', '/spotify/soloist/pair', { accountId, ...(cancel ? { cancel: true } : {}) });
   }
 
-  /** The page that signs in to Apple Music, to show in a frame: it posts the token back. */
+  /** The page that signs in to Apple Music, for a frame: see `AppleMusic` in `FirstMusic`. */
   appleMusicSignIn(): string {
     return `${this.origin}/admin/api/applemusic/auth`;
   }
