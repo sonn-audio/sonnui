@@ -99,6 +99,11 @@ export class ApiClient {
     return `${this.origin}/api/v1`;
   }
 
+  /** A file the server serves itself, outside the API: an alert sound. */
+  fileUrl(path: string): string {
+    return `${this.origin}${path.startsWith('/') ? '' : '/'}${path}`;
+  }
+
   // --- reading ---------------------------------------------------------------
 
   async getZones(): Promise<ApiZoneState[]> {
@@ -463,6 +468,32 @@ export class ApiClient {
    */
   reinitialize(): Promise<void> {
     return this.admin('POST', '/setup/reinitialize');
+  }
+
+  /** The voice announcements are spoken in, as a whole; what is left out takes its default. */
+  saveVoice(tts: VoiceConfig): Promise<void> {
+    return this.admin('POST', '/config/content', { tts });
+  }
+
+  /** The alert sounds that come with the server: the siren, the bell, the buzzer and the rest. */
+  async alertSounds(): Promise<AlertSound[]> {
+    const answer = await this.admin<{ alerts?: AlertSound[] }>('GET', '/alerts/files');
+    return answer.alerts ?? [];
+  }
+
+  /** Puts a sound of one's own in place of a built-in one; `data` is the file in base64. */
+  replaceAlertSound(id: string, data: string): Promise<void> {
+    return this.admin('POST', `/alerts/files/${encodeURIComponent(id)}`, { data }, TRYING_TIMEOUT_MS);
+  }
+
+  /** Brings a replaced alert sound back to the one the server came with. */
+  revertAlertSound(id: string): Promise<void> {
+    return this.admin('POST', `/alerts/files/${encodeURIComponent(id)}/revert`, {});
+  }
+
+  /** A sound of one's own, for the Miniserver's `playeventfile`; stored under `Event_Sounds`. */
+  uploadEventSound(filename: string, data: string): Promise<void> {
+    return this.admin('POST', '/alerts/event-sounds/upload', { filename, data }, TRYING_TIMEOUT_MS);
   }
 
   /** How one track goes into the next, for every room: a fade of so many seconds (0 is none), and gapless. */
@@ -1307,6 +1338,32 @@ export type PowerManager = {
   crelay?: { enabled?: boolean | undefined; serial?: string | undefined; relay?: string | undefined } | null | undefined;
 };
 
+/** The voice announcements and alarms are spoken in. */
+export type VoiceConfig = {
+  provider?:
+    | { type: 'internal' }
+    | { type: 'loxberry-tts'; enabled?: boolean; host?: string; mqttPort?: number; protocol?: 'mqtt' | 'mqtts'; username?: string; password?: string }
+    | {
+        type: 'openai-tts';
+        enabled?: boolean;
+        baseUrl?: string;
+        apiKey?: string;
+        model?: string;
+        voice?: string;
+        format?: VoiceFormat;
+        instructions?: string;
+        /** A voice per language code: the speech server is never told the language, the voice carries it. */
+        voiceByLanguage?: Record<string, string>;
+      };
+  /** When the chosen voice fails, the built-in one speaks instead. */
+  fallbackToInternal?: boolean;
+};
+
+export type VoiceFormat = 'mp3' | 'opus' | 'aac' | 'flac' | 'wav';
+
+/** One alert sound the server came with; `hasBackup` once it was replaced. */
+export type AlertSound = { id: string; filename: string; url: string; hasBackup?: boolean };
+
 export type PowerGroup = { id: string; name?: string | undefined; powerManager?: PowerManager | null | undefined };
 
 export type RoomsConfig = {
@@ -1334,7 +1391,7 @@ export type RoomsConfig = {
       announcedExtensions?: string[];
     };
   };
-  content?: { spotify?: { accounts?: unknown[] } };
+  content?: { spotify?: { accounts?: unknown[] }; tts?: VoiceConfig };
   groups?: { powerGroups?: PowerGroup[]; mixedGroupEnabled?: boolean };
   zones?: RoomConfig[];
 };

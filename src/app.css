@@ -1143,6 +1143,12 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   font-size: 13.5px;
 }
 
+/* Words in a wide field (a speaking style), in the page's letter rather than mono. */
+.cx-root .cx-sx-input[data-prose] {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
 /* A number is typed, not stepped. */
 .cx-root .cx-sx-input[type='number'] {
   -moz-appearance: textfield;

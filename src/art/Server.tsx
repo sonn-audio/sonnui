@@ -16,6 +16,7 @@ import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
 import { FolderGlyph, ScreenGlyph } from '@/art/glyphs';
 import { Btn } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
+import { AlertsDialog, voiceWord } from '@/art/Alerts';
 import { UpdatesDialog, updatesWord, useUpdates } from '@/art/Updates';
 import { useApi } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
@@ -288,6 +289,7 @@ function ThisServer({
   const session = useSession();
   const updates = useUpdates(info);
   const [updating, setUpdating] = useState(false);
+  const [alerting, setAlerting] = useState(false);
   const [problems, setProblems] = useState<number | null>(null);
   const [kept, setKept] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -378,6 +380,17 @@ function ThisServer({
       />
       <UpdatesDialog open={updating} onClose={() => setUpdating(false)} info={info} updates={updates} readInfo={readInfo} />
       <Engine config={config} readConfig={readConfig} />
+      <Row
+        name="Alerts"
+        note={config ? `announcements speak ${config.content?.tts?.provider?.type === 'internal' || !config.content?.tts?.provider ? 'in the built-in voice' : `through ${voiceWord(config.content?.tts)}`} · the sounds of alarms` : undefined}
+        on
+        act={
+          <Act onClick={() => setAlerting(true)} expanded={alerting} disabled={!config}>
+            Open
+          </Act>
+        }
+      />
+      <AlertsDialog open={alerting} onClose={() => setAlerting(false)} tts={config?.content?.tts} saved={readConfig} />
       <Row name="Loxone" note={loxone} on={info?.paired === true} act={<Word>{info?.paired ? 'On' : info?.loxoneEnabled ? 'Waiting' : 'Off'}</Word>} />
       <Row name="Log" note={problems === null ? undefined : problems === 0 ? 'nothing went wrong in the last hour' : `${problems} warning${problems === 1 ? '' : 's'} in the last hour`} on />
       <Row

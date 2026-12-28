@@ -181,6 +181,7 @@ export function Field({
   note,
   type = 'text',
   wide,
+  prose,
 }: {
   name: string;
   value: string;
@@ -189,6 +190,8 @@ export function Field({
   note?: string;
   type?: 'text' | 'number' | 'password';
   wide?: boolean;
+  /** Words rather than an address: a wide field in the page's own letter, not mono. */
+  prose?: boolean;
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
@@ -199,6 +202,7 @@ export function Field({
     <input
       className="cx-sx-input"
       data-short={wide ? undefined : true}
+      data-prose={prose || undefined}
       type={type}
       inputMode={type === 'number' ? 'numeric' : undefined}
       value={text}

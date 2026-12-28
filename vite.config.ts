@@ -101,6 +101,11 @@ export default defineConfig(({ mode }) => {
           target,
           changeOrigin: true,
         },
+        // The alert sounds, played from the Alerts panel; the server's own files, like the logos.
+        '/alerts': {
+          target,
+          changeOrigin: true,
+        },
         // Local playback rides this socket. `streamUrl` is built from the address the
         // registration arrived on, which in dev is the Vite server — so without `ws: true`
         // here the client dials 5175, nothing answers, and the connect hangs forever.
