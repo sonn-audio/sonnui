@@ -186,11 +186,15 @@ export function outputFromWay(way: FoundSpeaker['ways'][number], before: RoomOut
 
 /**
  * Who keeps the room's state once its output changed: a BluOS output brings its own, and leaving it
- * drops it; a Sonos speaker brings Sonos; an output without an address can only be kept here.
+ * drops it; so does a BeoLink one, though a product played to over AirPlay may keep that controller;
+ * a Sonos speaker brings Sonos; an output without an address can only be kept here.
  */
-export function controllerFor(output: RoomOutput | null, current: string): string {
+export function controllerFor(output: RoomOutput | null, room: RoomConfig): string {
+  const left = outputOf(room)?.id?.toLowerCase();
+  const current = left === 'beolink' ? 'internal' : (room.state?.controller ?? 'internal');
   const id = (output?.id ?? '').toLowerCase();
   if (id === 'bluos') return 'bluos';
+  if (id === 'beolink') return 'beolink';
   if (current === 'bluos') return 'internal';
   if (!hostOf(output)) return current === 'musicassistant' && id === 'musicassistant' ? current : 'internal';
   if (id === 'sonos') return 'sonos';
@@ -202,6 +206,8 @@ export function controllerFor(output: RoomOutput | null, current: string): strin
 export function controllerRefused(controller: string, output: RoomOutput | null): string | undefined {
   const id = output?.id ?? '';
   if (id === 'bluos' && controller !== 'bluos') return t('room.refused.bluos');
+  if (id === 'beolink' && controller !== 'beolink') return t('room.refused.beolink');
+  if (id === 'beolink') return undefined;
   if ((controller === 'beolink' || controller === 'sonos') && !hostOf(output)) return t('room.refused.address');
   if (controller === 'musicassistant' && id !== 'musicassistant') return t('room.refused.musicAssistant');
   if (controller === 'bluos' && id !== 'bluos') return t('room.refused.bluosSpeaker');

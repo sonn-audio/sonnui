@@ -94,7 +94,7 @@ export function SpeakerPage(props: SetupProps & { open: (page: SetupPage) => voi
 
 /** Makes an output the room's, with the controller that output brings. */
 function useOutput({ room, save }: SetupProps): (next: RoomOutput) => Promise<void> {
-  return (next) => save({ output: next, state: { ...(room.state ?? {}), controller: controllerFor(next, room.state?.controller ?? 'internal') } });
+  return (next) => save({ output: next, state: { ...(room.state ?? {}), controller: controllerFor(next, room) } });
 }
 
 /** What plays the room, big, and the way to take it off. */
@@ -110,7 +110,7 @@ function Now(props: SetupProps & { output: RoomOutput; note: string; name?: stri
      as its output the next time it is saved. */
   const release = async (): Promise<void> => {
     if (device && device.config?.zoneId === room.id) await api.saveSonnClient(device.deviceId, { zoneId: null });
-    await save({ output: null, state: { ...(room.state ?? {}), controller: controllerFor(null, room.state?.controller ?? 'internal') } });
+    await save({ output: null, state: { ...(room.state ?? {}), controller: controllerFor(null, room) } });
   };
 
   return (

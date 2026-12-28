@@ -209,7 +209,7 @@ function Forget(props: SetupProps & { back: () => void; device: SonnDevice }) {
     setGoing(true);
     setSaid(null);
     try {
-      await save({ output: null, state: { ...(room.state ?? {}), controller: controllerFor(null, room.state?.controller ?? 'internal') } });
+      await save({ output: null, state: { ...(room.state ?? {}), controller: controllerFor(null, room) } });
       await api.forgetSonnClient(device.deviceId);
       await reloadDevices();
       await reload();
