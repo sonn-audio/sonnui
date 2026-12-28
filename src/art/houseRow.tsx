@@ -1,6 +1,6 @@
 /**
  * What a row of the house's rooms does wherever it stands: on Home (`House`) and at rest
- * (`Gallery`). Rooms that play together stand side by side as one pane, over what they have in common,
+ * (`Gallery`); the sliding is the room sheet's as well. Rooms that play together stand side by side as one pane, over what they have in common,
  * and a room that changes places slides there.
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
@@ -10,10 +10,15 @@ import { isLit, type HouseRoom } from '@/art/useCur';
 /** How long a room takes to its place beside the ones it joined. */
 const SLIDE_MS = 640;
 
-/** Rooms (`[data-room]` in `row`) that changed places slide there: a group comes together, and comes apart, in sight. */
-export function useSliding(row: RefObject<HTMLElement>, rooms: HouseRoom[]): void {
+/** The order of a row of rooms, for `useSliding`. */
+export const orderOf = (rooms: HouseRoom[]): string => rooms.map(({ room }) => room.id).join();
+
+/**
+ * Rooms (`[data-room]` in `row`) that changed places slide there: a group comes together, and comes
+ * apart, in sight. `order` says when they did; places that move without it follow at once.
+ */
+export function useSliding(row: RefObject<HTMLElement>, order: string): void {
   const places = useRef({ order: '', at: new Map<string, { x: number; y: number }>() });
-  const order = rooms.map(({ room }) => room.id).join();
   useLayoutEffect(() => {
     const before = places.current;
     const at = new Map<string, { x: number; y: number }>();

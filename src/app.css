@@ -6594,22 +6594,13 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t6);
 }
 
-/* A music: its sleeve, what it is, and on another music the word that goes to it. */
+/* The music of this room: its sleeve and what it is. */
 .cx-rk-music {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr);
   align-items: center;
   column-gap: 16px;
   margin: 12px 0 4px;
-}
-
-.cx-rk-music[data-small] {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  margin: 10px 0 2px;
-}
-
-.cx-rk-block + .cx-rk-block {
-  margin-top: 8px;
 }
 
 .cx-rk-cov {
@@ -6621,11 +6612,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   background: var(--cx-cover) center / cover;
   box-shadow: 0 0 0 1px var(--hair);
   color: var(--t7);
-}
-
-.cx-rk-music[data-small] .cx-rk-cov {
-  width: 40px;
-  height: 40px;
 }
 
 .cx-rk-music-txt {
@@ -6647,11 +6633,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-.cx-rk-music[data-small] .cx-rk-title {
-  font-size: 16px;
-  color: var(--t2);
-}
-
 .cx-rk-sub {
   margin-top: 3px;
   font-size: 12.5px;
@@ -6663,16 +6644,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin-left: var(--rk-indent);
 }
 
-.cx-rk-music[data-small] + .cx-rk-rooms {
-  margin-left: calc(var(--rk-indent) - 12px);
-}
-
-.cx-rk[data-phone] .cx-rk-music[data-small] + .cx-rk-rooms {
-  margin-left: 0;
-}
-
-.cx-rk-rooms[data-quiet] {
-  margin-left: 0;
+/* A group nobody changes here has no words, and its levels run to the edge. */
+.cx-rk-rooms[data-fixed] {
+  --rk-word: 0px;
 }
 
 .cx-rk-room {
@@ -6725,65 +6699,116 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   font-size: 16.5px;
 }
 
-.cx-rk-rooms[data-quiet] .cx-rk-room-name {
-  color: var(--t5);
-}
-
 .cx-rk-room[data-here] .cx-rk-room-name,
 .cx-rk-room-name:hover,
 .cx-rk-room-name:focus-visible {
   color: var(--t1);
 }
 
-/* Where you stand: a point before the name, in the gutter the music's sleeve leaves. */
-.cx-rk-room[data-here]::before {
-  content: '';
-  position: absolute;
-  top: calc(var(--rk-row) / 2 - 2.5px);
-  left: -14px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--t1);
+/* Where you stand: the first of them, and the one that is written heavier. */
+.cx-rk-room[data-here] .cx-rk-room-txt {
+  font-weight: 500;
 }
 
-.cx-rk[data-phone] .cx-rk-room[data-here]::before {
-  left: -12px;
+/* Another room: its sleeve in the column of the music's, its name in the rooms'. */
+.cx-rk-other {
+  --rk-row: 56px;
 }
 
-.cx-rk-off {
-  font-size: 11.5px;
-  color: var(--t6);
+.cx-rk[data-phone] .cx-rk-other {
+  --rk-row: 64px;
+}
+
+.cx-rk-other:first-child {
+  border-top: 0;
+}
+
+.cx-rk-other .cx-rk-room-name {
+  display: grid;
+  align-content: stretch;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+}
+
+.cx-rk-other .cx-rk-cov {
+  width: 40px;
+  height: 40px;
+  opacity: 0.5;
+  transition: opacity 0.3s var(--cx-ease);
+}
+
+.cx-rk-other[data-on] .cx-rk-cov,
+.cx-rk-other:hover .cx-rk-cov {
+  opacity: 1;
+}
+
+.cx-rk-other-txt {
+  min-width: 0;
+}
+
+.cx-rk-other .cx-rk-room-txt {
+  display: block;
+}
+
+.cx-rk-other:not([data-on]) .cx-rk-room-name:not(:hover, :focus-visible) {
+  color: var(--t4);
+}
+
+/* Rooms that play together there: one pane with seams, as on Home. */
+.cx-rk-other:is([data-place='mid'], [data-place='last']) {
+  border-top-color: transparent;
+}
+
+.cx-rk-other[data-place] .cx-rk-cov {
+  height: calc(var(--rk-row) - 5px);
+  border-radius: 0;
+}
+
+.cx-rk-other[data-place='first'] .cx-rk-cov {
+  align-self: end;
+  height: calc(var(--rk-row) - 11px);
+  margin-bottom: 2px;
+  border-radius: 3px 3px 0 0;
+}
+
+.cx-rk-other[data-place='last'] .cx-rk-cov {
+  align-self: start;
+  height: calc(var(--rk-row) - 11px);
+  margin-top: 2px;
+  border-radius: 0 0 3px 3px;
 }
 
 /*
- * What a word would stop: under the name, on hover on a desk, and in the hand once the word has been
- * pressed — there is no hover there, so the first press says it and the second does it.
+ * What a word would stop, in place of what is on: on hover on a desk, and in the hand once the word
+ * has been pressed — there is no hover there, so the first press says it and the second does it.
  */
 .cx-rk-then {
   display: none;
-  flex-basis: 100%;
   overflow: hidden;
-  margin-top: 2px;
-  font-size: 11.5px;
+  margin-top: 3px;
+  font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--t5);
+  color: var(--t3);
 }
 
 @media (hover: hover) {
-  .cx-rk-room:hover .cx-rk-then {
+  .cx-rk-other:has(.cx-rk-act:hover) .cx-rk-then {
     display: block;
   }
 
-  .cx-rk-room:has(.cx-rk-then):hover {
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 4%) 24px);
+  .cx-rk-other:has(.cx-rk-then):has(.cx-rk-act:hover) .cx-rk-sub {
+    display: none;
   }
 }
 
 .cx-rk-room[data-armed] .cx-rk-then {
   display: block;
-  color: var(--t2);
+}
+
+.cx-rk-room[data-armed] .cx-rk-sub {
+  display: none;
 }
 
 /* The word that moves a room: quiet until the line is under the pointer. */
@@ -6793,7 +6818,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   font-size: 9.5px;
   letter-spacing: 0.2em;
   white-space: nowrap;
-  color: var(--t5);
+  color: var(--t4);
   transition:
     color 0.18s,
     opacity 0.18s;
@@ -6804,8 +6829,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t4);
 }
 
-.cx-root .cx-rk-room:hover .cx-rk-act,
-.cx-root .cx-rk-music:hover .cx-rk-act {
+.cx-root .cx-rk-room:hover .cx-rk-act {
   color: var(--t3);
 }
 
@@ -6899,10 +6923,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   grid-column: 2;
 }
 
-.cx-rk[data-phone] .cx-rk-room[data-here]::before {
-  top: 17px;
-}
-
 /* The level for all of them keeps one line in the hand too: its label is short. */
 .cx-rk[data-phone] .cx-rk-room.cx-rk-all[data-level] {
   grid-template-columns: 92px minmax(0, 1fr) var(--rk-fig);
@@ -6945,7 +6965,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: flex;
   flex-direction: column;
   gap: 34px;
-  margin-top: 30px;
+  margin-top: 18px;
+  padding-bottom: 14px;
 }
 
 /* Under the top line on a desk: a panel that comes down from the room's name and covers nothing it

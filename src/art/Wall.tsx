@@ -9,7 +9,7 @@ import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
-import { groupPlace, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, orderOf, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
 import { outsideLine } from '@/art/outside';
 import { mainTitle } from '@/lib/title';
 import { isLit, type HouseRoom } from '@/art/useCur';
@@ -45,7 +45,7 @@ export function Gallery({
   const api = useApi();
   const t = useT();
   const row = useRef<HTMLDivElement>(null);
-  useSliding(row, rooms);
+  useSliding(row, orderOf(rooms));
   return (
     <div
       className="cx-gallery"

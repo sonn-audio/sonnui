@@ -7,12 +7,16 @@
  * something else quietly stopped it. A group was not a thing on the sheet either, only ticks among the
  * other rooms.
  *
- * So the sheet is ordered by music, which is what a group is (no room leads it). On top `this music`:
- * the record and the rooms that play it, each with its level, and one level for all of them. Under it
- * `elsewhere`, every other music with its rooms, and `quiet`, the rooms with nothing on. A room's line
- * does one thing, it takes you there; what puts rooms together is a word on the right that says what
- * it does — `bring here`, `join`, `take out`, `leave`, `split up` — and a word that would stop other
- * music says so first.
+ * So on top stands `this music`, which is what a group is (no room leads it): the record and the rooms
+ * that play it, each with its level, and one level for all of them. Under it the other rooms, one line
+ * each: the room, what is on in it, and one word. A line takes you there; the word puts the two
+ * together, and a word that would stop other music says so first. A room that is put with this music
+ * slides up to it.
+ *
+ * It listed the other musics before, each with its rooms under it and two words that were each
+ * other's mirror, `join` on the record and `bring here` on the room: a house of eight ran off the
+ * sheet and every line asked which way round. Which way is no question: to where it plays. `add`
+ * brings a room here; only where this room is silent and the other one plays is it `join`.
  *
  * One component in two places: over the page on a desk and from the foot of the screen on a phone.
  * What is set once and left alone — the scenes, the clocks — stands under it, and only when there is any.
@@ -25,6 +29,7 @@ import { DELAY_MAX_MS, DELAY_NUDGE_MS, useOutputDelay } from '@/state/useOutputD
 import { sceneable, useScenes } from '@/state/useScenes';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { horizontalDrag } from '@/art/drag';
+import { useSliding } from '@/art/houseRow';
 import { useVolumeControl } from '@/art/volume';
 import { outsideLine } from '@/art/outside';
 import { mainTitle } from '@/lib/title';
@@ -35,7 +40,7 @@ import type { ApiGroup, ApiGroupResult, ApiZoneState } from '@/api/types';
 /** How long a written group level stays on screen before the server's own reading takes over again. */
 const SETTLE_MS = 700;
 
-/** How long a word that asks twice — `everything off`, a `bring here` that stops music — waits. */
+/** How long a word that asks twice — `everything off`, an `add` that stops music — waits. */
 const ARMED_MS = 3200;
 
 /** What the house says when it will not move a room, in terms of the equipment. */
@@ -76,18 +81,18 @@ function titleOf(music: ApiZoneState): string {
   return title || music.source?.name || (music.powerState.power === 'off' ? translate('channels.off') : translate('channels.nothingPlaying'));
 }
 
-function Music({ channel, small, word }: { channel: Channel; small?: boolean; word?: React.ReactNode }) {
+function Music({ channel }: { channel: Channel }) {
   const api = useApi();
   const t = useT();
   const music = channel.music;
-  const cover = channel.hasTrack ? zoneSleeveCss(api, music, small ? 120 : 160) : undefined;
+  const cover = channel.hasTrack ? zoneSleeveCss(api, music, 160) : undefined;
   const off = music.powerState.power === 'off';
   const rooms = channel.members.length > 1 ? t('channels.rooms', { count: channel.members.length }) : '';
   const sub = [music.track?.artist, outsideLine(music), channel.hasTrack && !channel.playing ? t('channels.paused') : '', rooms]
     .filter(Boolean)
     .join(' · ');
   return (
-    <div className="cx-rk-music" data-small={small || undefined}>
+    <div className="cx-rk-music">
       <span className="cx-rk-cov" style={cover ? { backgroundImage: cover } : undefined} data-empty={!cover || undefined} aria-hidden="true">
         {!cover && (off ? <PowerGlyph size={16} /> : <SpeakerGlyph size={16} />)}
       </span>
@@ -95,7 +100,6 @@ function Music({ channel, small, word }: { channel: Channel; small?: boolean; wo
         <span className="cx-rk-title">{titleOf(music)}</span>
         {sub && <span className="cx-rk-sub">{sub}</span>}
       </span>
-      {word ?? <span />}
     </div>
   );
 }
@@ -104,56 +108,102 @@ function Music({ channel, small, word }: { channel: Channel; small?: boolean; wo
 type Word = {
   label: string;
   onPress: () => void;
-  /** What it will stop, said under the room's name: on hover on a desk, and on the first press in the hand. */
+  /** What it does to whom, for the pointer resting on it. */
+  title?: string | undefined;
+  /** What it will stop, said in place of what is on: on hover on a desk, and on the first press in the hand. */
   then?: string | undefined;
 };
 
 // --- one room ------------------------------------------------------------------
 
+function Act({ word, pending, armed }: { word: Word | null; /** Asked for, not yet answered by the house. */ pending: boolean; armed: boolean }) {
+  const t = useT();
+  return word ? (
+    <button type="button" className="cx-rk-act mono" data-pending={pending || undefined} disabled={pending} onClick={word.onPress} title={word.title}>
+      {armed ? t('channels.sure') : word.label}
+    </button>
+  ) : (
+    <span />
+  );
+}
+
+/** A room that plays your music: its level, and the word that takes it out. */
 function Room({
   zone,
   here,
-  level,
+  word,
+  pending,
+  onSelect,
+}: {
+  zone: ApiZoneState;
+  /** The room you stand in. */
+  here: boolean;
+  word: Word | null;
+  pending: boolean;
+  onSelect: () => void;
+}) {
+  const t = useT();
+  const control = useVolumeControl(zone);
+  return (
+    <div className="cx-rk-room" data-room={zone.id} data-here={here || undefined} data-level>
+      <button type="button" className="cx-rk-room-name" onClick={onSelect} title={here ? zone.name : t('channels.goTo', { room: zone.name })}>
+        <span className="cx-rk-room-txt">{zone.name}</span>
+      </button>
+      <Level pct={control.pct} active={control.active} onPointerDown={control.onPointerDownH} />
+      <span className="cx-rk-val">{control.value}</span>
+      <Act word={word} pending={pending} armed={false} />
+    </div>
+  );
+}
+
+/**
+ * Another room: its sleeve, its name, and what is on in it. Rooms that play together there stand as
+ * one, as on Home: sleeves a seam apart, no line between them, and their music said once, at the first.
+ */
+function Other({
+  zone,
+  channel,
   word,
   pending,
   armed,
   onSelect,
 }: {
   zone: ApiZoneState;
-  /** The room you stand in. */
-  here: boolean;
-  /** Its level is drawn: it plays your music. */
-  level: boolean;
+  channel: Channel;
   word: Word | null;
-  /** Asked for, not yet answered by the house. */
   pending: boolean;
   /** Its word was pressed once and waits for the second press. */
   armed: boolean;
   onSelect: () => void;
 }) {
+  const api = useApi();
   const t = useT();
-  const control = useVolumeControl(zone);
+  const { music, members } = channel;
+  const cover = channel.hasTrack ? zoneSleeveCss(api, music, 120) : undefined;
   const off = zone.powerState.power === 'off';
+  const place = members.length < 2 ? undefined : members[0]?.id === zone.id ? 'first' : members[members.length - 1]?.id === zone.id ? 'last' : 'mid';
+  const how = channel.playing ? '' : off ? t('channels.roomOff') : channel.hasTrack ? t('channels.paused') : t('channels.quiet');
+  const sub =
+    place && place !== 'first' ? '' : [channel.hasTrack ? titleOf(music) : '', channel.hasTrack ? outsideLine(music) : '', how].filter(Boolean).join(' · ');
   return (
-    <div className="cx-rk-room" data-here={here || undefined} data-level={level || undefined} data-armed={armed || undefined}>
-      <button type="button" className="cx-rk-room-name" onClick={onSelect} title={here ? zone.name : t('channels.goTo', { room: zone.name })}>
-        <span className="cx-rk-room-txt">{zone.name}</span>
-        {!level && off && <span className="cx-rk-off">{t('channels.roomOff')}</span>}
-        {word?.then && <span className="cx-rk-then">{word.then}</span>}
+    <div
+      className="cx-rk-room cx-rk-other"
+      data-room={zone.id}
+      data-place={place}
+      data-on={channel.playing || undefined}
+      data-armed={armed || undefined}
+    >
+      <button type="button" className="cx-rk-room-name" onClick={onSelect} title={t('channels.goTo', { room: zone.name })}>
+        <span className="cx-rk-cov" style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true">
+          {!cover && (off ? <PowerGlyph size={14} /> : <SpeakerGlyph size={14} />)}
+        </span>
+        <span className="cx-rk-other-txt">
+          <span className="cx-rk-room-txt">{zone.name}</span>
+          {sub && <span className="cx-rk-sub">{sub}</span>}
+          {word?.then && <span className="cx-rk-then">{word.then}</span>}
+        </span>
       </button>
-      {level && (
-        <>
-          <Level pct={control.pct} active={control.active} onPointerDown={control.onPointerDownH} />
-          <span className="cx-rk-val">{control.value}</span>
-        </>
-      )}
-      {word ? (
-        <button type="button" className="cx-rk-act mono" data-pending={pending || undefined} disabled={pending} onClick={word.onPress}>
-          {armed ? t('channels.sure') : word.label}
-        </button>
-      ) : (
-        <span />
-      )}
+      <Act word={word} pending={pending} armed={armed} />
     </div>
   );
 }
@@ -298,7 +348,7 @@ export function RoomsSheet({
       return next;
     });
 
-  /* A word pressed once that waits for its second press: `everything off`, or a `bring here` in the hand
+  /* A word pressed once that waits for its second press: `everything off`, or an `add` in the hand
      that would stop other music. One at a time. */
   const [armed, setArmed] = useState<string | null>(null);
   useEffect(() => {
@@ -426,12 +476,21 @@ export function RoomsSheet({
   const movable = (channel: Channel | null): boolean => !channel?.group || channel.group.kind === 'sonn';
   const mineTitle = mine?.hasTrack ? titleOf(mine.music) : '';
 
-  /** `bring here` for a room of another music, or a quiet one; null where the room cannot come. */
-  const bringWord = (zone: ApiZoneState, from: Channel): Word | null => {
+  /** The word that puts another room and this one together; null where they cannot be. */
+  const wordFor = (zone: ApiZoneState, from: Channel): Word | null => {
+    /* A speaker's own source (a game console, its TV input) is that speaker's; nothing joins it. */
+    const joinable =
+      canGroup && from.group?.kind !== 'speaker' && !outsideLine(from.music) && !from.members.some((member) => member.id === localId);
+    if (joinable && selected && from.playing && !mine?.playing) {
+      /* Once for a group: it is its music that is joined, not one of its rooms. */
+      return from.members[0]?.id === zone.id
+        ? { label: t('channels.join'), title: t('channels.joinTitle', { title: titleOf(from.music), room: selected.name }), onPress: () => join(from) }
+        : null;
+    }
     if (!canGroup || zone.id === localId || !movable(from)) {
       return null;
     }
-    const key = `bring-${zone.id}`;
+    const key = `add-${zone.id}`;
     const stops = from.hasTrack && from.playing ? titleOf(from.music) : '';
     const leaves = from.members.length > 1;
     const then = !stops
@@ -440,7 +499,8 @@ export function RoomsSheet({
         ? t(leaves ? 'channels.then.leavesPlays' : 'channels.then.stopsPlays', { stops, plays: mineTitle })
         : t(leaves ? 'channels.then.leaves' : 'channels.then.stops', { stops });
     return {
-      label: t('channels.bringHere'),
+      label: t('channels.add'),
+      title: mineTitle ? t('channels.joinTitle', { title: mineTitle, room: zone.name }) : undefined,
       then,
       onPress: () => {
         /* In the hand there is no hover to read the consequence by, so the first press says it. */
@@ -453,11 +513,17 @@ export function RoomsSheet({
     };
   };
 
-  const elsewhere = channels.filter((channel) => channel !== mine && channel.hasTrack);
-  const quiet = channels
-    .filter((channel) => channel !== mine && !channel.hasTrack)
+  /* In the house's order, a group at its first room's place; this browser last. */
+  const others = channels
+    .filter((channel) => channel !== mine)
     .flatMap((channel) => channel.members.map((zone) => ({ zone, channel })))
     .sort((a, b) => Number(a.zone.id === localId) - Number(b.zone.id === localId));
+  /* The room you stand in first, then the others in the house's order. */
+  const together = mine && selected ? [selected, ...mine.members.filter((member) => member.id !== selected.id)] : [];
+  const changes = group !== null && movable(mine);
+
+  const sheet = useRef<HTMLDivElement>(null);
+  useSliding(sheet, [...together.map((zone) => zone.id), '|', ...others.map(({ zone }) => zone.id)].join());
 
   /* The head of your music: dissolve a group, else this room's power. */
   let headWord: React.ReactNode = null;
@@ -479,7 +545,7 @@ export function RoomsSheet({
   }
 
   return (
-    <div className="cx-rk" data-phone={phone || undefined}>
+    <div className="cx-rk" ref={sheet} data-phone={phone || undefined}>
       {mine && selected && (
         <>
           <div className="cx-rk-head">
@@ -488,24 +554,17 @@ export function RoomsSheet({
             {headWord}
           </div>
           <Music channel={mine} />
-          <div className="cx-rk-rooms">
+          <div className="cx-rk-rooms" data-fixed={!changes || undefined}>
             {group && mine.members.length > 1 && <Together group={group} count={mine.members.length} />}
-            {/* The room you stand in first, then the others in the house's order. */}
-            {[selected, ...mine.members.filter((member) => member.id !== selected.id)].map((zone) => {
+            {together.map((zone) => {
               const here = zone.id === selected.id;
-              const word: Word | null =
-                group && movable(mine)
-                  ? { label: here ? t('channels.leave') : t('channels.takeOut'), onPress: () => leave(zone) }
-                  : null;
               return (
                 <Room
                   key={zone.id}
                   zone={zone}
                   here={here}
-                  level
-                  word={word}
+                  word={changes ? { label: here ? t('channels.leave') : t('channels.takeOut'), onPress: () => leave(zone) } : null}
                   pending={pending.has(zone.id)}
-                  armed={false}
                   onSelect={() => onSelect(zone.id)}
                 />
               );
@@ -514,77 +573,27 @@ export function RoomsSheet({
         </>
       )}
 
-      {elsewhere.length > 0 && (
+      {others.length > 0 && (
         <>
           <div className="cx-rk-head">
-            <span className="cx-sec-lbl mono">{mine ? t('channels.elsewhere') : t('channels.playing')}</span>
+            <span className="cx-sec-lbl mono">{mine ? t('channels.otherRooms') : t('channels.allRooms')}</span>
             <span className="cx-sec-rule" />
           </div>
-          {elsewhere.map((channel) => {
-            /* A speaker's own source (a game console, its TV input) is that speaker's; nothing joins it. */
-            const joinable =
-              canGroup &&
-              channel.group?.kind !== 'speaker' &&
-              !outsideLine(channel.music) &&
-              !channel.members.some((member) => member.id === localId);
-            return (
-              <div className="cx-rk-block" key={channel.key}>
-                <Music
+          <div className="cx-rk-others">
+            {others.map(({ zone, channel }) => {
+              const word = wordFor(zone, channel);
+              return (
+                <Other
+                  key={zone.id}
+                  zone={zone}
                   channel={channel}
-                  small
-                  word={
-                    joinable ? (
-                      <button
-                        type="button"
-                        className="cx-rk-act mono"
-                        data-pending={(selected && pending.has(selected.id)) || undefined}
-                        onClick={() => join(channel)}
-                        title={selected ? t('channels.joinTitle', { title: titleOf(channel.music), room: selected.name }) : t('channels.joinTitleHere', { title: titleOf(channel.music) })}
-                      >
-                        {t('channels.join')}
-                      </button>
-                    ) : undefined
-                  }
+                  word={word}
+                  pending={pending.has(zone.id) || (word?.label === t('channels.join') && selected !== null && pending.has(selected.id))}
+                  armed={armed === `add-${zone.id}`}
+                  onSelect={() => onSelect(zone.id)}
                 />
-                <div className="cx-rk-rooms">
-                  {channel.members.map((zone) => (
-                    <Room
-                      key={zone.id}
-                      zone={zone}
-                      here={false}
-                      level={false}
-                      word={bringWord(zone, channel)}
-                      pending={pending.has(zone.id)}
-                      armed={armed === `bring-${zone.id}`}
-                      onSelect={() => onSelect(zone.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </>
-      )}
-
-      {quiet.length > 0 && (
-        <>
-          <div className="cx-rk-head">
-            <span className="cx-sec-lbl mono">{t('channels.quiet')}</span>
-            <span className="cx-sec-rule" />
-          </div>
-          <div className="cx-rk-rooms" data-quiet>
-            {quiet.map(({ zone, channel }) => (
-              <Room
-                key={zone.id}
-                zone={zone}
-                here={false}
-                level={false}
-                word={bringWord(zone, channel)}
-                pending={pending.has(zone.id)}
-                armed={false}
-                onSelect={() => onSelect(zone.id)}
-              />
-            ))}
+              );
+            })}
           </div>
         </>
       )}

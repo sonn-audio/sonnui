@@ -30,7 +30,7 @@ import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
-import { groupPlace, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, orderOf, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
 import { outsideLine } from '@/art/outside';
 import { greeting } from '@/art/Stage';
 import { bareAlbum, mainTitle } from '@/lib/title';
@@ -203,7 +203,7 @@ export function House({
   const count = roomless ? lately.length : rooms.length;
 
   const row = useRef<HTMLDivElement>(null);
-  useSliding(row, rooms);
+  useSliding(row, orderOf(rooms));
 
   /* The light in the house is what plays in it: the room you stand in if it plays, else the first
      that does. Nothing playing, no light. */
