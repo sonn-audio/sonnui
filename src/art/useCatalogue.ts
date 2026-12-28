@@ -110,6 +110,12 @@ export type CatalogueState = {
   summary: Catalogue | null | undefined;
   /** The services that hold the open kind, in the server's order. */
   holders: Array<{ service: string; name: string }>;
+  /**
+   * Every source of the house, in the server's order and the same whatever is open, so each keeps
+   * its place in the line. `at` is where a press on it leads: the open tab when it has something
+   * there, else the first tab where it does. Empty until all of them are known.
+   */
+  sources: Array<{ service: string; name: string; at: CatalogueTab }>;
   /** How many of a kind there are, under the source in effect. Null when not known yet. */
   count: (tab: CatalogueTab) => number | null;
   inputs: ApiInput[];
@@ -265,6 +271,19 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
           .map((entry) => ({ service: entry.service, name: entry.name }))
       : [];
   }, [summary, kind, tab, whole]);
+  const sources = useMemo(() => {
+    if (summary === undefined || whole === undefined) {
+      return [];
+    }
+    const names = new Map([...(summary?.services ?? []), ...(whole?.services ?? [])].map((entry) => [entry.service, entry.name]));
+    const fronted = new Set((whole?.shelves ?? []).flatMap((shelf) => shelf.services));
+    return [...names].flatMap(([service, name]) => {
+      const kinds = summary?.services.find((entry) => entry.service === service)?.kinds;
+      const has = tabs.map((entry) => entry.tab).filter((to) => (to === 'discover' ? fronted.has(service) : to !== 'inputs' && (kinds?.[to] ?? 0) > 0));
+      const at = has.includes(tab) ? tab : has[0];
+      return at ? [{ service, name, at }] : [];
+    });
+  }, [summary, whole, tabs, tab]);
   /* A source that holds none of this kind narrows it to nothing; it stands down until a kind it
      does hold is open again, rather than being forgotten. */
   const source = chosen && holders.some((entry) => entry.service === chosen) ? chosen : null;
@@ -511,6 +530,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
     setSort: sortable ? setOrder : null,
     summary,
     holders,
+    sources,
     count,
     inputs,
     list: key,

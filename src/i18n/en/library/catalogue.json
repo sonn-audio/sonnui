@@ -22,6 +22,7 @@
   "noSources": "no sources yet",
   "allSources": "all sources",
   "open": "open {name}",
+  "elsewhere": "{name}: {kind}",
   "noCatalogue": "this server keeps no catalogue yet",
   "reading": "reading what the house has…",
   "nothingOfKind": "nothing of this kind yet",

@@ -72,8 +72,8 @@ function side<T>(row: T[], open: T, to: T): 1 | -1 {
  * The kinds, as the head of the page.
  *
  * The page was headed `Music` over a ruled table of six cells, which is a title and then a form.
- * The kinds *are* what the page is called — it is the albums, or the artists — so the open one
- * is the heading and the others stand beside it as the other things it could be.
+ * The kinds *are* what the page is called — it is the albums, or the artists — so together they are
+ * its heading, one size, the open one lit. The open one was larger, and every turn moved the rest.
  */
 export function CatalogueKinds({ cat }: { cat: CatalogueState }) {
   const t = useT();
@@ -311,7 +311,7 @@ export function Catalogue({
     (cat.summary?.services ?? []).every((entry) => entry.service === 'radio' || Object.values(entry.kinds).every((n) => n === 0));
 
   /* A source as the line says it: its mark, as the sources' setup has it, then its name. */
-  const named = (holder: { service: string; name: string }): React.ReactNode => {
+  const named = (holder: { service: string; name: string }, on: boolean): React.ReactNode => {
     const mark = sourceMark(holder.service);
     return (
       <>
@@ -321,7 +321,7 @@ export function Catalogue({
           </i>
         )}
         {holder.name}
-        {door?.id === holder.service && <ForwardGlyph size={9} className="cx-narrow-door" />}
+        {on && <ForwardGlyph size={9} className="cx-narrow-door" />}
       </>
     );
   };
@@ -356,41 +356,60 @@ export function Catalogue({
 
   return (
     <>
-      {place && listing && (cat.holders.length > 0 || cat.setSort || configure) && createPortal(
+      {place && listing && (cat.sources.length > 0 || bare) && createPortal(
         <div className="cx-narrow mono">
           <div className="cx-narrow-sources">
-            {cat.holders.length === 0 && bare && <span>{t('catalogue.noSources')}</span>}
-            {cat.holders.length > 1 && (
+            {cat.sources.length === 0 && bare && <span>{t('catalogue.noSources')}</span>}
+            {cat.sources.length > 1 && (
               <button type="button" data-on={!cat.source || undefined} onClick={() => cat.source && swap(() => cat.setSource(null), 'inner', -1)}>
                 {t('catalogue.allSources')}
               </button>
             )}
-            {cat.holders.map((holder) =>
-              cat.holders.length > 1 ? (
+            {/*
+              Every source, whatever is open: which of them hold this kind differs from tab to tab, and
+              a line that dropped the others moved all of them at every turn. One with nothing here is
+              quieter, and leads to where it does have something.
+            */}
+            {cat.sources.map((source) => {
+              const on = door?.id === source.service && (cat.source !== null || cat.sources.length === 1);
+              const away = source.at !== cat.tab;
+              return (
                 <button
                   type="button"
-                  key={holder.service}
-                  data-on={cat.source === holder.service || undefined}
-                  style={flies(holder.service)}
-                  title={door?.id === holder.service ? t('catalogue.open', { name: door.name }) : undefined}
-                  onClick={() =>
-                    cat.source === holder.service
-                      ? door && onOpenService(door)
-                      : swap(() => cat.setSource(holder.service), 'inner', side([null, ...cat.holders.map((entry) => entry.service)], cat.source, holder.service))
+                  key={source.service}
+                  data-on={on || undefined}
+                  data-away={away || undefined}
+                  style={flies(source.service)}
+                  title={
+                    on && door
+                      ? t('catalogue.open', { name: door.name })
+                      : away
+                        ? t('catalogue.elsewhere', { name: source.name, kind: t(`catalogue.tabs.${source.at}`) })
+                        : undefined
                   }
+                  onClick={() => {
+                    if (on && door) {
+                      onOpenService(door);
+                      return;
+                    }
+                    const order = cat.tabs.map((entry) => entry.tab);
+                    const to = away
+                      ? side(order, cat.tab, source.at)
+                      : side([null, ...cat.sources.map((entry) => entry.service)], cat.source, source.service);
+                    swap(
+                      () => {
+                        cat.setSource(source.service);
+                        cat.setTab(source.at);
+                      },
+                      'inner',
+                      to,
+                    );
+                  }}
                 >
-                  {named(holder)}
+                  {named(source, on)}
                 </button>
-              ) : door ? (
-                <button type="button" key={holder.service} data-on style={flies(holder.service)} title={t('catalogue.open', { name: door.name })} onClick={() => onOpenService(door)}>
-                  {named(holder)}
-                </button>
-              ) : (
-                <span key={holder.service} data-on style={flies(holder.service)}>
-                  {named(holder)}
-                </span>
-              ),
-            )}
+              );
+            })}
             {/*
               Adding one, as the next place in their row: a plus where their marks are. It is the
               source that is not there yet, not one more to pick, and quiet until asked for.
@@ -412,16 +431,16 @@ export function Catalogue({
               </>
             )}
           </div>
-          {cat.setSort && (
+          {/* A kind with one order only keeps the word's place, so nothing beside it moves. */}
             <button
               type="button"
               className="cx-narrow-sort"
+              data-none={!cat.setSort || undefined}
               title={t(`catalogue.sort.${cat.sort}.title`)}
               onClick={() => swap(() => cat.setSort?.(SORTS[cat.sort].next), 'inner')}
             >
               {t(`catalogue.sort.${cat.sort}.word`)}
             </button>
-          )}
         </div>,
         place,
       )}
