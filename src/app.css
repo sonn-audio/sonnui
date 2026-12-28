@@ -8998,41 +8998,48 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 /* --- discover: one screen, as Home is (`Discover.tsx`) -----------------------------------------
  *
- * One set of columns for the whole page. Above: the record put forward in the first, its words in
- * the ones after it, the four others in the last three. Under it: the shelves' names in the first,
- * the chosen shelf's sleeves in the rest. So every sleeve on the page is one column wide and every
- * edge below stands under one above. A low window takes a column more, which makes them all smaller.
+ * Two things on one set of columns: the record put forward, two columns wide, and the chosen shelf
+ * in the rest, two rows of it. Each has its name on the same line over it, so the large sleeve and
+ * the first row start together, and the record's own name stands beside the foot of the second row.
+ * A low window takes more columns, which makes every sleeve smaller.
  */
 
 .cx-disc {
   --cols: 6;
   --gap: 24px;
-  --col: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  --headline: 46px;
 
-  display: flex;
-  flex-direction: column;
-  gap: clamp(22px, 4vh, 40px);
-  padding-top: 4px;
-}
-
-.cx-disc-top,
-.cx-disc-shelves {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   column-gap: var(--gap);
 }
 
 .cx-disc-lead {
-  display: grid;
-  grid-column: 1 / -4;
-  grid-template-columns: subgrid;
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / 3;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.cx-disc-why {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--headline);
+  padding-bottom: 12px;
+}
+
+.cx-disc-why > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cx-root .cx-disc-lead-cov {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  align-self: start;
   overflow: hidden;
   border-radius: 3px;
   background-color: var(--s2);
@@ -9048,60 +9055,43 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   border-radius: 50%;
 }
 
-.cx-disc-lead-txt {
+.cx-disc-lead-foot {
   display: flex;
-  flex-direction: column;
-  grid-column: 2 / -1;
-  align-items: flex-start;
-  min-width: 0;
-  padding: 2px 12px 0 0;
+  align-items: center;
+  gap: 20px;
+  margin-top: 14px;
 }
 
-.cx-disc-why {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.cx-disc-lead-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
 .cx-root .cx-disc-lead-name {
-  display: -webkit-box;
-  margin-top: 14px;
-  /* The tails of the last line, inside what is cut off. */
-  padding-bottom: 0.14em;
+  max-width: 100%;
   overflow: hidden;
-  font-size: clamp(30px, 3.5vw, 68px);
+  /* As large as its sleeve is wide. */
+  font-size: clamp(22px, 8.2cqi, 48px);
   font-weight: 300;
-  line-height: 1.04;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--t1);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.cx-root .cx-disc-lead-name[data-long] {
-  font-size: clamp(26px, 2.6vw, 50px);
 }
 
 .cx-disc-lead-who {
-  margin-top: 4px;
-  font-size: 18px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
   font-weight: 300;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--t3);
-}
-
-.cx-disc-lead-acts {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-top: auto;
-  padding-top: 14px;
-}
-
-.cx-disc-lead-acts .cx-first-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
 }
 
 /* A service's mark, as small as the words beside it and as quiet. */
@@ -9122,150 +9112,111 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   height: 14px;
 }
 
-/* The others: as tall together as the sleeve they stand beside. */
-.cx-disc-others {
-  grid-column: -4 / -1;
+.cx-disc-shelf {
+  grid-column: 3 / -1;
   min-width: 0;
 }
 
-.cx-disc-list {
+.cx-disc-shelf-head {
   display: flex;
-  flex-direction: column;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: 14px;
+  height: var(--headline);
+  padding-bottom: 12px;
 }
 
-.cx-disc-list > li {
+.cx-root .cx-disc-shelf-name {
   display: flex;
-  flex: 1 1 0;
-  min-height: 48px;
-}
-
-.cx-root .cx-disc-others .cx-upnext-item {
-  width: 100%;
-  padding: 0;
-  box-shadow: inset 0 1px 0 var(--hair-soft);
-}
-
-.cx-root .cx-disc-list > li:first-child .cx-upnext-item {
-  box-shadow: none;
-}
-
-.cx-root .cx-disc-others .cx-upnext-art {
-  width: 40px;
-  height: 40px;
-}
-
-.cx-disc-others .cx-upnext-txt {
-  flex: 1;
-  min-width: 0;
-}
-
-.cx-disc-others .cx-disc-mark {
-  padding-left: 16px;
-  opacity: 0.45;
-  transition: opacity 0.18s;
-}
-
-.cx-disc-others .cx-upnext-item:hover .cx-disc-mark {
-  opacity: 1;
-}
-
-/* The shelves' names: as far down as the window goes, closer together where there are many. */
-.cx-disc-shelves-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-}
-
-.cx-disc-words {
-  /* From the top of the list to the bar: the window, less the head, the sleeve above and the bar. */
-  --head: 340px;
-  --room: calc(100vh - var(--head) - (100vw - 200px) / var(--cols));
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-height: max(var(--room), 180px);
-  margin-top: -4px;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.cx-disc-words::-webkit-scrollbar {
-  display: none;
-}
-
-.cx-disc-words .cx-home-lately-lit {
-  display: none;
-}
-
-.cx-root .cx-disc-word {
-  display: flex;
-  flex: none;
   align-items: center;
   gap: 10px;
-  height: clamp(23px, calc(var(--room) / var(--names)), 32px);
-  font-size: 13.5px;
-  text-align: left;
+  min-width: 0;
+  height: 44px;
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--t1);
+}
+
+.cx-disc-shelf-name > span,
+.cx-disc-next > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cx-disc-shelf-head > .cx-home-lbl {
+  flex: none;
+  white-space: nowrap;
+}
+
+.cx-disc-shelf-name svg {
+  flex: none;
+  color: var(--t4);
+  transition: transform 0.18s;
+}
+
+.cx-disc-shelf-name[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* The shelf after this one, at the far end of the line. */
+.cx-root .cx-disc-next {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 44px;
+  margin-left: auto;
+  font-size: 13.5px;
   color: var(--t5);
   transition: color 0.18s;
 }
 
-.cx-disc-word > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.cx-disc-next svg {
+  flex: none;
 }
 
-.cx-root .cx-disc-word:hover {
-  color: var(--t2);
-}
-
-.cx-root .cx-disc-word[data-on] {
+.cx-root .cx-disc-next:hover {
   color: var(--t1);
 }
 
-.cx-disc-word .cx-disc-mark :is(svg, img) {
-  width: 12px;
-  height: 12px;
+/* All the shelves by name, where the sleeves were. */
+.cx-disc-index {
+  columns: 3;
+  column-gap: var(--gap);
 }
 
-/* More names than the window is tall for: they fade where they go on. */
-.cx-disc-words[data-more] {
-  padding-bottom: 26px;
-  mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+.cx-root .cx-disc-index button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 46px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t4);
+  break-inside: avoid;
+  transition: color 0.18s;
 }
 
-.cx-disc-words[data-more][data-above] {
-  mask-image: linear-gradient(transparent, #000 40px calc(100% - 40px), transparent);
+.cx-root .cx-disc-index button:is(:hover, [aria-current]) {
+  color: var(--t1);
 }
 
-/* The kinds and the sources on one line: a head less tall. */
-@media (min-width: 1600px) {
-  .cx-disc-words {
-    --head: 318px;
-  }
-}
-
-/* The chosen shelf: whole sleeves on the page's columns, and in the margin the edge of the next. */
+/* The sleeves: whole ones on the page's columns, and in the margin the edge of the next. */
 .cx-disc-rowbox {
   position: relative;
-  container-type: inline-size;
-  grid-column: 2 / -1;
   min-width: 0;
 }
 
 .cx-disc-row {
   display: grid;
+  grid-template-rows: repeat(2, auto);
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - (var(--cols) - 2) * var(--gap)) / (var(--cols) - 1));
-  column-gap: var(--gap);
+  grid-auto-columns: calc((100% - (var(--cols) - 3) * var(--gap)) / (var(--cols) - 2));
+  gap: 20px var(--gap);
   align-content: start;
   margin: -4px calc(-1 * var(--browse-pad)) 0 0;
   padding: 4px var(--browse-pad) 0 0;
@@ -9274,22 +9225,30 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   scrollbar-width: none;
 }
 
+/* No more than fit: they read along the row, and none stands alone in a last column. */
+.cx-disc-row[data-whole] {
+  grid-template-rows: none;
+  grid-template-columns: repeat(calc(var(--cols) - 2), minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+
 .cx-disc-row::-webkit-scrollbar {
   display: none;
 }
 
 .cx-disc-row .cx-tile {
+  min-width: 0;
   scroll-snap-align: start;
 }
 
-/* A turn of the row, in the space at either end of it, as tall as the sleeves. */
+/* A turn of the sleeves, in the space at either end of them. */
 .cx-disc-turn {
   position: absolute;
   top: 0;
+  bottom: 0;
   display: none;
   place-items: center;
   width: var(--browse-pad);
-  height: calc((100cqi - (var(--cols) - 2) * var(--gap)) / (var(--cols) - 1));
   color: var(--t1);
   opacity: 0;
   transition: opacity 0.18s;
@@ -9320,94 +9279,83 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 }
 
-@media (min-width: 980px) and (max-height: 760px), (min-width: 980px) and (min-aspect-ratio: 2/1) {
+@media (min-width: 980px) and (max-height: 760px), (min-width: 980px) and (min-aspect-ratio: 9/5) {
   .cx-disc {
     --cols: 7;
   }
 }
 
-/* A narrow desk: its column is not as tall as four lines. */
-@media (min-width: 980px) and (max-width: 1360px) {
-  .cx-disc-list > li:nth-child(n + 4) {
-    display: none;
+@media (min-width: 980px) and (max-height: 720px), (min-width: 980px) and (min-aspect-ratio: 21/10) {
+  .cx-disc {
+    --cols: 8;
   }
 }
 
-/* A phone: the record, the list under it, and the shelf's sleeves to swipe under the line of names. */
+/* A phone: the record beside its name, and the shelf under it to swipe, in sight at once. */
 @media (max-width: 979px) {
-  .cx-disc-top,
-  .cx-disc-shelves {
+  .cx-disc {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 22px;
   }
 
-  .cx-disc-shelves {
-    row-gap: 16px;
+  .cx-disc-lead,
+  .cx-disc-shelf {
+    grid-column: 1;
   }
 
   .cx-disc-lead {
-    grid-column: 1;
+    display: grid;
     grid-template-columns: 38vw minmax(0, 1fr);
     column-gap: 20px;
   }
 
-  .cx-disc-lead-txt {
-    padding: 2px 0 0;
+  .cx-disc-why {
+    grid-column: 1 / -1;
   }
 
-  .cx-disc-lead-who {
-    font-size: 15px;
-  }
-
-  .cx-disc-others,
-  .cx-disc-rowbox {
-    grid-column: 1;
-  }
-
-  .cx-disc-list > li {
-    min-height: 60px;
-  }
-
-  .cx-root .cx-disc-others .cx-upnext-art {
-    width: 48px;
-    height: 48px;
-  }
-
-  .cx-disc-shelves-head {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 22px;
-    box-shadow: inset 0 -1px 0 var(--hair);
-  }
-
-  .cx-disc-words,
-  .cx-disc-words[data-more],
-  .cx-disc-words[data-more][data-above] {
-    flex: 1;
-    flex-direction: row;
-    gap: 22px;
-    width: auto;
+  .cx-disc-lead-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
     min-width: 0;
-    max-height: none;
     margin-top: 0;
-    padding-bottom: 0;
-    overflow: auto hidden;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
   }
 
-  .cx-disc-words .cx-home-lately-lit {
-    bottom: 0;
-    display: block;
+  .cx-disc-lead-txt {
+    flex: none;
+    max-width: 100%;
   }
 
-  .cx-root .cx-disc-word {
-    height: 44px;
-    font-size: 14px;
+  .cx-root .cx-disc-lead-name {
+    display: -webkit-box;
+    line-height: 1.12;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
-  .cx-disc-row {
+  .cx-disc-row,
+  .cx-disc-row[data-whole] {
+    grid-template-rows: repeat(2, auto);
+    grid-template-columns: none;
+    grid-auto-flow: column;
     grid-auto-columns: 40vw;
     column-gap: 18px;
+  }
+
+  /* No room for two names on the line: the arrow alone. */
+  .cx-disc-next > span {
+    display: none;
+  }
+
+  .cx-root .cx-disc-next {
+    flex: none;
+    justify-content: flex-end;
+    width: 44px;
+  }
+
+  .cx-disc-index {
+    columns: 1;
   }
 }
 

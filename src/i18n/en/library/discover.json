@@ -2,12 +2,9 @@
   "single": "single",
   "ep": "EP",
   "play": "Play",
-  "open": "open ›",
-  "alsoTodayLabel": "Also today",
-  "openItem": "Open {name}",
-  "playItem": "Play {name}",
-  "shelves": "Shelves",
+  "shelves": "All shelves",
   "back": "Back",
   "on": "More",
-  "all": "all ›"
+  "all": "all ›",
+  "next": "Next shelf: {name}"
 }
