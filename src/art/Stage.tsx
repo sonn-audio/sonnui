@@ -19,7 +19,7 @@ import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { horizontalDrag } from '@/art/drag';
-import { useVolumeControl } from '@/art/volume';
+import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
 import type { RoomDrag } from '@/art/useRoomDrag';
@@ -294,12 +294,19 @@ function Favourite({ cur }: { cur: Cur }) {
   );
 }
 
-/** A room's volume, as a horizontal fader with a readout that appears while dragging. */
+/**
+ * The level of what plays, as a horizontal fader with a readout that appears while dragging: the
+ * room's own, and in a group that of all its rooms together, named so, as play and next are theirs
+ * together too. Each by itself is in the room sheet.
+ */
 export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
-  const control = useVolumeControl(cur.zone);
+  const own = useVolumeControl(cur.zone);
+  const group = cur.grouped ? (cur.zone?.group ?? null) : null;
+  const all = useGroupVolume(group);
+  const control = group ? all : own;
   return (
     <span className={className}>
-      <SpeakerGlyph size={15} />
+      {group ? <span className="cx-vol-all mono">{togetherWord(group.members.length)}</span> : <SpeakerGlyph size={15} />}
       <span className="cx-vol-slider" onPointerDown={control.onPointerDownH}>
         <span className="cx-vol-rail">
           <span className="cx-vol-fill" style={{ width: control.pct }} />

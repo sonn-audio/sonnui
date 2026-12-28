@@ -1387,15 +1387,14 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   /* Three columns that cannot run into each other: what plays, the transport, the level. */
   display: grid;
   /* The level's side never gives way. Where the window is tight it is what plays
-     that shortens, and with room to spare the two sides are equal and the transport is centred.
-     The timeline is the one that yields first (`--pbar-mid`, stepped with the window below): a
-     grid gives a column its most before it evens out the two beside it. */
-  grid-template-columns: minmax(0, 1fr) minmax(240px, var(--pbar-mid, 440px)) minmax(max-content, 1fr);
+     that shortens, and with room to spare the two sides are equal and the transport is centred. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   column-gap: 24px;
   align-items: center;
   flex: none;
   height: 84px;
-  padding: 0 30px;
+  /* The page's own margins, so the sleeve stands under what the page begins with. */
+  padding: 0 40px;
   border-top: 1px solid rgb(255 255 255 / 7%);
   transition:
     opacity 0.6s var(--cx-ease),
@@ -1439,6 +1438,8 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-pbar-meta {
   display: flex;
+  /* One width whatever plays, so the heart after it keeps its place. */
+  flex: 0 1 260px;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
@@ -1492,37 +1493,52 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-pbar-mid {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  min-width: 0;
+  gap: 22px;
 }
 
-.cx-pbar-tl {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  width: 100%;
-  height: 18px;
+/* The upper edge of the bar, filling: a hair to look at, as tall as a pointer needs to take hold of. */
+.cx-pbar-line {
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  right: 0;
+  left: 0;
 }
 
-.cx-pbar-tl .cx-bar {
-  flex: 1;
-}
-
-.cx-pbar-tl .cx-bar-rail {
+.cx-pbar-line .cx-bar-rail {
   height: 1px;
-  background: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 7%);
+}
+
+.cx-pbar-line .cx-bar-fill {
+  background: var(--t2);
+}
+
+.cx-pbar-line .cx-bar-knob {
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  background: var(--t1);
+  box-shadow: none;
+}
+
+.cx-pbar-line .cx-bar:is(:hover, [data-scrub]) .cx-bar-rail {
+  height: 3px;
 }
 
 .cx-pbar-time {
   flex: none;
+  width: 58px;
   font-size: 10.5px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-  color: var(--t6);
+  color: var(--t5);
+}
+
+.cx-pbar-time[data-side='start'] {
+  text-align: right;
 }
 
 .cx-pbar-live {
@@ -1558,7 +1574,33 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-pbar-vol .cx-vol-slider {
-  width: 96px;
+  width: 112px;
+}
+
+.cx-vol-all {
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  color: var(--t4);
+}
+
+.cx-pbar-sep {
+  margin: 0 2px;
+}
+
+/* The last glyph, not the button around it, ends on the page's margin. */
+.cx-pbar-ic:last-child {
+  margin-right: -8px;
+}
+
+/* Every control on the line of play's middle. */
+.cx-pbar .cx-transport button {
+  display: grid;
+  place-items: center;
+}
+
+.cx-pbar .cx-transport svg {
+  display: block;
 }
 
 .cx-pbar-ic {
@@ -8701,25 +8743,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   font-size: min(var(--fs, 56px), 6vw);
 }
 
-/*
- * The bar in a narrower window.
- *
- * The room's name is the top line's now, so the bar keeps its full timeline down to a small desk.
- * What gives way under that, in order: the length of the timeline, then the fader's. Each step is
- * where the two sides would stop being equal and the transport would leave the middle of the
- * window.
- */
+/* The bar in a narrower window: the fader gives way, so the transport stays in the middle. */
 @media (max-width: 1139px) {
-  .cx-pbar {
-    --pbar-mid: 340px;
-  }
-}
-
-@media (max-width: 1039px) {
-  .cx-pbar {
-    --pbar-mid: 280px;
-  }
-
   .cx-pbar-vol .cx-vol-slider {
     width: 72px;
   }

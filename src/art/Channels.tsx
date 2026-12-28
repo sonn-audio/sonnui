@@ -21,24 +21,20 @@
  * One component in two places: over the page on a desk and from the foot of the screen on a phone.
  * What is set once and left alone — the scenes, the clocks — stands under it, and only when there is any.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { ApiError } from '@/api/client';
 import { DELAY_MAX_MS, DELAY_NUDGE_MS, useOutputDelay } from '@/state/useOutputDelay';
 import { sceneable, useScenes } from '@/state/useScenes';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
-import { horizontalDrag } from '@/art/drag';
 import { useSliding } from '@/art/houseRow';
-import { useVolumeControl } from '@/art/volume';
+import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
 import { outsideLine } from '@/art/outside';
 import { mainTitle } from '@/lib/title';
 import { EmptyArtGlyph, PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
 import type { Channel } from '@/art/useCur';
 import type { ApiGroup, ApiGroupResult, ApiZoneState } from '@/api/types';
-
-/** How long a written group level stays on screen before the server's own reading takes over again. */
-const SETTLE_MS = 700;
 
 /** How long a word that asks twice — `everything off`, an `add` that stops music — waits. */
 const ARMED_MS = 3200;
@@ -210,43 +206,14 @@ function Other({
 
 // --- all of them together ------------------------------------------------------------
 
-/**
- * The group's one level: the average of its rooms, set through the server, which moves every room by
- * the same amount and keeps how they stand to each other — a room at its stop gives what it could not
- * take to the others. The client did that sum itself before there was a group volume to ask for.
- */
+/** The group's one level: see `useGroupVolume`. */
 function Together({ group, count }: { group: ApiGroup; count: number }) {
-  const api = useApi();
-  const t = useT();
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [active, setActive] = useState(false);
-  const settle = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(settle.current), []);
-
-  const value = dragging ?? Math.round(group.volume);
-  const onPointerDown = useMemo(
-    () =>
-      horizontalDrag(
-        (fraction) => {
-          const next = Math.round(fraction * 100);
-          setDragging(next);
-          void api.setGroupVolume(group.id, next).catch(() => undefined);
-        },
-        () => setActive(true),
-        () => {
-          setActive(false);
-          clearTimeout(settle.current);
-          settle.current = setTimeout(() => setDragging(null), SETTLE_MS);
-        },
-      ),
-    [api, group.id],
-  );
-
+  const control = useGroupVolume(group);
   return (
     <div className="cx-rk-room cx-rk-all" data-level>
-      <span className="cx-rk-all-lbl mono">{count === 2 ? t('channels.both') : count === 3 ? t('channels.allThree') : t('channels.allN', { count })}</span>
-      <Level pct={`${value}%`} active={active} onPointerDown={onPointerDown} />
-      <span className="cx-rk-val">{value}</span>
+      <span className="cx-rk-all-lbl mono">{togetherWord(count)}</span>
+      <Level pct={control.pct} active={control.active} onPointerDown={control.onPointerDownH} />
+      <span className="cx-rk-val">{control.value}</span>
       <span />
     </div>
   );

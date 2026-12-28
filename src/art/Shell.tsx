@@ -407,24 +407,26 @@ export function PlayerBar({
         {cur.hasTrack && <BarFavourite cur={cur} />}
       </div>
 
+      {/* How far along, as the bar's own upper edge: the line the frame draws there fills. The times
+          stand at either side of the transport, each in a place of its own so nothing shifts. */}
+      {cur.showBar && (
+        <div className="cx-pbar-line">
+          <Timeline cur={cur} bare />
+        </div>
+      )}
       <div className="cx-pbar-mid">
-        <Transport cur={cur} size="bar" />
-        {cur.showBar ? (
-          <div className="cx-pbar-tl mono">
-            <span className="cx-pbar-time">{cur.elapsed}</span>
-            <Timeline cur={cur} bare />
-            <span className="cx-pbar-time">{cur.remain}</span>
-          </div>
-        ) : cur.isLive ? (
-          <div className="cx-pbar-tl mono">
+        <span className="cx-pbar-time mono" data-side="start">
+          {cur.showBar ? (
+            cur.elapsed
+          ) : cur.isLive ? (
             <span className="cx-pbar-live">
               <i aria-hidden="true" />
               {t('shell.bar.live')}
             </span>
-          </div>
-        ) : (
-          <div className="cx-pbar-tl" aria-hidden="true" />
-        )}
+          ) : null}
+        </span>
+        <Transport cur={cur} size="bar" />
+        <span className="cx-pbar-time mono">{cur.showBar ? cur.remain : null}</span>
       </div>
 
       <div className="cx-pbar-right">
@@ -435,6 +437,8 @@ export function PlayerBar({
             <QueueGlyph size={17} />
           </button>
         )}
+        {/* What fills the screen stands apart from what opens over the page. */}
+        {(onHouse || cur.hasTrack) && <span className="cx-top-sep cx-pbar-sep" aria-hidden="true" />}
         {onHouse && (
           <button type="button" className="cx-pbar-ic" onClick={onHouse} aria-label={t('shell.bar.house')} title={t('shell.bar.houseTitle')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">

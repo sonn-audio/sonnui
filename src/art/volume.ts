@@ -17,11 +17,15 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { t as translate } from '@/i18n';
 import { horizontalDrag } from '@/art/drag';
-import type { ApiZoneState } from '@/api/types';
+import type { ApiGroup, ApiZoneState } from '@/api/types';
 
 /** How long the dragged value survives release, so it does not flick back to a stale report. */
 const SETTLE_MS = 400;
+
+/** And a group's: its level is the average of its rooms, which report one after the other. */
+const GROUP_SETTLE_MS = 700;
 
 export type VolumeControl = {
   /** What to display — the drag while dragging, the zone otherwise. */
@@ -66,4 +70,40 @@ export function useVolumeControl(zone: ApiZoneState | null): VolumeControl {
     active,
     onPointerDownH: horizontalDrag(write, () => setActive(true), end),
   };
+}
+
+/**
+ * The one level of a group: the average of its rooms, set through the server, which moves every room
+ * by the same amount and keeps how they stand to each other — a room at its stop gives what it could
+ * not take to the others.
+ */
+export function useGroupVolume(group: ApiGroup | null): VolumeControl {
+  const api = useApi();
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [active, setActive] = useState(false);
+  const settle = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => () => clearTimeout(settle.current), []);
+
+  const value = dragging ?? Math.round(group?.volume ?? 0);
+  const write = (fraction: number): void => {
+    if (!group) {
+      return;
+    }
+    const next = Math.round(fraction * 100);
+    setDragging(next);
+    void api.setGroupVolume(group.id, next).catch(() => undefined);
+  };
+  const end = (): void => {
+    setActive(false);
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => setDragging(null), GROUP_SETTLE_MS);
+  };
+
+  return { value, pct: `${value}%`, active, onPointerDownH: horizontalDrag(write, () => setActive(true), end) };
+}
+
+/** What the rooms of a group are called at their one level: "both", "all three", "all 5". */
+export function togetherWord(count: number): string {
+  return count === 2 ? translate('channels.both') : count === 3 ? translate('channels.allThree') : translate('channels.allN', { count });
 }
