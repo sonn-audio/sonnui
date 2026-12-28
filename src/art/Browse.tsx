@@ -742,7 +742,8 @@ export function TrackRow({
       data-over={over}
       /* Where it stands in its list, for a list that arrives row after row; past the first
          screenful they come together. */
-      style={{ '--n': Math.min(index, ARRIVING) } as React.CSSProperties}
+      /* `--long`: how much of ten minutes it lasts, which the catalogue's songs draw as their line. */
+      style={{ '--n': Math.min(index, ARRIVING), '--long': Math.min(1, (item.duration ?? 0) / 600) } as React.CSSProperties}
       onContextMenu={(event) => {
         if (menu && more.current) {
           event.preventDefault();
