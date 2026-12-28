@@ -1,7 +1,8 @@
 /**
  * The library, in the settings panel: this server's own music folder and the shares on the network
- * mounted into it, each with what it holds; read through again with Rescan, a share taken out with
- * Remove, and another added at the foot.
+ * mounted into it, each with what it holds; read through again with Rescan, and another share added
+ * at the foot. The folder opens to put music in and look through it; a share opens to change its
+ * details, look through it, or take it out (`LibraryParts`).
  *
  * Opened from the Library row of Music's sources (`SourcesSetup`). It reads the library again every
  * little while, faster while the server is reading, so the counts grow as a share is read.
@@ -10,7 +11,9 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LibraryShare, LibraryStatus } from '@/api/client';
 import { SignIn, refused } from '@/art/FirstMusic';
 import { FolderGlyph } from '@/art/glyphs';
-import { Btn, Item, Note, SettingsPanel } from '@/art/settings/Panel';
+import { Btn, Group, Item, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
+import { Holdings, ShareForm, Upload } from '@/art/setup/LibraryParts';
+import { Act, Acts, Row } from '@/art/setup/parts';
 import { useApi } from '@/state/ServerContext';
 
 const READING_MS = 3000;
@@ -46,13 +49,12 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
   const [said, setSaid] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
+  /* The page open over the list: the folder (`local`) or a share's id. */
+  const [page, setPage] = useState<string | null>(null);
+  const [stamp, setStamp] = useState(0);
 
   const read = useCallback(async (): Promise<void> => {
-    const [nextStatus, nextShares, conditions] = await Promise.all([
-      api.libraryStatus().catch(() => null),
-      api.libraryShares().catch(() => null),
-      api.conditions().catch(() => []),
-    ]);
+    const [nextStatus, nextShares, conditions] = await Promise.all([api.libraryStatus().catch(() => null), api.libraryShares().catch(() => null), api.conditions().catch(() => [])]);
     if (nextStatus) setStatus(nextStatus);
     if (nextShares) {
       setShares(nextShares);
@@ -67,6 +69,7 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
     setSaid(null);
     setAsking(null);
     setAdded(null);
+    setPage(null);
     void read();
   }, [open, read]);
 
@@ -102,6 +105,13 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
   const sharesHold = Object.values(counts).reduce((sum, entry) => sum + (entry.trackCount ?? 0), 0);
   const own = status ? { trackCount: Math.max(0, (status.trackCount ?? 0) - sharesHold), albumCount: null, artistCount: null } : null;
   const ownWords = shares && shares.length > 0 ? (own?.trackCount ? `${own.trackCount} track${own.trackCount === 1 ? '' : 's'}` : null) : holds(status);
+  const opened = page && page !== 'local' ? (shares?.find((share) => share.id === page) ?? null) : null;
+  const whereOf = (share: LibraryShare): string => `//${share.server}/${share.folder.replace(/^\//, '')}`;
+  /* After a change, the counts and what the pages list. */
+  const changed = (): void => {
+    setStamp((n) => n + 1);
+    void read();
+  };
 
   return (
     <SettingsPanel
@@ -117,54 +127,80 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
         </Btn>
       }
     >
-      <span className="cx-sx-lbl">In your library</span>
-      <Item name="This server's folder" desc={ownWords ?? 'Empty. Drag music in over the network drive, under Server.'} />
-      {shares?.map((share) => {
-        const where = `//${share.server}/${share.folder.replace(/^\//, '')}`;
-        const gone = away.has(share.id);
-        const words = gone ? `Cannot be reached · ${away.get(share.id) || where}` : (holds(counts[share.id]) ?? (reading ? 'Being read' : 'Not read yet: press Rescan'));
-        return (
-          <Item
-            key={share.id}
-            name={share.name || where}
-            desc={asking === share.id ? `Take ${where} out of the library? Its music goes with it; the share itself is not touched.` : words}
-            control={
-              asking === share.id ? (
-                <>
-                  <Btn quiet onClick={() => setAsking(null)} disabled={busy !== null}>
-                    Keep
-                  </Btn>
-                  <Btn onClick={() => void act(share.id, async () => (await api.removeShare(share.id), setAsking(null)))} busy={busy === share.id} disabled={busy !== null && busy !== share.id}>
-                    Remove
-                  </Btn>
-                </>
-              ) : (
-                <Btn quiet onClick={() => setAsking(share.id)} disabled={busy !== null}>
-                  Remove
-                </Btn>
-              )
-            }
-          />
-        );
-      })}
-      <Note text={said} alert />
-      {added && <Note text={`${added} is in your library. It is read in the background.`} />}
-      <span className="cx-sx-lbl">A share on your network</span>
-      {adding ? (
-        <Item name="Where it is" desc="A folder shared on your network, like //nas/music. Its music joins your library.">
-          <SignIn
-            id="share"
-            name="Network share"
-            onIn={(as) => {
-              setAdded(as);
-              setAdding(false);
-              void read();
-            }}
-          />
-        </Item>
-      ) : (
-        <Item name={shares?.length ? 'Another share' : 'Add a share'} desc="A folder on a NAS or a computer, like //nas/music." control={<Btn onClick={() => setAdding(true)}>Add</Btn>} />
-      )}
+      <div className="cx-sx-turn" key={page ?? 'list'}>
+        {page === 'local' ? (
+          <SubPage back={() => setPage(null)} backTo="Library" title="This server's folder" lead="Music kept on this server itself. It also opens over the network drive, under Server.">
+            <Upload done={changed} />
+            <Holdings storageId="local" stamp={stamp} changed={changed} />
+          </SubPage>
+        ) : opened ? (
+          <SubPage
+            back={() => setPage(null)}
+            backTo="Library"
+            title={opened.name || whereOf(opened)}
+            lead={away.has(opened.id) ? `It cannot be reached now: ${away.get(opened.id) || 'the server gives no reason'}.` : whereOf(opened)}
+          >
+            <ShareForm share={opened} saved={changed} />
+            <Holdings storageId={opened.id} stamp={stamp} changed={changed} />
+            <Group label="Remove">
+              <Row
+                name="Take it out of the library"
+                note={asking === opened.id ? 'Its music leaves the library; the share itself and its files are not touched.' : 'the share stays as it is on the network'}
+                act={
+                  asking === opened.id ? (
+                    <Acts>
+                      <Act
+                        onClick={() =>
+                          void act(opened.id, async () => {
+                            await api.removeShare(opened.id);
+                            setAsking(null);
+                            setPage(null);
+                          })
+                        }
+                        busy={busy === opened.id}
+                      >
+                        Remove
+                      </Act>
+                      <Act onClick={() => setAsking(null)}>keep</Act>
+                    </Acts>
+                  ) : (
+                    <Act onClick={() => setAsking(opened.id)}>Remove</Act>
+                  )
+                }
+              />
+              <Note text={said} alert />
+            </Group>
+          </SubPage>
+        ) : (
+          <>
+            <span className="cx-sx-lbl">In your library</span>
+            <Item name="This server's folder" desc={ownWords ?? 'Empty. Open it to put music in.'} onOpen={() => setPage('local')} />
+            {shares?.map((share) => {
+              const gone = away.has(share.id);
+              const words = gone ? `Cannot be reached · ${away.get(share.id) || whereOf(share)}` : (holds(counts[share.id]) ?? (reading ? 'Being read' : 'Not read yet: press Rescan'));
+              return <Item key={share.id} name={share.name || whereOf(share)} desc={words} onOpen={() => setPage(share.id)} />;
+            })}
+            <Note text={said} alert />
+            {added && <Note text={`${added} is in your library. It is read in the background.`} />}
+            <span className="cx-sx-lbl">A share on your network</span>
+            {adding ? (
+              <Item name="Where it is" desc="A folder shared on your network, like //nas/music. Its music joins your library.">
+                <SignIn
+                  id="share"
+                  name="Network share"
+                  onIn={(as) => {
+                    setAdded(as);
+                    setAdding(false);
+                    void read();
+                  }}
+                />
+              </Item>
+            ) : (
+              <Item name={shares?.length ? 'Another share' : 'Add a share'} desc="A folder on a NAS or a computer, like //nas/music." control={<Btn onClick={() => setAdding(true)}>Add</Btn>} />
+            )}
+          </>
+        )}
+      </div>
     </SettingsPanel>
   );
 }

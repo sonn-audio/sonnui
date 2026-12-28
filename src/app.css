@@ -1056,6 +1056,24 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   margin: 0;
 }
 
+/* The library's pages (`LibraryParts`): which kind and a word to find it by, on one line. */
+.cx-sx-find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 18px;
+}
+
+.cx-sx-find > .cx-sx-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Music dropped on the folder's page: the row says it will take it. */
+.cx-sx-drop[data-over] .cx-sx-row {
+  box-shadow: inset 0 0 0 1px var(--t5);
+}
+
 /* A sign-in in the panel (`SourcePanel`): what it asks, its fields, the way on. */
 .cx-sx-signin {
   display: flex;

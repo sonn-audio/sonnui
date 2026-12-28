@@ -747,6 +747,41 @@ export class ApiClient {
     return this.admin('DELETE', `/content/library/storages/${encodeURIComponent(id)}`);
   }
 
+  /**
+   * Changes a share in place; what is left out stays, an empty password too. The server mounts the
+   * new details and puts the old ones back when they do not mount.
+   */
+  updateShare(id: string, change: Partial<Omit<LibraryShare, 'id'>> & { password?: string }): Promise<void> {
+    return this.admin('PUT', `/content/library/storages/${encodeURIComponent(id)}`, change, TRYING_TIMEOUT_MS);
+  }
+
+  /** A page of what a part of the library holds: `local` is this server's folder, else a share's id. */
+  browseLibrary(query: { kind: LibraryKind; storageId: string; q?: string; offset?: number; limit?: number }): Promise<LibraryPage> {
+    const params = new URLSearchParams({ kind: query.kind, storageId: query.storageId });
+    if (query.q) params.set('q', query.q);
+    if (query.offset) params.set('offset', String(query.offset));
+    if (query.limit) params.set('limit', String(query.limit));
+    return this.admin('GET', `/content/library/browse?${params.toString()}`);
+  }
+
+  /**
+   * Puts one file in this server's folder at `path`, folders and all, as the network drive would.
+   * The file goes as it is, however large.
+   */
+  uploadToLibrary(file: File, path: string): Promise<void> {
+    const encoded = path
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+    return this.admin('PUT', `/content/library/files/${encoded}`, file, UPDATE_TIMEOUT_MS);
+  }
+
+  /** Deletes the music itself from disk: a track by its path, an album or an artist by its id. */
+  async deleteFromLibrary(kind: LibraryKind, item: LibraryEntry): Promise<void> {
+    await this.admin('DELETE', `/content/library/${kind}`, kind === 'tracks' ? { audiopath: item.audiopath ?? item.id } : { id: item.id });
+  }
+
   /** What is wrong on the server now: a share that cannot be reached, an account refused. */
   async conditions(): Promise<Condition[]> {
     const answer = await this.admin<{ conditions?: Condition[] }>('GET', '/conditions');
@@ -1693,7 +1728,14 @@ export type SonnSource = { clientId: string; input?: string | undefined; enabled
 export type LibraryStatus = { status: number; lastScanAt?: number | null; trackCount?: number | null; albumCount?: number | null; artistCount?: number | null };
 
 /** A share on the network in the library. */
-export type LibraryShare = { id: string; name: string; server: string; folder: string; type: string; username?: string; guest?: boolean };
+export type LibraryShare = { id: string; name: string; server: string; folder: string; type: string; username?: string; guest?: boolean; options?: string };
+
+export type LibraryKind = 'albums' | 'artists' | 'tracks';
+
+/** One row of a library page: an album or artist with its count, or a track with its path. */
+export type LibraryEntry = { id: string; name: string; coverurl?: string; items?: number; audiopath?: string; artist?: string; album?: string; duration?: number };
+
+export type LibraryPage = { items: LibraryEntry[]; offset: number; limit: number; total: number; truncated: boolean };
 
 /** Something wrong on the server now, of a kind (`share`, `account`, …), with what it is about. */
 export type Condition = { kind: string; id: string; detail?: string };
