@@ -171,6 +171,21 @@ export type Channel = {
   hasTrack: boolean;
 };
 
+/** A room of the house, with the music it plays: its own, or its group's. */
+export type HouseRoom = Channel & { room: ApiZoneState };
+
+/**
+ * Every room of the house, in its order. A room of a group stands there as itself, with the group's
+ * music: where the house is shown, no room is left out because it plays along with another.
+ */
+export function houseRooms(zones: ApiZoneState[]): HouseRoom[] {
+  const channels = channelsOf(zones);
+  return zones.flatMap((room) => {
+    const channel = channels.find((candidate) => candidate.members.some((member) => member.id === room.id));
+    return channel ? [{ ...channel, room }] : [];
+  });
+}
+
 /**
  * A room that has a record to show: something playing, or something paused that has a picture. A
  * line-in with no signal is a room with nothing on, whatever its transport says.
@@ -180,13 +195,13 @@ export function isLit(channel: Channel): boolean {
 }
 
 /** What the house is doing, as one line: "2 playing · 1 paused · 4 quiet". Empty for no rooms. */
-export function houseTally(channels: Channel[]): string {
-  const lit = channels.filter(isLit);
+export function houseTally(rooms: HouseRoom[]): string {
+  const lit = rooms.filter(isLit);
   const playing = lit.filter((channel) => channel.playing).length;
   const paused = lit.length - playing;
   /* Said as the room's own line says it: a speaker that is off is off, not quiet. */
-  const off = channels.filter((channel) => !isLit(channel) && channel.music.powerState?.power === 'off').length;
-  const quiet = channels.length - lit.length - off;
+  const off = rooms.filter((entry) => !isLit(entry) && entry.room.powerState?.power === 'off').length;
+  const quiet = rooms.length - lit.length - off;
   return [
     playing > 0 ? translate('useCur.tally.playing', { count: playing }) : '',
     paused > 0 ? translate('useCur.tally.paused', { count: paused }) : '',

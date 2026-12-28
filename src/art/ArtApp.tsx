@@ -47,7 +47,7 @@ import { House } from '@/art/House';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
-import { channelsOf, musicOf, useCur } from '@/art/useCur';
+import { channelsOf, houseRooms, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
 import { useHouseLately } from '@/art/useHouseLately';
@@ -245,7 +245,7 @@ export function ArtApp() {
    * The house's rooms, where they are shown as rooms: Home, the house at rest, configure. This
    * browser is a place to play, chosen in the room choice, not a room of the house.
    */
-  const rooms = useMemo(() => channelsOf(serverZones), [serverZones]);
+  const rooms = useMemo(() => houseRooms(serverZones), [serverZones]);
   const music = cur.music;
   /* Re-read when the record changes as well as when the queue does — see `useQueue`. */
   const { queue } = useQueue(music?.id ?? null, music?.source?.id);
@@ -838,8 +838,8 @@ export function ArtApp() {
                     <House
                       onConfigure={admin ? startConfigure : undefined}
                       trouble={admin && houseTrouble(serverZones)}
-                      channels={rooms}
-                      currentMusicId={musicOf(zone, zones)?.id ?? null}
+                      rooms={rooms}
+                      currentId={zone?.id ?? null}
                       scenes={scenes.slice(0, 8).map((scene) => ({
                         key: scene.id,
                         title: scene.name,
@@ -922,8 +922,8 @@ export function ArtApp() {
                         {rest === 'house' ? (
                           /* The house at rest: every room the same width — see `Gallery`. */
                           <Gallery
-                            channels={rooms}
-                            currentMusicId={musicOf(zone, zones)?.id ?? null}
+                            rooms={rooms}
+                            currentId={zone?.id ?? null}
                             onSelect={select}
                             onLeave={() => setAsked(null)}
                           />
@@ -1032,21 +1032,21 @@ export function ArtApp() {
                    * and "show me what the kitchen is playing" are the same intent from here.
                    */
                   house={rooms.map((channel) => ({
-                    key: String(channel.music.id),
-                    name: channel.music.name,
+                    key: String(channel.room.id),
+                    name: channel.room.name,
                     title: channel.music.track?.title ?? '',
                     cover: zoneSleeveCss(api, channel.music, 480),
                     playing: channel.playing && channel.hasTrack,
-                    current: channel.music.id === musicOf(zone, zones)?.id,
+                    current: channel.room.id === zone?.id,
                     pct:
                       channel.hasTrack && channel.music.duration > 0
                         ? Math.min(100, (channel.music.position / channel.music.duration) * 100)
                         : null,
-                    off: channel.music.powerState?.power === 'off',
+                    off: channel.room.powerState?.power === 'off',
                     /* A room with a record opens on the record. A quiet one has no record to show:
                        it opens its sheet on what it keeps, which is how music starts there. */
                     open: () => {
-                      select(channel.music.id);
+                      select(channel.room.id);
                       if (channel.hasTrack) {
                         setPlayerOpen(true);
                       } else {

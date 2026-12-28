@@ -1,7 +1,8 @@
 /**
  * Home: the house.
  *
- * One row, every room the same width, in the house's own order. A room keeps its place whatever it
+ * One row, every room the same width, in the house's own order; rooms that play together each stand
+ * there, with the same record and how many more play it. A room keeps its place whatever it
  * is doing, so the row is the house and not a list of what happens to be on: a room that sounds
  * stands a little higher with a mark before its name, a paused one is dimmed, and one with nothing
  * on is a dark pane. Under a sleeve the room's name, what is on, and a hairline of how far along.
@@ -29,7 +30,7 @@ import { useLight } from '@/art/PaneLight';
 import { outsideLine } from '@/art/outside';
 import { greeting } from '@/art/Stage';
 import { bareAlbum, mainTitle } from '@/lib/title';
-import { houseTally, isLit, type Channel } from '@/art/useCur';
+import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
 
 /** `Wednesday 11 November` */
 function dayLine(now = new Date()): string {
@@ -57,8 +58,8 @@ function heldLately(): Lately {
 }
 
 export function House({
-  channels,
-  currentMusicId,
+  rooms,
+  currentId,
   scenes,
   lately,
   added,
@@ -74,8 +75,8 @@ export function House({
   onConfigure,
   trouble = false,
 }: {
-  channels: Channel[];
-  currentMusicId: number | null;
+  rooms: HouseRoom[];
+  currentId: number | null;
   /** Saved moments: the rooms, what was on, how loud. */
   scenes: Shelf;
   /** What the house played lately, across its rooms, newest first. See `useHouseLately`. */
@@ -195,13 +196,13 @@ export function House({
           </li>
         ));
 
-  const count = roomless ? lately.length : channels.length;
+  const count = roomless ? lately.length : rooms.length;
   /* The light in the house is what plays in it: the room you stand in if it plays, else the first
      that does. Nothing playing, no light. */
   const playing = roomless
     ? undefined
-    : (channels.find((channel) => channel.music.id === currentMusicId && channel.playing && isLit(channel)) ??
-      channels.find((channel) => channel.playing && isLit(channel)));
+    : (rooms.find((channel) => channel.room.id === currentId && channel.playing && isLit(channel)) ??
+      rooms.find((channel) => channel.playing && isLit(channel)));
   const glow = playing ? zoneSleeveCss(api, playing.music, 640) : undefined;
   useLight(playing && glow ? { key: `${playing.music.id}|${artKeyOf(playing.music.track)}`, cover: glow } : null);
   return (
@@ -214,7 +215,7 @@ export function House({
         {/* Where the house's tally stands, and as quiet: what the row is, without rooms. In the head,
             so the row costs no more height than the rooms do and Home stays one screen. */}
         <span className="cx-home-lbl mono" data-dim>
-          {!roomless ? houseTally(channels) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
+          {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
         </span>
       </header>
 
@@ -246,31 +247,31 @@ export function House({
               {item.sub && <span className="cx-home-room-artist">{item.sub}</span>}
             </button>
           ))}
-        {!roomless && channels.map((channel) => {
-          const music = channel.music;
+        {!roomless && rooms.map((channel) => {
+          const { music, room } = channel;
           const lit = isLit(channel);
           const cover = lit ? zoneSleeveCss(api, music, 640) : undefined;
-          const off = music.powerState?.power === 'off';
+          const off = room.powerState?.power === 'off';
           const pct = lit && music.duration > 0 ? Math.min(100, (music.position / music.duration) * 100) : null;
           return (
             <button
               type="button"
               className="cx-home-room"
-              key={music.id}
-              data-current={music.id === currentMusicId || undefined}
+              key={room.id}
+              data-current={room.id === currentId || undefined}
               data-on={(lit && channel.playing) || undefined}
               data-quiet={!lit || undefined}
               data-off={(!lit && off) || undefined}
-              onClick={() => (lit ? onOpen(music.id) : onSelect(music.id))}
-              title={lit ? `${music.name} — ${music.track?.title ?? ''}` : music.name}
+              onClick={() => (lit ? onOpen(room.id) : onSelect(room.id))}
+              title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
-              style={{ '--vt-cov': `cx-room-${music.id}`, '--vt-name': `cx-room-name-${music.id}` } as React.CSSProperties}
+              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}` } as React.CSSProperties}
             >
               {/* A quiet room wears the house's sleeve with its meter laid flat; one that is off, the same, darker. */}
               <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />
               <span className="cx-home-room-name mono">
                 {lit && channel.playing && <i aria-hidden="true" />}
-                <span>{music.name}</span>
+                <span>{room.name}</span>
                 {channel.members.length > 1 && <em> +{channel.members.length - 1}</em>}
                 {/* How the room is, on the room's own line: a pause is the room's, not the artist's. */}
                 {lit && !channel.playing && <b className="cx-home-room-state">{t('house.paused')}</b>}

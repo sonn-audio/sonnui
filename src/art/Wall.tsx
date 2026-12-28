@@ -9,7 +9,7 @@ import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { mainTitle } from '@/lib/title';
-import type { Channel } from '@/art/useCur';
+import type { HouseRoom } from '@/art/useCur';
 
 export function Wall({ children }: { children: React.ReactNode }) {
   return (
@@ -28,13 +28,13 @@ export function Wall({ children }: { children: React.ReactNode }) {
  * room shows its name on the dark. Pressing a room stands you in it and wakes the screen.
  */
 export function Gallery({
-  channels,
-  currentMusicId,
+  rooms,
+  currentId,
   onSelect,
   onLeave,
 }: {
-  channels: Channel[];
-  currentMusicId: number | null;
+  rooms: HouseRoom[];
+  currentId: number | null;
   onSelect: (zoneId: number) => void;
   onLeave: () => void;
 }) {
@@ -49,22 +49,22 @@ export function Gallery({
         }
       }}
     >
-      {channels.map((channel) => {
-        const music = channel.music;
+      {rooms.map((channel) => {
+        const { music, room } = channel;
         const cover = zoneSleeveCss(api, music, 640);
         const playing = channel.playing && channel.hasTrack;
-        const off = music.powerState?.power === 'off';
+        const off = room.powerState?.power === 'off';
         const pct = channel.hasTrack && music.duration > 0 ? Math.min(100, (music.position / music.duration) * 100) : null;
         return (
           <button
             type="button"
             className="cx-gal-room"
-            key={music.id}
-            data-current={music.id === currentMusicId || undefined}
+            key={room.id}
+            data-current={room.id === currentId || undefined}
             data-quiet={!channel.hasTrack || undefined}
             data-on={playing || undefined}
             onClick={() => {
-              onSelect(music.id);
+              onSelect(room.id);
               onLeave();
             }}
           >
@@ -73,7 +73,7 @@ export function Gallery({
             </span>
             <span className="cx-gal-name mono">
               {playing && <i className="cx-house-lit" aria-hidden="true" />}
-              {music.name}
+              {room.name}
               {channel.members.length > 1 && <i className="cx-house-plus"> +{channel.members.length - 1}</i>}
             </span>
             {channel.hasTrack ? (

@@ -3172,6 +3172,17 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t7);
 }
 
+/* In a narrow room its name has the line: the dimmed sleeve and the house's tally say it is paused. */
+.cx-home-house .cx-home-room-name {
+  container-type: inline-size;
+}
+
+@container (max-width: 200px) {
+  .cx-root .cx-home-room-state {
+    display: none;
+  }
+}
+
 .cx-home-room-title {
   margin-top: 10px;
   overflow: hidden;
