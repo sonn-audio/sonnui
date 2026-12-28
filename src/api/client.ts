@@ -606,9 +606,32 @@ export class ApiClient {
     return this.admin('POST', '/content/services', service, TRYING_TIMEOUT_MS);
   }
 
-  /** Starts Tidal's sign-in on a device: a code to enter at link.tidal.com. */
-  tidalLogin(): Promise<{ loginId: string; userCode: string; verificationUri: string; verificationUriComplete: string; interval: number }> {
-    return this.admin('POST', '/tidal/login/start', { mode: 'device' });
+  /**
+   * Changes an account. The server keeps only what it is sent, so the account goes back whole with
+   * the change over it; what a sign-in holds (Tidal's session, Amazon's registration, Jellyfin's) it
+   * keeps by itself.
+   */
+  saveService(stored: StoredService, change: Record<string, unknown>): Promise<void> {
+    return this.addService({ ...stored, ...change });
+  }
+
+  /**
+   * Starts Tidal's sign-in on a device: a code to enter at link.tidal.com. For an account there
+   * already, the server signs in with the client that account keeps.
+   */
+  tidalLogin(serviceId?: string): Promise<{ loginId: string; userCode: string; verificationUri: string; verificationUriComplete: string; interval: number }> {
+    return this.admin('POST', '/tidal/login/start', { mode: 'device', ...(serviceId ? { serviceId } : {}) });
+  }
+
+  /** Ends a Tidal account's session at once; the account stays, signed out. */
+  async tidalLogout(serviceId: string): Promise<void> {
+    await this.admin('POST', '/tidal/logout', { serviceId });
+  }
+
+  /** Whether the server brings the Tidal client to sign in with, or each account needs its own. */
+  async tidalClient(): Promise<{ provided: boolean }> {
+    const status = await this.admin<{ envConfigured?: boolean; source?: 'env' | 'bundled' | null }>('GET', '/tidal/client');
+    return { provided: Boolean(status.source ?? status.envConfigured) };
   }
 
   tidalLoginStatus(loginId: string): Promise<{ state: 'pending' } | { state: 'done'; userName?: string } | { state: 'error'; message?: string }> {
@@ -1243,9 +1266,43 @@ export type ServerConfig = {
     mediaServer?: { enabled?: boolean; friendlyName?: string };
     webdav?: { enabled?: boolean };
     spotify?: { clientId?: string | null; accounts?: { id?: string; user?: string; name?: string; displayName?: string; email?: string }[] };
-    streamingServices?: { id: string; label: string; provider: string }[];
+    streamingServices?: StoredService[];
     radio?: { radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean } };
   };
+};
+
+/** What Tidal asks a stream in, best last. */
+export type TidalQuality = 'LOW' | 'HIGH' | 'LOSSLESS' | 'HI_RES_LOSSLESS';
+
+/**
+ * A service's account as the server keeps it, secrets and all: it is sent back whole on a change
+ * (`saveService`). The fields named are the ones the panels read.
+ */
+export type StoredService = Record<string, unknown> & {
+  id: string;
+  label: string;
+  provider: string;
+  host?: string;
+  port?: number;
+  apiKey?: string;
+  mode?: 'source' | 'sink';
+  userToken?: string;
+  ytmusicCookie?: string;
+  ytmusicPoTokenUrl?: string;
+  youtubeApiKey?: string;
+  deezerArl?: string;
+  soundcloudOauthToken?: string;
+  subsonicUrl?: string;
+  subsonicUsername?: string;
+  jellyfinUrl?: string;
+  jellyfinUsername?: string;
+  jellyfinToken?: string;
+  tidalQuality?: TidalQuality;
+  tidalClientId?: string;
+  tidalClientSecret?: string;
+  tidalAccessToken?: string;
+  tidal?: { userName?: string; countryCode?: string; refreshError?: string; deliveredQuality?: TidalQuality };
+  amazonMusic?: { country?: string; accountName?: string; tier?: 'unlimited' | 'prime' | 'free' };
 };
 
 type WayStatus = { enabled: boolean; url: string };

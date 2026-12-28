@@ -1,14 +1,15 @@
 /**
  * A source other than Spotify, in the settings panel: how it is signed in or added, and the
- * accounts it has, each of which can be taken out again.
+ * accounts it has, each opened to change it or take it out (`ServicePage`).
  *
  * The sign-in is each source's own (`SignIn`), in the panel's buttons and fields. A share, once
  * added, is part of the library and has nothing to show here.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { ServerConfig } from '@/api/client';
-import { SignIn, refused, type Source } from '@/art/FirstMusic';
-import { Btn, Item, Note, SettingsPanel } from '@/art/settings/Panel';
+import type { ServerConfig, StoredService } from '@/api/client';
+import { SignIn, type Source } from '@/art/FirstMusic';
+import { Btn, Item, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
+import { ServicePage } from '@/art/setup/ServicePage';
 import { YouTubeHealth } from '@/art/setup/YouTubeHealth';
 import { useApi } from '@/state/ServerContext';
 
@@ -27,58 +28,45 @@ const ASKS: Partial<Record<Source, string>> = {
   musicassistant: 'Your Music Assistant server (2.7 or later), its address and a token.',
 };
 
-type Account = { id: string; label: string };
+/** What stands under an account's name: who it is, or where. */
+function describe(account: StoredService): string {
+  if (account.provider === 'tidal') return account.tidal ? `Signed in${account.tidal.userName ? ` as ${account.tidal.userName}` : ''}` : 'Signed out';
+  if (account.provider === 'amazonmusic') return account.amazonMusic?.accountName ? `Signed in as ${account.amazonMusic.accountName}` : 'Plays in your rooms';
+  if (account.provider === 'jellyfin') return [account.jellyfinUsername, account.jellyfinUrl?.replace(/^https?:\/\//, '')].filter(Boolean).join(' at ');
+  if (account.provider === 'subsonic') return [account.subsonicUsername, account.subsonicUrl?.replace(/^https?:\/\//, '')].filter(Boolean).join(' at ');
+  if (account.provider === 'musicassistant')
+    return `${account.host ?? ''}${account.port ? `:${account.port}` : ''} · ${account.mode === 'sink' ? 'the rooms play through its players' : 'plays into the rooms'}`;
+  return 'Plays in your rooms';
+}
 
-export function SourcePanel({
-  open,
-  source,
-  name,
-  mark,
-  onClose,
-}: {
-  open: boolean;
-  source: { id: Source; name: string } | null;
-  name: string;
-  mark: ReactNode;
-  onClose: () => void;
-}) {
+export function SourcePanel({ open, source, name, mark, onClose }: { open: boolean; source: { id: Source; name: string } | null; name: string; mark: ReactNode; onClose: () => void }) {
   const api = useApi();
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [accounts, setAccounts] = useState<StoredService[] | null>(null);
   const [adding, setAdding] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const id = source?.id ?? null;
 
-  const read = useCallback(() => {
-    if (!id) return;
-    api
-      .serverConfig()
-      .then((config: ServerConfig) => setAccounts((config.content?.streamingServices ?? []).filter((service) => service.provider === id).map(({ id: key, label }) => ({ id: key, label }))))
-      .catch(() => setAccounts([]));
-  }, [api, id]);
+  const read = useCallback(
+    (): Promise<void> =>
+      id
+        ? api
+            .serverConfig()
+            .then((config: ServerConfig) => setAccounts((config.content?.streamingServices ?? []).filter((service) => service.provider === id)))
+            .catch(() => setAccounts((now) => now ?? []))
+        : Promise.resolve(),
+    [api, id],
+  );
   useEffect(() => {
     if (!open) return;
     setAccounts(null);
     setAdding(false);
-    setSaid(null);
     setAdded(null);
-    read();
+    setOpened(null);
+    void read();
   }, [open, read]);
 
-  const remove = async (account: Account): Promise<void> => {
-    setBusy(account.id);
-    setSaid(null);
-    try {
-      await api.removeService(account.id);
-      read();
-    } catch (err) {
-      setSaid(refused(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
+  const account = accounts?.find((entry) => entry.id === opened) ?? null;
   const share = id === 'share';
   const any = (accounts?.length ?? 0) > 0;
   const signIn = id && (adding || (!any && !share) || (share && !added));
@@ -86,54 +74,50 @@ export function SourcePanel({
 
   return (
     <SettingsPanel open={open} onClose={onClose} label={name} mark={mark} title={name} state={state}>
-      {any && (
-        <>
-          <span className="cx-sx-lbl">Accounts</span>
-          {accounts?.map((account) => (
-            <Item
-              key={account.id}
-              name={account.label}
-              desc="Plays in your rooms"
-              control={
-                <Btn quiet onClick={() => void remove(account)} busy={busy === account.id} disabled={busy !== null}>
-                  Remove
-                </Btn>
-              }
-            />
-          ))}
-          <Note text={said} alert />
-        </>
-      )}
-      {any && (id === 'ytmusic' || id === 'youtube') && <YouTubeHealth music={id === 'ytmusic'} accounts={(accounts ?? []).map((account) => account.id)} />}
-      {added && <Note text={share ? `${added} is in your library. It is read in the background.` : added === 'in' ? 'Signed in.' : `Signed in as ${added}.`} />}
-      {id && (
-        <>
-          <span className="cx-sx-lbl">{share ? 'Add a share' : any ? 'Another account' : 'Sign in'}</span>
-          {signIn ? (
-            <Item name={share || id === 'jellyfin' || id === 'subsonic' || id === 'musicassistant' ? 'Where it is' : 'Your account'} desc={ASKS[id]}>
-              <SignIn
-                id={id}
-                name={source?.name ?? name}
-                onIn={(as) => {
-                  setAdded(as);
-                  setAdding(false);
-                  read();
-                }}
-              />
-            </Item>
-          ) : (
-            <Item
-              name={share ? 'Another share' : 'Add an account'}
-              desc={share ? ASKS.share : 'For a second person in the house.'}
-              control={
-                <Btn onClick={() => (share ? setAdded(null) : setAdding(true))}>
-                  {share ? 'Add' : 'Sign in'}
-                </Btn>
-              }
-            />
-          )}
-        </>
-      )}
+      <div className="cx-sx-turn" key={account ? account.id : 'list'}>
+        {account && id ? (
+          <SubPage back={() => setOpened(null)} backTo={name} title={account.label}>
+            <ServicePage stored={account} source={id} asks={ASKS[id]} reload={read} gone={() => setOpened(null)} />
+          </SubPage>
+        ) : (
+          <>
+            {any && (
+              <>
+                <span className="cx-sx-lbl">Accounts</span>
+                {accounts?.map((entry) => (
+                  <Item key={entry.id} name={entry.label} desc={describe(entry)} onOpen={() => setOpened(entry.id)} />
+                ))}
+              </>
+            )}
+            {any && (id === 'ytmusic' || id === 'youtube') && <YouTubeHealth music={id === 'ytmusic'} accounts={(accounts ?? []).map((account) => account.id)} />}
+            {added && <Note text={share ? `${added} is in your library. It is read in the background.` : added === 'in' ? 'Signed in.' : `Signed in as ${added}.`} />}
+            {id && (
+              <>
+                <span className="cx-sx-lbl">{share ? 'Add a share' : any ? 'Another account' : 'Sign in'}</span>
+                {signIn ? (
+                  <Item name={share || id === 'jellyfin' || id === 'subsonic' || id === 'musicassistant' ? 'Where it is' : 'Your account'} desc={ASKS[id]}>
+                    <SignIn
+                      id={id}
+                      name={source?.name ?? name}
+                      onIn={(as) => {
+                        setAdded(as);
+                        setAdding(false);
+                        void read();
+                      }}
+                    />
+                  </Item>
+                ) : (
+                  <Item
+                    name={share ? 'Another share' : 'Add an account'}
+                    desc={share ? ASKS.share : 'For a second person in the house.'}
+                    control={<Btn onClick={() => (share ? setAdded(null) : setAdding(true))}>{share ? 'Add' : 'Sign in'}</Btn>}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+      </div>
     </SettingsPanel>
   );
 }

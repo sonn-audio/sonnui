@@ -4,7 +4,7 @@
  * and how they stand in the configuration, why something did not work, and copying.
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, type AccessWays, type ServerConfig } from '@/api/client';
+import { ApiError, type AccessWays, type ServerConfig, type StoredService } from '@/api/client';
 import { useApi } from '@/state/ServerContext';
 
 /** How often a sign-in elsewhere is asked after. */
@@ -101,15 +101,24 @@ function useLatest<T>(value: T): { readonly current: T } {
   return ref;
 }
 
-/** A row's sign-in, under it: what each source asks for, and the wait while it is done elsewhere. */
-export function SignIn({ id, name, onIn }: { id: Source; name: string; onIn: (as: string) => void }) {
+/**
+ * A row's sign-in, under it: what each source asks for, and the wait while it is done elsewhere.
+ * With `keep`, an account there already: the form starts from what it has and changes that
+ * account, its name and the rest kept.
+ */
+export function SignIn({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   if (id === 'spotify') return <Spotify onIn={onIn} />;
-  if (id === 'applemusic') return <AppleMusic onIn={onIn} />;
-  if (id === 'tidal') return <Tidal onIn={onIn} />;
-  if (id === 'amazonmusic') return <Amazon onIn={onIn} />;
-  if (id === 'ytmusic' || id === 'youtube' || id === 'deezer' || id === 'soundcloud') return <Token id={id} name={name} onIn={onIn} />;
-  if (id === 'musicassistant') return <Assistant name={name} onIn={onIn} />;
-  return <Server id={id} name={name} onIn={onIn} />;
+  if (id === 'applemusic') return <AppleMusic onIn={onIn} keep={keep} />;
+  if (id === 'tidal') return <Tidal onIn={onIn} keep={keep} />;
+  if (id === 'amazonmusic') return <Amazon onIn={onIn} keep={keep} />;
+  if (id === 'ytmusic' || id === 'youtube' || id === 'deezer' || id === 'soundcloud') return <Token id={id} name={name} onIn={onIn} keep={keep} />;
+  if (id === 'musicassistant') return <Assistant name={name} onIn={onIn} keep={keep} />;
+  return <Server id={id} name={name} onIn={onIn} keep={keep} />;
+}
+
+/** What a sign-in sends: a new account as it is, or the account kept with the sign-in over it. */
+function over(keep: StoredService | undefined, service: Record<string, unknown> & { provider: string; label: string }): Record<string, unknown> & { provider: string; label: string } {
+  return keep ? { ...keep, ...service, label: keep.label } : service;
 }
 
 /** The one thing to press: the panel's filled button. */
@@ -209,7 +218,7 @@ function Spotify({ onIn }: { onIn: (as: string) => void }) {
 }
 
 /** Apple's sign-in runs in a window of its own, from the server's page, which posts the token back. */
-function AppleMusic({ onIn }: { onIn: (as: string) => void }) {
+function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
   const landed = useLatest(onIn);
   const [waiting, setWaiting] = useState(false);
@@ -227,13 +236,13 @@ function AppleMusic({ onIn }: { onIn: (as: string) => void }) {
       if (data?.type !== 'applemusic-token' || !data.token) return;
       setWaiting(false);
       api
-        .addService({ provider: 'applemusic', label: 'Apple Music', userToken: data.token })
+        .addService(over(keep, { provider: 'applemusic', label: 'Apple Music', userToken: data.token }))
         .then(() => landed.current('in'))
         .catch((err: unknown) => setSaid(refused(err)));
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [waiting, api, landed]);
+  }, [waiting, api, landed, keep]);
 
   const start = (): void => {
     setSaid(null);
@@ -263,7 +272,7 @@ function AppleMusic({ onIn }: { onIn: (as: string) => void }) {
 }
 
 /** Tidal hands out a code to enter at its own page; the row waits for it to be entered. */
-function Tidal({ onIn }: { onIn: (as: string) => void }) {
+function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
   const landed = useLatest(onIn);
   const [login, setLogin] = useState<{ loginId: string; userCode: string; verificationUri: string; verificationUriComplete: string; interval: number } | null>(null);
@@ -273,13 +282,13 @@ function Tidal({ onIn }: { onIn: (as: string) => void }) {
   useEffect(() => {
     let live = true;
     api
-      .tidalLogin()
+      .tidalLogin(keep?.id)
       .then((started) => live && setLogin(started))
       .catch((err: unknown) => live && setSaid(refused(err)));
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, keep?.id]);
 
   useEffect(() => {
     if (!login || adding) return undefined;
@@ -296,7 +305,8 @@ function Tidal({ onIn }: { onIn: (as: string) => void }) {
             }
             setAdding(true);
             api
-              .addService({ provider: 'tidal', label: 'Tidal', tidalLoginId: login.loginId, tidalQuality: 'LOSSLESS' })
+              // A token once pasted by hand gives way to the session.
+              .addService(over(keep, { provider: 'tidal', label: 'Tidal', tidalLoginId: login.loginId, tidalQuality: keep?.tidalQuality ?? 'LOSSLESS', tidalAccessToken: '' }))
               .then(() => landed.current(status.userName || 'in'))
               .catch((err: unknown) => {
                 setAdding(false);
@@ -309,7 +319,7 @@ function Tidal({ onIn }: { onIn: (as: string) => void }) {
       Math.max(2, login.interval || 3) * 1000,
     );
     return () => window.clearInterval(timer);
-  }, [login, adding, api, landed]);
+  }, [login, adding, api, landed, keep]);
 
   const host = login ? login.verificationUri.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
   return (
@@ -344,7 +354,7 @@ function guessCountry(storefronts: { country: string }[]): string {
  * Amazon's sign-in cannot come back to a server on a home network: it ends on a page of Amazon's
  * that shows nothing, and that page's address is what finishes it here.
  */
-function Amazon({ onIn }: { onIn: (as: string) => void }) {
+function Amazon({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
   const [storefronts, setStorefronts] = useState<{ country: string; name: string }[]>([]);
   const [country, setCountry] = useState('');
@@ -360,13 +370,14 @@ function Amazon({ onIn }: { onIn: (as: string) => void }) {
       .then((found) => {
         if (!live) return;
         setStorefronts(found);
-        setCountry(guessCountry(found));
+        const kept = keep?.amazonMusic?.country;
+        setCountry(kept && found.some((s) => s.country === kept) ? kept : guessCountry(found));
       })
       .catch((err: unknown) => live && setSaid(refused(err)));
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, keep?.amazonMusic?.country]);
 
   const start = async (): Promise<void> => {
     const tab = tabNow();
@@ -389,7 +400,7 @@ function Amazon({ onIn }: { onIn: (as: string) => void }) {
     setSaid(null);
     try {
       const signed = await api.amazonLoginFinish(login.loginId, address.trim());
-      await api.addService({ provider: 'amazonmusic', label: 'Amazon Music', amazonMusicLoginId: signed.loginId });
+      await api.addService(over(keep, { provider: 'amazonmusic', label: 'Amazon Music', amazonMusicLoginId: signed.loginId }));
       onIn(signed.accountName || 'in');
     } catch (err) {
       setSaid(refused(err));
@@ -415,7 +426,7 @@ function Amazon({ onIn }: { onIn: (as: string) => void }) {
             onChange={(event) => setAddress(event.target.value)}
           />
           <Go submit disabled={!address.trim() || busy}>
-            {busy ? 'Adding' : 'Add'}
+            {busy ? (keep ? 'Saving' : 'Adding') : keep ? 'Save' : 'Add'}
           </Go>
         </form>
       ) : (
@@ -449,16 +460,16 @@ function readShare(address: string): { server: string; folder: string } | null {
 }
 
 /** An address, a name and a password: a share, or a server of one's own, tried before it is kept. */
-function Server({ id, name, onIn }: { id: Source; name: string; onIn: (as: string) => void }) {
+function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
-  const [address, setAddress] = useState('');
-  const [username, setUsername] = useState('');
+  const [address, setAddress] = useState((id === 'jellyfin' ? keep?.jellyfinUrl : keep?.subsonicUrl) ?? '');
+  const [username, setUsername] = useState((id === 'jellyfin' ? keep?.jellyfinUsername : keep?.subsonicUsername) ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const share = id === 'share';
-  // A share may let guests in; a server signs somebody in.
-  const ready = address.trim() !== '' && (share || (username.trim() !== '' && (id === 'jellyfin' || password !== ''))) && !busy;
+  // A share may let guests in; a server signs somebody in. An account kept keeps its password.
+  const ready = address.trim() !== '' && (share || (username.trim() !== '' && (id === 'jellyfin' || keep !== undefined || password !== ''))) && !busy;
 
   const send = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -482,9 +493,12 @@ function Server({ id, name, onIn }: { id: Source; name: string; onIn: (as: strin
         const url = address.trim();
         const who = username.trim();
         await api.addService(
-          id === 'jellyfin'
-            ? { provider: 'jellyfin', label: name, jellyfinUrl: url, jellyfinUsername: who, jellyfinPassword: password }
-            : { provider: 'subsonic', label: name, subsonicUrl: url, subsonicUsername: who, subsonicPassword: password },
+          over(
+            keep,
+            id === 'jellyfin'
+              ? { provider: 'jellyfin', label: name, jellyfinUrl: url, jellyfinUsername: who, ...(password || !keep ? { jellyfinPassword: password } : {}) }
+              : { provider: 'subsonic', label: name, subsonicUrl: url, subsonicUsername: who, ...(password || !keep ? { subsonicPassword: password } : {}) },
+          ),
         );
         onIn(who);
       }
@@ -501,7 +515,7 @@ function Server({ id, name, onIn }: { id: Source; name: string; onIn: (as: strin
         data-wide
         aria-label={share ? 'The share' : 'Address'}
         placeholder={share ? '//nas/music' : id === 'jellyfin' ? 'http://jellyfin:8096' : 'http://navidrome:4533'}
-        autoFocus
+        autoFocus={!keep}
         spellCheck={false}
         autoCapitalize="none"
         autoCorrect="off"
@@ -525,14 +539,14 @@ function Server({ id, name, onIn }: { id: Source; name: string; onIn: (as: strin
         className="cx-sx-input"
         type="password"
         aria-label="Password"
-        placeholder="password"
+        placeholder={keep ? 'password, if it changed' : 'password'}
         autoComplete="off"
         value={password}
         disabled={busy}
         onChange={(event) => setPassword(event.target.value)}
       />
       <Go submit disabled={!ready}>
-        {busy ? 'Trying' : 'Add'}
+        {busy ? 'Trying' : keep ? 'Save' : 'Add'}
       </Go>
       <Said text={said} />
     </form>
@@ -570,11 +584,12 @@ const TOKENS: Record<'ytmusic' | 'youtube' | 'deezer' | 'soundcloud', { field: s
   },
 };
 
-function Token({ id, name, onIn }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'soundcloud'; name: string; onIn: (as: string) => void }) {
+function Token({ id, name, onIn, keep }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'soundcloud'; name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
   const ask = TOKENS[id];
-  const [value, setValue] = useState('');
-  const [potUrl, setPotUrl] = useState('');
+  const kept = keep?.[ask.field];
+  const [value, setValue] = useState(typeof kept === 'string' ? kept : '');
+  const [potUrl, setPotUrl] = useState(keep?.ytmusicPoTokenUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const ready = (!ask.needed || value.trim() !== '') && !busy;
@@ -585,12 +600,15 @@ function Token({ id, name, onIn }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'sou
     setBusy(true);
     setSaid(null);
     try {
-      await api.addService({
-        provider: id,
-        label: name,
-        ...(value.trim() ? { [ask.field]: value.trim() } : {}),
-        ...(id === 'ytmusic' ? { ytmusicPoTokenUrl: potUrl.trim() } : {}),
-      });
+      await api.addService(
+        over(keep, {
+          provider: id,
+          label: name,
+          // On an account kept, empty takes away a key that only added.
+          ...(value.trim() || keep ? { [ask.field]: value.trim() } : {}),
+          ...(id === 'ytmusic' ? { ytmusicPoTokenUrl: potUrl.trim() } : {}),
+        }),
+      );
       onIn('in');
     } catch (err) {
       setSaid(refused(err));
@@ -619,7 +637,7 @@ function Token({ id, name, onIn }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'sou
         </>
       )}
       <Go submit disabled={!ready}>
-        {busy ? 'Trying' : ask.needed ? 'Sign in' : 'Add'}
+        {busy ? 'Trying' : keep ? 'Save' : ask.needed ? 'Sign in' : 'Add'}
       </Go>
       <Said text={said} />
     </form>
@@ -629,11 +647,11 @@ function Token({ id, name, onIn }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'sou
 // --- Music Assistant -------------------------------------------------------------
 
 /** Music Assistant: where it is, its key, and whether it plays into the rooms or the rooms play through it. */
-function Assistant({ name, onIn }: { name: string; onIn: (as: string) => void }) {
+function Assistant({ name, onIn, keep }: { name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
-  const [address, setAddress] = useState('');
-  const [key, setKey] = useState('');
-  const [mode, setMode] = useState<'source' | 'sink'>('source');
+  const [address, setAddress] = useState(keep?.host ? `${keep.host}:${keep.port ?? 8095}` : '');
+  const [key, setKey] = useState(keep?.apiKey ?? '');
+  const [mode, setMode] = useState<'source' | 'sink'>(keep?.mode === 'sink' ? 'sink' : 'source');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const ready = address.trim() !== '' && key.trim() !== '' && !busy;
@@ -646,7 +664,7 @@ function Assistant({ name, onIn }: { name: string; onIn: (as: string) => void })
     setBusy(true);
     setSaid(null);
     try {
-      await api.addService({ provider: 'musicassistant', label: name, host: host || '127.0.0.1', port: Number.isInteger(port) && port > 0 ? port : 8095, apiKey: key.trim(), mode });
+      await api.addService(over(keep, { provider: 'musicassistant', label: name, host: host || '127.0.0.1', port: Number.isInteger(port) && port > 0 ? port : 8095, apiKey: key.trim(), mode }));
       onIn('in');
     } catch (err) {
       setSaid(refused(err));
@@ -656,7 +674,7 @@ function Assistant({ name, onIn }: { name: string; onIn: (as: string) => void })
 
   return (
     <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void send(event)} data-busy={busy || undefined}>
-      <input className="cx-sx-input" data-wide aria-label="Address" placeholder="homeassistant.local:8095" autoFocus spellCheck={false} autoCapitalize="none" autoCorrect="off" value={address} disabled={busy} onChange={(event) => setAddress(event.target.value)} />
+      <input className="cx-sx-input" data-wide aria-label="Address" placeholder="homeassistant.local:8095" autoFocus={!keep} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={address} disabled={busy} onChange={(event) => setAddress(event.target.value)} />
       <input className="cx-sx-input" data-wide type="password" aria-label="Token" placeholder="a long-lived token from your Music Assistant account" autoComplete="off" value={key} disabled={busy} onChange={(event) => setKey(event.target.value)} />
       <div className="cx-sx-choose" role="radiogroup" aria-label="How it works with the rooms">
         {(
@@ -676,7 +694,7 @@ function Assistant({ name, onIn }: { name: string; onIn: (as: string) => void })
           : 'Music Assistant’s own players (Sonos, Chromecast and the like) become the rooms’ speakers; no sound passes through this server.'}
       </span>
       <Go submit disabled={!ready}>
-        {busy ? 'Trying' : 'Add'}
+        {busy ? 'Trying' : keep ? 'Save' : 'Add'}
       </Go>
       <Said text={said} />
     </form>
