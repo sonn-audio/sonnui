@@ -3231,8 +3231,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 /*
  * Configure: the same rooms, put in order by where they are (`Configure`).
  *
- * A row for the AudioServer and one for each extension, on Home's eight columns (`subgrid`), so a
- * sleeve here is the size it was on Home and the rooms stand in line from row to row.
+ * A row for the AudioServer and one for each extension: the device first, then its rooms in the four
+ * columns after it (`subgrid`), in line from row to row. A room is its sleeve with its words beside
+ * it: here the words are what is looked for, and a house stands on one page.
  */
 /* The way back to the rooms, where the day stands on Home. */
 .cx-cfg .cx-home-head-words > button {
@@ -3247,27 +3248,15 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-cfg-house {
   --gap: clamp(20px, 2vw, 30px);
+  --cov: 104px;
 
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 34px var(--gap);
-  align-items: start;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 var(--gap);
   flex: none;
   width: 100%;
-  margin: auto 0;
-  padding: 36px 0 30px;
+  margin: 34px 0 0;
   transition: opacity var(--m-press) var(--m-ease);
-}
-
-/* A narrower page (the settings panel beside it): four rooms abreast, an AudioServer's to a line. */
-@container pane (max-width: 1000px) {
-  .cx-cfg-house {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .cx-cfg-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .cx-cfg-house[data-busy] {
@@ -3279,21 +3268,81 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  row-gap: 22px;
+  row-gap: 18px;
   align-items: start;
+  padding: 24px 0;
+  border-top: 1px solid var(--hair);
 }
 
 .cx-cfg-dev-head {
   display: flex;
-  grid-column: 1 / -1;
-  align-items: baseline;
-  gap: 12px;
-  padding-bottom: 12px;
-  box-shadow: inset 0 -1px 0 var(--hair);
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
-.cx-cfg-dev-head > :first-child {
-  color: var(--t2);
+.cx-cfg-dev-name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--t1);
+  text-overflow: ellipsis;
+}
+
+.cx-cfg-dev-rooms {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 24px;
+}
+
+/* Set up here, there is no device before them. */
+.cx-cfg-dev-rooms[data-alone] {
+  grid-column: 1 / -1;
+}
+
+/* Narrower: the device over its rooms, four abreast and then, beside the settings panel, two. */
+@container pane (max-width: 1180px) {
+  .cx-cfg-house {
+    --cov: 88px;
+
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cx-cfg-dev-head {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .cx-cfg-dev-sr {
+    flex-direction: row;
+    gap: 22px;
+    margin-left: auto;
+  }
+
+  .cx-cfg-dev-rooms {
+    grid-column: 1 / -1;
+  }
+}
+
+@container pane (max-width: 900px) {
+  .cx-cfg-house {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cx-cfg-none,
+  .cx-cfg-wait-steps {
+    grid-column: 1 / -1;
+  }
+
+  .cx-cfg-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /*
@@ -3510,22 +3559,39 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   }
 }
 
-/* How many rooms, and taking an empty extension away, at the right. */
+/* How many rooms, and taking an empty extension away, under the device's name. */
 .cx-cfg-dev-sr {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 22px;
-  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cx-cfg-room {
+  flex-direction: row;
+  gap: 16px;
 }
 
 /* Every room bright where it is set up: what it is set up with is the point, not whether it plays. */
 .cx-root .cx-cfg-room .cx-home-room-cov {
   position: relative;
+  flex: none;
+  align-self: flex-start;
+  width: var(--cov);
+  margin-bottom: 0;
   opacity: 1;
   overflow: hidden;
 }
 
-/* Under the sleeve, where the record stands on Home: what it plays through, then what may play to it. */
+.cx-cfg-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+/* Beside the sleeve: what it plays through, then what may play to it. */
 .cx-root .cx-cfg-room .cx-home-room-title {
   color: var(--t1);
 }
@@ -3570,7 +3636,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-cfg-free {
   display: grid;
   place-items: center;
-  width: 100%;
+  width: var(--cov);
   aspect-ratio: 1;
   border: 1px dashed rgb(255 255 255 / 12%);
   border-radius: 3px;
@@ -3740,7 +3806,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 /* A device with no room on it, and a page with none yet: said, as the admin said it. */
 .cx-cfg-none {
-  grid-column: 1 / -1;
+  grid-column: -5 / -1;
   margin: 0;
   font-size: 13px;
   font-weight: 300;
@@ -3763,14 +3829,15 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
  */
 .cx-cfg-await {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
 }
 
 .cx-cfg-await i {
   --at: 0s;
 
+  flex: none;
+  width: var(--cov);
   aspect-ratio: 1;
   border-radius: 3px;
   background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 9%) 50%, transparent 70%) no-repeat;
@@ -3862,7 +3929,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  grid-column: 1 / span 6;
+  grid-column: -5 / -1;
 }
 
 /* A room's setup, in this place: the width of a column of rows. */
@@ -5164,11 +5231,27 @@ html[data-swap='rooms'] .cx-narrow-cfg {
     grid-column: 1 / -1;
   }
 
-  /* A device's row on four columns: the AudioServer's four outputs still on one line. */
+  /* The device over its rooms, two to a line. */
   .cx-cfg-house {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 26px 14px;
-    padding: 28px 0;
+    --cov: 80px;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cx-cfg-dev-head {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .cx-cfg-dev-sr {
+    margin-left: auto;
+  }
+
+  .cx-cfg-dev-rooms,
+  .cx-cfg-none {
+    grid-column: 1 / -1;
   }
 
   .cx-cfg-wait-steps {
@@ -5231,6 +5314,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* A phone in the hand: one thing to a line, its name whole. */
 @media (max-width: 600px) {
+  .cx-cfg-dev-rooms:not([data-await]) > * {
+    grid-column: 1 / -1;
+  }
+
   .cx-setup-list,
   .cx-cfg-mode .cx-setup-list {
     grid-template-columns: minmax(0, 1fr);

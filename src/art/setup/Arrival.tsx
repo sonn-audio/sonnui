@@ -74,8 +74,8 @@ function Listening({ done, children }: { done?: boolean; children: ReactNode }) 
 }
 
 /**
- * A device's head: its name, what it is when the name does not say, and at the right how its rooms
- * stand, with anything more to do with it after them. Its serial only while it is awaited, when it is
+ * A device's head, before its rooms: its name, what it is when the name does not say, and under it how
+ * its rooms stand, with anything more to do with it after them. Its serial only while it is awaited, when it is
  * what to pick in Loxone Config.
  */
 function DeviceHead({
@@ -99,7 +99,7 @@ function DeviceHead({
   const sr = serial ? t('arrival.serial', { serial: serialWords(serial) }) : '';
   return (
     <div className="cx-cfg-dev-head">
-      <span className="cx-home-lbl mono">{name}</span>
+      <span className="cx-cfg-dev-name">{name}</span>
       {!named && (
         <span className="cx-home-lbl mono" data-dim>
           {kind}
@@ -155,21 +155,21 @@ export function DeviceRow({
       {count === 0 ? (
         <p className="cx-cfg-none">{t('arrival.noRooms')}</p>
       ) : (
-        <>
+        <div className="cx-cfg-dev-rooms">
           {children}
           {Array.from({ length: Math.max(0, slots - count) }, (_, index) => (
             <span className="cx-cfg-free" key={`free-${index}`} aria-hidden="true">
               <span>{t('arrival.free')}</span>
             </span>
           ))}
-        </>
+        </div>
       )}
     </section>
   );
 }
 
 /**
- * A room in a device's row: Home's sleeve and name, and its words under them (`children`). With
+ * A room in a device's row: Home's sleeve, and beside it its name and its words (`children`). With
  * `onClick` it opens its setup; `slot` is the AudioServer's output it came to, for the movement in.
  */
 export function RoomSleeve({
@@ -199,10 +199,12 @@ export function RoomSleeve({
   const inner = (
     <>
       <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />
-      <span className="cx-home-room-name mono">
-        <span>{zone.name}</span>
+      <span className="cx-cfg-words">
+        <span className="cx-home-room-name mono">
+          <span>{zone.name}</span>
+        </span>
+        {children}
       </span>
-      {children}
     </>
   );
   const marks = { 'data-current': current || undefined, 'data-trouble': trouble || undefined };
@@ -226,14 +228,16 @@ export function AwaitingRow({ serial }: { serial: string }) {
   return (
     <section className="cx-cfg-dev">
       <DeviceHead name="AudioServer" extension={false} serial={serial} rooms={null} />
-      {Array.from({ length: SERVER_OUTPUTS }, (_, index) => (
-        <span className="cx-cfg-await" key={index} data-maybe={index >= 2 || undefined} aria-hidden="true">
-          <i style={{ '--vt-out': `cx-out-${index}` } as CSSProperties} />
-          <span className="cx-home-room-name mono">
-            <span>{t('arrival.output', { n: index + 1 })}</span>
+      <div className="cx-cfg-dev-rooms" data-await>
+        {Array.from({ length: SERVER_OUTPUTS }, (_, index) => (
+          <span className="cx-cfg-await" key={index} data-maybe={index >= 2 || undefined} aria-hidden="true">
+            <i style={{ '--vt-out': `cx-out-${index}` } as CSSProperties} />
+            <span className="cx-home-room-name mono">
+              <span>{t('arrival.output', { n: index + 1 })}</span>
+            </span>
           </span>
-        </span>
-      ))}
+        ))}
+      </div>
     </section>
   );
 }

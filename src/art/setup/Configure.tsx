@@ -2,9 +2,8 @@
  * Configure: the house's rooms as an admin sets them up.
  *
  * The same rooms as Home's row, the same sleeves, put in order by where they are: with Loxone, the
- * AudioServer and each extension, which have room for four and two, side by side; set up here, one
- * row. Under each sleeve, where a record's name stands on Home, what the room plays through and what
- * may play to it; a press opens its setup beside them (`RoomDialog`). A room that cannot play says so
+ * AudioServer and each extension a row, the device first and its rooms after it; set up here, the
+ * rooms alone. Beside each sleeve what the room plays through and what may play to it; a press opens its setup beside them (`RoomDialog`). A room that cannot play says so
  * there.
  *
  * Under the rooms what is seldom asked: the Miniserver, how its link is in its row and the rest of it
@@ -155,7 +154,7 @@ export function useRoomWords(): { devices: SonnDevice[]; soloist: boolean } {
 }
 
 /**
- * Under a room's sleeve, as Home has the record there: what it plays through, or what keeps it from
+ * Beside a room's sleeve, under its name: what it plays through, or what keeps it from
  * playing, and then what may play to it.
  */
 export function RoomWords({ zone, setup, devices, soloist }: { zone: ApiZoneState; setup: RoomConfig | undefined; devices: SonnDevice[]; soloist: boolean }) {
@@ -638,9 +637,9 @@ export function Configure({
             {elsewhere.length > 0 && (
               <section className="cx-cfg-dev">
                 <div className="cx-cfg-dev-head">
-                  <span className="cx-home-lbl mono">{t('configure.elsewhere')}</span>
+                  <span className="cx-cfg-dev-name">{t('configure.elsewhere')}</span>
                 </div>
-                {elsewhere.map((zone) => tile(zone))}
+                <div className="cx-cfg-dev-rooms">{elsewhere.map((zone) => tile(zone))}</div>
               </section>
             )}
           </>
@@ -648,16 +647,18 @@ export function Configure({
           <>
             {count === 0 && empty(t('configure.empty.title'), t('configure.empty.sub'))}
             <section className="cx-cfg-dev">
-              {ordered.map((zone) => tile(zone))}
-              <button
-                type="button"
-                className="cx-cfg-free cx-cfg-add"
-                onClick={() => setAsk({ kind: 'add' })}
-                disabled={busy || full}
-                title={full ? t('configure.maxRooms', { max: MAX_ROOMS }) : undefined}
-              >
-                <span>{t('configure.addRoom')}</span>
-              </button>
+              <div className="cx-cfg-dev-rooms" data-alone>
+                {ordered.map((zone) => tile(zone))}
+                <button
+                  type="button"
+                  className="cx-cfg-free cx-cfg-add"
+                  onClick={() => setAsk({ kind: 'add' })}
+                  disabled={busy || full}
+                  title={full ? t('configure.maxRooms', { max: MAX_ROOMS }) : undefined}
+                >
+                  <span>{t('configure.addRoom')}</span>
+                </button>
+              </div>
             </section>
           </>
         ) : null}
