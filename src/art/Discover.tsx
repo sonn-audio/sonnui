@@ -17,10 +17,12 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import type { ContentItem, DiscoverShelf } from '@/api/content';
 import { DAY, Tile, Waiting } from '@/art/Browse';
 import { itemCoverCss } from '@/art/cover';
-import { PlayGlyph } from '@/art/glyphs';
+import { BackGlyph, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
 import { useItemMenu } from '@/art/ItemMenu';
 import { Motion } from '@/art/Motion';
+import { useLight } from '@/art/PaneLight';
 import { sourceMark } from '@/art/setup/SourcesSetup';
+import { splitTitle } from '@/lib/title';
 import { captureCoverFrom } from '@/shell/coverMorph';
 import { t, useT } from '@/i18n';
 
@@ -107,6 +109,11 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
   const { item, shelf } = pick;
   const open = opener(item, onOpen, onPlay);
   const { name, form } = nameOf(item);
+  /* The name is the poster; which edition of it this is goes on the line under it. */
+  const { main, tags } = splitTitle(name);
+  const who = [whoOf(item, form), ...tags].filter(Boolean).join(' · ');
+  const art = itemCoverCss(item.coverUrl);
+  useLight(art ? { key: `discover|${item.id}`, cover: art } : null);
   const cover = (): HTMLElement | null => document.querySelector<HTMLElement>('.cx-disc-lead-cov');
   return (
     <div
@@ -133,10 +140,10 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
           {shelf.name}
           {marks && <Marks services={[item.service]} />}
         </span>
-        <button type="button" className="disp cx-disc-lead-name" onClick={() => open(cover())}>
-          {name}
+        <button type="button" className="disp cx-disc-lead-name" data-long={main.length > 18 || undefined} onClick={() => open(cover())}>
+          {main}
         </button>
-        {whoOf(item, form) && <span className="cx-disc-lead-who">{whoOf(item, form)}</span>}
+        {who && <span className="cx-disc-lead-who">{who}</span>}
         <span className="cx-disc-lead-acts">
           {/* The record page's play, the bar's ring: one figure for play wherever a record is put forward. */}
           {item.playable && (
@@ -233,6 +240,7 @@ function Shelves({
   const [lit, setLit] = useState<{ x: number; w: number } | null>(null);
   /* Whether the names go on below what is in sight. */
   const [more, setMore] = useState(false);
+  const [above, setAbove] = useState(false);
   useLayoutEffect(() => {
     const box = words.current;
     if (!box) {
@@ -282,6 +290,8 @@ function Shelves({
           aria-label={t('discover.shelves')}
           ref={words}
           data-more={more || undefined}
+          data-above={above || undefined}
+          onScroll={(event) => setAbove(event.currentTarget.scrollTop > 2)}
           style={{ '--names': shelves.length } as CSSProperties}
         >
           {shelves.map((one) => (
@@ -308,11 +318,11 @@ function Shelves({
           </button>
         )}
       </div>
-      <div className="cx-disc-row" key={shelf.id} role="tabpanel">
+      <Row key={shelf.id}>
         {shelf.items.slice(0, ROW).map((item, index) => (
           <Tile
             key={item.id}
-            item={item}
+            item={shown(item)}
             index={index}
             anchor={item.id === returning}
             // Only the record two services both put here: see `marksOf` in `Catalogue`.
@@ -321,8 +331,63 @@ function Shelves({
             onPlay={() => onPlay(item)}
           />
         ))}
-      </div>
+      </Row>
     </section>
+  );
+}
+
+/** A thing as its tile says it: a single's or an EP's form with who made it, not in its name. */
+function shown(item: ContentItem): ContentItem {
+  const { name, form } = nameOf(item);
+  return form ? { ...item, name, artist: whoOf(item, form) } : item;
+}
+
+/**
+ * The row of sleeves, and for a mouse, which cannot swipe, a turn of it at either end: there while
+ * the pointer is on the row and there is something that way.
+ */
+function Row({ children }: { children: ReactNode }) {
+  const t = useT();
+  const row = useRef<HTMLDivElement>(null);
+  const [ends, setEnds] = useState({ back: false, on: false });
+  const look = (): void => {
+    const box = row.current;
+    if (box) {
+      const back = box.scrollLeft > 4;
+      const on = box.scrollLeft < box.scrollWidth - box.clientWidth - 4;
+      setEnds((was) => (was.back === back && was.on === on ? was : { back, on }));
+    }
+  };
+  useLayoutEffect(() => {
+    look();
+    const watch = new ResizeObserver(look);
+    if (row.current) {
+      watch.observe(row.current);
+    }
+    return () => watch.disconnect();
+  }, []);
+  /* A row of whole sleeves further, less the edge of the next one that stood in the margin. */
+  const turn = (way: 1 | -1): void => {
+    const box = row.current;
+    const first = box?.firstElementChild as HTMLElement | null;
+    const second = first?.nextElementSibling as HTMLElement | null;
+    if (box && first && second) {
+      const step = second.offsetLeft - first.offsetLeft;
+      box.scrollBy({ left: way * Math.max(1, Math.floor(box.clientWidth / step)) * step, behavior: 'smooth' });
+    }
+  };
+  return (
+    <div className="cx-disc-rowbox">
+      <div className="cx-disc-row" ref={row} role="tabpanel" onScroll={look}>
+        {children}
+      </div>
+      <button type="button" className="cx-disc-turn" data-way="back" disabled={!ends.back} aria-label={t('discover.back')} onClick={() => turn(-1)}>
+        <BackGlyph size={20} />
+      </button>
+      <button type="button" className="cx-disc-turn" data-way="on" disabled={!ends.on} aria-label={t('discover.on')} onClick={() => turn(1)}>
+        <ForwardGlyph size={20} />
+      </button>
+    </div>
   );
 }
 
