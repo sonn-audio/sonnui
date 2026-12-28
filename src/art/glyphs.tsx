@@ -178,6 +178,17 @@ export function RadioGlyph({ size = 18, className }: GlyphProps) {
   );
 }
 
+/** A line-in: a record on a turntable, its arm resting on it. */
+export function LineInGlyph({ size = 18, className }: GlyphProps) {
+  return (
+    <Svg size={size} className={className}>
+      <circle {...stroke} strokeWidth={1.5} cx="11" cy="13" r="7" />
+      <circle {...stroke} strokeWidth={1.5} cx="11" cy="13" r="1.5" />
+      <path {...stroke} strokeWidth={1.5} d="M20 4v7.5l-3.5 3.5" />
+    </Svg>
+  );
+}
+
 /** Music in a folder: a share on the network, or the music folder as a drive. */
 export function FolderGlyph({ size = 18, className }: GlyphProps) {
   return (

@@ -10,10 +10,11 @@
  * in it, not as a source of its own.
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { FolderGlyph, RadioGlyph } from '@/art/glyphs';
+import { FolderGlyph, LineInGlyph, RadioGlyph } from '@/art/glyphs';
 import { OWN, SERVICES, sourcesIn, type Ins, type Source } from '@/art/FirstMusic';
 import { SetupRow, brand } from '@/art/setup/parts';
 import { LibraryPanel, holds } from '@/art/setup/LibraryPanel';
+import { LineInPanel } from '@/art/setup/LineInPanel';
 import { SourcePanel } from '@/art/setup/SourcePanel';
 import { SpotifyPanel } from '@/art/setup/SpotifySource';
 import { useApi } from '@/state/ServerContext';
@@ -69,8 +70,9 @@ function named(id: Source, name: string): string {
 export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   const api = useApi();
   const [ins, setIns] = useState<Ins>(known ?? {});
-  const [opened, setOpened] = useState<Source | 'library' | null>(null);
+  const [opened, setOpened] = useState<Source | 'library' | 'linein' | null>(null);
   const [library, setLibrary] = useState<string | null>(null);
+  const [lineIns, setLineIns] = useState<string[] | null>(null);
 
   const read = useCallback(() => {
     api
@@ -81,6 +83,10 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
       const share = shares.length === 0 ? null : shares.length === 1 ? 'a share' : `${shares.length} shares`;
       setLibrary([holds(status) ?? 'your music folder', share].filter(Boolean).join(' · '));
     });
+    api
+      .roomsConfig()
+      .then((config) => setLineIns((config.inputs?.lineIn?.inputs ?? []).map((entry) => entry.name)))
+      .catch(() => undefined);
   }, [api]);
   useEffect(read, [read]);
 
@@ -139,16 +145,48 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
             on
             style={{ ...flies('radio'), '--i': configured.length + 1 } as CSSProperties}
           />
+          {lineIns && lineIns.length > 0 && (
+            <SetupRow
+              mark={<LineInGlyph size={22} />}
+              name="Line-in"
+              line={lineIns.join(' · ')}
+              on
+              onClick={() => setOpened('linein')}
+              title="Open the line-ins"
+              style={{ ...flies('linein'), '--i': configured.length + 2 } as CSSProperties}
+            />
+          )}
         </ol>
       </section>
-      {available.length > 0 && (
+      {(available.length > 0 || lineIns?.length === 0) && (
         <section className="cx-home-sec cx-setup-sec">
           <div className="cx-home-sec-head">
             <span className="cx-home-lbl mono">available</span>
           </div>
-          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 2 + at))}</ol>
+          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 3 + at))}
+            {lineIns && lineIns.length === 0 && (
+              <SetupRow
+                mark={<LineInGlyph size={22} />}
+                name="Line-in"
+                line="a turntable or a CD player"
+                on={false}
+                act={
+                  <button type="button" className="cx-first-act" onClick={() => setOpened('linein')}>
+                    <span data-rest>add</span>
+                  </button>
+                }
+              />
+            )}
+          </ol>
         </section>
       )}
+      <LineInPanel
+        open={opened === 'linein'}
+        onClose={() => {
+          setOpened(null);
+          read();
+        }}
+      />
       <LibraryPanel
         open={opened === 'library'}
         onClose={() => {

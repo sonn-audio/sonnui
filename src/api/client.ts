@@ -629,6 +629,17 @@ export class ApiClient {
     return this.admin('POST', '/amazonmusic/login/finish', { loginId, url }, TRYING_TIMEOUT_MS);
   }
 
+  /** Every line-in at once: the list as it should be. */
+  saveLineIns(inputs: LineIn[]): Promise<void> {
+    return this.admin('POST', '/config/inputs', { lineIn: { inputs } });
+  }
+
+  /** The Sendspin clients that record, a Sonn Client's inputs among them. */
+  async sendspinSources(): Promise<SendspinSource[]> {
+    const answer = await this.admin<{ clients?: SendspinSource[] }>('GET', '/transports/sendspin/sources');
+    return answer.clients ?? [];
+  }
+
   /** The library as a whole: whether it is being read (`status` 1), what it holds, when it was last read through. */
   libraryStatus(): Promise<LibraryStatus> {
     return this.admin('GET', '/content/library/status');
@@ -826,7 +837,7 @@ export class ApiClient {
     return { lines: Array.isArray(answer.lines) ? answer.lines : [], receivedAt: typeof answer.receivedAt === 'string' ? answer.receivedAt : null };
   }
 
-  saveSonnClient(deviceId: string, update: Partial<Pick<SonnDeviceConfig, 'zoneId' | 'players' | 'name'>>): Promise<SonnDevice> {
+  saveSonnClient(deviceId: string, update: Partial<Pick<SonnDeviceConfig, 'zoneId' | 'players' | 'name' | 'sources'>>): Promise<SonnDevice> {
     return this.admin('PUT', `/sonnclients/${encodeURIComponent(deviceId)}`, update);
   }
 
@@ -1410,6 +1421,8 @@ export type AlertSound = { id: string; filename: string; url: string; hasBackup?
 export type PowerGroup = { id: string; name?: string | undefined; powerManager?: PowerManager | null | undefined };
 
 export type RoomsConfig = {
+  /** The line-ins: a turntable or a CD player, recorded and offered as a source. */
+  inputs?: { lineIn?: { inputs?: LineIn[] } };
   /** When the stored configuration last changed: a Miniserver's push is one such change. */
   updatedAt?: string;
   /** What the Miniserver last pushed, as it pushed it; its checksum is how it knows it is unchanged. */
@@ -1465,7 +1478,7 @@ export type SonnDeviceConfig = {
   zoneId?: number | null;
   players?: SonnPlayer[];
   /** Its inputs, each a line-in it can feed. */
-  sources?: unknown[];
+  sources?: SonnSource[];
   hostname?: string;
   model?: string;
   version?: string;
@@ -1508,6 +1521,33 @@ export type SonnDevice = {
     beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };
   } | null;
 };
+
+/** A line-in, as it is kept: what it is called and looks like, and where its sound comes from. */
+export type LineIn = {
+  id: string;
+  name: string;
+  /** Its picture in the Loxone app: 0 line in, 1 CD player, 2 computer, 3 iMac, 4 iPod, 5 phone, 6 radio, 7 screen, 8 turntable. */
+  iconType?: number | undefined;
+  /** Whether what plays is recognized, for its title and artist. */
+  metadataEnabled?: boolean | undefined;
+  /** Gear that takes commands: started when picked, stopped when the room moves on. */
+  controllable?: boolean | undefined;
+  /** The room it starts in by itself when sound comes in. */
+  autoPlayZoneId?: number | undefined;
+  source: {
+    type?: 'sendspin' | 'dlna' | 'ingest' | undefined;
+    clientId?: string | undefined;
+    publishName?: string | undefined;
+    vad_threshold_db?: number | undefined;
+    vad_hold_ms?: number | undefined;
+  } & Record<string, unknown>;
+};
+
+/** A Sendspin client that records: a Sonn Client's input, or another source. */
+export type SendspinSource = { id: string; clientId: string; name?: string; remote?: string; sourceSignal?: string | null };
+
+/** An input on a Sonn Client: the sound card it records from, and the script that works the gear. */
+export type SonnSource = { clientId: string; input?: string | undefined; enabled?: boolean | undefined; controls?: string[] | undefined; controlHook?: string | undefined } & Record<string, unknown>;
 
 /** The library as the server reads it; `status` 1 while it is reading. */
 export type LibraryStatus = { status: number; lastScanAt?: number | null; trackCount?: number | null; albumCount?: number | null; artistCount?: number | null };
