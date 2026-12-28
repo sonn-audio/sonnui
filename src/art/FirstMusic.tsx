@@ -259,6 +259,38 @@ function Spotify({ onIn }: { onIn: (as: string) => void }) {
 /** What the server's Apple page offers the frame it stands in, once it has loaded. */
 type AppleSignIn = { ready: Promise<void>; signIn: () => Promise<string | null> };
 
+/** The window was closed without signing in: nothing went wrong. */
+const CLOSED = new Error('closed');
+
+/** The server's sign-in page in a window of its own, until it posts the token or is closed. */
+function byPage(url: string): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const page = window.open(url, 'sonn-applemusic', 'popup,width=520,height=420');
+    if (!page) {
+      reject(new Error('blocked'));
+      return;
+    }
+    const done = (): void => {
+      window.removeEventListener('message', onMessage);
+      window.clearInterval(watch);
+    };
+    const onMessage = (event: MessageEvent): void => {
+      if (event.origin !== window.location.origin || event.source !== page) return;
+      const data = event.data as { type?: string; token?: string } | null;
+      if (data?.type !== 'applemusic-token' || !data.token) return;
+      done();
+      resolve(data.token);
+    };
+    /* The token is posted before the window closes, so a closed window without one gave none. */
+    const watch = window.setInterval(() => {
+      if (!page.closed) return;
+      done();
+      reject(CLOSED);
+    }, 1000);
+    window.addEventListener('message', onMessage);
+  });
+}
+
 /** How long Apple's script may take before the panel says it does not come. */
 const APPLE_READY_MS = 20_000;
 
@@ -266,13 +298,16 @@ const APPLE_READY_MS = 20_000;
  * Apple's sign-in runs in Apple's own window, opened by Apple's script. That script stays in the
  * server's page, in a frame that is not shown, ready before the button can be pressed: the press
  * then opens Apple's window itself, with nothing of ours between.
+ *
+ * A server from before its page offered that has the sign-in on the page only: there the page opens
+ * in a window (`byPage`), has a button of its own, and posts back what Apple gave.
  */
 function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
   const t = useT();
   const landed = useLatest(onIn);
   const frame = useRef<HTMLIFrameElement>(null);
-  const [apple, setApple] = useState<AppleSignIn | null>(null);
+  const [apple, setApple] = useState<AppleSignIn | 'page' | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   /* The try that counts: one given up for another says nothing more. */
@@ -292,7 +327,7 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
   const loaded = (): void => {
     const page = (frame.current?.contentWindow as (Window & { sonnAppleMusic?: AppleSignIn }) | null)?.sonnAppleMusic;
     if (!page) {
-      setSaid(t('firstMusic.apple.notReady'));
+      setApple('page');
       return;
     }
     const late = window.setTimeout(() => setSaid(tNow('firstMusic.apple.notReady')), APPLE_READY_MS);
@@ -323,7 +358,7 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
   const start = (): void => {
     if (!apple) return;
     const mine = ++trying.current;
-    const signedIn = apple.signIn();
+    const signedIn = apple === 'page' ? byPage(api.appleMusicSignIn()) : apple.signIn();
     setSaid(null);
     setWaiting(true);
     signedIn
@@ -336,6 +371,7 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
       .catch((err: unknown) => {
         if (trying.current !== mine) return;
         setWaiting(false);
+        if (err === CLOSED) return;
         setSaid(err instanceof ApiError ? refused(err) : tNow('firstMusic.apple.failed'));
       });
   };
