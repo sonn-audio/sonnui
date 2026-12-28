@@ -36,42 +36,27 @@
   "cancel": "",
   "feedSilent": "",
   "lookingHead": "",
-  "allUpToDate": "",
-  "countAgo": {
-    "one": "",
-    "other": ""
-  },
   "checkNow": "",
   "versionsTitle": "",
   "versionsLead": "",
   "componentsTitle": "",
   "componentsLead": "",
-  "installsComponent": "",
-  "thisServer": "",
   "serverCore": "",
-  "upToDate": "",
   "coreFailed": "",
-  "installs": "",
   "otherVersions": "",
   "otherVersionsDesc": "",
-  "itsParts": "",
   "needsTitle": "",
-  "needs": "",
   "sonnUiAsk": "",
   "sonnUiDone": "",
   "speakers": "",
   "updatingIdle": "",
-  "updateAll": "",
   "speakersAsk": "",
   "updateSpeakers": "",
-  "componentsDesc": "",
   "packages": {
     "one": "",
     "other": ""
   },
   "none": "",
-  "noteSupervised": "",
-  "noteManual": "",
   "notesTitle": "",
   "updating": "",
   "fitTooOld": "",
@@ -93,6 +78,22 @@
   "goBack": "",
   "install": "",
   "showAll": {
+    "one": "",
+    "other": ""
+  },
+  "ready": {
+    "one": "",
+    "other": ""
+  },
+  "newest": "",
+  "runsNow": "",
+  "instead": "",
+  "whatChanged": "",
+  "updateNow": "",
+  "installs": "",
+  "forServer": "",
+  "forSpeakers": "",
+  "forComponents": {
     "one": "",
     "other": ""
   }

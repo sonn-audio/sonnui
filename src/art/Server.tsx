@@ -18,8 +18,8 @@ import { LogPanel } from '@/art/Log';
 import { Btn, Group, SettingsPanel } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, Toggle, numberOf, useChange } from '@/art/setup/parts';
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
-import { UpdatesDialog, updatesWord, useUpdates } from '@/art/Updates';
-import { t, useT } from '@/i18n';
+import { UpdatesDialog, readyNames, updatesWord, useServerUpdates, useUpdateCount, versionWords } from '@/art/Updates';
+import { locale, t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
 
@@ -84,23 +84,14 @@ export function ServerPlace() {
   const api = useApi();
   const t = useT();
   const [open, setOpen] = useState<Open | null>(null);
-  const [info, setInfo] = useState<ServerInfo | null>(null);
   const [config, setConfig] = useState<RoomsConfig | null>(null);
   const [problems, setProblems] = useState<number | null>(null);
   const [ways, setWays] = useState<AccessWays | null>(null);
   const [mqtt, setMqtt] = useState<MqttStatus | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const updates = useUpdates(info);
+  const { info, readInfo, updates } = useServerUpdates();
+  const waiting = useUpdateCount();
 
-  const readInfo = useCallback(async (): Promise<ServerInfo | null> => {
-    try {
-      const found = await api.serverInfo();
-      setInfo(found);
-      return found;
-    } catch {
-      return null;
-    }
-  }, [api]);
   const readConfig = useCallback(async (): Promise<void> => {
     try {
       setConfig(await api.roomsConfig());
@@ -139,12 +130,18 @@ export function ServerPlace() {
           <h1 className="cx-home-greet" title={t('server.nameTitle')}>
             {info?.name ? `${info.name}.` : '\u00a0'}
           </h1>
+          {waiting > 0 && <p className="cx-cfg-lead">{t('server.ready', { count: waiting, what: new Intl.ListFormat(locale()).format(readyNames(updates)) })}</p>}
         </div>
+        {waiting > 0 && (
+          <Btn go onClick={() => setOpen('updates')}>
+            {t('server.seeUpdates', { count: waiting })}
+          </Btn>
+        )}
       </header>
 
       <div className="cx-cfg-house">
         <Subject name={t('server.subjects.upkeep')}>
-          <Part label={t('server.standing.version')} stands={info ? updatesWord(updates) : null} line={info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : undefined} {...opens('updates')} />
+          <Part label={t('server.standing.version')} stands={info ? updatesWord(updates) : null} line={info?.version ? versionWords(info.version) : undefined} {...opens('updates')} />
           <Part label={t('server.standing.log')} stands={problems === null ? null : problems === 0 ? t('server.standing.fine') : t('server.standing.warnings', { count: problems })} line={t('server.standing.lastHour')} {...opens('log')} />
           <Part label={t('server.standing.running')} stands={up && t(`server.up.${up.unit}`, { count: up.count })} line={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ') || undefined} {...opens('self')} />
           <Part label={t('server.backup.name')} stands={t('server.backup.stands')} line={t('server.backup.note')} {...opens('backup')} />

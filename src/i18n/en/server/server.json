@@ -155,5 +155,13 @@
   },
   "self": {
     "title": "The server itself"
+  },
+  "ready": {
+    "one": "An update is ready for {what}.",
+    "other": "{count} updates are ready, for {what}."
+  },
+  "seeUpdates": {
+    "one": "See the update",
+    "other": "See the updates"
   }
 }

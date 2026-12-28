@@ -3,12 +3,24 @@
   "looking": "looking",
   "updates": "updates",
   "upToDateWord": "up to date",
-  "count": { "one": "{count} update", "other": "{count} updates" },
+  "count": {
+    "one": "{count} update",
+    "other": "{count} updates"
+  },
   "checked": {
     "justNow": "checked just now",
-    "minutes": { "one": "checked {count} min ago", "other": "checked {count} min ago" },
-    "hours": { "one": "checked {count} hour ago", "other": "checked {count} hours ago" },
-    "days": { "one": "checked {count} day ago", "other": "checked {count} days ago" }
+    "minutes": {
+      "one": "checked {count} min ago",
+      "other": "checked {count} min ago"
+    },
+    "hours": {
+      "one": "checked {count} hour ago",
+      "other": "checked {count} hours ago"
+    },
+    "days": {
+      "one": "checked {count} day ago",
+      "other": "checked {count} days ago"
+    }
   },
   "takingLong": "The server is taking long to come back. Reload this page once it is.",
   "installedRestarting": "Installed. The server is restarting; this page comes back on the new version.",
@@ -24,36 +36,27 @@
   "cancel": "Cancel",
   "feedSilent": "The release feed did not answer",
   "lookingHead": "Looking for updates",
-  "allUpToDate": "Everything is up to date · {ago}",
-  "countAgo": { "one": "{count} update · {ago}", "other": "{count} updates · {ago}" },
   "checkNow": "Check now",
   "versionsTitle": "Server versions",
   "versionsLead": "Any published version can be installed, newer or older. An older one may not understand settings a newer one saved.",
   "componentsTitle": "Components",
   "componentsLead": "Add-ons the server runs on, each updated on its own.",
-  "installsComponent": "This installs {name} {version} on the server. {restart}",
-  "thisServer": "This server",
   "serverCore": "Server core",
-  "upToDate": "Up to date",
   "coreFailed": "{failed} was installed but did not start, so the server runs {running} again.",
-  "installs": "This installs {version}. {restart}",
   "otherVersions": "Other versions",
   "otherVersionsDesc": "install any published version, newer or older",
-  "itsParts": "Its parts",
   "needsTitle": "A newer one needs server {version} or later. Update the core first.",
-  "needs": "Needs server {version}",
-  "sonnUiAsk": "This puts Sonn UI {version} on the server. Reload this page afterwards to use it.",
+  "sonnUiAsk": "Reload this page afterwards to use it.",
   "sonnUiDone": "The new Sonn UI is served. Reload to use it.",
-  "speakers": "Speakers · Sonn Client",
+  "speakers": "Speakers",
   "updatingIdle": "Updating once idle",
-  "updateAll": "Update all",
-  "speakersAsk": "Each speaker takes Sonn Client {version} when it is not playing.",
+  "speakersAsk": "Each speaker takes it when it is not playing.",
   "updateSpeakers": "Update speakers",
-  "componentsDesc": "add-ons the server runs on",
-  "packages": { "one": "{count} package", "other": "{count} packages" },
+  "packages": {
+    "one": "{count} package",
+    "other": "{count} packages"
+  },
   "none": "None",
-  "noteSupervised": "The server restarts itself after an update of the core.",
-  "noteManual": "After an update of the core, restart the Sonn service.",
   "notesTitle": "What changed in this version",
   "updating": "Updating. This takes a moment.",
   "fitTooOld": "This server works best with {name} {version} or later. Update to get everything it offers.",
@@ -74,5 +77,24 @@
   "running": "Running",
   "goBack": "Go back",
   "install": "Install",
-  "showAll": { "one": "Show all {count} versions", "other": "Show all {count} versions" }
+  "showAll": {
+    "one": "Show all {count} versions",
+    "other": "Show all {count} versions"
+  },
+  "ready": {
+    "one": "{count} update ready",
+    "other": "{count} updates ready"
+  },
+  "newest": "The newest there is. Nothing to update.",
+  "runsNow": "Running now",
+  "instead": "you run {version}",
+  "whatChanged": "what changed",
+  "updateNow": "Update now",
+  "installs": "This installs {version}. {restart}",
+  "forServer": "the server",
+  "forSpeakers": "the speakers",
+  "forComponents": {
+    "one": "{count} component",
+    "other": "{count} components"
+  }
 }

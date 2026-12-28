@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@/api/client';
 import type { ApiPaired, ApiSession, ApiSetup } from '@/api/types';
 import { ArtApp } from '@/art/ArtApp';
+import { UpdatesProvider } from '@/art/Updates';
 import { t } from '@/i18n';
 import { Intro, WELCOME_READ_MS } from '@/shell/Intro';
 import { useApi, useServer } from '@/state/ServerContext';
@@ -384,7 +385,9 @@ export function Root() {
         {door === 'open' && (
           <SessionContext.Provider value={session}>
             <FirstRunContext.Provider value={firstRunValue}>
-              <ArtApp />
+              <UpdatesProvider>
+                <ArtApp />
+              </UpdatesProvider>
             </FirstRunContext.Provider>
           </SessionContext.Provider>
         )}

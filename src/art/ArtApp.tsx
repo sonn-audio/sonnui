@@ -47,6 +47,7 @@ import { House } from '@/art/House';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
+import { UpdateFigure } from '@/art/Updates';
 import { channelsOf, houseRooms, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
@@ -1274,7 +1275,7 @@ export function ArtApp() {
            * either: the room's name at the top of every screen opens the same sheet, and two doors to
            * one place made the rooms look like two things. Three: where you start, what there is, the rest.
            */}
-          <NavTab label={t('artApp.nav.more')} on={sheet === 'more'} onClick={() => setSheet('more')}>
+          <NavTab label={t('artApp.nav.more')} on={sheet === 'more'} onClick={() => setSheet('more')} figure={<UpdateFigure />}>
             <MoreGlyph size={19} />
           </NavTab>
         </nav>
@@ -1450,7 +1451,10 @@ export function ArtApp() {
                 setView({ kind: 'server' });
               }}
             >
-              <span className="cx-more-name">{t('artApp.more.server')}</span>
+              <span className="cx-more-name">
+                {t('artApp.more.server')}
+                <UpdateFigure />
+              </span>
               <span className="cx-more-sub mono">{t('artApp.more.serverSub')}</span>
               <span className="cx-more-go">
                 <ForwardGlyph size={15} />
@@ -1487,17 +1491,23 @@ function NavTab({
   label,
   on,
   onClick,
+  figure,
   children,
 }: {
   label: string;
   on: boolean;
   onClick: () => void;
+  /** Beside its word, how many things wait behind it. */
+  figure?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <button type="button" className="cx-bnav-tab" data-on={on || undefined} onClick={onClick}>
       {children}
-      <span className="mono">{label}</span>
+      <span className="mono">
+        {label}
+        {figure}
+      </span>
     </button>
   );
 }

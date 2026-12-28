@@ -218,26 +218,6 @@ export function PlayerGlyph({ size = 18, className }: GlyphProps) {
   );
 }
 
-/** A web interface: a screen on its foot. */
-export function MonitorGlyph({ size = 18, className }: GlyphProps) {
-  return (
-    <Svg size={size} className={className}>
-      <rect {...stroke} strokeWidth={1.5} x="2.5" y="3.5" width="19" height="13" rx="2" />
-      <path {...stroke} strokeWidth={1.5} d="M8 21h8M12 16.5V21" />
-    </Svg>
-  );
-}
-
-/** A package: the server's add-ons. */
-export function PackageGlyph({ size = 18, className }: GlyphProps) {
-  return (
-    <Svg size={size} className={className}>
-      <path {...stroke} strokeWidth={1.5} d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z" />
-      <path {...stroke} strokeWidth={1.5} d="M3.3 7 12 12l8.7-5M12 22V12" />
-    </Svg>
-  );
-}
-
 /** MQTT: one point publishing, in the arcs every broker diagram draws. */
 export function MqttGlyph({ size = 18, className }: GlyphProps) {
   return (

@@ -4,6 +4,17 @@
  */
 import type { CoreChannel, LatestVersions } from '@/api/client';
 
+/**
+ * A version as it is read: a release by its number, and a dev build, which is numbered by the moment
+ * it was built (in UTC), by that moment.
+ */
+export function readVersion(version: string): { number: string; built: Date | null } {
+  const bare = version.replace(/^v/i, '');
+  const [, number, y, mo, d, h, mi] = /^(.+)\.(20\d\d)(\d\d)(\d\d)(\d\d)(\d\d)\d\d$/.exec(bare) ?? [];
+  if (!number) return { number: bare, built: null };
+  return { number, built: new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi))) };
+}
+
 type Parsed = { parts: number[]; pre: string | null };
 
 function parse(version: string | null | undefined): Parsed | null {

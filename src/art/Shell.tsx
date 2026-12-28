@@ -22,6 +22,7 @@ import { useApi, useServer } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { useSession, type Session } from '@/state/SessionContext';
 import { useZoneFavorite } from '@/state/useZoneFavorite';
+import { UpdateFigure } from '@/art/Updates';
 import { Mark } from '@/components/Mark';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
@@ -150,6 +151,7 @@ export function TopLine({
           {session?.admin && (
             <button type="button" className="cx-top-place" data-on={view === 'server' || undefined} onClick={onServer} disabled={setup}>
               {t('shell.server')}
+              <UpdateFigure />
             </button>
           )}
           {/* One stretch for the places, so it moves to the place you went instead of going out under

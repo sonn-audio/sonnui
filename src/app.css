@@ -872,8 +872,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   min-width: 0;
 }
 
-.cx-sx-line > .cx-sx-lead-ic,
-.cx-sx-line > .cx-sx-icon {
+.cx-sx-line > .cx-sx-lead-ic {
   flex: none;
 }
 
@@ -1077,20 +1076,6 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-root .cx-sx-input::placeholder {
   color: var(--t6);
-}
-
-/* A part's mark before its name (`Updates`): its glyph, quiet. */
-.cx-sx-icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  color: var(--t3);
-}
-
-.cx-sx-icon > svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* The question before a change, under its row: what it does, and the yes at its right. */
@@ -3402,30 +3387,60 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   outline: none;
 }
 
-/* A part's version in Updates, with its channel and the newer one after an arrow. */
-.cx-upd-ver {
+/* What is ready, large: the new version, the one it takes the place of, and the button on its line. */
+.cx-upd-ready {
+  padding: 4px 0 28px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.cx-upd-ready + .cx-upd-ready {
+  padding-top: 26px;
+}
+
+.cx-upd-ready-line {
   display: flex;
   flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.cx-upd-large {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
   align-items: baseline;
-  gap: 2px 10px;
-  min-width: 0;
-  font-size: 13px;
+  margin: 12px 0 8px;
+  font-family: var(--font-display);
+  font-size: 40px;
   font-weight: 300;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--t1);
+}
+
+.cx-upd-large > i {
+  font-size: 22px;
+  font-style: normal;
+  letter-spacing: -0.01em;
   color: var(--t3);
 }
 
-/* Not stable: said as a word beside the version, no louder. */
-.cx-upd-chan {
-  font-family: var(--font-label);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--t5);
+.cx-upd-from {
+  font-size: 13.5px;
+  font-weight: 300;
+  color: var(--t4);
 }
 
-/* The newer version: what the row is about, so the brightest in it. */
-.cx-upd-next {
+/* How many updates are ready, at the word that leads to them: a figure in white, raised. */
+.cx-root .cx-upd-figure {
+  margin-left: 5px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 0;
+  vertical-align: 5px;
   color: var(--t1);
 }
 
