@@ -18,6 +18,7 @@ import { LineInPanel } from '@/art/setup/LineInPanel';
 import { RadioPanel } from '@/art/setup/RadioPanel';
 import { SourcePanel } from '@/art/setup/SourcePanel';
 import { SpotifyPanel } from '@/art/setup/SpotifySource';
+import { readHealth, troubleAmong } from '@/art/setup/health';
 import { useApi } from '@/state/ServerContext';
 
 const SOURCE_MARK: Record<Source, ReactNode> = {
@@ -85,11 +86,26 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   const [library, setLibrary] = useState<string | null>(null);
   const [lineIns, setLineIns] = useState<string[] | null>(null);
   const [radio, setRadio] = useState<string | null>(null);
+  /* What stands in the way of a source playing, in the words its row says instead of its line. */
+  const [wrong, setWrong] = useState<Partial<Record<Source | 'library', string>>>({});
 
   const read = useCallback(() => {
-    api
-      .serverConfig()
-      .then((config) => setIns(sourcesIn(config)))
+    const config = api.serverConfig();
+    config.then((found) => setIns(sourcesIn(found))).catch(() => undefined);
+    void config
+      .then(async (found) => {
+        const services = found.content?.streamingServices ?? [];
+        const health = await readHealth(api, services);
+        const said: Partial<Record<Source | 'library', string>> = {};
+        for (const { id } of ALL) {
+          const trouble = troubleAmong(services.filter((service) => service.provider === id), health);
+          if (trouble) said[id] = trouble.line;
+        }
+        if ((found.content?.spotify?.accounts ?? []).some((account) => account.id && health.refused.has(account.id))) said.spotify = 'sign in again';
+        if (health.conditions.some((entry) => entry.kind === 'share')) said.library = 'a share cannot be reached';
+        else if (health.conditions.some((entry) => entry.kind === 'library-scan')) said.library = 'the last scan did not finish';
+        setWrong(said);
+      })
       .catch(() => undefined);
     void Promise.all([api.libraryStatus().catch(() => null), api.libraryShares().catch(() => [])]).then(([status, shares]) => {
       const share = shares.length === 0 ? null : shares.length === 1 ? 'a share' : `${shares.length} shares`;
@@ -115,7 +131,7 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
         <span data-rest>{act.replace(' ↗', '')}</span>
       </button>
     );
-    const line = ins[id] === 'in' ? 'signed in' : (ins[id] ?? SOURCE_FOR[id]);
+    const line = (isIn ? wrong[id] : undefined) ?? (ins[id] === 'in' ? 'signed in' : (ins[id] ?? SOURCE_FOR[id]));
     return (
       <SetupRow
         key={id}
@@ -149,7 +165,7 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
           <SetupRow
             mark={<FolderGlyph size={22} />}
             name="Library"
-            line={library ?? 'your music folder'}
+            line={wrong.library ?? library ?? 'your music folder'}
             on
             onClick={() => setOpened('library')}
             title="Open the library"

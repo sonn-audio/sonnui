@@ -10,6 +10,7 @@ import type { ServerConfig, StoredService } from '@/api/client';
 import { SignIn, type Source } from '@/art/FirstMusic';
 import { Btn, Item, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { ServicePage } from '@/art/setup/ServicePage';
+import { HEALTHY, readHealth, troubleOf, type Health } from '@/art/setup/health';
 import { YouTubeHealth } from '@/art/setup/YouTubeHealth';
 import { useApi } from '@/state/ServerContext';
 
@@ -28,6 +29,11 @@ const ASKS: Partial<Record<Source, string>> = {
   musicassistant: 'Your Music Assistant server (2.7 or later), its address and a token.',
 };
 
+/** A row's line as the first word of a sentence. */
+function capital(line: string | undefined): string | undefined {
+  return line ? line[0]?.toUpperCase() + line.slice(1) : undefined;
+}
+
 /** What stands under an account's name: who it is, or where. */
 function describe(account: StoredService): string {
   if (account.provider === 'tidal') return account.tidal ? `Signed in${account.tidal.userName ? ` as ${account.tidal.userName}` : ''}` : 'Signed out';
@@ -45,6 +51,7 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
+  const [health, setHealth] = useState<Health>(HEALTHY);
   const id = source?.id ?? null;
 
   const read = useCallback(
@@ -52,7 +59,11 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
       id
         ? api
             .serverConfig()
-            .then((config: ServerConfig) => setAccounts((config.content?.streamingServices ?? []).filter((service) => service.provider === id)))
+            .then(async (config: ServerConfig) => {
+              const mine = (config.content?.streamingServices ?? []).filter((service) => service.provider === id);
+              setAccounts(mine);
+              setHealth(await readHealth(api, mine));
+            })
             .catch(() => setAccounts((now) => now ?? []))
         : Promise.resolve(),
     [api, id],
@@ -70,14 +81,23 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
   const share = id === 'share';
   const any = (accounts?.length ?? 0) > 0;
   const signIn = id && (adding || (!any && !share) || (share && !added));
-  const state = accounts === null ? null : any || added ? { text: share ? 'Added to your library' : 'In your music', ok: true } : { text: share ? 'Nothing added yet' : 'Not signed in', ok: false };
+  /* Green only when it plays: an account to sign in again says so in the head. */
+  const stuck = (accounts ?? []).filter((entry) => troubleOf(entry, health)?.signIn).length;
+  const state =
+    accounts === null
+      ? null
+      : stuck > 0
+        ? { text: stuck === accounts.length ? 'Sign in again' : `${stuck} of ${accounts.length} accounts to sign in again`, ok: false }
+        : any || added
+          ? { text: share ? 'Added to your library' : 'In your music', ok: true }
+          : { text: share ? 'Nothing added yet' : 'Not signed in', ok: false };
 
   return (
     <SettingsPanel open={open} onClose={onClose} label={name} mark={mark} title={name} state={state}>
       <div className="cx-sx-turn" key={account ? account.id : 'list'}>
         {account && id ? (
           <SubPage back={() => setOpened(null)} backTo={name} title={account.label}>
-            <ServicePage stored={account} source={id} asks={ASKS[id]} reload={read} gone={() => setOpened(null)} />
+            <ServicePage stored={account} source={id} asks={ASKS[id]} trouble={troubleOf(account, health)} reload={read} gone={() => setOpened(null)} />
           </SubPage>
         ) : (
           <>
@@ -85,7 +105,7 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
               <>
                 <span className="cx-sx-lbl">Accounts</span>
                 {accounts?.map((entry) => (
-                  <Item key={entry.id} name={entry.label} desc={describe(entry)} onOpen={() => setOpened(entry.id)} />
+                  <Item key={entry.id} name={entry.label} desc={capital(troubleOf(entry, health)?.line) ?? describe(entry)} onOpen={() => setOpened(entry.id)} />
                 ))}
               </>
             )}

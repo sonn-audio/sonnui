@@ -11,6 +11,7 @@ import type { StoredService, TidalQuality } from '@/api/client';
 import { SignIn, type Source } from '@/art/FirstMusic';
 import { Group } from '@/art/settings/Panel';
 import { Act, Acts, ChoiceRow, Field, Row, Said, useChange } from '@/art/setup/parts';
+import type { Trouble } from '@/art/setup/health';
 import { useApi } from '@/state/ServerContext';
 
 const QUALITIES: { value: TidalQuality; label: string; said: string }[] = [
@@ -28,7 +29,22 @@ const ELSEWHERE: Partial<Record<Source, true>> = { applemusic: true, tidal: true
 /** A server of one's own, found at its address. */
 const SERVERS: Partial<Record<Source, true>> = { jellyfin: true, subsonic: true, musicassistant: true };
 
-export function ServicePage({ stored, source, asks, reload, gone }: { stored: StoredService; source: Source; asks: string | undefined; reload: () => Promise<void>; gone: () => void }) {
+export function ServicePage({
+  stored,
+  source,
+  asks,
+  trouble,
+  reload,
+  gone,
+}: {
+  stored: StoredService;
+  source: Source;
+  asks: string | undefined;
+  /** What stands in the way of it playing, as the panel found it (`troubleOf`). */
+  trouble: Trouble | null;
+  reload: () => Promise<void>;
+  gone: () => void;
+}) {
   const api = useApi();
   const { busy, said, run } = useChange();
   const [signing, setSigning] = useState(false);
@@ -76,7 +92,7 @@ export function ServicePage({ stored, source, asks, reload, gone }: { stored: St
             note={[stored.amazonMusic.accountName, stored.amazonMusic.country, stored.amazonMusic.tier ? TIERS[stored.amazonMusic.tier] : null].filter(Boolean).join(' · ') || 'an Amazon account'}
           />
         )}
-        {tidal && stored.tidal?.refreshError && <Said text="Tidal ended the session. Sign in again." />}
+        {trouble?.signIn && <Said text={trouble.say} />}
       </Group>
 
       {tidal && (
