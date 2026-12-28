@@ -11,9 +11,10 @@
  * Music, where the sources are (`SourcesSetup`).
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { AccessWays, Account, RoomsConfig, ServerInfo } from '@/api/client';
+import type { AccessWays, Account, MqttStatus, RoomsConfig, ServerInfo } from '@/api/client';
 import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
-import { FolderGlyph, ScreenGlyph } from '@/art/glyphs';
+import { FolderGlyph, MqttGlyph, ScreenGlyph } from '@/art/glyphs';
+import { MqttPanel, mqttWord } from '@/art/Mqtt';
 import { Btn } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
@@ -122,13 +123,38 @@ function WaysIn() {
   const [ways, setWays] = useState<AccessWays | null>(null);
   const [busy, setBusy] = useState<Way | null>(null);
   const [said, setSaid] = useState<{ way: Way; text: string } | null>(null);
+  const [mqtt, setMqtt] = useState<MqttStatus | null>(null);
+  const [mqttOpen, setMqttOpen] = useState(false);
+  const [mqttBusy, setMqttBusy] = useState(false);
+  const [mqttSaid, setMqttSaid] = useState<string | null>(null);
 
   const read = useCallback((): void => {
     void api
       .accessWays()
       .then(setWays)
       .catch(() => undefined);
+    void api
+      .mqtt()
+      .then(setMqtt)
+      .catch(() => undefined);
   }, [api]);
+
+  /* Switched on without a broker it could never connect: the panel opens to say where. */
+  const flipMqtt = async (on: boolean): Promise<void> => {
+    if (on && !mqtt?.host) {
+      setMqttOpen(true);
+      return;
+    }
+    setMqttBusy(true);
+    setMqttSaid(null);
+    try {
+      setMqtt(await api.saveMqtt({ enabled: on }));
+    } catch (err) {
+      setMqttSaid(refused(err));
+    } finally {
+      setMqttBusy(false);
+    }
+  };
   useEffect(read, [read]);
 
   const flip = async (way: Way, on: boolean): Promise<void> => {
@@ -156,7 +182,19 @@ function WaysIn() {
           const toggle = <Toggle on={on} onChange={(next) => void flip(way, next)} busy={busy === way} disabled={!state || (busy !== null && busy !== way)} title={`${name}: ${on ? 'turn off' : 'turn on'}`} />;
           return <SetupRow key={way} mark={WAY_MARK[way]} name={name} line={line} on={on} act={toggle} />;
         })}
+        {mqtt && (
+          <SetupRow
+            mark={<MqttGlyph size={22} />}
+            name="MQTT"
+            line={mqttSaid ?? mqttWord(mqtt)}
+            on={mqtt.enabled}
+            onClick={() => setMqttOpen(true)}
+            title="Set up MQTT"
+            act={<Toggle on={mqtt.enabled} onChange={(next) => void flipMqtt(next)} busy={mqttBusy} title={`MQTT: ${mqtt.enabled ? 'turn off' : 'turn on'}`} />}
+          />
+        )}
       </ol>
+      <MqttPanel open={mqttOpen} onClose={() => setMqttOpen(false)} changed={setMqtt} />
     </section>
   );
 }

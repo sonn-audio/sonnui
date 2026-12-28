@@ -678,6 +678,19 @@ export class ApiClient {
     return this.admin('POST', '/ytmusic/pot-plugin/install', undefined, UPDATE_TIMEOUT_MS);
   }
 
+  /** MQTT: what is saved, with whether it is connected now and why not. */
+  mqtt(): Promise<MqttStatus> {
+    return this.admin('GET', '/mqtt/status');
+  }
+
+  /**
+   * Changes MQTT; what is left out stays. A password left out is kept, an empty one cleared. The
+   * answer is the status after the change, so whether the new broker connects shows at once.
+   */
+  saveMqtt(change: Partial<Omit<MqttStatus, 'hasPassword' | 'connected' | 'lastError' | 'published'>> & { password?: string }): Promise<MqttStatus> {
+    return this.admin('POST', '/mqtt/config', change, TRYING_TIMEOUT_MS);
+  }
+
   /** The radio that comes with the server; what is left out stays as it is. */
   saveRadio(radio: { tuneInUsername?: string | null; radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean } }): Promise<void> {
     return this.admin('POST', '/config/content', { radio });
@@ -1732,6 +1745,22 @@ export type LibraryStatus = { status: number; lastScanAt?: number | null; trackC
 
 /** A share on the network in the library. */
 export type LibraryShare = { id: string; name: string; server: string; folder: string; type: string; username?: string; guest?: boolean; options?: string };
+
+/** MQTT as the server keeps it, and how it is doing: the password itself never comes back. */
+export type MqttStatus = {
+  enabled: boolean;
+  host: string;
+  port: number | null;
+  protocol: 'mqtt' | 'mqtts';
+  username: string;
+  hasPassword: boolean;
+  topicPrefix: string;
+  publishProgress: boolean;
+  connected: boolean;
+  lastError: string | null;
+  /** Messages published since it connected: a sign of life. */
+  published: number;
+};
 
 export type LibraryKind = 'albums' | 'artists' | 'tracks';
 

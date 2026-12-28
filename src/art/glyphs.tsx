@@ -252,6 +252,18 @@ export function PackageGlyph({ size = 18, className }: GlyphProps) {
   );
 }
 
+/** MQTT: one point publishing, in the arcs every broker diagram draws. */
+export function MqttGlyph({ size = 18, className }: GlyphProps) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="5.5" cy="18.5" r="1.6" fill="currentColor" />
+      <path {...stroke} strokeWidth={1.5} d="M4 12.5a7.5 7.5 0 0 1 7.5 7.5" />
+      <path {...stroke} strokeWidth={1.5} d="M4 7a13 13 0 0 1 13 13" opacity="0.75" />
+      <path {...stroke} strokeWidth={1.5} d="M4 2a18 18 0 0 1 18 18" opacity="0.5" />
+    </Svg>
+  );
+}
+
 /** Play, drawn as an outline: a web app that plays. */
 export function PlayOutlineGlyph({ size = 18, className }: GlyphProps) {
   return (
