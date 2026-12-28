@@ -60,6 +60,7 @@ import { useClock, useIdle } from '@/art/useIdle';
 import { captureCover } from '@/shell/coverMorph';
 import { zoneSleeveCss, itemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
+import { LanguageChoice } from '@/art/Language';
 import {
   Bars,
   ChevronGlyph,
@@ -1455,6 +1456,13 @@ export function ArtApp() {
               </span>
             </button>
           )}
+          {/* The language, as the desk's `YouPanel` has it: the row itself goes nowhere, its words choose. */}
+          <div className="cx-more-row" data-still>
+            <span className="cx-more-name">{t('language.name')}</span>
+            <span className="cx-more-go">
+              <LanguageChoice />
+            </span>
+          </div>
           {/* Leaving, under the name it leaves as: the desk's `YouPanel`, as one row. */}
           {session && (
             <button type="button" className="cx-more-row" onClick={session.signOut}>

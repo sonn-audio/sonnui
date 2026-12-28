@@ -31,6 +31,7 @@ import { ChevronGlyph, HeartGlyph, QueueGlyph, SearchGlyph } from '@/art/glyphs'
 
 import { bareAlbum, mainTitle } from '@/lib/title';
 import type { Cur } from '@/art/useCur';
+import { LanguageChoice } from '@/art/Language';
 
 export type ShellView = 'home' | 'browse' | 'signal' | 'house' | 'server';
 
@@ -287,6 +288,10 @@ export function YouPanel({ session }: { session: Session }) {
           <span className="cx-you-name">{session.username}</span>
           <span className="cx-you-role">{session.admin ? t('shell.you.manages') : t('shell.you.listens')}</span>
         </span>
+      </div>
+      <div className="cx-you-row" data-still>
+        {t('language.name')}
+        <LanguageChoice />
       </div>
       <button type="button" className="cx-you-row" onClick={session.signOut}>
         {t('shell.you.signOut')}

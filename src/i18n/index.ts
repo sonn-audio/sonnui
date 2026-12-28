@@ -15,6 +15,7 @@
  * code outside a component that is called while one draws may use `t` directly.
  */
 import { Fragment, createElement, useSyncExternalStore, type ReactNode } from 'react';
+import de from './de';
 import en from './en';
 
 type Messages = typeof en;
@@ -42,12 +43,15 @@ export interface Translate {
 
 type Deep<T> = { [K in keyof T]?: T[K] extends string ? string : T[K] extends Plural ? Partial<Plural> : Deep<T[K]> };
 
-export type Language = 'en';
+export type Language = 'en' | 'de';
 
-/** The languages offered, in their own words; the choice on the Server page shows once there are two. */
-export const LANGUAGES: readonly { id: Language; name: string; locale: string }[] = [{ id: 'en', name: 'English', locale: 'en-GB' }];
+/** The languages offered, in their own words, as the menu under the name lists them. */
+export const LANGUAGES: readonly { id: Language; name: string; locale: string }[] = [
+  { id: 'en', name: 'English', locale: 'en-GB' },
+  { id: 'de', name: 'Deutsch', locale: 'de-DE' },
+];
 
-const MESSAGES: Record<Language, Deep<Messages>> = { en };
+const MESSAGES: Record<Language, Deep<Messages>> = { en, de };
 const STORED = 'sonn-language';
 
 function first(): Language {

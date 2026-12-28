@@ -6863,6 +6863,53 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   outline-offset: 2px;
 }
 
+/* A row of the menu that goes nowhere itself (the language): no hover, the words in it choose. */
+.cx-root .cx-you-row[data-still],
+.cx-root .cx-you-row[data-still]:hover {
+  color: var(--t2);
+  cursor: default;
+}
+
+.cx-more-row[data-still] {
+  cursor: default;
+}
+
+.cx-more-row[data-still]:hover {
+  padding-left: 0;
+}
+
+.cx-more-row[data-still] .cx-more-go {
+  translate: none;
+}
+
+/* The languages side by side (`LanguageChoice`): the one on the screen white, the other grey to press. */
+.cx-lang {
+  display: inline-flex;
+  gap: 14px;
+}
+
+.cx-root .cx-lang-opt {
+  padding: 2px 0;
+  font-size: 13px;
+  color: var(--t5);
+  cursor: pointer;
+  transition: color var(--m-press) var(--m-ease);
+}
+
+.cx-root .cx-lang-opt:hover,
+.cx-root .cx-lang-opt[data-on] {
+  color: var(--t1);
+}
+
+.cx-root .cx-lang-opt[data-on] {
+  cursor: default;
+}
+
+.cx-lang-opt:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 3px;
+}
+
 .cx-root .cx-desk-word {
   position: relative;
   display: inline-flex;

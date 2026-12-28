@@ -1,17 +1,29 @@
 /**
- * The language of the screen, on the Server page: a row of the languages offered, each in its own
- * words. It shows once there is a language besides English; the first choice is the browser's.
+ * The language of the screen, chosen in the menu under the name (`YouPanel`, and the phone's menu):
+ * the languages offered side by side, each in its own words, the one on the screen in white. The
+ * first choice is the browser's; a choice made here is kept in this browser.
  */
-import { Choose, Row } from '@/art/setup/parts';
 import { LANGUAGES, useLanguage, useT } from '@/i18n';
 
-export function LanguageRow() {
+export function LanguageChoice() {
   const t = useT();
   const [language, setLanguage] = useLanguage();
-  if (LANGUAGES.length < 2) return null;
   return (
-    <Row name={t('language.name')} note={LANGUAGES.find((one) => one.id === language)?.name} on>
-      <Choose options={LANGUAGES.map((one) => ({ value: one.id, label: one.name }))} value={language} onPick={setLanguage} />
-    </Row>
+    <span className="cx-lang" role="radiogroup" aria-label={t('language.name')}>
+      {LANGUAGES.map((one) => (
+        <button
+          key={one.id}
+          type="button"
+          role="radio"
+          lang={one.id}
+          className="cx-lang-opt"
+          aria-checked={one.id === language}
+          data-on={one.id === language || undefined}
+          onClick={() => setLanguage(one.id)}
+        >
+          {one.name}
+        </button>
+      ))}
+    </span>
   );
 }
