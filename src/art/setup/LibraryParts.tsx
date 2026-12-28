@@ -110,7 +110,6 @@ export function Holdings({ storageId, changed, stamp }: { storageId: string; cha
         <Choose options={kinds} value={kind} onPick={setKind} />
         <input
           className="cx-sx-input"
-          data-prose
           type="search"
           aria-label={t(`libraryParts.kind.${kind}.findLabel`)}
           placeholder={t(`libraryParts.kind.${kind}.find`)}
@@ -338,7 +337,7 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
     <>
       <Group label={t('libraryParts.theShare')}>
         <Row name={t('libraryParts.name')} note={t('libraryParts.nameNote')}>
-          <input className="cx-sx-input" data-prose aria-label={t('libraryParts.name')} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
+          <input className="cx-sx-input" aria-label={t('libraryParts.name')} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
         </Row>
         <Row name={t('libraryParts.whereItIs')} note={t('libraryParts.whereNote')}>
           <input

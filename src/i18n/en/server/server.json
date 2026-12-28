@@ -54,7 +54,7 @@
     "installed": "installed",
     "version": "Version",
     "alerts": "Alerts",
-    "alertsBuiltIn": "announcements speak in the built-in voice · the sounds of alarms",
+    "alertsBuiltIn": "the voice of announcements, and the sounds of alarms",
     "alertsThrough": "announcements speak through {voice} · the sounds of alarms",
     "loxonePairedWith": { "one": "paired with {ip} · {count} room", "other": "paired with {ip} · {count} rooms" },
     "loxonePaired": { "one": "paired · {count} room", "other": "paired · {count} rooms" },

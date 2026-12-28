@@ -13,9 +13,9 @@
     "musicassistant": "Your Music Assistant server (2.7 or later), its address and a token."
   },
   "signedIn": "Signed in",
-  "signedInAs": "Signed in as {name}",
-  "signedOut": "Signed out",
-  "playsInRooms": "Plays in your rooms",
+  "signedInAs": "signed in as {name}",
+  "signedOut": "signed out",
+  "playsInRooms": "plays in your rooms",
   "userAt": "{user} at {where}",
   "modeSink": "the rooms play through its players",
   "modeSource": "plays into the rooms",
@@ -36,6 +36,6 @@
   "yourAccount": "Your account",
   "anotherShare": "Another share",
   "addAccount": "Add an account",
-  "secondPerson": "For a second person in the house.",
+  "secondPerson": "for a second person in the house",
   "add": "Add"
 }

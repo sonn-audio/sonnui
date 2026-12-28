@@ -149,7 +149,7 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
               {config === null && <Row name={t('lineInPanel.loading')} />}
               {config && lineIns.length === 0 && <Row name={t('lineInPanel.noneYet')} note={t('lineInPanel.noneYetNote')} />}
               {lineIns.map((entry) => (
-                <Row key={entry.id} name={entry.name} note={describe(entry)} on act={<Act onClick={() => setEditing({ entry, isNew: false })}>{t('lineInPanel.change')}</Act>} />
+                <Row key={entry.id} name={entry.name} note={describe(entry)} onOpen={() => setEditing({ entry, isNew: false })} />
               ))}
             </Group>
             {recording.length > 0 && (

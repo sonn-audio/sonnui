@@ -20,11 +20,6 @@ function asksOf(id: Source): string | undefined {
   return id === 'spotify' ? undefined : t(`sourcePanel.asks.${id}`);
 }
 
-/** A row's line as the first word of a sentence. */
-function capital(line: string | undefined): string | undefined {
-  return line ? line[0]?.toUpperCase() + line.slice(1) : undefined;
-}
-
 /** Who at where, or the one of the two there is. */
 function userAt(user: string | undefined, where: string | undefined): string {
   return user && where ? t('sourcePanel.userAt', { user, where }) : (user || where || '');
@@ -102,7 +97,7 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
               <>
                 <span className="cx-sx-lbl">{t('sourcePanel.accounts')}</span>
                 {accounts?.map((entry) => (
-                  <Item key={entry.id} name={entry.label} desc={capital(troubleOf(entry, health)?.line) ?? describe(entry)} onOpen={() => setOpened(entry.id)} />
+                  <Item key={entry.id} name={entry.label} desc={troubleOf(entry, health)?.line ?? describe(entry)} onOpen={() => setOpened(entry.id)} />
                 ))}
               </>
             )}

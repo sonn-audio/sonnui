@@ -11,8 +11,6 @@
   "dlnaNote": "from DLNA apps and controllers",
   "bluetoothOn": "on",
   "bluetoothNote": "a phone pairs with the speaker",
-  "open": "Open",
-  "setUp": "Set up",
   "equalizer": "Equalizer",
   "equalizerLead": "Where the equalizer set in the Loxone app is applied. Off keeps the bands without using them.",
   "equalizerOff": "off",

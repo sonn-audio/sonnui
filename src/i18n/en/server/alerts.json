@@ -2,7 +2,7 @@
   "title": "Alerts",
   "sub": "the voice of announcements, and the sounds of alarms",
   "kinds": {
-    "internal": "Built in",
+    "internal": "Sonn's own voice",
     "openai": "OpenAI-compatible"
   },
   "sounds": {
@@ -21,7 +21,7 @@
     "wecker": "alarm clock",
     "clock": "clock"
   },
-  "builtInWord": "built in",
+  "builtInWord": "Sonn's own voice",
   "needsBroker": "LoxBerry needs the address of its MQTT broker.",
   "portRange": "The port is a number from 1 to 65535.",
   "serverAddress": "The server address starts with http:// or https://.",
@@ -29,7 +29,7 @@
   "voice": {
     "group": "Voice",
     "speaksWith": "Speaks with",
-    "speaksWithLead": "Announcements and alarms are spoken in this voice. The built-in one needs nothing; the others are a service of your own.",
+    "speaksWithLead": "Announcements and alarms are spoken in this voice. Sonn's own needs nothing; the others are a service of your own.",
     "broker": "MQTT broker",
     "brokerNote": "the address of LoxBerry's MQTT broker",
     "port": "Port",
@@ -64,8 +64,8 @@
     "itsVoice": "Its voice",
     "itsVoicePlaceholder": "its voice",
     "add": "Add",
-    "fallback": "Built in when it fails",
-    "fallbackNote": "the built-in voice speaks when this one does not answer",
+    "fallback": "Sonn's own when it fails",
+    "fallbackNote": "Sonn's own voice speaks when this one does not answer",
     "turnOff": "{name}: turn off",
     "turnOn": "{name}: turn on",
     "saved": "Saved. Announcements speak in this voice now.",
@@ -83,13 +83,11 @@
     "also": "also the {names}",
     "and": "{first} and {second}",
     "yourOwn": "your own",
-    "builtIn": "built in",
+    "builtIn": "as it came",
     "playName": "Play {name}",
     "stopName": "Stop {name}",
-    "play": "Play",
-    "stop": "Stop",
     "replace": "Replace",
-    "builtInAct": "Built in"
+    "builtInAct": "Put back"
   },
   "own": {
     "group": "Your own sounds",

@@ -1,14 +1,12 @@
 /**
- * Settings, in a language of their own: a panel at the right of the desk, beside the app and never
- * over it.
+ * Settings: a panel at the right of the desk, beside the app and never over it.
  *
- * The music is read in hairlines and light type because the sleeves carry the page. Settings have
- * no sleeves, and in that language every line weighed the same and the word that did something
- * stood far from what it did. So settings get the grammar everyone knows from settings: groups on a
- * slightly lifted ground, rows of two lines (what it is, and a word on it under), and at the right
- * one of three things — a value that opens a page of its own (›), a switch, or a real button. A page
- * opened from a row has the way back at its top. Under the name, where it stands: the one place
- * green may be.
+ * It is read as the rest of the page is: a list is rows on a hairline, under a part's label; a row
+ * is what it is, with a word on it under, and at the right one of three things: how it stands now,
+ * with an arrow where the row opens (›, or down where it opens under itself); a switch; or the word
+ * that does something, in the label's silver capitals. The one that goes on is the brightest and
+ * has the arrow after it. Nothing has a ground or a box of its own. Under the name, where it
+ * stands: the one place green may be.
  *
  * The panel takes its own column in the desk's grid (`SideHost`), so the top line and the page give
  * way and the bar under them stays whole: the house can be played while it is set up, and what a
@@ -40,13 +38,13 @@ export function SettingsPanel({
   label: string;
   mark?: ReactNode;
   title: string;
-  /** Where it stands, in a few words; `ok` lights it green. */
+  /** Where it stands, in a few words; `ok` is a verdict, and green. */
   state?: { text: string; ok: boolean } | null;
   /** What it is, in a few words, where a state would stand. */
   sub?: ReactNode;
   /** What the head does besides closing: the room's bell. */
   acts?: ReactNode;
-  /** The foot's words; `done` when left out. */
+  /** What a page asks at its foot, where it is saved as a whole. Closing is the head's. */
   foot?: ReactNode;
   children: ReactNode;
 }) {
@@ -76,7 +74,6 @@ export function SettingsPanel({
           <h2 className="cx-sx-name">{title}</h2>
           {state !== undefined && (
             <span className="cx-sx-state" data-ok={state?.ok || undefined}>
-              {state && <i aria-hidden="true" />}
               {state?.text ?? '\u00a0'}
             </span>
           )}
@@ -88,13 +85,7 @@ export function SettingsPanel({
         </button>
       </header>
       <div className="cx-sx-body">{children}</div>
-      <footer className="cx-sx-foot">
-        {foot ?? (
-          <Btn go onClick={onClose}>
-            {t('panel.done')}
-          </Btn>
-        )}
-      </footer>
+      {foot && <footer className="cx-sx-foot">{foot}</footer>}
     </div>
   );
   return createPortal(panel, host ?? document.body);
@@ -133,7 +124,7 @@ export function Lead({ done, n }: { done: boolean; n?: number }) {
   return (
     <span className="cx-sx-lead-ic" data-done={done || undefined} aria-label={t(done ? 'panel.stepDone' : 'panel.stepToDo')}>
       {done ? (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       ) : (
@@ -145,7 +136,8 @@ export function Lead({ done, n }: { done: boolean; n?: number }) {
 
 /**
  * One row: what it is with a word under it, and at the right a value, a switch or a button. A row
- * with `onOpen` is a button itself, with its value and a › at the right.
+ * with `onOpen` is a button itself, with its value and a › at the right; one that opens under itself
+ * says whether it is `expanded`, and its arrow points down.
  */
 export function Item({
   lead,
@@ -154,6 +146,10 @@ export function Item({
   value,
   control,
   onOpen,
+  expanded,
+  busy,
+  disabled,
+  title,
   off,
   big,
   children,
@@ -164,6 +160,12 @@ export function Item({
   value?: ReactNode;
   control?: ReactNode;
   onOpen?: (() => void) | undefined;
+  /** It opens under itself, and whether it is. */
+  expanded?: boolean | undefined;
+  busy?: boolean | undefined;
+  /** It cannot be opened now; `title` says why. */
+  disabled?: boolean | undefined;
+  title?: string | undefined;
   /** Switched off: its name a shade quieter. */
   off?: boolean | undefined;
   /** The row a page is about, a size larger. */
@@ -179,10 +181,11 @@ export function Item({
         {desc !== undefined && desc !== '' && desc !== null && desc !== false && <span className="cx-sx-d">{desc}</span>}
       </span>
       <span className="cx-sx-right">
+        {busy && <i className="cx-first-dot" aria-hidden="true" />}
         {value !== undefined && value !== '' && <span className="cx-sx-v">{value}</span>}
         {control}
         {onOpen && (
-          <svg className="cx-sx-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg className="cx-sx-chev" data-down={expanded === undefined ? undefined : expanded ? 'open' : 'closed'} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 6l6 6-6 6" />
           </svg>
         )}
@@ -192,7 +195,7 @@ export function Item({
   return (
     <div className="cx-sx-row" data-lead={lead ? true : undefined} data-off={off || undefined} data-big={big || undefined}>
       {onOpen ? (
-        <button type="button" className="cx-sx-line" onClick={onOpen}>
+        <button type="button" className="cx-sx-line" onClick={onOpen} aria-expanded={expanded} aria-busy={busy || undefined} disabled={disabled || busy} title={title}>
           {inner}
         </button>
       ) : (
@@ -203,7 +206,7 @@ export function Item({
   );
 }
 
-/** A button: outlined, filled white for the one that goes on (`go`), or a word (`quiet`). */
+/** A word that does something: silver, lit with an arrow for the one that goes on (`go`), or stepped back (`quiet`). */
 export function Btn({
   children,
   onClick,
@@ -250,7 +253,7 @@ export function OutBtn({ href, children }: { href: string; children: ReactNode }
   );
 }
 
-/** A value to type or paste, in a box of its own. */
+/** A value to type or paste, on a line of its own. */
 export function Input({
   value,
   onChange,

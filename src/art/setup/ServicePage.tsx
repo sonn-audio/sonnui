@@ -82,7 +82,7 @@ export function ServicePage({
   return (
     <>
       <Group>
-        <Field name={t('servicePage.name')} note={t('servicePage.nameNote')} value={stored.label} prose onSave={(label) => void (label && change('label', { label }))} />
+        <Field name={t('servicePage.name')} note={t('servicePage.nameNote')} value={stored.label} onSave={(label) => void (label && change('label', { label }))} />
         {said?.what === 'label' && <Said text={said.text} />}
         {tidal && <Row name={t('servicePage.signedInAs')} note={stored.tidal ? stored.tidal.userName || t('servicePage.tidalAccount') : t('servicePage.nobody')} />}
         {source === 'amazonmusic' && stored.amazonMusic && (

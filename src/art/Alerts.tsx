@@ -9,6 +9,7 @@
  * A voice is a few fields that only work together, so it is changed as a whole and saved with its
  * button; a sound is a file, done the moment it is chosen.
  */
+import { PauseGlyph, PlayGlyph } from '@/art/glyphs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AlertSound, VoiceConfig, VoiceFormat } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
@@ -269,7 +270,7 @@ function Voice({ tts, saved }: { tts: VoiceConfig | undefined; saved: () => Prom
           <Field name={t('alerts.voice.voice')} value={openai.voice} placeholder="alloy" note={t('alerts.voice.voiceNote')} onSave={(value) => oai('voice', value)} />
           <Field name={t('alerts.voice.model')} value={openai.model} placeholder={ownHost ? 'gpt-realtime-2.1-mini' : 'tts-1'} note={t(ownHost ? 'alerts.voice.modelOwn' : 'alerts.voice.modelOther')} onSave={(value) => oai('model', value)} />
           <ChoiceRow name={t('alerts.voice.format')} options={FORMATS} value={openai.format} onPick={(format) => oai('format', format)} lead={t(ownHost ? 'alerts.voice.formatOwn' : 'alerts.voice.formatOther')} />
-          <Field name={t('alerts.voice.style')} wide prose value={openai.instructions} placeholder={t('alerts.voice.stylePlaceholder')} note={t('alerts.voice.styleNote')} onSave={(value) => oai('instructions', value)} />
+          <Field name={t('alerts.voice.style')} wide value={openai.instructions} placeholder={t('alerts.voice.stylePlaceholder')} note={t('alerts.voice.styleNote')} onSave={(value) => oai('instructions', value)} />
           {openai.instructions.trim() && ignoresStyle(openai.baseUrl, openai.model) && <p className="cx-set-say">{t('alerts.voice.styleIgnored')}</p>}
           <Row name={t('alerts.voice.perLanguage')} note={t('alerts.voice.perLanguageNote')}>
             {openai.languages.map((row, index) => (
@@ -424,15 +425,24 @@ function Sounds({ open }: { open: boolean }) {
       {files.map(({ sound, also }) => (
         <Row
           key={sound.filename}
+          lead={
+            <button
+              type="button"
+              className="cx-sx-play"
+              onClick={() => play(sound)}
+              disabled={busy !== null}
+              aria-label={t(playing === sound.filename ? 'alerts.alertSounds.stopName' : 'alerts.alertSounds.playName', { name: soundName(sound.id) })}
+            >
+              {playing === sound.filename ? <PauseGlyph size={15} /> : <PlayGlyph size={15} />}
+            </button>
+          }
           name={soundName(sound.id)}
           note={[also.length ? t('alerts.alertSounds.also', { names: also.reduce((first, second) => t('alerts.alertSounds.and', { first, second })) }) : null, t(sound.hasBackup ? 'alerts.alertSounds.yourOwn' : 'alerts.alertSounds.builtIn')].filter(Boolean).join(' · ')}
           on
           act={
             <Acts>
-              <Act onClick={() => play(sound)} disabled={busy !== null} title={t(playing === sound.filename ? 'alerts.alertSounds.stopName' : 'alerts.alertSounds.playName', { name: soundName(sound.id) })}>
-                {t(playing === sound.filename ? 'alerts.alertSounds.stop' : 'alerts.alertSounds.play')}
-              </Act>
               <Act
+                quiet
                 onClick={() => {
                   replacing.current = sound;
                   picker.current?.click();
@@ -443,7 +453,7 @@ function Sounds({ open }: { open: boolean }) {
                 {t('alerts.alertSounds.replace')}
               </Act>
               {sound.hasBackup && (
-                <Act onClick={() => void change(sound, () => api.revertAlertSound(sound.id))} disabled={busy !== null}>
+                <Act quiet onClick={() => void change(sound, () => api.revertAlertSound(sound.id))} disabled={busy !== null}>
                   {t('alerts.alertSounds.builtInAct')}
                 </Act>
               )}

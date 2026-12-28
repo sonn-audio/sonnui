@@ -175,7 +175,6 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
         <div className="cx-log-bar">
           <input
             className="cx-sx-input"
-            data-prose
             type="search"
             aria-label={t('log.find')}
             placeholder={t('log.find')}

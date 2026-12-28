@@ -1,11 +1,10 @@
 /**
- * The pieces every setting is made of, in the settings' own language (`art/settings/Panel.tsx`):
- * a row of two lines, what it is and a word on it, with at its right a switch, a value or a
- * button; a choice that opens under its row; a field; the name over a few rows; and the head of a
- * page opened from a row, with the way back.
+ * The pieces every setting is made of, on the panel's own rows (`art/settings/Panel.tsx`): a row of
+ * two lines, what it is and a word on it, with at its right a switch, a value or a word that does
+ * something; a choice that opens under its row; a field; the name over a few rows; and the head of
+ * a page opened from a row, with the way back.
  *
- * Rows that stand together make one group on a lifted ground: see `.cx-sx-row`. Nothing is
- * coloured for a state; the words say it, and green is kept for a verdict.
+ * Nothing is coloured for a state; the words say it, and green is kept for a verdict.
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { refused } from '@/art/FirstMusic';
@@ -16,13 +15,20 @@ export { refused };
 
 /** A row: its name with a word under it, what it does at the right, and what opens under it. */
 export function Row({
+  lead,
   name,
   note,
   on,
   big,
   act,
+  value,
+  onOpen,
+  expanded,
+  disabled,
   children,
 }: {
+  /** What stands before its name: a sound's play. */
+  lead?: ReactNode;
   name: ReactNode;
   note?: ReactNode;
   /** Switched off: its name a shade quieter. Left out, the row only says what there is. */
@@ -30,16 +36,22 @@ export function Row({
   /** The row a page is about: the speaker itself. */
   big?: boolean;
   act?: ReactNode;
+  /** How it stands now, at the right. */
+  value?: ReactNode;
+  /** The row is pressed itself: it opens a page, or, with `expanded`, what is under it. */
+  onOpen?: (() => void) | undefined;
+  expanded?: boolean | undefined;
+  disabled?: boolean | undefined;
   children?: ReactNode;
 }) {
   return (
-    <Item name={name} desc={note} control={act} off={on === false} big={big}>
+    <Item lead={lead} name={name} desc={note} control={act} value={value} onOpen={onOpen} expanded={expanded} disabled={disabled} off={on === false} big={big}>
       {children}
     </Item>
   );
 }
 
-/** The word that does it, as a button. Busy, a breathing dot stands before it. */
+/** The word that does it. Busy, a breathing dot stands before it. */
 export function Act({
   children,
   onClick,
@@ -47,6 +59,7 @@ export function Act({
   disabled,
   title,
   expanded,
+  quiet,
 }: {
   children: ReactNode;
   onClick: () => void;
@@ -54,23 +67,25 @@ export function Act({
   disabled?: boolean | undefined;
   title?: string | undefined;
   expanded?: boolean | undefined;
+  /** One of many alike, or seldom wanted: it stands back until pointed at. */
+  quiet?: boolean;
 }) {
   return (
-    <button type="button" className="cx-sx-btn" onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined} title={title} aria-expanded={expanded}>
+    <button type="button" className="cx-sx-btn" data-quiet={quiet || undefined} onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined} title={title} aria-expanded={expanded}>
       {busy ? <i className="cx-first-dot" aria-hidden="true" /> : null}
       {children}
     </button>
   );
 }
 
-/** More than one button at the right of a row. */
+/** More than one word at the right of a row. */
 export function Acts({ children }: { children: ReactNode }) {
   return <span className="cx-sx-acts">{children}</span>;
 }
 
 /**
- * A switch, drawn as one: on, it is lit and its knob is at the right; off, a hairline with the knob
- * at the left. While its change is on its way the knob breathes; one that cannot be changed now is
+ * A switch, drawn as the player's slider: off, a hairline with its knob at the left; on, the knob at
+ * the right and the line lit. While its change is on its way the knob breathes; one that cannot be changed now is
  * dimmed, standing as it is.
  */
 export function Toggle({ on, onChange, busy, disabled, title }: { on: boolean; onChange: (next: boolean) => void; busy?: boolean; disabled?: boolean; title?: string }) {
@@ -120,8 +135,8 @@ export function Choose<T extends string>({ options, value, onPick }: { options: 
 }
 
 /**
- * A row whose value is one of a few: its name, what it is now, and `Change`, which opens the ways
- * under it. Saved as soon as one is pressed.
+ * A row whose value is one of a few: its name, and at the right what it is now. Pressed, it opens
+ * the ways under it. Saved as soon as one is pressed.
  */
 export function ChoiceRow<T extends string>({
   name,
@@ -141,19 +156,10 @@ export function ChoiceRow<T extends string>({
   /** A line on what the ways mean, shown with them. */
   lead?: string | undefined;
 }) {
-  const t = useT();
   const [open, setOpen] = useState(false);
   const now = options.find((option) => option.value === value)?.label ?? value ?? '';
   return (
-    <Row
-      name={name}
-      note={now}
-      act={
-        <Act onClick={() => setOpen((was) => !was)} busy={busy} disabled={Boolean(disabled)} title={disabled} expanded={open}>
-          {t(open ? 'setupParts.close' : 'setupParts.change')}
-        </Act>
-      }
-    >
+    <Item name={name} value={now} onOpen={() => setOpen((was) => !was)} expanded={open} busy={busy} disabled={Boolean(disabled)} title={disabled}>
       {open && (
         <div className="cx-set-under">
           {lead && <p className="cx-set-say">{lead}</p>}
@@ -167,7 +173,7 @@ export function ChoiceRow<T extends string>({
           />
         </div>
       )}
-    </Row>
+    </Item>
   );
 }
 
@@ -184,7 +190,6 @@ export function Field({
   note,
   type = 'text',
   wide,
-  prose,
 }: {
   name: string;
   value: string;
@@ -193,8 +198,6 @@ export function Field({
   note?: string;
   type?: 'text' | 'number' | 'password';
   wide?: boolean;
-  /** Words rather than an address: a wide field in the page's own letter, not mono. */
-  prose?: boolean;
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
@@ -205,7 +208,6 @@ export function Field({
     <input
       className="cx-sx-input"
       data-short={wide ? undefined : true}
-      data-prose={prose || undefined}
       type={type}
       inputMode={type === 'number' ? 'numeric' : undefined}
       value={text}

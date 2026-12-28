@@ -150,7 +150,7 @@ function SonnNow(props: SetupProps & { device: SonnDevice; output: RoomOutput; o
       <Now {...props} output={output} note={note} />
       <SonnSettings {...props} clientId={sendspinClientOf(output)} />
       <SendspinSettings {...props} output={output} />
-      <Row name={t('speaker.device')} note={t('speaker.deviceNote')} on act={<Act onClick={() => open('device')}>{t('speaker.open')}</Act>} />
+      <Row name={t('speaker.device')} note={t('speaker.deviceNote')} onOpen={() => open('device')} />
     </>
   );
 }
@@ -185,7 +185,8 @@ function SonnChoice(props: SetupProps) {
         name={t('speaker.newClient')}
         note={t('speaker.newClientNote')}
         on={installing || devices.length === 0}
-        act={devices.length === 0 ? undefined : <Act onClick={() => setInstalling((was) => !was)} expanded={installing}>{installing ? t('speaker.close') : t('speaker.install')}</Act>}
+        onOpen={devices.length === 0 ? undefined : () => setInstalling((was) => !was)}
+        expanded={installing}
       />
       {(installing || devices.length === 0) && <NewClient />}
     </>
@@ -400,12 +401,8 @@ function CustomSide(props: SetupProps & { output: RoomOutput | null }) {
       <Row
         name={t('speaker.byHand')}
         note={output ? t('speaker.byHandNote') : t('speaker.byHandNoteEmpty')}
-        on={hand}
-        act={
-          <Act onClick={() => setHand((was) => !was)} expanded={hand}>
-            {hand ? t('speaker.close') : t('speaker.open')}
-          </Act>
-        }
+        onOpen={() => setHand((was) => !was)}
+        expanded={hand}
       />
       {hand && (
         <div className="cx-set-under">

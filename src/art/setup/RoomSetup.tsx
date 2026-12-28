@@ -170,7 +170,7 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
         }
       />
       <Row name="DLNA" note={t('roomSetup.dlnaNote')} on={inputs.dlna?.enabled === true} act={<Toggle on={inputs.dlna?.enabled === true} busy={busy === 'dlna'} onChange={(next) => void setInput('dlna', next)} />} />
-      <Row name="Bluetooth" note={bluetooth?.enabled ? t('roomSetup.bluetoothOn') : t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} act={<Act onClick={() => open('bluetooth')}>{bluetooth?.enabled ? t('roomSetup.open') : t('roomSetup.setUp')}</Act>} />
+      <Row name="Bluetooth" note={bluetooth?.enabled ? t('roomSetup.bluetoothOn') : t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} onOpen={() => open('bluetooth')} />
       <Said text={said && ['airplay', 'spotify', 'dlna'].includes(said.what) ? said.text : null} />
         </>
       )}
@@ -220,8 +220,8 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
         options={controllerOptions}
         onPick={(next) => void run('controller', () => save({ state: { ...(room.state ?? {}), controller: next } }))}
       />
-      <Row name={t('roomSetup.power')} note={powerSummary(room, config)} on={Boolean(room.powerManager)} act={<Act onClick={() => open('power')}>{t('roomSetup.open')}</Act>} />
-      <Row name={t('roomSetup.remotes')} note={remote?.enabled ? `Beoremote ${remoteModels}` : t('roomSetup.none')} on={remote?.enabled === true} act={<Act onClick={() => open('remotes')}>{t('roomSetup.open')}</Act>} />
+      <Row name={t('roomSetup.power')} value={powerSummary(room, config)} onOpen={() => open('power')} />
+      <Row name={t('roomSetup.remotes')} value={remote?.enabled ? `Beoremote ${remoteModels}` : t('roomSetup.none')} onOpen={() => open('remotes')} />
       <Said text={said?.what === 'controller' ? said.text : null} />
 
       {!loxone && <RemoveRoom room={room} />}

@@ -1,8 +1,6 @@
 {
   "turnOff": "Turn off",
   "turnOn": "Turn on",
-  "close": "Close",
-  "change": "Change",
   "back": "Back",
   "configure": "Configure {name}"
 }
