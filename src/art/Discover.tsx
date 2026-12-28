@@ -5,34 +5,34 @@
  * go with a name in mind and nowhere to go without one. Each service has the other kind of page —
  * new releases, lists made for this account — and each kept it behind its own door.
  *
- * So it stands here once, across services, and as what it is: a crate to go through. Every shelf is
- * in it, one behind the other, each sleeve standing behind the one before. The front one faces out,
- * lights the page and says who it is; a turn takes it away and shows the next. The shelf it is from
- * stands over the crate, opens the names of all of them, and leads to where one begins.
+ * So it stands here once, across services, as a programme does: every shelf a line, its name in the
+ * margin and what is on it one after another behind it, all of them on one screen. Sleeves shown by
+ * the hundred are what every player opens on, and none of them is seen. Here there is one, large, of
+ * the name pointed at, and it lights the page.
  *
- * The server reads the fronts and makes one page of them, so nothing is composed here but which
- * sleeve stands in front when the day begins.
+ * The server reads the fronts and makes one page of them, so nothing is composed here but whose
+ * sleeve stands there when the day begins.
  */
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { ContentItem, DiscoverShelf } from '@/api/content';
 import { DAY, Waiting } from '@/art/Browse';
 import { itemCoverCss } from '@/art/cover';
-import { BackGlyph, ChevronGlyph, EmptyArtGlyph, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
+import { EmptyArtGlyph, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
 import { useItemMenu } from '@/art/ItemMenu';
 import { Motion } from '@/art/Motion';
 import { useLight } from '@/art/PaneLight';
 import { sourceMark } from '@/art/setup/SourcesSetup';
-import { useTurning } from '@/art/turning';
 import { splitTitle } from '@/lib/title';
 import { captureCoverFrom, useCoverAnchor } from '@/shell/coverMorph';
 import { t, useT } from '@/i18n';
 
 type Filed = { key: string; item: ContentItem; shelf: DiscoverShelf };
 
-/** How many are drawn behind the front one: past these the row is dark. */
-const BEHIND = 16;
+/** How long the pointer lies still on a name before its sleeve comes up: crossing the lines to reach the sleeve is not pointing. */
+const REST = 90;
 
-/** The sleeve that stood in front, for as long as the app is open. */
+/** Whose sleeve stood there, for as long as the app is open. */
 let left: string | null = null;
 
 /** A single's or an EP's name without the word a service adds to it, which the line under says. */
@@ -70,22 +70,7 @@ function opener(item: ContentItem, onOpen: (item: ContentItem) => void, onPlay: 
 }
 
 
-/** Where a sleeve stands, `d` places behind the front one; before it, it has been taken away. */
-function stand(d: number): CSSProperties {
-  return {
-    '--d': Math.max(d, 0),
-    transform:
-      d === 0
-        ? 'none'
-        : d < 0
-          ? 'translate3d(-34%, 0, 0) rotateY(28deg)'
-          : `translate3d(${62 + d * 19}%, 0, calc(var(--sleeve) * ${-0.38 - d * 0.055})) rotateY(-54deg)`,
-    opacity: d < 0 ? 0 : 1,
-    zIndex: 100 - Math.abs(d),
-  } as CSSProperties;
-}
-
-function Crate({
+function Programme({
   shelves,
   marks,
   returning,
@@ -103,134 +88,146 @@ function Crate({
   const t = useT();
   const menu = useItemMenu();
   const landing = useCoverAnchor();
-  const box = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLButtonElement>(null);
+  const rest = useRef(0);
   const filed: Filed[] = shelves.flatMap((shelf) => shelf.items.map((item) => ({ key: `${shelf.id}|${item.id}`, item, shelf })));
   const [held, setHeld] = useState<string | null>(left);
-  const [all, setAll] = useState(false);
-  const place = (test: (one: Filed) => boolean): number | null => {
-    const found = filed.findIndex(test);
-    return found < 0 ? null : found;
-  };
-  const at =
-    place((one) => one.key === held) ??
-    (returning ? place((one) => one.item.id === returning) : null) ??
-    (filed.length > 0 ? DAY % filed.length : 0);
-  const front = filed[at];
-  const go = (to: number): void => {
-    const next = filed[Math.max(0, Math.min(filed.length - 1, to))];
-    if (next) {
-      left = next.key;
-      setHeld(next.key);
-    }
-  };
-  const turning = useTurning(box, (by) => go(at + by));
-  const art = front ? itemCoverCss(front.item.coverUrl) : undefined;
-  useLight(front && art ? { key: `discover|${front.key}`, cover: art } : null);
-  if (!front) {
+  useEffect(() => () => window.clearTimeout(rest.current), []);
+  const shown =
+    filed.find((one) => one.key === held) ??
+    (returning ? filed.find((one) => one.item.id === returning) : undefined) ??
+    filed[DAY % Math.max(1, filed.length)];
+  const art = shown ? itemCoverCss(shown.item.coverUrl) : undefined;
+  useLight(shown && art ? { key: `discover|${shown.key}`, cover: art } : null);
+  if (!shown) {
     return null;
   }
-  const { item, shelf } = front;
+  const show = (key: string): void => {
+    window.clearTimeout(rest.current);
+    left = key;
+    setHeld(key);
+  };
+  const { item } = shown;
   const { name, form } = nameOf(item);
   /* The name is the poster; which edition of it this is goes on the line under it. */
   const { main, tags } = splitTitle(name);
   const who = [whoOf(item, form), ...tags].filter(Boolean).join(' · ');
-  const next = shelves.length > 1 ? shelves[(shelves.indexOf(shelf) + 1) % shelves.length]! : null;
-  const begin = (one: DiscoverShelf): void => {
-    setAll(false);
-    go(place((entry) => entry.shelf === one) ?? 0);
-  };
-  const open = opener(item, onOpen, onPlay);
+  const open = (one: ContentItem): void => opener(one, onOpen, onPlay)(cover.current);
   return (
-    <section className="cx-disc" aria-label={t('catalogue.tabs.discover')}>
-      <div className="cx-disc-head">
-        <button type="button" className="disp cx-disc-shelf" aria-expanded={all} title={t('discover.shelves')} disabled={!next} onClick={() => setAll(!all)}>
-          <span>{shelf.name}</span>
-          {next && <ChevronGlyph size={16} />}
+    <section className="cx-disc" aria-label={t('catalogue.tabs.discover')} style={{ '--lines': shelves.length } as CSSProperties}>
+      <div className="cx-disc-shown">
+        <button
+          type="button"
+          className="cx-disc-cov"
+          ref={cover}
+          key={shown.key}
+          data-person={item.kind === 'artist' || undefined}
+          style={{ backgroundImage: art }}
+          aria-label={item.name}
+          onClick={() => open(item)}
+        >
+          {item.id === returning && <span className="cx-disc-land" {...landing} style={{ backgroundImage: art }} />}
+          {!item.coverUrl && <EmptyArtGlyph size={44} />}
+          <Motion src={item.animatedCoverUrl} />
         </button>
-        {marks && <Marks services={shelf.services} />}
-        {shelf.folder && (
-          <button type="button" className="cx-home-lbl mono" data-act onClick={() => onOpenFolder(shelf)}>
-            {t('discover.all')}
-          </button>
-        )}
-        {next && (
-          <button type="button" className="cx-disc-next" aria-label={t('discover.next', { name: next.name })} onClick={() => begin(next)}>
-            <span>{next.name}</span>
-            <ForwardGlyph size={14} />
-          </button>
-        )}
-      </div>
-      {all ? (
-        <div className="cx-disc-index" role="group" aria-label={t('discover.shelves')}>
-          {shelves.map((one) => (
-            <button type="button" key={one.id} className="disp" title={one.name} aria-current={one === shelf || undefined} onClick={() => begin(one)}>
-              {one.name}
+        <div className="cx-disc-foot">
+          <span className="cx-disc-txt">
+            <button type="button" className="disp cx-disc-name" title={item.name} onClick={() => open(item)}>
+              {main}
             </button>
-          ))}
+            <span className="cx-disc-who">{who || '\u00a0'}</span>
+          </span>
+          {item.playable && (
+            <button type="button" className="cx-play-btn" aria-label={t('discover.play')} title={t('discover.play')} onClick={() => onPlay(item)}>
+              <PlayGlyph size={16} />
+            </button>
+          )}
         </div>
-      ) : (
-        <div className="cx-crate" ref={box} {...turning}>
-          <div className="cx-crate-row">
-            <div className="cx-crate-stand">
-            {filed.slice(Math.max(0, at - 1), at + BEHIND + 1).map((one, index) => {
-              const d = Math.max(0, at - 1) + index - at;
+      </div>
+      <ol className="cx-disc-lines">
+        {shelves.map((shelf) => (
+          <Line key={shelf.id} shelf={shelf} marks={marks} onOpenFolder={onOpenFolder}>
+            {shelf.items.map((one) => {
+              const key = `${shelf.id}|${one.id}`;
+              const said = nameOf(one);
               return (
                 <button
                   type="button"
-                  key={one.key}
-                  className="cx-sleeve"
-                  data-front={d === 0 || undefined}
-                  data-person={one.item.kind === 'artist' || undefined}
-                  tabIndex={d === 0 ? 0 : -1}
-                  aria-hidden={d < 0 || undefined}
-                  aria-label={one.item.name}
-                  title={d > 0 ? one.item.name : undefined}
-                  style={{ ...stand(d), backgroundImage: itemCoverCss(one.item.coverUrl) }}
-                  onClick={(event) => (d === 0 ? open(event.currentTarget) : go(at + d))}
-                  onContextMenu={(event) => {
-                    if (menu && one.item.playable) {
-                      event.preventDefault();
-                      menu.open(one.item, { x: event.clientX, y: event.clientY });
+                  className="disp cx-disc-item"
+                  key={key}
+                  data-on={key === shown.key || undefined}
+                  title={one.name}
+                  onPointerMove={(event) => {
+                    window.clearTimeout(rest.current);
+                    if (event.pointerType === 'mouse') {
+                      rest.current = window.setTimeout(() => show(key), REST);
                     }
                   }}
-                  {...(d === 0 && one.item.id === returning ? landing : {})}
+                  onPointerLeave={() => window.clearTimeout(rest.current)}
+                  onFocus={(event) => event.currentTarget.matches(':focus-visible') && show(key)}
+                  onClick={() => {
+                    /* Its own sleeve is what flies to its page, also when it was pressed before it was shown. */
+                    flushSync(() => show(key));
+                    open(one);
+                  }}
+                  onContextMenu={(event) => {
+                    if (menu && one.playable) {
+                      event.preventDefault();
+                      menu.open(one, { x: event.clientX, y: event.clientY });
+                    }
+                  }}
                 >
-                  {!one.item.coverUrl && <EmptyArtGlyph size={44} />}
-                  {d === 0 && <Motion src={one.item.animatedCoverUrl} />}
+                  {splitTitle(said.name).main}
+                  {one.artist && <i>{one.artist}</i>}
                 </button>
               );
             })}
-            </div>
-          </div>
-          <div className="cx-crate-foot">
-            {item.playable && (
-              <button type="button" className="cx-play-btn" aria-label={t('discover.play')} title={t('discover.play')} onClick={() => onPlay(item)}>
-                <PlayGlyph size={16} />
-              </button>
-            )}
-            <span className="cx-crate-txt">
-              <button
-                type="button"
-                className="disp cx-crate-name"
-                title={item.name}
-                onClick={() => open(document.querySelector<HTMLElement>('.cx-sleeve[data-front]'))}
-              >
-                {main}
-              </button>
-              <span className="cx-crate-who">{who || '\u00a0'}</span>
-            </span>
-            <span className="cx-crate-turns">
-              <button type="button" className="cx-turn" disabled={at === 0} aria-label={t('discover.back')} onClick={() => go(at - 1)}>
-                <BackGlyph size={20} />
-              </button>
-              <button type="button" className="cx-turn" disabled={at === filed.length - 1} aria-label={t('discover.on')} onClick={() => go(at + 1)}>
-                <ForwardGlyph size={20} />
-              </button>
-            </span>
-          </div>
-        </div>
-      )}
+          </Line>
+        ))}
+      </ol>
     </section>
+  );
+}
+
+/** One shelf: its name in the margin, what is on it behind it, and at the end a step further along. */
+function Line({ shelf, marks, onOpenFolder, children }: { shelf: DiscoverShelf; marks: boolean; onOpenFolder: (shelf: DiscoverShelf) => void; children: ReactNode }) {
+  const t = useT();
+  const row = useRef<HTMLDivElement>(null);
+  const label = (
+    <>
+      <span>{shelf.name}</span>
+      {marks && <Marks services={shelf.services} />}
+    </>
+  );
+  /* On from the first name that is cut off, and from the end back to the beginning. */
+  const further = (): void => {
+    const box = row.current;
+    if (!box) {
+      return;
+    }
+    const end = box.scrollLeft + box.clientWidth;
+    const cut = ([...box.children] as HTMLElement[]).find((one) => one.offsetLeft + one.offsetWidth > end - 48);
+    const done = end >= box.scrollWidth - 4;
+    box.scrollTo({ left: done || !cut ? 0 : Math.max(cut.offsetLeft, box.scrollLeft + 80), behavior: 'smooth' });
+  };
+  return (
+    <li className="cx-disc-line">
+      {shelf.folder ? (
+        <button type="button" className="cx-disc-shelf" title={`${shelf.name} · ${t('discover.all')}`} onClick={() => onOpenFolder(shelf)}>
+          {label}
+        </button>
+      ) : (
+        <span className="cx-disc-shelf" title={shelf.name}>
+          {label}
+        </span>
+      )}
+      <div className="cx-disc-items" ref={row}>
+        {children}
+      </div>
+      <button type="button" className="cx-disc-on" tabIndex={-1} aria-label={t('discover.on')} onClick={further}>
+        <ForwardGlyph size={16} />
+      </button>
+    </li>
   );
 }
 
@@ -260,6 +257,6 @@ export function DiscoverSheet({
     return <Waiting />;
   }
   return (
-    <Crate shelves={shelves} marks={names !== null} returning={returning} onOpen={onOpen} onPlay={onPlay} onOpenFolder={onOpenFolder} />
+    <Programme shelves={shelves} marks={names !== null} returning={returning} onOpen={onOpen} onPlay={onPlay} onOpenFolder={onOpenFolder} />
   );
 }

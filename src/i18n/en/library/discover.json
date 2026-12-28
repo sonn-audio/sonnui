@@ -2,9 +2,7 @@
   "single": "single",
   "ep": "EP",
   "play": "Play",
-  "shelves": "All shelves",
   "back": "Back",
   "on": "More",
-  "all": "all ›",
-  "next": "Next shelf: {name}"
+  "all": "all ›"
 }
