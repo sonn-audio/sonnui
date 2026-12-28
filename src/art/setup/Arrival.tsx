@@ -148,7 +148,7 @@ export function DeviceRow({
   const t = useT();
   const slots = extension ? EXTENSION_OUTPUTS : SERVER_OUTPUTS;
   return (
-    <section className="cx-cfg-dev" data-beside style={{ '--slots': slots } as CSSProperties}>
+    <section className="cx-cfg-dev">
       <DeviceHead name={name} extension={extension} rooms={{ count, received }}>
         {actions}
       </DeviceHead>

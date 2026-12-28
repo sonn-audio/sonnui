@@ -3231,8 +3231,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 /*
  * Configure: the same rooms, put in order by where they are (`Configure`).
  *
- * The AudioServer and its extensions side by side on Home's eight columns (`subgrid`), each as wide
- * as the outputs it has: a sleeve here is the size it was on Home, and the rooms stand in line.
+ * A row for the AudioServer and one for each extension, on Home's eight columns (`subgrid`), so a
+ * sleeve here is the size it was on Home and the rooms stand in line from row to row.
  */
 /* The way back to the rooms, where the day stands on Home. */
 .cx-cfg .cx-home-head-words > button {
@@ -3281,10 +3281,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   grid-template-columns: subgrid;
   row-gap: 22px;
   align-items: start;
-}
-
-.cx-cfg-dev[data-beside] {
-  grid-column: span var(--slots);
 }
 
 .cx-cfg-dev-head {
