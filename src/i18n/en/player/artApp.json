@@ -31,7 +31,6 @@
   "welcome": {
     "greeting": "{greeting}.",
     "house": "the house",
-    "playingOf": { "one": "{playing} of {count} playing", "other": "{playing} of {count} playing" },
     "off": "off",
     "quiet": "quiet",
     "addedLately": "added lately",

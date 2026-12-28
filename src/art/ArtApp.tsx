@@ -48,7 +48,7 @@ import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
 import { UpdateFigure } from '@/art/Updates';
-import { channelsOf, houseRooms, musicOf, useCur } from '@/art/useCur';
+import { channelsOf, houseRooms, houseTally, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
 import { useHouseLately } from '@/art/useHouseLately';
@@ -1011,8 +1011,7 @@ export function ArtApp() {
               ) : (
                 <Welcome
                   greetingText={greeting()}
-                  rooms={zones.length}
-                  playing={zones.filter((candidate) => Boolean(candidate.track)).length}
+                  tally={houseTally(rooms)}
                   services={services}
                   onBrowse={openBrowse}
                   onInputs={() => openBrowse({ tab: 'inputs' })}
@@ -1600,8 +1599,7 @@ function Sheet({
  */
 function Welcome({
   greetingText,
-  rooms,
-  playing,
+  tally,
   services,
   onBrowse,
   onInputs,
@@ -1611,9 +1609,8 @@ function Welcome({
   house = [],
 }: {
   greetingText: string;
-  rooms: number;
-  /** How many rooms have music loaded — the difference between a home and a waiting room. */
-  playing: number;
+  /** What the house is doing, as Home says it: see `houseTally`. */
+  tally: string;
   services: ContentService[];
   onBrowse: (node?: BrowseNode) => void;
   onInputs: () => void;
@@ -1652,7 +1649,7 @@ function Welcome({
        */}
       {house.length > 1 && (
         <section className="cx-hsec">
-          <HomeSec label={t('artApp.welcome.house')} right={t('artApp.welcome.playingOf', { playing, count: rooms })} />
+          <HomeSec label={t('artApp.welcome.house')} right={tally} />
           <div className="cx-hrooms">
             {house.map((room) => (
               <button
