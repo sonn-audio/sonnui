@@ -30,8 +30,7 @@ import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
-import { groupPlace, orderOf, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
-import { outsideLine } from '@/art/outside';
+import { groupPlace, orderOf, RoomCover, RoomLine, stretchOf, useSliding } from '@/art/houseRow';
 import { greeting } from '@/art/Stage';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
@@ -287,7 +286,7 @@ export function House({
               {lit && before > 0 ? null : lit ? (
                 <>
                   <span className="cx-home-room-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>
-                  <span className="cx-home-room-artist">{[music.track?.artist, outsideLine(music)].filter(Boolean).join(' · ')}</span>
+                  <RoomLine channel={channel} className="cx-home-room-artist" />
                 </>
               ) : (
                 /* Nothing on: what the room is, in the place a record's name stands, so every room reads alike. */

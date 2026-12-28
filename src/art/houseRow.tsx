@@ -4,7 +4,8 @@
  * and a room that changes places slides there.
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { isOutside } from '@/art/outside';
+import { useT } from '@/i18n';
+import { isOutside, outsideLine } from '@/art/outside';
 import { isLit, type HouseRoom } from '@/art/useCur';
 
 /** How long a room takes to its place beside the ones it joined. */
@@ -60,6 +61,23 @@ export function stretchOf(rooms: HouseRoom[], index: number, across: number): { 
   const { position, duration } = channel.music;
   const pct = isLit(channel) && duration > 0 ? Math.min(100, Math.max(0, (position / duration) * together - before) * 100) : null;
   return { before, together, pct };
+}
+
+/**
+ * What a group's rooms play, by whom, and at the far end who keeps them together, when that is not
+ * this house: a group fixed in Loxone, or made in the speakers' own app. One made here says nothing,
+ * it is the one you can change.
+ */
+export function RoomLine({ channel, className }: { channel: HouseRoom; className: string }) {
+  const t = useT();
+  const { music, group } = channel;
+  const kept = group?.kind === 'fixed' ? t('house.groupFixed') : group?.kind === 'speaker' ? t('house.groupSpeakers') : null;
+  return (
+    <span className={className} data-kept={kept ? true : undefined}>
+      <span>{[music.track?.artist, outsideLine(music)].filter(Boolean).join(' · ')}</span>
+      {kept && <b className="cx-room-kept mono">{kept}</b>}
+    </span>
+  );
 }
 
 /** Where a room stands in its group's one pane, for the corners and the line; undefined for a room by itself. */

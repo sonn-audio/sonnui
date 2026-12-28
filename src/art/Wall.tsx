@@ -9,8 +9,7 @@ import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
-import { groupPlace, orderOf, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
-import { outsideLine } from '@/art/outside';
+import { groupPlace, orderOf, RoomCover, RoomLine, stretchOf, useSliding } from '@/art/houseRow';
 import { mainTitle } from '@/lib/title';
 import { isLit, type HouseRoom } from '@/art/useCur';
 
@@ -88,7 +87,7 @@ export function Gallery({
             {lit && before > 0 ? null : lit ? (
               <>
                 <span className="cx-gal-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>
-                <span className="cx-gal-artist">{[music.track?.artist, outsideLine(music)].filter(Boolean).join(' · ')}</span>
+                <RoomLine channel={channel} className="cx-gal-artist" />
               </>
             ) : (
               <span className="cx-gal-artist">{off ? t('wall.off') : t('wall.quiet')}</span>

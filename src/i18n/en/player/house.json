@@ -1,4 +1,6 @@
 {
+  "groupFixed": "fixed in loxone",
+  "groupSpeakers": "speakers’ app",
   "word": { "played": "played", "added": "added", "foryou": "for you" },
   "alone": { "played": "lately in the house", "added": "added lately", "foryou": "for you" },
   "play": "Play {title}",

@@ -3253,6 +3253,28 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   width: calc(var(--together) * 100% + (var(--together) - 1) * var(--gap));
 }
 
+/* Who keeps a group together, at the far end of its line. */
+.cx-root :is(.cx-home-room-artist, .cx-gal-artist)[data-kept] {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.cx-root [data-kept] > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cx-root .cx-room-kept {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--t6);
+}
+
 .cx-root :is([data-group='first'], [data-group='mid']) > :is(.cx-home-room-prog, .cx-gal-prog) {
   width: calc(100% + var(--gap));
 }
