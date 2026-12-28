@@ -8998,37 +8998,41 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 /* --- discover: one screen, as Home is (`Discover.tsx`) -----------------------------------------
  *
- * One record large with four beside it as a list, and under them the shelves as words on a line
- * with the chosen one as a row of sleeves. The sleeves at the top grow with the window's height, so
- * the page stays one screen on a lower desk.
+ * One set of columns for the whole page. Above: the record put forward in the first, its words in
+ * the ones after it, the four others in the last three. Under it: the shelves' names in the first,
+ * the chosen shelf's sleeves in the rest. So every sleeve on the page is one column wide and every
+ * edge below stands under one above. A low window takes a column more, which makes them all smaller.
  */
 
 .cx-disc {
+  --cols: 6;
+  --gap: 24px;
+  --col: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+
   display: flex;
   flex-direction: column;
-  gap: clamp(20px, 3.4vh, 32px);
-  padding-top: clamp(4px, 1.4vh, 12px);
+  gap: clamp(22px, 4vh, 40px);
+  padding-top: 4px;
 }
 
-.cx-disc-top {
+.cx-disc-top,
+.cx-disc-shelves {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(40px, 4.4vw, 64px);
-  align-items: end;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gap);
 }
 
 .cx-disc-lead {
-  display: flex;
-  gap: clamp(24px, 2.5vw, 36px);
-  align-items: stretch;
-  min-width: 0;
+  display: grid;
+  grid-column: 1 / -4;
+  grid-template-columns: subgrid;
 }
 
 .cx-root .cx-disc-lead-cov {
   position: relative;
-  flex: none;
-  width: clamp(170px, 27vh, 250px);
+  width: 100%;
   aspect-ratio: 1;
+  align-self: start;
   overflow: hidden;
   border-radius: 3px;
   background-color: var(--s2);
@@ -9047,9 +9051,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-disc-lead-txt {
   display: flex;
   flex-direction: column;
+  grid-column: 2 / -1;
   align-items: flex-start;
   min-width: 0;
-  padding: 2px 0;
+  padding: 2px 12px 0 0;
 }
 
 .cx-disc-why {
@@ -9061,10 +9066,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-disc-lead-name {
   display: -webkit-box;
   margin-top: 14px;
+  /* The tails of the last line, inside what is cut off. */
+  padding-bottom: 0.14em;
   overflow: hidden;
-  font-size: clamp(30px, 3vw, 44px);
+  font-size: clamp(26px, 2.7vw, 46px);
   font-weight: 300;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.02em;
   text-align: left;
   color: var(--t1);
@@ -9073,7 +9080,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-disc-lead-who {
-  margin-top: 10px;
+  margin-top: 4px;
   font-size: 18px;
   font-weight: 300;
   color: var(--t3);
@@ -9084,7 +9091,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   align-items: center;
   gap: 24px;
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: 14px;
 }
 
 .cx-disc-lead-acts .cx-first-act {
@@ -9111,24 +9118,30 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   height: 14px;
 }
 
+/* The others: as tall together as the sleeve they stand beside. */
 .cx-disc-others {
+  grid-column: -4 / -1;
   min-width: 0;
 }
 
-.cx-disc-others .cx-home-sec-head {
-  padding-bottom: 10px;
-  box-shadow: inset 0 -1px 0 var(--hair);
-}
-
 .cx-disc-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.cx-disc-list > li {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 48px;
+}
+
 .cx-root .cx-disc-others .cx-upnext-item {
   width: 100%;
-  padding: 7px 0;
+  padding: 0;
   box-shadow: inset 0 1px 0 var(--hair-soft);
 }
 
@@ -9137,76 +9150,67 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-root .cx-disc-others .cx-upnext-art {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
 }
 
-.cx-root .cx-disc-from {
-  display: inline-flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: 8px;
-  max-width: 44%;
-  margin-left: auto;
+.cx-disc-others .cx-upnext-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.cx-disc-others .cx-disc-mark {
   padding-left: 16px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  color: var(--t6);
 }
 
-.cx-disc-from > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* The shelves' names: as far down as the window goes, closer together where there are many. */
 .cx-disc-shelves-head {
   display: flex;
-  align-items: baseline;
-  gap: 22px;
-  box-shadow: inset 0 -1px 0 var(--hair);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
 }
 
-/* The shelves' names, as Home's lists' words: on one line that runs on sideways, fading where it
-   goes on, with the lit stretch on the line under them. It scrolls, so it holds that line itself. */
 .cx-disc-words {
+  /* From the top of the list to the bar: the window, less the head, the sleeve above and the bar. */
+  --head: 340px;
+  --room: calc(100vh - var(--head) - (100vw - 200px) / var(--cols));
+
   position: relative;
   display: flex;
-  flex: 1;
-  align-items: baseline;
-  gap: 22px;
-  min-width: 0;
-  padding-bottom: 14px;
-  overflow-x: auto;
+  flex-direction: column;
+  width: 100%;
+  max-height: max(var(--room), 180px);
+  margin-top: -4px;
+  overflow-y: auto;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
-}
-
-.cx-disc-words .cx-home-lately-lit {
-  bottom: 0;
-}
-
-.cx-disc-shelves-head > .cx-disc-mark {
-  align-self: center;
-  margin-top: -14px;
-}
-
-.cx-disc-shelves-head > .cx-disc-mark svg,
-.cx-disc-shelves-head > .cx-disc-mark img {
-  width: 12px;
-  height: 12px;
 }
 
 .cx-disc-words::-webkit-scrollbar {
   display: none;
 }
 
+.cx-disc-words .cx-home-lately-lit {
+  display: none;
+}
+
 .cx-root .cx-disc-word {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 10px;
+  height: clamp(23px, calc(var(--room) / var(--names)), 32px);
+  font-size: 13.5px;
+  text-align: left;
   white-space: nowrap;
   color: var(--t5);
   transition: color 0.18s;
+}
+
+.cx-disc-word > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cx-root .cx-disc-word:hover {
@@ -9217,82 +9221,134 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-.cx-disc-word:last-child {
-  padding-right: 64px;
+.cx-disc-word .cx-disc-mark :is(svg, img) {
+  width: 12px;
+  height: 12px;
 }
 
-/*
- * The row's sleeves take their size from the window's height, so the row fills what the top leaves
- * down to the bar: larger on a tall desk, and then fewer of them. One row only; the sleeves that do
- * not fit on it are not drawn.
- */
+/* More names than the window is tall for: they fade where they go on. */
+.cx-disc-words[data-more] {
+  padding-bottom: 26px;
+  mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+}
+
+/* The kinds and the sources on one line: a head less tall. */
+@media (min-width: 1600px) {
+  .cx-disc-words {
+    --head: 318px;
+  }
+}
+
+/* The chosen shelf: whole sleeves on the page's columns, and in the margin the edge of the next. */
 .cx-disc-row {
-  --disc-tile: clamp(128px, calc(100vh - 732px), 250px);
-
   display: grid;
-  grid-template-columns: repeat(auto-fill, var(--disc-tile));
-  grid-template-rows: auto;
-  grid-auto-rows: 0;
-  justify-content: space-between;
-  column-gap: 18px;
-  margin-top: 16px;
-  overflow: hidden;
+  grid-column: 2 / -1;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--cols) - 2) * var(--gap)) / (var(--cols) - 1));
+  column-gap: var(--gap);
+  align-content: start;
+  margin: -4px calc(-1 * var(--browse-pad)) 0 0;
+  padding: 4px var(--browse-pad) 0 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
 }
 
-/* A lower desk: the list gives up its last row and closes up, so the page stays one screen. */
-@media (min-width: 980px) and (max-height: 860px) {
+.cx-disc-row::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-disc-row .cx-tile {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 980px) and (max-height: 760px), (min-width: 980px) and (min-aspect-ratio: 2/1) {
   .cx-disc {
-    gap: 16px;
+    --cols: 7;
   }
+}
 
-  .cx-disc-row {
-    margin-top: 12px;
-  }
-
+/* A narrow desk: its column is not as tall as four lines. */
+@media (min-width: 980px) and (max-width: 1360px) {
   .cx-disc-list > li:nth-child(n + 4) {
     display: none;
   }
-
-  .cx-root .cx-disc-others .cx-upnext-item {
-    padding: 5px 0;
-  }
-
-  .cx-root .cx-disc-others .cx-upnext-art {
-    width: 44px;
-    height: 44px;
-  }
 }
 
-/* A phone: the record, the list under it, and the shelf's sleeves to swipe. */
+/* A phone: the record, the list under it, and the shelf's sleeves to swipe under the line of names. */
 @media (max-width: 979px) {
-  .cx-disc-top {
+  .cx-disc-top,
+  .cx-disc-shelves {
     grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
+    row-gap: 22px;
   }
 
-  .cx-root .cx-disc-lead-cov {
-    width: 38vw;
+  .cx-disc-shelves {
+    row-gap: 16px;
   }
 
-  .cx-root .cx-disc-lead-name {
-    font-size: 26px;
+  .cx-disc-lead {
+    grid-column: 1;
+    grid-template-columns: 38vw minmax(0, 1fr);
+    column-gap: 20px;
+  }
+
+  .cx-disc-lead-txt {
+    padding: 2px 0 0;
   }
 
   .cx-disc-lead-who {
     font-size: 15px;
   }
 
+  .cx-disc-others,
   .cx-disc-row {
-    display: flex;
-    margin-right: -24px;
-    padding-right: 24px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    grid-column: 1;
   }
 
-  .cx-disc-row .cx-tile {
-    flex: none;
-    width: 40vw;
+  .cx-disc-list > li {
+    min-height: 60px;
+  }
+
+  .cx-root .cx-disc-others .cx-upnext-art {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cx-disc-shelves-head {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 22px;
+    box-shadow: inset 0 -1px 0 var(--hair);
+  }
+
+  .cx-disc-words,
+  .cx-disc-words[data-more] {
+    flex: 1;
+    flex-direction: row;
+    gap: 22px;
+    width: auto;
+    min-width: 0;
+    max-height: none;
+    margin-top: 0;
+    padding-bottom: 0;
+    overflow: auto hidden;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  }
+
+  .cx-disc-words .cx-home-lately-lit {
+    bottom: 0;
+    display: block;
+  }
+
+  .cx-root .cx-disc-word {
+    height: 44px;
+    font-size: 14px;
+  }
+
+  .cx-disc-row {
+    grid-auto-columns: 40vw;
+    column-gap: 18px;
   }
 }
 
