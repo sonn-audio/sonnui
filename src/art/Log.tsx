@@ -9,17 +9,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { copy } from '@/art/FirstMusic';
 import { Btn, SettingsPanel } from '@/art/settings/Panel';
+import { locale, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 type Level = 'error' | 'warn' | 'info' | 'debug' | 'spam';
 
-const LEVELS: { level: Level; label: string }[] = [
-  { level: 'error', label: 'Errors' },
-  { level: 'warn', label: 'Warnings' },
-  { level: 'info', label: 'Info' },
-  { level: 'debug', label: 'Debug' },
-  { level: 'spam', label: 'Everything' },
-];
+const LEVELS: Level[] = ['error', 'warn', 'info', 'debug', 'spam'];
 
 /** What is kept in the page, of the server's text: enough for a bug report, not the whole day. */
 const KEEP_CHARS = 400_000;
@@ -66,6 +61,7 @@ function readLine(raw: string, n: number): Line {
 
 export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const api = useApi();
+  const t = useT();
   const [text, setText] = useState('');
   const [read, setRead] = useState<'loading' | 'read' | string>('loading');
   const [live, setLive] = useState(false);
@@ -89,7 +85,7 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
         setText(answer.missing ? '' : (answer.log ?? '').replace(/\r\n/g, '\n').slice(-KEEP_CHARS));
         setRead('read');
       })
-      .catch((err: unknown) => live && setRead(err instanceof Error ? err.message : 'The log could not be read.'));
+      .catch((err: unknown) => live && setRead(err instanceof Error ? err.message : t('log.unreadable')));
     const stream = api.logStream();
     stream.addEventListener('open', () => setLive(true));
     stream.addEventListener('error', () => setLive(false));
@@ -111,7 +107,7 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
       stream.close();
       setLive(false);
     };
-  }, [open, api]);
+  }, [open, api, t]);
 
   const all = useMemo(() => text.split('\n').filter(Boolean).map(readLine), [text]);
   const needle = word.trim().toLowerCase();
@@ -156,21 +152,21 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
     URL.revokeObjectURL(url);
   };
 
-  const count = `${all.length.toLocaleString()} line${all.length === 1 ? '' : 's'}`;
+  const count = t('log.lines', { count: all.length });
   return (
     <SettingsPanel
       open={open}
       onClose={onClose}
-      label="Log"
-      title="Log"
-      sub={`${count} · ${live ? (following ? 'following as it is written' : 'paused while you read') : 'not receiving new lines'}`}
+      label={t('log.title')}
+      title={t('log.title')}
+      sub={t(live ? (following ? 'log.following' : 'log.paused') : 'log.notReceiving', { lines: count })}
       acts={
         <>
           <Btn quiet onClick={() => void copy(visible.map((line) => line.raw).join('\n')).then(setCopied)} disabled={visible.length === 0}>
-            {copied ? 'Copied' : 'Copy'}
+            {t(copied ? 'log.copied' : 'log.copy')}
           </Btn>
           <Btn quiet onClick={download} disabled={!text}>
-            Download
+            {t('log.download')}
           </Btn>
         </>
       }
@@ -181,8 +177,8 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
             className="cx-sx-input"
             data-prose
             type="search"
-            aria-label="Find in the log"
-            placeholder="Find in the log"
+            aria-label={t('log.find')}
+            placeholder={t('log.find')}
             spellCheck={false}
             autoCapitalize="none"
             autoCorrect="off"
@@ -192,8 +188,8 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
               setWord(event.target.value);
             }}
           />
-          <div className="cx-sx-choose" role="group" aria-label="Which lines">
-            {LEVELS.map(({ level, label }) => (
+          <div className="cx-sx-choose" role="group" aria-label={t('log.which')}>
+            {LEVELS.map((level) => (
               <button
                 key={level}
                 type="button"
@@ -205,21 +201,21 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
                   flip(level);
                 }}
               >
-                {label}
+                {t(`log.levels.${level}`)}
               </button>
             ))}
           </div>
         </div>
-        <div className="cx-log-lines" ref={lines} onScroll={scrolled} aria-label="The log" aria-live="off">
+        <div className="cx-log-lines" ref={lines} onScroll={scrolled} aria-label={t('log.theLog')} aria-live="off">
           {drawn.length === 0 ? (
-            <p className="cx-log-none">{read === 'loading' ? 'Reading the log…' : read !== 'read' ? read : text ? 'No line matches.' : 'Nothing written yet.'}</p>
+            <p className="cx-log-none">{read === 'loading' ? t('log.reading') : read !== 'read' ? read : t(text ? 'log.noMatch' : 'log.empty')}</p>
           ) : (
             <>
-              {visible.length > DRAWN && <p className="cx-log-none">The {DRAWN.toLocaleString()} newest of {visible.length.toLocaleString()} lines; a copy or a download has them all.</p>}
+              {visible.length > DRAWN && <p className="cx-log-none">{t('log.newest', { drawn: DRAWN.toLocaleString(locale()), total: visible.length.toLocaleString(locale()) })}</p>}
               {drawn.map((line) => (
                 <div key={`${line.n}-${line.raw.length}`} className="cx-log-line" data-level={line.level ?? undefined}>
                   <span className="cx-log-time">{line.time}</span>
-                  {(line.level === 'error' || line.level === 'warn') && <span className="cx-log-level">{line.level === 'error' ? 'error' : 'warn'}</span>}
+                  {(line.level === 'error' || line.level === 'warn') && <span className="cx-log-level">{t(line.level === 'error' ? 'log.levelError' : 'log.levelWarn')}</span>}
                   {line.module && <span className="cx-log-module">{line.module}</span>}
                   <span className="cx-log-msg">{line.message}</span>
                 </div>
@@ -229,7 +225,7 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
         </div>
         {!following && drawn.length > 0 && (
           <button type="button" className="cx-log-down" onClick={() => setFollowing(true)}>
-            Newest line
+            {t('log.newestLine')}
           </button>
         )}
       </div>

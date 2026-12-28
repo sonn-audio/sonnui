@@ -16,6 +16,7 @@ import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
 import { FolderGlyph, MqttGlyph, ScreenGlyph } from '@/art/glyphs';
 import { MqttPanel, mqttWord } from '@/art/Mqtt';
 import { LogPanel } from '@/art/Log';
+import { LanguageRow } from '@/art/Language';
 import { Btn } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
@@ -419,6 +420,7 @@ function ThisServer({
         }
       />
       <UpdatesDialog open={updating} onClose={() => setUpdating(false)} info={info} updates={updates} readInfo={readInfo} />
+      <LanguageRow />
       <Engine config={config} readConfig={readConfig} />
       <Row
         name="Alerts"

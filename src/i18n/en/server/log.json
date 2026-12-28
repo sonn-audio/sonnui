@@ -1,0 +1,22 @@
+{
+  "title": "Log",
+  "lines": { "one": "{count} line", "other": "{count} lines" },
+  "following": "{lines} · following as it is written",
+  "paused": "{lines} · paused while you read",
+  "notReceiving": "{lines} · not receiving new lines",
+  "copy": "Copy",
+  "copied": "Copied",
+  "download": "Download",
+  "find": "Find in the log",
+  "which": "Which lines",
+  "levels": { "error": "Errors", "warn": "Warnings", "info": "Info", "debug": "Debug", "spam": "Everything" },
+  "theLog": "The log",
+  "unreadable": "The log could not be read.",
+  "reading": "Reading the log…",
+  "noMatch": "No line matches.",
+  "empty": "Nothing written yet.",
+  "newest": "The {drawn} newest of {total} lines; a copy or a download has them all.",
+  "levelError": "error",
+  "levelWarn": "warn",
+  "newestLine": "Newest line"
+}
