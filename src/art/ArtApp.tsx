@@ -206,8 +206,9 @@ export function ArtApp() {
   const [playerOpen, setPlayerOpen] = useState(false);
   const playerOut = useLeaving(playerOpen, SHEET_OUT_MS);
   const [sheet, setSheet] = useState<Sheet>(null);
-  /** The desk's column for the settings panel, once it is drawn. */
+  /** Where the settings panel is drawn, once that is: the desk's column for it, or the phone's place. */
   const [sideHost, setSideHost] = useState<HTMLElement | null>(null);
+  const side = useMemo(() => ({ host: sideHost, alone: phone }), [sideHost, phone]);
   /*
    * The rooms, under the top line — the desk's quick way to them.
    *
@@ -1079,7 +1080,7 @@ export function ArtApp() {
       {/* One menu for every row and sleeve under it: see `ItemMenu`. */}
       <ItemMenuProvider zone={zone}>
       {/* The settings panel's column at the desk's right: see `SettingsPanel`. */}
-      <SideHost.Provider value={sideHost}>
+      <SideHost.Provider value={side}>
 
       {/*
        * What is in the hand.
@@ -1475,6 +1476,7 @@ export function ArtApp() {
           </p>
         </div>
       </Sheet>
+      {phone && <div ref={setSideHost} />}
       </SideHost.Provider>
       </ItemMenuProvider>
     </div>

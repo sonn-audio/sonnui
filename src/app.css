@@ -1624,6 +1624,11 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   --pane-pad: 40px;
 }
 
+/* On a phone, the places a desk has too: Home's kind of page keeps the phone's own margin. */
+.cx-root:not([data-shell]) .cx-home {
+  --pane-pad: 20px;
+}
+
 .cx-root[data-shell] .cx-browse-inner {
   --browse-pad: var(--pane-pad);
 }
@@ -5183,6 +5188,55 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 
   .cx-server-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The settings on a phone: its margins, and a thumb's height for every word that does something. */
+  .cx-sx-head {
+    padding: 28px 20px 20px;
+  }
+
+  .cx-root .cx-sx-name {
+    font-size: 30px;
+  }
+
+  .cx-sx-body {
+    padding: 0 20px 40px;
+  }
+
+  .cx-sx-foot {
+    padding: 4px 20px;
+  }
+
+  .cx-root .cx-sx-btn,
+  .cx-root .cx-sx-back,
+  .cx-root .cx-room-tab {
+    min-height: 44px;
+  }
+
+  .cx-root .cx-sx-opt {
+    padding: 12px 0;
+  }
+
+  .cx-root .cx-switch {
+    height: 44px;
+  }
+
+  .cx-root .cx-sx-play {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cx-root .cx-sx-x {
+    margin: -10px -12px 0 auto;
+    padding: 13px;
+  }
+}
+
+/* A phone in the hand: one thing to a line, its name whole. */
+@media (max-width: 600px) {
+  .cx-setup-list,
+  .cx-cfg-mode .cx-setup-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }

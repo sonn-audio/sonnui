@@ -18,8 +18,11 @@ import { CloseGlyph } from '@/art/glyphs';
 import { SHEET_OUT_MS, useLeaving } from '@/art/movement';
 import { useT } from '@/i18n';
 
-/** Where the desk keeps the panel's column; null on a phone. */
-export const SideHost = createContext<HTMLElement | null>(null);
+/**
+ * Where the panel is drawn: the desk's column for it, or on a phone, `alone`, a place in the face over
+ * everything. Always inside the face, whose type and controls it wears.
+ */
+export const SideHost = createContext<{ host: HTMLElement | null; alone: boolean }>({ host: null, alone: true });
 
 export function SettingsPanel({
   open,
@@ -48,7 +51,7 @@ export function SettingsPanel({
   foot?: ReactNode;
   children: ReactNode;
 }) {
-  const host = useContext(SideHost);
+  const { host, alone } = useContext(SideHost);
   const t = useT();
   const { shown, leaving } = useLeaving(open, SHEET_OUT_MS);
 
@@ -61,9 +64,9 @@ export function SettingsPanel({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!shown) return null;
+  if (!shown || !host) return null;
   const panel = (
-    <div className="cx-sx" role="dialog" aria-label={label} data-leaving={leaving || undefined} data-alone={host ? undefined : true}>
+    <div className="cx-sx" role="dialog" aria-label={label} data-leaving={leaving || undefined} data-alone={alone || undefined}>
       <header className="cx-sx-head">
         {mark && (
           <span className="cx-sx-mark" aria-hidden="true">
@@ -88,7 +91,7 @@ export function SettingsPanel({
       {foot && <footer className="cx-sx-foot">{foot}</footer>}
     </div>
   );
-  return createPortal(panel, host ?? document.body);
+  return createPortal(panel, host);
 }
 
 /** A page opened from a row: the way back, its name, and a sentence on it. */
