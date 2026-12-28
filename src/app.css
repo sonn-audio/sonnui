@@ -9012,39 +9012,52 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   min-width: 16px;
 }
 
-/* --- discover: a programme (`Discover.tsx`) -----------------------------------------------------
+/* --- discover: one screen, as Home is (`Discover.tsx`) -----------------------------------------
  *
- * Left the one sleeve, right every shelf as a line of names. The lines share the height the window
- * leaves, so all of them stand on one screen, and their type goes with it.
+ * Two things on one set of columns: the record put forward, two columns wide, and the chosen shelf
+ * in the rest, two rows of it. Each has its name on the same line over it, so the large sleeve and
+ * the first row start together, and the record's own name stands beside the foot of the second row.
+ * A low window takes more columns, which makes every sleeve smaller.
  */
 
 .cx-disc {
-  --head: 322px;
-  --room: calc(100vh - var(--head));
-  --line: clamp(32px, var(--room) / var(--lines), 54px);
+  --cols: 6;
+  --gap: 24px;
+  --headline: 46px;
 
   display: grid;
-  grid-template-columns: min(30vw, 100vh - var(--head) - 90px) minmax(0, 1fr);
-  column-gap: clamp(36px, 4vw, 72px);
-  align-items: start;
-  padding-top: 4px;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gap);
 }
 
-@media (min-width: 1600px) {
-  .cx-disc {
-    --head: 286px;
-  }
+.cx-disc-lead {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / 3;
+  container-type: inline-size;
+  min-width: 0;
 }
 
-.cx-root .cx-disc-cov {
+.cx-disc-why {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--headline);
+  padding-bottom: 12px;
+}
+
+.cx-disc-why > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-root .cx-disc-lead-cov {
   position: relative;
-  display: grid;
-  place-items: center;
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 3px;
-  color: var(--t5);
   background-color: var(--s2);
   background-position: center;
   background-size: cover;
@@ -9052,35 +9065,20 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     0 0 0 1px rgb(255 255 255 / 9%),
     0 40px 70px -40px #000;
   cursor: pointer;
-  animation: cx-disc-come 0.28s ease-out;
 }
 
-@keyframes cx-disc-come {
-  from {
-    opacity: 0.35;
-  }
-}
-
-.cx-root .cx-disc-cov[data-person] {
+.cx-root .cx-disc-lead-cov[data-person] {
   border-radius: 50%;
 }
 
-/* What a record's sleeve lands on, coming back from its page. */
-.cx-disc-land {
-  position: absolute;
-  inset: 0;
-  background-position: center;
-  background-size: cover;
-}
-
-.cx-disc-foot {
+.cx-disc-lead-foot {
   display: flex;
   align-items: center;
   gap: 20px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
-.cx-disc-txt {
+.cx-disc-lead-txt {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -9088,26 +9086,27 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   min-width: 0;
 }
 
-.cx-root .cx-disc-name,
-.cx-disc-who {
+.cx-root .cx-disc-lead-name {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cx-root .cx-disc-name {
-  font-size: clamp(24px, 2.3vw, 42px);
+  /* As large as its sleeve is wide. */
+  font-size: clamp(22px, 8.2cqi, 48px);
   font-weight: 300;
   line-height: 1.25;
   letter-spacing: -0.02em;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--t1);
 }
 
-.cx-disc-who {
-  font-size: 15px;
+.cx-disc-lead-who {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
   font-weight: 300;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--t3);
 }
 
@@ -9116,7 +9115,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: inline-flex;
   flex: none;
   gap: 6px;
-  opacity: 0.6;
+  color: var(--t4);
 }
 
 .cx-disc-mark i {
@@ -9125,148 +9124,212 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-disc-mark svg,
 .cx-disc-mark img {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 
-.cx-disc-lines {
+.cx-disc-shelf {
+  grid-column: 3 / -1;
   min-width: 0;
-  margin: -4px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
-.cx-disc-line {
-  position: relative;
-  display: grid;
-  grid-template-columns: clamp(130px, 12vw, 210px) minmax(0, 1fr);
-  column-gap: 28px;
-  align-items: center;
-  height: var(--line);
-}
-
-.cx-root .cx-disc-shelf {
+.cx-disc-shelf-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  height: 100%;
-  font-size: 12.5px;
-  text-align: left;
-  color: var(--t4);
-  transition: color 0.18s;
+  gap: 14px;
+  height: var(--headline);
+  padding-bottom: 12px;
 }
 
-.cx-disc-shelf > span:first-child {
+.cx-root .cx-disc-shelf-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 44px;
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--t1);
+}
+
+.cx-disc-shelf-name > span,
+.cx-disc-next > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cx-root .cx-disc-line:hover .cx-disc-shelf {
-  color: var(--t1);
-}
-
-/* The names run on to the window's edge. */
-.cx-disc-items {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 1.1em;
-  height: 100%;
-  margin-right: calc(-1 * var(--browse-pad));
-  padding-right: 60px;
-  overflow: auto hidden;
-  font-size: clamp(19px, var(--line) * 0.58, 30px);
-  white-space: nowrap;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 20px));
-}
-
-.cx-disc-items::-webkit-scrollbar {
-  display: none;
-}
-
-.cx-root .cx-disc-item {
+.cx-disc-shelf-head > .cx-home-lbl {
   flex: none;
-  height: 100%;
-  font-size: inherit;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  color: var(--t2);
-  transition: color 0.18s;
+  white-space: nowrap;
 }
 
-.cx-disc-item i {
-  margin-left: 0.5em;
-  font-size: 0.56em;
-  font-style: normal;
-  letter-spacing: 0;
+.cx-disc-shelf-name svg {
+  flex: none;
+  color: var(--t4);
+  transition: transform 0.18s;
+}
+
+.cx-disc-shelf-name[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* The shelf after this one, at the far end of the line. */
+.cx-root .cx-disc-next {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 44px;
+  margin-left: auto;
+  font-size: 13.5px;
   color: var(--t5);
   transition: color 0.18s;
 }
 
-.cx-root .cx-disc-item[data-on] {
-  color: #fff;
+.cx-disc-next svg {
+  flex: none;
 }
 
-.cx-disc-item[data-on] i {
-  color: var(--t2);
-}
-
-.cx-root .cx-disc-on {
-  position: absolute;
-  top: 0;
-  right: calc(-1 * var(--browse-pad));
-  display: none;
-  place-items: center;
-  width: 48px;
-  height: 100%;
+.cx-root .cx-disc-next:hover {
   color: var(--t1);
 }
 
-/* Pointing at one quiets the rest, as among the artists. */
-@media (hover: hover) {
-  .cx-disc-lines:hover .cx-disc-item:not(:hover, [data-on]) {
-    color: var(--t5);
-  }
-
-  .cx-disc-line:hover .cx-disc-on {
-    display: grid;
-  }
+/* All the shelves by name, where the sleeves were. */
+.cx-disc-index {
+  columns: 3;
+  column-gap: var(--gap);
 }
 
-.cx-root .cx-turn {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--t2);
+.cx-root .cx-disc-index button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 46px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t4);
+  break-inside: avoid;
   transition: color 0.18s;
 }
 
-.cx-root .cx-turn:hover {
+.cx-root .cx-disc-index button:is(:hover, [aria-current]) {
   color: var(--t1);
 }
 
-.cx-root .cx-turn:disabled {
-  opacity: 0.3;
+/* The sleeves: whole ones on the page's columns, and in the margin the edge of the next. */
+.cx-disc-rowbox {
+  position: relative;
+  min-width: 0;
 }
 
+.cx-disc-row {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--cols) - 3) * var(--gap)) / (var(--cols) - 2));
+  gap: 20px var(--gap);
+  align-content: start;
+  margin: -4px calc(-1 * var(--browse-pad)) 0 0;
+  padding: 4px var(--browse-pad) 0 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+/* No more than fit: they read along the row, and none stands alone in a last column. */
+.cx-disc-row[data-whole] {
+  grid-template-rows: none;
+  grid-template-columns: repeat(calc(var(--cols) - 2), minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+
+.cx-disc-row::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-disc-row .cx-tile {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* A turn of the sleeves, in the space at either end of them. */
+.cx-disc-turn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: none;
+  place-items: center;
+  width: var(--browse-pad);
+  color: var(--t1);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.cx-disc-turn[data-way='on'] {
+  left: 100%;
+  background: linear-gradient(90deg, transparent, rgb(9 9 10 / 85%) 60%);
+}
+
+.cx-disc-turn[data-way='back'] {
+  right: 100%;
+  width: var(--gap);
+}
+
+@media (hover: hover) and (min-width: 980px) {
+  .cx-disc-turn {
+    display: grid;
+  }
+
+  .cx-root .cx-disc-turn:disabled {
+    visibility: hidden;
+  }
+
+  .cx-disc-rowbox:hover .cx-disc-turn:not(:disabled),
+  .cx-disc-turn:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 980px) and (max-height: 760px), (min-width: 980px) and (min-aspect-ratio: 9/5) {
+  .cx-disc {
+    --cols: 7;
+  }
+}
+
+@media (min-width: 980px) and (max-height: 720px), (min-width: 980px) and (min-aspect-ratio: 21/10) {
+  .cx-disc {
+    --cols: 8;
+  }
+}
+
+/* A phone: the record beside its name, and the shelf under it to swipe, in sight at once. */
 @media (max-width: 979px) {
   .cx-disc {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 22px;
   }
 
-  .cx-disc-shown {
+  .cx-disc-lead,
+  .cx-disc-shelf {
+    grid-column: 1;
+  }
+
+  .cx-disc-lead {
     display: grid;
     grid-template-columns: 38vw minmax(0, 1fr);
     column-gap: 20px;
   }
 
-  .cx-disc-foot {
+  .cx-disc-why {
+    grid-column: 1 / -1;
+  }
+
+  .cx-disc-lead-foot {
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
@@ -9274,12 +9337,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     margin-top: 0;
   }
 
-  .cx-disc-txt {
+  .cx-disc-lead-txt {
     flex: none;
     max-width: 100%;
   }
 
-  .cx-root .cx-disc-name {
+  .cx-root .cx-disc-lead-name {
     display: -webkit-box;
     line-height: 1.12;
     white-space: normal;
@@ -9287,20 +9350,28 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     -webkit-line-clamp: 2;
   }
 
-  /* The shelf's name over its line. */
-  .cx-disc-line {
-    display: block;
-    height: auto;
-    padding-bottom: 14px;
+  .cx-disc-row,
+  .cx-disc-row[data-whole] {
+    grid-template-rows: repeat(2, auto);
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 40vw;
+    column-gap: 18px;
   }
 
-  .cx-root .cx-disc-shelf {
-    height: 24px;
+  /* No room for two names on the line: the arrow alone. */
+  .cx-disc-next > span {
+    display: none;
   }
 
-  .cx-disc-items {
-    height: 44px;
-    font-size: 25px;
+  .cx-root .cx-disc-next {
+    flex: none;
+    justify-content: flex-end;
+    width: 44px;
+  }
+
+  .cx-disc-index {
+    columns: 1;
   }
 }
 
@@ -9572,6 +9643,24 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /* --- stations: a dial (`Dial.tsx`) --------------------------------------------------------------- */
+
+.cx-root .cx-turn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--t2);
+  transition: color 0.18s;
+}
+
+.cx-root .cx-turn:hover {
+  color: var(--t1);
+}
+
+.cx-root .cx-turn:disabled {
+  opacity: 0.3;
+}
 
 .cx-dial {
   --big: min(clamp(190px, 100vh - 560px, 400px), 62vw);
