@@ -9,7 +9,6 @@
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
-import { SpeakerGlyph } from '@/art/glyphs';
 import { swap } from '@/art/movement';
 import { t as translate, useT } from '@/i18n';
 
@@ -76,7 +75,8 @@ function Listening({ done, children }: { done?: boolean; children: ReactNode }) 
 
 /**
  * A device's head: its name, what it is when the name does not say, and at the right how its rooms
- * stand and its serial, with anything more to do with it after them.
+ * stand, with anything more to do with it after them. Its serial only while it is awaited, when it is
+ * what to pick in Loxone Config.
  */
 function DeviceHead({
   name,
@@ -87,7 +87,7 @@ function DeviceHead({
 }: {
   name: string;
   extension: boolean;
-  serial: string;
+  serial?: string;
   /** How many it has, and whether they just came in; null while they are awaited. */
   rooms: { count: number; received: boolean } | null;
   children?: ReactNode;
@@ -128,10 +128,9 @@ function DeviceHead({
 
 /**
  * A device's row: its head, then its rooms (`children`, as `RoomSleeve`s) and the outputs still free.
- * `actions`: what more can be done with the device, after its serial.
+ * `actions`: what more can be done with the device, after how many it has.
  */
 export function DeviceRow({
-  serial,
   name,
   extension,
   count,
@@ -139,7 +138,6 @@ export function DeviceRow({
   actions,
   children,
 }: {
-  serial: string;
   name: string;
   extension: boolean;
   count: number;
@@ -150,8 +148,8 @@ export function DeviceRow({
   const t = useT();
   const slots = extension ? EXTENSION_OUTPUTS : SERVER_OUTPUTS;
   return (
-    <section className="cx-cfg-dev">
-      <DeviceHead name={name} extension={extension} serial={serial} rooms={{ count, received }}>
+    <section className="cx-cfg-dev" data-beside style={{ '--slots': slots } as CSSProperties}>
+      <DeviceHead name={name} extension={extension} rooms={{ count, received }}>
         {actions}
       </DeviceHead>
       {count === 0 ? (
@@ -171,8 +169,8 @@ export function DeviceRow({
 }
 
 /**
- * A room in a device's row: Home's sleeve and name. With `onClick` it opens what is over it
- * (`children`); `slot` is the AudioServer's output it came to, for the movement in.
+ * A room in a device's row: Home's sleeve and name, and its words under them (`children`). With
+ * `onClick` it opens its setup; `slot` is the AudioServer's output it came to, for the movement in.
  */
 export function RoomSleeve({
   zone,
@@ -200,14 +198,11 @@ export function RoomSleeve({
   } as CSSProperties;
   const inner = (
     <>
-      <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined}>
-        {!cover && <SpeakerGlyph size={20} />}
-        {children}
-      </span>
+      <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />
       <span className="cx-home-room-name mono">
         <span>{zone.name}</span>
-        <em>#{zone.id}</em>
       </span>
+      {children}
     </>
   );
   const marks = { 'data-current': current || undefined, 'data-trouble': trouble || undefined };

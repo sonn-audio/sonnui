@@ -27,14 +27,15 @@
   },
   "facts": {
     "connected": "",
-    "since": "",
-    "no": "",
+    "notConnected": "",
+    "address": "",
+    "checksum": "",
+    "serial": "",
     "lastConfig": "",
     "outcome": "",
     "configChanged": "",
     "apps": ""
   },
-  "serial": "",
   "failed": "",
   "setUpRoom": "",
   "maxExtensions": "",
@@ -87,8 +88,8 @@
     "none": "",
     "rooms": ""
   },
-  "currentMode": "",
   "changeMode": "",
+  "keepMode": "",
   "done": "",
   "question": "",
   "questionLabel": "",

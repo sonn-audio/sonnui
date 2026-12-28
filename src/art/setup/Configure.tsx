@@ -2,9 +2,13 @@
  * Configure: the house's rooms as an admin sets them up.
  *
  * The same rooms as Home's row, the same sleeves, put in order by where they are: with Loxone, the
- * AudioServer and each extension, which have room for four and two; set up here, one row. Over
- * each sleeve what the room is set up with — what may play to it, what it plays through — and a
- * press opens its setup in a dialog over them (`RoomDialog`). A room that cannot play says so on its sleeve.
+ * AudioServer and each extension, which have room for four and two, side by side; set up here, one
+ * row. Under each sleeve, where a record's name stands on Home, what the room plays through and what
+ * may play to it; a press opens its setup beside them (`RoomDialog`). A room that cannot play says so
+ * there.
+ *
+ * Under the rooms what is seldom asked: the Miniserver, how its link is in its row and the rest of it
+ * opened from there, and the words that add an extension or change how rooms are set up.
  *
  * Coming here from Home is one movement: what the house played lately goes, and the rooms move to
  * where they stand here (`--vt-*`, under `html[data-swap='rooms']` in `app.css`). Done goes back.
@@ -16,14 +20,14 @@ import type { LoxoneLink, RoomConfig, RoomsConfig, SonnDevice } from '@/api/clie
 import type { ApiZoneState } from '@/api/types';
 import { useApi } from '@/state/ServerContext';
 import { zoneSleeveCss } from '@/art/cover';
-import { AirPlayGlyph, CastGlyph, ChevronGlyph, GearGlyph, LoudspeakerGlyph, LoxoneGlyph, NoneGlyph, ScreenGlyph, SendspinGlyph, SpeakerGlyph } from '@/art/glyphs';
+import { LoudspeakerGlyph, LoxoneGlyph, NoneGlyph } from '@/art/glyphs';
 import { Mark } from '@/components/Mark';
 import { RoomDialog } from '@/art/setup/RoomDialog';
 import { deviceLabel, deviceOfPlayer, outputName, outputOf, protocolWord, satellitesOf, sendspinClientOf } from '@/art/setup/room';
 import { AwaitingRow, DeviceRow, RoomSleeve, WaitSteps, outputSlot, serialWords, useArrival, useSlowPairing } from '@/art/setup/Arrival';
 import { Arrow } from '@/art/FirstRun';
 import { Modal } from '@/art/Modal';
-import { SetupRow } from '@/art/setup/parts';
+import { Act, Acts, Row, SetupRow } from '@/art/setup/parts';
 import { locale, t as translate, useT } from '@/i18n';
 
 /** As many extensions as one AudioServer takes. */
@@ -116,18 +120,8 @@ function inputWords(room: RoomConfig | undefined, soloist: boolean): string[] {
   ].filter((word): word is string => word !== null);
 }
 
-/** The mark of the way a room reaches its speaker: Sonn's own for a Sonn Client. */
-function speakerMark(protocol: string, sonn: boolean): ReactNode {
-  if (sonn) return <Mark className="cx-cfg-sonn" />;
-  if (protocol === 'sendspin') return <SendspinGlyph size={17} />;
-  if (protocol === 'airplay') return <AirPlayGlyph size={15} />;
-  if (protocol === 'googleCast' || protocol.endsWith('-cast')) return <CastGlyph size={15} />;
-  if (protocol === 'dlna') return <ScreenGlyph size={15} />;
-  return <SpeakerGlyph size={15} />;
-}
-
-/** The speaker, what it is, a Sonn Client's model, and its mark. */
-function speakerWords(room: RoomConfig | undefined, devices: SonnDevice[]): { name: string; kind: string; model: string | null; mark: ReactNode } | null {
+/** The speaker, and what it is. */
+function speakerWords(room: RoomConfig | undefined, devices: SonnDevice[]): { name: string; kind: string } | null {
   const output = room ? outputOf(room) : null;
   if (!output) return null;
   /*
@@ -137,10 +131,9 @@ function speakerWords(room: RoomConfig | undefined, devices: SonnDevice[]): { na
   const clientId = typeof output.clientId === 'string' ? output.clientId : undefined;
   const device = output.id === 'sendspin' ? deviceOfPlayer(devices, clientId) : undefined;
   const sonn = output.id === 'sendspin' && (device !== undefined || clientId?.startsWith('sonn-') === true);
-  const model = device?.registration?.model || device?.config?.model || null;
   const kind = sonn ? 'Sonn Client' : output.id === 'sendspin' ? 'Sendspin' : protocolWord(output.id);
   const name = outputName(output, devices);
-  return { name: name === output.id ? kind : name, kind, model, mark: speakerMark(output.id, sonn) };
+  return { name: name === output.id ? kind : name, kind };
 }
 
 /**
@@ -162,40 +155,26 @@ export function useRoomWords(): { devices: SonnDevice[]; soloist: boolean } {
 }
 
 /**
- * Over a room's sleeve: what may play to it, what it plays through, and what keeps it from playing.
+ * Under a room's sleeve, as Home has the record there: what it plays through, or what keeps it from
+ * playing, and then what may play to it.
  */
-export function RoomOver({ zone, setup, devices, soloist }: { zone: ApiZoneState; setup: RoomConfig | undefined; devices: SonnDevice[]; soloist: boolean }) {
+export function RoomWords({ zone, setup, devices, soloist }: { zone: ApiZoneState; setup: RoomConfig | undefined; devices: SonnDevice[]; soloist: boolean }) {
   const t = useT();
   const trouble = roomTrouble(zone);
   const speaker = speakerWords(setup, devices);
   const inputs = inputWords(setup, soloist);
   /*
-   * As a room's card says it: what may play to it, then under a line its speaker, by its mark and
-   * what it is. Its name only where it is not the room's own: a room on a speaker named after another
+   * The speaker's name only where it is not the room's own: a room on a speaker named after another
    * is worth seeing, the room's name twice is not.
    */
   const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
   const elsewhere = speaker && !same(speaker.name, zone.name) && speaker.name !== speaker.kind ? speaker.name : null;
-  /* Under the protocol: the speaker's name where it is another's, and a Sonn Client's model. */
-  const under = speaker ? [elsewhere, speaker.model].filter(Boolean).join(' · ') : '';
   return (
-    <span className="cx-cfg-over">
-      <GearGlyph size={15} className="cx-cfg-gear" />
-      {inputs.length > 0 && (
-        <span className="cx-cfg-ins">
-          {inputs.map((word) => (
-            <i key={word}>{word}</i>
-          ))}
-        </span>
-      )}
-      <span className="cx-cfg-out">
-        <i className="cx-cfg-out-mark">{speaker ? speaker.mark : <SpeakerGlyph size={15} />}</i>
-        <span>
-          <b>{trouble ?? speaker?.kind ?? t('configure.noSpeaker')}</b>
-          {speaker && (trouble || under) && <em>{trouble ? speaker.kind : under}</em>}
-        </span>
-      </span>
-    </span>
+    <>
+      <span className="cx-home-room-title">{trouble ?? speaker?.kind ?? t('configure.noSpeaker')}</span>
+      {elsewhere && <span className="cx-home-room-artist">{elsewhere}</span>}
+      {inputs.length > 0 && <span className="cx-home-room-artist cx-cfg-ins">{inputs.join(' · ')}</span>}
+    </>
   );
 }
 
@@ -209,51 +188,46 @@ function moment(at: number | string | undefined): string | null {
 }
 
 /**
- * The Miniserver, as the first device of the chain: headed as the AudioServer and its extensions
- * are, its address and serial where theirs are, and under it one line of how the link is — since
- * when it is connected, what it last pushed and what became of it, the Loxone apps beside it. In
- * the place the choice of how rooms are set up took, once that is answered.
+ * The Miniserver, a row under the rooms: how its link is, and opened, what is seldom needed of it:
+ * its address, what it last pushed and what became of it, the Loxone apps beside it, and the serials
+ * Loxone Config knows everything by.
  */
-function LoxoneFacts({ config, link }: { config: RoomsConfig; link: LoxoneLink | null }) {
+function LoxoneFacts({ config, link, machines }: { config: RoomsConfig; link: LoxoneLink | null; machines: Device[] }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
   const miniserver = config.system?.miniserver;
   const last = link?.lastConfig;
-  const address = link?.miniserver?.address || miniserver?.ip;
-  const serial = miniserver?.serial ? serialWords(hex(miniserver.serial)) : '';
-  const connected = link?.miniserver != null;
-  const t = useT();
-  const facts: { id: string; label: string; value: string | null; figure?: boolean }[] = [
-    { id: 'connected', label: t('configure.facts.connected'), value: link === null ? null : link.miniserver ? t('configure.facts.since', { moment: String(moment(link.miniserver.since)) }) : t('configure.facts.no') },
+  const facts: { id: string; label: string; value: string | null | undefined; figure?: boolean }[] = [
+    { id: 'address', label: t('configure.facts.address'), value: link?.miniserver?.address || miniserver?.ip, figure: true },
     // A server that keeps what the Miniserver last pushed says what became of it; any other, when its rooms last changed.
     last
       ? { id: 'last', label: t('configure.facts.lastConfig'), value: t('configure.facts.outcome', { moment: String(moment(last.at)), outcome: t(`configure.outcomes.${last.outcome}`) }) }
       : { id: 'changed', label: t('configure.facts.configChanged'), value: moment(config.updatedAt) },
-    { id: 'crc', label: 'crc', value: config.rawAudioConfig?.crc32 ?? null, figure: true },
+    { id: 'crc', label: t('configure.facts.checksum'), value: config.rawAudioConfig?.crc32, figure: true },
     { id: 'apps', label: t('configure.facts.apps'), value: link === null ? null : String(link.apps), figure: true },
+    { id: 'serial', label: t('configure.facts.serial', { name: 'Miniserver' }), value: miniserver?.serial ? serialWords(hex(miniserver.serial)) : null, figure: true },
+    ...machines.map((machine) => ({ id: machine.serial, label: t('configure.facts.serial', { name: machine.name }), value: serialWords(machine.serial), figure: true })),
   ];
   return (
-    <section className="cx-cfg-loxone">
-      <div className="cx-cfg-dev-head">
-        <span className="cx-home-lbl mono">
-          {link !== null && <i className="cx-cfg-link" data-on={connected || undefined} aria-hidden="true" />}
-          Miniserver
-        </span>
-        <span className="cx-cfg-dev-sr">
-          <span className="cx-home-lbl mono" data-dim>
-            {[address, serial && t('configure.serial', { serial })].filter(Boolean).join(' · ')}
-          </span>
-        </span>
-      </div>
-      <dl className="cx-cfg-facts">
-        {facts
-          .filter((fact) => fact.value !== null)
-          .map((fact) => (
-            <div key={fact.id}>
-              <dt className="mono">{fact.label}</dt>
-              <dd data-figure={fact.figure || undefined}>{fact.value}</dd>
-            </div>
-          ))}
-      </dl>
-    </section>
+    <Row
+      name="Miniserver"
+      value={link === null ? undefined : link.miniserver ? t('configure.facts.connected', { moment: String(moment(link.miniserver.since)) }) : t('configure.facts.notConnected')}
+      onOpen={() => setOpen((was) => !was)}
+      expanded={open}
+    >
+      {open && (
+        <dl className="cx-cfg-facts">
+          {facts
+            .filter((fact) => fact.value)
+            .map((fact) => (
+              <div key={fact.id}>
+                <dt className="mono">{fact.label}</dt>
+                <dd data-figure={fact.figure || undefined}>{fact.value}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
+    </Row>
   );
 }
 
@@ -279,7 +253,7 @@ export function Configure({
   const [said, setSaid] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [name, setName] = useState('');
-  /* The question of how rooms are set up, opened again from its chip once it is answered. */
+  /* The question of how rooms are set up, opened again from its word once it is answered. */
   const [choosing, setChoosing] = useState(false);
   const [link, setLink] = useState<LoxoneLink | null>(null);
 
@@ -354,7 +328,7 @@ export function Configure({
         onClick={() => openRoom(zone.id)}
         title={t('configure.setUpRoom', { room: zone.name })}
       >
-        <RoomOver zone={zone} setup={listed(zone)} devices={devices} soloist={soloist} />
+        <RoomWords zone={zone} setup={listed(zone)} devices={devices} soloist={soloist} />
       </RoomSleeve>
     );
   };
@@ -374,12 +348,10 @@ export function Configure({
   const nextIndex = Math.max(0, ...machines.map((device) => device.index)) + 1;
   const announced = audioserver?.announcedExtensions ?? [];
   /*
-   * Answered: rooms set up here, or the Miniserver's arrived. Then the question is a chip beside
-   * done, as the admin has it, and opens again from there; nothing answered, or still waiting, it
-   * stays asked in full.
+   * Answered: rooms set up here, or the Miniserver's arrived. Then the question is a word at the
+   * foot, and opens again from there; nothing answered, or still waiting, it stays asked in full.
    */
   const settled = !busy && ask === null && (mode === 'manual' || (mode === 'loxone' && paired && !waiting));
-  const choice = !settled || choosing;
 
   /* The Miniserver's link, read on coming here and every little while after: since when moves on. */
   const linked = mode === 'loxone' && paired;
@@ -508,7 +480,6 @@ export function Configure({
     return (
       <DeviceRow
         key={machine.serial}
-        serial={machine.serial}
         name={machine.name}
         extension={extension}
         count={here.length}
@@ -547,6 +518,45 @@ export function Configure({
     if (option !== 'loxone' || !loxone) return t(`configure.modes.${option}.say`);
     return paired ? t('configure.connectedSupplies') : t('configure.connectedWaiting');
   };
+  /*
+   * How are rooms set up? Three, side by side, as the setup's rows: the one in use lit, with `in use`
+   * at its right; the others dim, with the word that asks to switch to them. Under the head while it
+   * is still to be answered; after that, at the foot, opened from the word there.
+   */
+  const question = (
+    <section className="cx-home-sec cx-setup-sec cx-cfg-mode">
+      <div className="cx-home-sec-head">
+        <span className="cx-home-lbl mono">{t('configure.question')}</span>
+      </div>
+      <ol className="cx-setup-list" aria-label={t('configure.questionLabel')}>
+        {MODES.map((option) => {
+          const on = option === mode;
+          const asked = (ask?.kind === 'connect' && option === 'loxone') || (ask?.kind === 'switch' && ask.to === option);
+          return (
+            <SetupRow
+              key={option}
+              mark={MODE_MARK[option]}
+              name={t(`configure.modes.${option}.label`)}
+              line={status(option)}
+              on={on}
+              {...(on ? {} : { onClick: () => !busy && pick(option), title: t(`configure.modes.${option}.use`) })}
+              act={
+                on ? (
+                  <span className="cx-first-act" data-on>
+                    {t('configure.inUse')}
+                  </span>
+                ) : (
+                  <button type="button" className="cx-first-act" data-on={asked || undefined} onClick={() => pick(option)} disabled={busy}>
+                    <span data-rest>{t('configure.useThis')}</span>
+                  </button>
+                )
+              }
+            />
+          );
+        })}
+      </ol>
+    </section>
+  );
   return (
     <div className="cx-home cx-cfg">
       <header className="cx-home-head">
@@ -578,72 +588,13 @@ export function Configure({
               {said}
             </span>
           )}
-          {settled && (
-            <span className="cx-home-lbl mono" data-dim>
-              {t('configure.currentMode')}
-            </span>
-          )}
-          {settled && (
-            <button
-              type="button"
-              className="cx-home-lbl mono cx-cfg-chip"
-              data-open={choosing || undefined}
-              aria-expanded={choosing}
-              onClick={() => setChoosing((open) => !open)}
-              title={choosing ? undefined : t('configure.changeMode')}
-            >
-              <i aria-hidden="true">{MODE_MARK[mode]}</i>
-              {t(`configure.modes.${mode}.label`)}
-              <ChevronGlyph size={11} />
-            </button>
-          )}
-          {settled && <i className="cx-cfg-side-sep" aria-hidden="true" />}
           <button type="button" className="cx-home-lbl mono cx-cfg-done" onClick={onDone}>
             {t('configure.done')}
           </button>
         </span>
       </header>
 
-      {/*
-        * How are rooms set up? Three, side by side, as the setup's rows: the one in use lit, with
-        * `in use` at its right; the others dim, with the word that asks to switch to them.
-        */}
-      {choice && (
-      <section className="cx-home-sec cx-setup-sec cx-cfg-mode">
-        <div className="cx-home-sec-head">
-          <span className="cx-home-lbl mono">{t('configure.question')}</span>
-        </div>
-        <ol className="cx-setup-list" aria-label={t('configure.questionLabel')}>
-          {MODES.map((option) => {
-            const on = option === mode;
-            const asked = (ask?.kind === 'connect' && option === 'loxone') || (ask?.kind === 'switch' && ask.to === option);
-            return (
-              <SetupRow
-                key={option}
-                mark={MODE_MARK[option]}
-                name={t(`configure.modes.${option}.label`)}
-                line={status(option)}
-                on={on}
-                {...(on ? {} : { onClick: () => !busy && pick(option), title: t(`configure.modes.${option}.use`) })}
-                act={
-                  on ? (
-                    <span className="cx-first-act" data-on>
-                      {t('configure.inUse')}
-                    </span>
-                  ) : (
-                    <button type="button" className="cx-first-act" data-on={asked || undefined} onClick={() => pick(option)} disabled={busy}>
-                      <span data-rest>{t('configure.useThis')}</span>
-                    </button>
-                  )
-                }
-              />
-            );
-          })}
-        </ol>
-      </section>
-      )}
-
-      {linked && !waiting && <LoxoneFacts config={config} link={link} />}
+      {!settled && question}
 
       <RoomDialog zone={room} onClose={() => openRoom(null)} />
 
@@ -684,15 +635,6 @@ export function Configure({
         ) : mode === 'loxone' ? (
           <>
             {machines.map(device)}
-            {base && extensions < MAX_EXTENSIONS && (
-              <section className="cx-cfg-dev">
-                <div className="cx-cfg-dev-head">
-                  <button type="button" className="cx-home-lbl mono" data-act onClick={addExtension} disabled={busy}>
-                    {t('configure.addExtension')}
-                  </button>
-                </div>
-              </section>
-            )}
             {elsewhere.length > 0 && (
               <section className="cx-cfg-dev">
                 <div className="cx-cfg-dev-head">
@@ -720,6 +662,23 @@ export function Configure({
           </>
         ) : null}
       </div>
+
+      {settled && (
+        <footer className="cx-cfg-foot">
+          {linked && <LoxoneFacts config={config} link={link} machines={machines} />}
+          <Acts>
+            {mode === 'loxone' && base && extensions < MAX_EXTENSIONS && (
+              <Act quiet onClick={addExtension} disabled={busy}>
+                {t('configure.addExtension')}
+              </Act>
+            )}
+            <Act quiet onClick={() => setChoosing((open) => !open)} expanded={choosing}>
+              {t(choosing ? 'configure.keepMode' : 'configure.changeMode')}
+            </Act>
+          </Acts>
+          {choosing && question}
+        </footer>
+      )}
     </div>
   );
 }

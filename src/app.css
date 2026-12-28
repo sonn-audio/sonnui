@@ -3226,8 +3226,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 /*
  * Configure: the same rooms, put in order by where they are (`Configure`).
  *
- * A row for the AudioServer and one for each extension, on Home's eight columns (`subgrid`), so a
- * sleeve here is the size it was on Home and the rooms stand in line from row to row.
+ * The AudioServer and its extensions side by side on Home's eight columns (`subgrid`), each as wide
+ * as the outputs it has: a sleeve here is the size it was on Home, and the rooms stand in line.
  */
 /* The way back to the rooms, where the day stands on Home. */
 .cx-cfg .cx-home-head-words > button {
@@ -3259,6 +3259,10 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   .cx-cfg-house {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  .cx-cfg-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .cx-cfg-house[data-busy] {
@@ -3272,6 +3276,10 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   grid-template-columns: subgrid;
   row-gap: 22px;
   align-items: start;
+}
+
+.cx-cfg-dev[data-beside] {
+  grid-column: span var(--slots);
 }
 
 .cx-cfg-dev-head {
@@ -3501,7 +3509,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   }
 }
 
-/* The serial, as Loxone Config shows it, and taking an empty extension away, at the right. */
+/* How many rooms, and taking an empty extension away, at the right. */
 .cx-cfg-dev-sr {
   display: inline-flex;
   align-items: baseline;
@@ -3516,108 +3524,41 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   overflow: hidden;
 }
 
-.cx-cfg-room .cx-home-room-name em {
-  margin-left: auto;
-  color: var(--t7);
+/* Under the sleeve, where the record stands on Home: what it plays through, then what may play to it. */
+.cx-root .cx-cfg-room .cx-home-room-title {
+  color: var(--t1);
 }
 
-/* Over the sleeve: what may play to the room, and what it plays through. */
-.cx-cfg-over {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px;
-  background: linear-gradient(180deg, rgb(8 9 11 / 55%), rgb(8 9 11 / 92%));
-  text-align: left;
+.cx-cfg-room .cx-home-room-artist {
+  margin-bottom: 0;
 }
 
-/* What may play to the room, in the labels' type, a word each. */
-.cx-cfg-ins {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+.cx-cfg-room .cx-cfg-ins {
+  line-height: 18px;
+  white-space: normal;
 }
 
-.cx-cfg-ins > i {
-  font-family: var(--font-label);
-  font-size: 9.5px;
-  font-style: normal;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--t3);
+/* A Sonn Client's own mark, before one that plays no room yet. */
+.cx-setup-mark .cx-cfg-sonn {
+  width: 26px;
+  height: 26px;
 }
 
-/* Its speaker, under a line: the way's mark in a pane, then its name and what it is. */
-.cx-cfg-out {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding-top: 10px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
-}
-
-.cx-cfg-out-mark {
-  display: grid;
+/* Under the rooms, what is seldom asked: the Miniserver, and the words that change the whole. */
+.cx-cfg-foot {
   flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 9%);
-  color: var(--t2);
+  padding-bottom: 30px;
 }
 
-.cx-cfg-out > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.cx-cfg-foot > .cx-sx-row {
+  border-top: 1px solid var(--hair-soft);
 }
 
-.cx-cfg-out b,
-.cx-cfg-out em {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.cx-cfg-foot > .cx-sx-acts {
+  margin-top: 14px;
 }
 
-.cx-cfg-out b {
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--t1);
-}
-
-.cx-cfg-out em {
-  font-size: 11.5px;
-  font-style: normal;
-  font-weight: 300;
-  color: var(--t4);
-}
-
-/* Sonn's mark as a Sonn Client's: as wide as the others, its roof and its bars. */
-.cx-cfg-sonn {
-  width: 17px;
-  height: 15px;
-}
-
-.cx-cfg-gear {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  color: var(--t3);
-  transition: color 0.18s;
-}
-
-.cx-cfg-room:hover .cx-cfg-gear {
-  color: var(--t1);
-}
-
-/* A room that cannot play: a light edge, and its sleeve says why. */
+/* A room that cannot play: a light edge, and its words say why. */
 .cx-root .cx-cfg-room[data-trouble] .cx-home-room-cov {
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 45%),
@@ -3663,65 +3604,10 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   margin-top: 34px;
 }
 
-/*
- * The page's two acts, in the words every act of a page has here, a little larger than a label:
- * the current mode, said, with its mark, opening the question again and, open, putting it away;
- * past a stroke, done, the brightest word on the line. All on one middle line.
- */
+/* The page's way out, the brightest word on its line. */
 .cx-root .cx-cfg-side .cx-home-lbl {
-  display: inline-flex;
-  align-items: center;
   font-size: 11.5px;
   line-height: 1;
-}
-
-.cx-root .cx-cfg-chip {
-  gap: 9px;
-  color: var(--t2);
-  transition: color 0.18s;
-}
-
-.cx-cfg-chip > i {
-  display: inline-grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  color: var(--t3);
-}
-
-.cx-cfg-chip > i svg {
-  width: 14px;
-  height: 14px;
-}
-
-.cx-cfg-chip > svg {
-  color: var(--t5);
-  transition:
-    rotate var(--m-in) var(--m-ease),
-    color 0.18s;
-}
-
-.cx-root .cx-cfg-chip:hover,
-.cx-root .cx-cfg-chip:focus-visible,
-.cx-root .cx-cfg-chip[data-open] {
-  color: var(--t1);
-}
-
-.cx-cfg-chip:hover > svg,
-.cx-cfg-chip[data-open] > svg {
-  color: var(--t1);
-}
-
-.cx-cfg-chip[data-open] > svg {
-  rotate: 180deg;
-}
-
-.cx-cfg-side-sep {
-  flex: none;
-  width: 1px;
-  height: 14px;
-  margin: 0 10px;
-  background: rgb(255 255 255 / 18%);
 }
 
 .cx-root .cx-cfg-side .cx-cfg-done {
@@ -3733,45 +3619,12 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   opacity: 0.7;
 }
 
-/*
- * The Miniserver: headed as the devices under it are (`.cx-cfg-dev-head`), and under the head one
- * line of how its link is, each fact its small label and then its words, on one baseline.
- */
-.cx-root .cx-cfg-loxone {
-  width: 100%;
-  margin-top: 34px;
-}
-
-.cx-cfg-loxone .cx-home-lbl {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Connected is a verdict, so it may be green; not connected is said in words, and the dot is grey. */
-.cx-cfg-link {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--t6);
-}
-
-.cx-cfg-link[data-on] {
-  background: var(--accent);
-}
-
+/* What is known of the Miniserver, each its small label over its value. */
 .cx-cfg-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 44px;
-  margin: 16px 0 0;
-}
-
-.cx-cfg-facts > div {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px clamp(20px, 2vw, 30px);
+  margin: 4px 0 6px;
 }
 
 .cx-cfg-facts dt {
@@ -3783,16 +3636,15 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-cfg-facts dd {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 14px;
   font-weight: 300;
-  white-space: nowrap;
   color: var(--t2);
 }
 
 .cx-cfg-facts dd[data-figure] {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
 }
 
 .cx-cfg-mode .cx-setup-list {
