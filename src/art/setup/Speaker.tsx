@@ -14,7 +14,7 @@ import { copy } from '@/art/FirstMusic';
 import { useApi } from '@/state/ServerContext';
 import { Act, Acts, ChoiceRow, Choose, Field, Lbl, Row, Said, useChange, numberOf, type Option } from '@/art/setup/parts';
 import { Item, Lead } from '@/art/settings/Panel';
-import type { SetupProps } from '@/art/setup/RoomSetup';
+import type { SetupPage, SetupProps } from '@/art/setup/RoomSetup';
 import {
   SONN_CLIENT_INSTALL,
   controllerFor,
@@ -58,7 +58,7 @@ const NOT_TYPED: Record<string, string[]> = {
 type Side = 'sonn' | 'custom';
 
 /** The room's speaker tab (`RoomSetup`). */
-export function SpeakerPage(props: SetupProps) {
+export function SpeakerPage(props: SetupProps & { open: (page: SetupPage) => void }) {
   const { room, devices } = props;
   const output = outputOf(room);
   const device = deviceOfPlayer(devices, sendspinClientOf(output)) ?? null;
@@ -137,8 +137,8 @@ function Now(props: SetupProps & { output: RoomOutput; note: string; name?: stri
 // --- a Sonn Client -----------------------------------------------------------
 
 /** The Sonn Client playing the room: what it is, then everything set on it. */
-function SonnNow(props: SetupProps & { device: SonnDevice; output: RoomOutput }) {
-  const { device, output } = props;
+function SonnNow(props: SetupProps & { device: SonnDevice; output: RoomOutput; open: (page: SetupPage) => void }) {
+  const { device, output, open } = props;
   const note = [device.registration?.model || device.config?.model, device.online ? 'online' : 'offline', device.status?.version || device.registration?.version].filter(Boolean).join(' · ');
   return (
     <>
@@ -146,6 +146,7 @@ function SonnNow(props: SetupProps & { device: SonnDevice; output: RoomOutput })
       <Now {...props} output={output} note={note} />
       <SonnSettings {...props} clientId={sendspinClientOf(output)} />
       <SendspinSettings {...props} output={output} />
+      <Row name="The device" note="its name, address and version, its log, and forgetting it" on act={<Act onClick={() => open('device')}>Open</Act>} />
     </>
   );
 }

@@ -783,6 +783,17 @@ export class ApiClient {
     return answer.devices ?? [];
   }
 
+  /** Lets a Sonn Client go: refused (409) while a room still plays through it. */
+  forgetSonnClient(deviceId: string): Promise<void> {
+    return this.admin('DELETE', `/sonnclients/${encodeURIComponent(deviceId)}`);
+  }
+
+  /** The last log a Sonn Client sent; it sends one when told to with `send_logs`. */
+  async sonnClientLog(deviceId: string): Promise<SonnLog> {
+    const answer = await this.admin<Partial<SonnLog>>('GET', `/sonnclients/${encodeURIComponent(deviceId)}/logs`);
+    return { lines: Array.isArray(answer.lines) ? answer.lines : [], receivedAt: typeof answer.receivedAt === 'string' ? answer.receivedAt : null };
+  }
+
   saveSonnClient(deviceId: string, update: Partial<Pick<SonnDeviceConfig, 'zoneId' | 'players' | 'name'>>): Promise<SonnDevice> {
     return this.admin('PUT', `/sonnclients/${encodeURIComponent(deviceId)}`, update);
   }
@@ -1433,9 +1444,24 @@ export type SonnDevice = {
   online: boolean;
   claimed?: boolean;
   config: SonnDeviceConfig | null;
-  registration: { hostname?: string; model?: string; version?: string; ip?: string; outputs: SonnCard[]; inputs: SonnCard[] } | null;
+  registration: {
+    hostname?: string;
+    model?: string;
+    version?: string;
+    ip?: string;
+    mac?: string;
+    os?: string;
+    arch?: string;
+    outputs: SonnCard[];
+    inputs: SonnCard[];
+    components?: SonnComponent[];
+  } | null;
+  /** When it last said how it is; null when it never did. */
+  statusReceivedAt?: string | null;
   status: {
     version?: string;
+    uptime_s?: number;
+    components?: SonnComponent[];
     pairing?: { state?: string; address?: string; name?: string; message?: string };
     bluetooth?: {
       enabled?: boolean;
@@ -1448,6 +1474,12 @@ export type SonnDevice = {
     beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };
   } | null;
 };
+
+/** A piece of software on a Sonn Client, as it reports it. */
+export type SonnComponent = { name?: string; version?: string | null; state?: string };
+
+/** The last log a Sonn Client handed over; `receivedAt` is null before it ever sent one. */
+export type SonnLog = { lines: string[]; receivedAt: string | null };
 
 /** One speaker on the network, each once, with every way to play to it. */
 export type FoundSpeaker = {

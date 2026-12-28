@@ -8924,3 +8924,20 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     padding: clamp(40px, 6vh, 72px) 0 56px;
   }
 }
+
+/* A device's log, as it sent it: mono, scrolled within itself. */
+.cx-sx-log {
+  margin: 4px 0 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 35%);
+  box-shadow: inset 0 0 0 1px var(--t7);
+  color: var(--t2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 17px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

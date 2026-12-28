@@ -17,8 +17,9 @@ import { SpeakerPage } from '@/art/setup/Speaker';
 import { PowerPage, powerSummary } from '@/art/setup/Power';
 import { BluetoothPage } from '@/art/setup/Bluetooth';
 import { RemotesPage } from '@/art/setup/Remotes';
+import { DevicePage } from '@/art/setup/Device';
 
-export type SetupPage = 'bluetooth' | 'power' | 'remotes';
+export type SetupPage = 'bluetooth' | 'power' | 'remotes' | 'device';
 
 /** The room's four parts, a tab each. */
 export type RoomTab = 'speaker' | 'inputs' | 'sound' | 'control';
@@ -91,6 +92,7 @@ export function RoomSetup({ zone }: { zone: ApiZoneState }) {
         {page === 'power' && <PowerPage {...props} back={() => setPage(null)} />}
         {page === 'bluetooth' && <BluetoothPage {...props} back={() => setPage(null)} />}
         {page === 'remotes' && <RemotesPage {...props} back={() => setPage(null)} />}
+        {page === 'device' && <DevicePage {...props} back={() => setPage(null)} />}
       </div>
     );
   return (
@@ -102,7 +104,7 @@ export function RoomSetup({ zone }: { zone: ApiZoneState }) {
           </button>
         ))}
       </nav>
-      <div className="cx-room-part" key={tab}>{tab === 'speaker' ? <SpeakerPage {...props} /> : <Overview {...props} part={tab} open={setPage} />}</div>
+      <div className="cx-room-part" key={tab}>{tab === 'speaker' ? <SpeakerPage {...props} open={setPage} /> : <Overview {...props} part={tab} open={setPage} />}</div>
     </>
   );
 }
