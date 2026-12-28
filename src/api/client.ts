@@ -640,11 +640,6 @@ export class ApiClient {
     return this.admin('POST', '/sonnui/update', release ? { release } : undefined, UPDATE_TIMEOUT_MS);
   }
 
-  /** Puts a newer admin UI on the server, or the one named. */
-  updateAdminUi(release?: string): Promise<{ updatedAt?: string }> {
-    return this.admin('POST', '/adminui/update', release ? { release } : undefined, UPDATE_TIMEOUT_MS);
-  }
-
   /** Installs a version of one of the server's add-ons. */
   updateComponent(name: string, version: string): Promise<ComponentUpdate> {
     return this.admin('POST', '/components/update', { name, version }, UPDATE_TIMEOUT_MS);

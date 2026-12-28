@@ -3,8 +3,9 @@
  *
  * Opened from the Version row on Server, in the settings panel. The head says how it stands; under
  * it the core, since it is the product and its update restarts the house's music, with the page of
- * all its versions (any can be installed, newer or older); then its parts: this UI, the admin
- * UI, the speakers, and the add-ons on a page of their own.
+ * all its versions (any can be installed, newer or older); then its parts: this UI, the speakers,
+ * and the add-ons on a page of their own. The admin UI is left out: it is the old interface, kept
+ * only as a fallback, and Sonn UI took its place.
  *
  * Every update asks first, under its row, with what it does. A core that restarts itself is waited
  * for, and the page comes back on the new one.
@@ -13,7 +14,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { CoreVersions, LatestVersions, ServerInfo } from '@/api/client';
 import { bundleOffer, chooseDevBuilds, compareVersions, devBuildsChosen, isDevBuild, isPrerelease, isStepBack, lessSteady, withoutDevBuilds } from '@/api/versions';
 import { refused } from '@/art/FirstMusic';
-import { LoudspeakerGlyph, MonitorGlyph, PackageGlyph, PlayOutlineGlyph } from '@/art/glyphs';
+import { LoudspeakerGlyph, MonitorGlyph, PackageGlyph } from '@/art/glyphs';
 import { Btn, Item, Lead, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Said, Toggle } from '@/art/setup/parts';
 import { Mark } from '@/components/Mark';
@@ -46,15 +47,6 @@ function standing(info: ServerInfo | null, found: LatestVersions | null, devBuil
     preNeeds: latest?.sonnUiPrereleaseMinCore ?? null,
     anyCore,
   });
-  const adminUi = bundleOffer({
-    installed: info?.adminUi?.installed ?? null,
-    core,
-    release: latest?.ui ?? null,
-    releaseNeeds: latest?.uiMinCore ?? null,
-    pre: latest?.uiPrerelease ?? null,
-    preNeeds: latest?.uiPrereleaseMinCore ?? null,
-    anyCore,
-  });
   const speakers = info?.sonnClient?.installed ?? null;
   const speakersTarget = latest?.sonnClient ?? null;
   const speakersBehind = Boolean(speakers && speakersTarget && compareVersions(speakers, speakersTarget) < 0);
@@ -67,16 +59,14 @@ function standing(info: ServerInfo | null, found: LatestVersions | null, devBuil
     })
     .sort((a, b) => (a.behind === b.behind ? a.name.localeCompare(b.name) : a.behind ? -1 : 1));
   const sonnUiBehind = sonnUi.behind && !sonnUi.needs && Boolean(latest?.sonnUi || latest?.sonnUiPrerelease);
-  const adminUiBehind = Boolean(info?.adminUi?.installed) && adminUi.behind && !adminUi.needs;
   const count =
-    (coreBehind ? 1 : 0) + (sonnUiBehind ? 1 : 0) + (adminUiBehind ? 1 : 0) + (speakersBehind ? 1 : 0) + components.filter((c) => c.behind).length;
+    (coreBehind ? 1 : 0) + (sonnUiBehind ? 1 : 0) + (speakersBehind ? 1 : 0) + components.filter((c) => c.behind).length;
   return {
     core,
     channel: latest?.coreChannel ?? info?.buildChannel ?? null,
     coreTarget,
     coreBehind,
     sonnUi: { ...sonnUi, behind: sonnUiBehind },
-    adminUi: { ...adminUi, behind: adminUiBehind },
     speakers,
     speakersTarget,
     speakersBehind,
@@ -341,7 +331,7 @@ export function UpdatesDialog({
 
             <span className="cx-sx-lbl">Its parts</span>
             <Item
-              lead={<Icon><PlayOutlineGlyph size={18} /></Icon>}
+              lead={<Icon><MonitorGlyph size={18} /></Icon>}
               name="Sonn UI"
               desc={<Version now={v(info?.sonnUi?.installed)} next={stand.sonnUi.behind && !done.sonnUi ? v(stand.sonnUi.latest) : null} />}
               control={stand.sonnUi.needs ? <Word title={`A newer one needs server ${stand.sonnUi.needs} or later. Update the core first.`}>{`Needs server ${stand.sonnUi.needs}`}</Word> : stand.sonnUi.behind || done.sonnUi ? offer('sonnUi') : null}
@@ -358,25 +348,6 @@ export function UpdatesDialog({
               {done.sonnUi && <p className="cx-set-say">{done.sonnUi.text}</p>}
               <Said text={said?.part === 'sonnUi' ? said.text : null} />
             </Item>
-            {info?.adminUi?.installed && (
-              <Item
-                lead={<Icon><MonitorGlyph size={18} /></Icon>}
-                name="Admin UI"
-                desc={<Version now={v(info.adminUi.installed)} next={stand.adminUi.behind && !done.adminUi ? v(stand.adminUi.latest) : null} />}
-                control={stand.adminUi.needs ? <Word title={`A newer one needs server ${stand.adminUi.needs} or later. Update the core first.`}>{`Needs server ${stand.adminUi.needs}`}</Word> : stand.adminUi.behind || done.adminUi ? offer('adminUi') : null}
-              >
-                <Fit installed={info.adminUi.installed} wants={info.requires?.adminUi ?? null} minCore={info.adminUi.minCore ?? null} core={stand.core} name="Admin UI" />
-                {asking === 'adminUi' && (
-                  <Ask
-                    text={`This puts Admin UI ${v(stand.adminUi.latest)} on the server.`}
-                    go="Update"
-                    busy={busy === 'adminUi'}
-                    onGo={() => void run('adminUi', async () => (await api.updateAdminUi(v(stand.adminUi.latest)), { text: 'The new Admin UI is served.' }))}
-                  />
-                )}
-                <Said text={said?.part === 'adminUi' ? said.text : null} />
-              </Item>
-            )}
             {stand.speakers && (
               <Item
                 lead={<Icon><LoudspeakerGlyph size={18} /></Icon>}
