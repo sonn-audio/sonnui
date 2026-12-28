@@ -40,13 +40,11 @@
   "on": "On",
   "ways": {
     "listedAs": "listed as {name}",
-    "for": {
-      "dlna": "for TVs and receivers",
-      "subsonic": "for music apps",
-      "jellyfin": "for Finamp and Jellyfin apps",
-      "webdav": "your music folder as a drive"
-    },
-    "sub": "how apps and devices reach your music"
+    "sub": "how apps and devices reach your music",
+    "apps": "music apps",
+    "appsFor": "play your music elsewhere",
+    "network": "network",
+    "networkFor": "your music for TVs and computers"
   },
   "accounts": {
     "adminNote": "An admin changes what is here; the others listen, here and in the apps.",
@@ -70,11 +68,6 @@
     "passwordPlaceholder": "password",
     "adding": "Adding",
     "addButton": "Add",
-    "admins": "admins",
-    "listeners": "listeners",
-    "none": "None",
-    "adminsFor": "change what is here",
-    "listenersFor": "listen, here and in the apps",
     "someone": "Add someone",
     "sub": "who can sign in, here and in the apps"
   },

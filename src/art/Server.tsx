@@ -115,9 +115,11 @@ export function ServerPlace() {
 
   const up = info?.uptime === undefined ? null : upSpan(info.uptime);
   const loxone = info?.paired === true || info?.loxoneEnabled === true;
-  const admins = accounts?.filter((account) => account.admin) ?? [];
-  const listeners = accounts?.filter((account) => !account.admin) ?? [];
-  const names = (who: Account[]): string => who.map((account) => account.username).join(', ');
+  /* The ways of a kind that are on, by name. */
+  const through = (kind: Way[]): { stands: string | null; off: boolean } => {
+    const on = WAYS.filter(({ way }) => kind.includes(way) && ways?.[way]?.on).map(({ name }) => name);
+    return { stands: ways && (on.length > 0 ? on.join(', ') : t('server.off')), off: ways !== null && on.length === 0 };
+  };
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
   const mixed = config?.groups?.mixedGroupEnabled === true;
@@ -171,19 +173,6 @@ export function ServerPlace() {
           )}
         </Subject>
 
-        <Subject name={t('server.subjects.access')}>
-          {WAYS.filter(({ way }) => !ways || ways[way]).map(({ way, name }) => {
-            const state = ways?.[way] ?? undefined;
-            return <Part key={way} label={name} stands={state ? t(state.on ? 'server.on' : 'server.off') : null} off={state?.on === false} line={state?.on ? wayLine(state) : t(`server.ways.for.${way}`)} {...opens('access')} />;
-          })}
-        </Subject>
-
-        <Subject name={t('server.subjects.accounts')}>
-          <Part label={t('server.accounts.admins')} stands={accounts && (admins.length > 0 ? String(admins.length) : t('server.accounts.none'))} line={accounts && (names(admins) || t('server.accounts.adminsFor'))} {...opens('accounts')} />
-          <Part label={t('server.accounts.listeners')} stands={accounts && (listeners.length > 0 ? String(listeners.length) : t('server.accounts.none'))} off={accounts !== null && listeners.length === 0} line={accounts && (names(listeners) || t('server.accounts.listenersFor'))} {...opens('accounts')} />
-          {loxone && <Part label={t('server.accounts.loxoneUsers')} stands={t('server.on')} line={t('server.accounts.loxoneUsersNote')} {...opens('accounts')} />}
-        </Subject>
-
         <Subject name={t('server.subjects.playing')}>
           <Part
             label={t('server.playing.between')}
@@ -193,6 +182,14 @@ export function ServerPlace() {
           />
           <Part label={t('server.playing.mixedName')} stands={config && t(mixed ? 'server.on' : 'server.off')} off={config !== null && !mixed} line={t('server.playing.mixedFor')} {...opens('between')} />
           <Part label={t('server.playing.alerts')} stands={config && voiceWord(config.content?.tts)} line={t('server.playing.alertsFor')} {...opens('alerts')} />
+        </Subject>
+
+        {/* Who gets in, and by what: the protocols are the answer, not four names with a switch's word each. */}
+        <Subject name={t('server.subjects.access')}>
+          <Part label={t('server.subjects.accounts')} stands={accounts && String(accounts.length)} line={accounts?.map((account) => account.username).join(', ')} {...opens('accounts')} />
+          {loxone && <Part label={t('server.accounts.loxoneUsers')} stands={t('server.on')} line={t('server.accounts.loxoneUsersNote')} {...opens('accounts')} />}
+          <Part label={t('server.ways.apps')} {...through(['subsonic', 'jellyfin'])} line={t('server.ways.appsFor')} {...opens('access')} />
+          <Part label={t('server.ways.network')} {...through(['dlna', 'webdav'])} line={t('server.ways.networkFor')} {...opens('access')} />
         </Subject>
       </div>
 

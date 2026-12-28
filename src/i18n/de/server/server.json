@@ -40,13 +40,11 @@
   "on": "",
   "ways": {
     "listedAs": "",
-    "for": {
-      "dlna": "",
-      "subsonic": "",
-      "jellyfin": "",
-      "webdav": ""
-    },
-    "sub": ""
+    "sub": "",
+    "apps": "",
+    "appsFor": "",
+    "network": "",
+    "networkFor": ""
   },
   "accounts": {
     "adminNote": "",
@@ -70,11 +68,6 @@
     "passwordPlaceholder": "",
     "adding": "",
     "addButton": "",
-    "admins": "",
-    "listeners": "",
-    "none": "",
-    "adminsFor": "",
-    "listenersFor": "",
     "someone": "",
     "sub": ""
   },
