@@ -599,7 +599,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   overflow: hidden;
   background: #09090a;
   box-shadow: inset 1px 0 0 var(--hair);
-  animation: cx-sx-in var(--m-sheet, 0.42s) var(--cx-ease) both;
+  animation: cx-sx-in var(--m-side) var(--m-ease) both;
 }
 
 .cx-sx > * {
@@ -608,7 +608,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 }
 
 .cx-sx[data-leaving] {
-  animation: cx-sx-out var(--m-sheet-out, 0.24s) var(--cx-ease) both;
+  animation: cx-sx-out var(--m-side-out) var(--m-ease) both;
 }
 
 @keyframes cx-sx-in {
@@ -2308,6 +2308,9 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   /* A sheet, in and out. Out is `SHEET_OUT_MS`. */
   --m-sheet: 440ms;
   --m-sheet-out: 260ms;
+  /* The settings' column, which pushes half the desk aside. Out is `SIDE_OUT_MS`. */
+  --m-side: 640ms;
+  --m-side-out: 460ms;
 }
 
 /*

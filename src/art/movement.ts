@@ -92,3 +92,6 @@ export function useLeaving(open: boolean, ms: number): { shown: boolean; leaving
 
 /** How long a sheet takes to leave; `--m-sheet-out` in `app.css` is the same number. */
 export const SHEET_OUT_MS = 260;
+
+/** How long the settings' column takes to leave; `--m-side-out` in `app.css` is the same number. */
+export const SIDE_OUT_MS = 460;

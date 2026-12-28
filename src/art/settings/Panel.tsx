@@ -15,7 +15,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '@/art/glyphs';
-import { SHEET_OUT_MS, useLeaving } from '@/art/movement';
+import { SIDE_OUT_MS, useLeaving } from '@/art/movement';
 import { useT } from '@/i18n';
 
 /**
@@ -53,7 +53,7 @@ export function SettingsPanel({
 }) {
   const { host, alone } = useContext(SideHost);
   const t = useT();
-  const { shown, leaving } = useLeaving(open, SHEET_OUT_MS);
+  const { shown, leaving } = useLeaving(open, alone ? 0 : SIDE_OUT_MS);
 
   useEffect(() => {
     if (!open) return undefined;
