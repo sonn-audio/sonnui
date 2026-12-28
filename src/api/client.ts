@@ -623,9 +623,12 @@ export class ApiClient {
     return this.admin('POST', '/tidal/login/start', { mode: 'device', ...(serviceId ? { serviceId } : {}) });
   }
 
-  /** Ends a Tidal account's session at once; the account stays, signed out. */
-  async tidalLogout(serviceId: string): Promise<void> {
-    await this.admin('POST', '/tidal/logout', { serviceId });
+  /**
+   * Ends a Tidal session at once: an account's (`serviceId`), which stays signed out, or a sign-in
+   * still waiting for its code (`loginId`), which is dropped.
+   */
+  async tidalLogout(who: { serviceId: string } | { loginId: string }): Promise<void> {
+    await this.admin('POST', '/tidal/logout', who);
   }
 
   /** Whether the server brings the Tidal client to sign in with, or each account needs its own. */

@@ -134,7 +134,7 @@ export function ServicePage({
                 onClick={() =>
                   void run('signout', async () => {
                     setSaved(null);
-                    await api.tidalLogout(stored.id);
+                    await api.tidalLogout({ serviceId: stored.id });
                     await reload();
                   })
                 }

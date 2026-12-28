@@ -1120,6 +1120,19 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   margin-top: 4px;
 }
 
+/* A form inside a sign-in's line takes the whole line. */
+.cx-sx-signin > .cx-sx-form {
+  flex-basis: 100%;
+}
+
+/* The way on and a quieter way out of it, side by side. */
+.cx-sx-form > .cx-sx-pair {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+
 /* A field with the button that sends it, in one line. */
 .cx-sx-inline {
   display: flex;

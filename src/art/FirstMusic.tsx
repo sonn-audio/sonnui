@@ -3,7 +3,7 @@
  * while it is done elsewhere. With it, what more the setup shares: the ways in (`WAYS`), the sources
  * and how they stand in the configuration, why something did not work, and copying.
  */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, type AccessWays, type ServerConfig, type StoredService } from '@/api/client';
 import { useApi } from '@/state/ServerContext';
 
@@ -223,6 +223,24 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
   const landed = useLatest(onIn);
   const [waiting, setWaiting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  /* The token a sign-in fetches, pasted by hand: folded away until asked for. */
+  const [pasting, setPasting] = useState(false);
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const paste = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!token.trim() || busy) return;
+    setBusy(true);
+    setSaid(null);
+    try {
+      await api.addService(over(keep, { provider: 'applemusic', label: 'Apple Music', userToken: token.trim() }));
+      landed.current('in');
+    } catch (err) {
+      setSaid(refused(err));
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!waiting) return undefined;
@@ -261,10 +279,26 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
           <span>Sign in with your Apple ID in the window that opened.</span>
           <Waiting>Waiting for Apple Music</Waiting>
         </>
+      ) : pasting ? (
+        <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void paste(event)} data-busy={busy || undefined}>
+          <span className="cx-first-say">The Music User Token a sign-in gives, copied from where it was fetched.</span>
+          <textarea className="cx-sx-input cx-sx-area" aria-label="Music User Token" rows={3} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={token} disabled={busy} onChange={(event) => setToken(event.target.value)} />
+          <span className="cx-sx-pair">
+            <Go submit disabled={!token.trim() || busy}>
+              {busy ? 'Trying' : keep ? 'Save' : 'Add'}
+            </Go>
+            <button type="button" className="cx-sx-btn" data-quiet onClick={() => setPasting(false)} disabled={busy}>
+              Sign in with Apple instead
+            </button>
+          </span>
+        </form>
       ) : (
-        <Go onClick={start}>
-          Sign in with Apple
-        </Go>
+        <>
+          <Go onClick={start}>Sign in with Apple</Go>
+          <button type="button" className="cx-sx-btn" data-quiet onClick={() => setPasting(true)}>
+            Paste a token instead
+          </button>
+        </>
       )}
       <Said text={said} />
     </div>
@@ -278,17 +312,42 @@ function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServic
   const [login, setLogin] = useState<{ loginId: string; userCode: string; verificationUri: string; verificationUriComplete: string; interval: number } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [asking, setAsking] = useState(true);
+  const [copied, setCopied] = useState(false);
+  /* The sign-in waiting now, dropped at Tidal when the row goes or it is cancelled. */
+  const waiting = useRef<string | null>(null);
 
-  useEffect(() => {
+  const start = useCallback((): (() => void) => {
     let live = true;
+    setSaid(null);
+    setCopied(false);
+    setAsking(true);
     api
       .tidalLogin(keep?.id)
-      .then((started) => live && setLogin(started))
-      .catch((err: unknown) => live && setSaid(refused(err)));
+      .then((started) => {
+        if (!live) return;
+        waiting.current = started.loginId;
+        setLogin(started);
+      })
+      .catch((err: unknown) => live && setSaid(refused(err)))
+      .finally(() => live && setAsking(false));
     return () => {
       live = false;
     };
   }, [api, keep?.id]);
+  useEffect(() => start(), [start]);
+  useEffect(
+    () => () => {
+      if (waiting.current) void api.tidalLogout({ loginId: waiting.current }).catch(() => undefined);
+    },
+    [api],
+  );
+
+  const cancel = (): void => {
+    if (login) void api.tidalLogout({ loginId: login.loginId }).catch(() => undefined);
+    waiting.current = null;
+    setLogin(null);
+  };
 
   useEffect(() => {
     if (!login || adding) return undefined;
@@ -304,6 +363,7 @@ function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServic
               return;
             }
             setAdding(true);
+            waiting.current = null;
             api
               // A token once pasted by hand gives way to the session.
               .addService(over(keep, { provider: 'tidal', label: 'Tidal', tidalLoginId: login.loginId, tidalQuality: keep?.tidalQuality ?? 'LOSSLESS', tidalAccessToken: '' }))
@@ -334,10 +394,22 @@ function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServic
             , enter
           </span>
           <code className="cx-first-code">{login.userCode}</code>
+          {!adding && (
+            <button type="button" className="cx-sx-btn" data-quiet onClick={() => void copy(login.userCode).then(setCopied)}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          )}
           <Waiting>{adding ? 'Adding Tidal' : 'Waiting for Tidal'}</Waiting>
+          {!adding && (
+            <button type="button" className="cx-sx-btn" data-quiet onClick={cancel}>
+              Cancel
+            </button>
+          )}
         </>
+      ) : asking ? (
+        <Waiting>Asking Tidal for a code</Waiting>
       ) : (
-        !said && <Waiting>Asking Tidal for a code</Waiting>
+        <Go onClick={() => void start()}>Ask Tidal for a code</Go>
       )}
       <Said text={said} />
     </div>
