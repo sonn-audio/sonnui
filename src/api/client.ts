@@ -629,6 +629,29 @@ export class ApiClient {
     return this.admin('POST', '/amazonmusic/login/finish', { loginId, url }, TRYING_TIMEOUT_MS);
   }
 
+  /** The yt-dlp behind every YouTube service: its version, and the newest there is. */
+  ytdlpStatus(): Promise<YtDlpStatus> {
+    return this.admin('GET', '/ytdlp/status');
+  }
+
+  updateYtdlp(): Promise<YtDlpStatus> {
+    return this.admin('POST', '/ytdlp/update', undefined, UPDATE_TIMEOUT_MS);
+  }
+
+  /** Whether each YouTube Music account's cookie still signs in, and the PO Token helper and its plugin. */
+  ytmusicStatus(): Promise<YtMusicStatus> {
+    return this.admin('GET', '/ytmusic/status');
+  }
+
+  /** Asks again now whether an account's cookie signs in and its helper answers. */
+  checkYtmusic(bridgeId: string): Promise<{ cookie: YtMusicStatus['bridges'][number]['cookie']; potServer: YtMusicStatus['bridges'][number]['potServer'] }> {
+    return this.admin('POST', '/ytmusic/check', { bridgeId }, TRYING_TIMEOUT_MS);
+  }
+
+  installPotPlugin(): Promise<YtMusicStatus['potPlugin']> {
+    return this.admin('POST', '/ytmusic/pot-plugin/install', undefined, UPDATE_TIMEOUT_MS);
+  }
+
   /** The radio that comes with the server; what is left out stays as it is. */
   saveRadio(radio: { tuneInUsername?: string | null; radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean } }): Promise<void> {
     return this.admin('POST', '/config/content', { radio });
@@ -1555,6 +1578,22 @@ export type SonnDevice = {
     };
     beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };
   } | null;
+};
+
+/** yt-dlp, which unlocks every YouTube track: the version there is and the newest. */
+export type YtDlpStatus = { version: string | null; latest: string | null; updateAvailable: boolean | null; managed?: boolean };
+
+/** YouTube Music's sign-ins and its PO Token plumbing. */
+export type YtMusicStatus = {
+  potPlugin: { installed: string | null; latest: string | null; updateAvailable: boolean | null };
+  bridges: Array<{
+    id: string;
+    label: string;
+    hasCookie: boolean;
+    cookie: { state: 'ok' | 'expired' | 'invalid' | 'missing' | 'unknown'; checkedAt: number | null; message: string | null };
+    potTokenUrl: string | null;
+    potServer: { ok: boolean; version: string | null; error: string | null } | null;
+  }>;
 };
 
 /** The radio that comes with the server: TuneIn's presets of an account, Radio Paradise, SomaFM. */

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ServerConfig } from '@/api/client';
 import { SignIn, refused, type Source } from '@/art/FirstMusic';
 import { Btn, Item, Note, SettingsPanel } from '@/art/settings/Panel';
+import { YouTubeHealth } from '@/art/setup/YouTubeHealth';
 import { useApi } from '@/state/ServerContext';
 
 /** What each source asks before it is in, in a line. */
@@ -19,6 +20,11 @@ const ASKS: Partial<Record<Source, string>> = {
   share: 'A folder shared on your network, like //nas/music. Its music joins your library.',
   jellyfin: 'The address of your Jellyfin server and an account on it.',
   subsonic: 'The address of your Subsonic or Navidrome server and an account on it.',
+  ytmusic: 'YouTube Music signs in with the cookie of a browser that is signed in. A private window makes it last.',
+  youtube: 'Works without anything: search and public playlists. A key of your own gives better search and the charts.',
+  deezer: 'Works without anything for its catalogue. Your ARL adds your own playlists and recommendations.',
+  soundcloud: 'SoundCloud signs in with the token of a browser that is signed in. A few tracks are protected and do not play.',
+  musicassistant: 'Your Music Assistant server (2.7 or later), its address and a token.',
 };
 
 type Account = { id: string; label: string };
@@ -98,12 +104,13 @@ export function SourcePanel({
           <Note text={said} alert />
         </>
       )}
+      {any && (id === 'ytmusic' || id === 'youtube') && <YouTubeHealth music={id === 'ytmusic'} accounts={(accounts ?? []).map((account) => account.id)} />}
       {added && <Note text={share ? `${added} is in your library. It is read in the background.` : added === 'in' ? 'Signed in.' : `Signed in as ${added}.`} />}
       {id && (
         <>
           <span className="cx-sx-lbl">{share ? 'Add a share' : any ? 'Another account' : 'Sign in'}</span>
           {signIn ? (
-            <Item name={share || id === 'jellyfin' || id === 'subsonic' ? 'Where it is' : 'Your account'} desc={ASKS[id]}>
+            <Item name={share || id === 'jellyfin' || id === 'subsonic' || id === 'musicassistant' ? 'Where it is' : 'Your account'} desc={ASKS[id]}>
               <SignIn
                 id={id}
                 name={source?.name ?? name}

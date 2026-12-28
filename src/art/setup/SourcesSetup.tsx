@@ -25,9 +25,14 @@ const SOURCE_MARK: Record<Source, ReactNode> = {
   applemusic: brand('apple-music-mono'),
   tidal: brand('tidal'),
   amazonmusic: brand('amazon-music-mono'),
+  ytmusic: brand('youtube-music-mono'),
+  youtube: brand('youtube-mono'),
+  deezer: brand('deezer-mono'),
+  soundcloud: brand('soundcloud-mono'),
   share: <FolderGlyph size={22} />,
   jellyfin: brand('jellyfin'),
   subsonic: brand('subsonic'),
+  musicassistant: brand('music-assistant-mono'),
 };
 
 /**
@@ -47,9 +52,14 @@ const SOURCE_FOR: Record<Source, string> = {
   applemusic: 'not signed in',
   tidal: 'not signed in',
   amazonmusic: 'not signed in',
+  ytmusic: 'not signed in',
+  youtube: 'search and public playlists',
+  deezer: 'its catalogue',
+  soundcloud: 'not signed in',
   share: 'a folder on your network',
   jellyfin: 'your Jellyfin server',
   subsonic: 'your Subsonic server',
+  musicassistant: 'your Music Assistant server',
 };
 
 /**

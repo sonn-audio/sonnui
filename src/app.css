@@ -8952,3 +8952,28 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* A sign-in's steps, where something is copied from the service itself. */
+.cx-sx-form > .cx-sx-steps {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  padding-left: 18px;
+  color: var(--t3);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* What is pasted that runs long, a cookie: room for it, in mono. */
+.cx-root .cx-sx-input.cx-sx-area {
+  height: auto;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.cx-sx-form > .cx-sx-area,
+.cx-sx-form > .cx-sx-input[data-wide],
+.cx-sx-form > .cx-sx-choose {
+  grid-column: 1 / -1;
+}

@@ -57,7 +57,10 @@ export const WAYS: { way: Way; name: string; say: string }[] = [
 
 // --- the music ---------------------------------------------------------------
 
-export type Source = 'spotify' | 'applemusic' | 'tidal' | 'amazonmusic' | 'share' | 'jellyfin' | 'subsonic';
+export type Source = 'spotify' | 'applemusic' | 'tidal' | 'amazonmusic' | 'ytmusic' | 'youtube' | 'deezer' | 'soundcloud' | 'share' | 'jellyfin' | 'subsonic' | 'musicassistant';
+
+/** The sources that are a service the server signs in to, by the server's name for each. */
+const PROVIDERS: Source[] = ['applemusic', 'tidal', 'amazonmusic', 'ytmusic', 'youtube', 'deezer', 'soundcloud', 'jellyfin', 'subsonic', 'musicassistant'];
 
 /** Who a source is signed in as, once it is in: the account's name, or just that it is. */
 export type Ins = Partial<Record<Source, string>>;
@@ -68,9 +71,7 @@ export function sourcesIn(config: ServerConfig): Ins {
   const account = config.content?.spotify?.accounts?.[0];
   if (account) found.spotify = account.displayName || account.name || account.user || 'in';
   for (const service of config.content?.streamingServices ?? []) {
-    if (service.provider === 'applemusic' || service.provider === 'tidal' || service.provider === 'amazonmusic' || service.provider === 'jellyfin' || service.provider === 'subsonic') {
-      found[service.provider] ??= 'in';
-    }
+    if (PROVIDERS.includes(service.provider as Source)) found[service.provider as Source] ??= 'in';
   }
   return found;
 }
@@ -80,12 +81,17 @@ export const SERVICES: { id: Source; name: string; act: string }[] = [
   { id: 'applemusic', name: 'Apple Music', act: 'sign in ↗' },
   { id: 'tidal', name: 'Tidal', act: 'sign in' },
   { id: 'amazonmusic', name: 'Amazon Music', act: 'sign in ↗' },
+  { id: 'ytmusic', name: 'YouTube Music', act: 'sign in' },
+  { id: 'youtube', name: 'YouTube', act: 'add' },
+  { id: 'deezer', name: 'Deezer', act: 'add' },
+  { id: 'soundcloud', name: 'SoundCloud', act: 'sign in' },
 ];
 
 export const OWN: { id: Source; name: string; act: string }[] = [
   { id: 'share', name: 'A share on your network', act: 'add' },
   { id: 'jellyfin', name: 'Jellyfin', act: 'add' },
   { id: 'subsonic', name: 'Subsonic', act: 'add' },
+  { id: 'musicassistant', name: 'Music Assistant', act: 'add' },
 ];
 
 /** The latest of a callback, for an effect that must not start again each time it is new. */
@@ -101,6 +107,8 @@ export function SignIn({ id, name, onIn }: { id: Source; name: string; onIn: (as
   if (id === 'applemusic') return <AppleMusic onIn={onIn} />;
   if (id === 'tidal') return <Tidal onIn={onIn} />;
   if (id === 'amazonmusic') return <Amazon onIn={onIn} />;
+  if (id === 'ytmusic' || id === 'youtube' || id === 'deezer' || id === 'soundcloud') return <Token id={id} name={name} onIn={onIn} />;
+  if (id === 'musicassistant') return <Assistant name={name} onIn={onIn} />;
   return <Server id={id} name={name} onIn={onIn} />;
 }
 
@@ -523,6 +531,150 @@ function Server({ id, name, onIn }: { id: Source; name: string; onIn: (as: strin
         disabled={busy}
         onChange={(event) => setPassword(event.target.value)}
       />
+      <Go submit disabled={!ready}>
+        {busy ? 'Trying' : 'Add'}
+      </Go>
+      <Said text={said} />
+    </form>
+  );
+}
+
+// --- a service signed in to with something copied from it ---------------------------------
+
+/**
+ * What each service asks, copied from the service itself: YouTube Music's cookie, SoundCloud's
+ * token; YouTube's key and Deezer's ARL only add to what works without them.
+ */
+const TOKENS: Record<'ytmusic' | 'youtube' | 'deezer' | 'soundcloud', { field: string; label: string; placeholder: string; needed: boolean; steps?: string[]; long?: boolean }> = {
+  ytmusic: {
+    field: 'ytmusicCookie',
+    label: 'The cookie',
+    placeholder: 'SID=…; HSID=…; SAPISID=…; __Secure-3PAPISID=…',
+    needed: true,
+    long: true,
+    steps: [
+      'Open a private window and sign in to music.youtube.com.',
+      'Open the developer tools (F12), then Network, and click any request to music.youtube.com.',
+      'Under Request Headers, copy everything after “cookie:” and paste it here.',
+      'Close the private window without signing out: that keeps YouTube from replacing the cookie.',
+    ],
+  },
+  youtube: { field: 'youtubeApiKey', label: 'API key, if you have one', placeholder: 'AIza… (not needed)', needed: false },
+  deezer: { field: 'deezerArl', label: 'ARL, if you have one', placeholder: 'ARL (not needed)', needed: false },
+  soundcloud: {
+    field: 'soundcloudOauthToken',
+    label: 'The token',
+    placeholder: 'the value after “OAuth ”',
+    needed: true,
+    steps: ['Sign in at soundcloud.com.', 'Open the developer tools (F12), then Network, and click a request to api-v2.soundcloud.com.', 'Copy the value after “OAuth ” in its Authorization header and paste it here.'],
+  },
+};
+
+function Token({ id, name, onIn }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'soundcloud'; name: string; onIn: (as: string) => void }) {
+  const api = useApi();
+  const ask = TOKENS[id];
+  const [value, setValue] = useState('');
+  const [potUrl, setPotUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const ready = (!ask.needed || value.trim() !== '') && !busy;
+
+  const send = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    setSaid(null);
+    try {
+      await api.addService({
+        provider: id,
+        label: name,
+        ...(value.trim() ? { [ask.field]: value.trim() } : {}),
+        ...(id === 'ytmusic' ? { ytmusicPoTokenUrl: potUrl.trim() } : {}),
+      });
+      onIn('in');
+    } catch (err) {
+      setSaid(refused(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void send(event)} data-busy={busy || undefined}>
+      {ask.steps && (
+        <ol className="cx-sx-steps">
+          {ask.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      )}
+      {ask.long ? (
+        <textarea className="cx-sx-input cx-sx-area" aria-label={ask.label} placeholder={ask.placeholder} rows={4} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} />
+      ) : (
+        <input className="cx-sx-input" data-wide aria-label={ask.label} placeholder={ask.placeholder} autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} />
+      )}
+      {id === 'ytmusic' && (
+        <>
+          <span className="cx-first-say">For 256 kbps streams, the address of your own PO Token helper (bgutil, port 4416). Empty plays at standard quality.</span>
+          <input className="cx-sx-input" data-wide aria-label="PO Token helper" placeholder="http://127.0.0.1:4416 (not needed)" autoComplete="off" spellCheck={false} autoCapitalize="none" value={potUrl} disabled={busy} onChange={(event) => setPotUrl(event.target.value)} />
+        </>
+      )}
+      <Go submit disabled={!ready}>
+        {busy ? 'Trying' : ask.needed ? 'Sign in' : 'Add'}
+      </Go>
+      <Said text={said} />
+    </form>
+  );
+}
+
+// --- Music Assistant -------------------------------------------------------------
+
+/** Music Assistant: where it is, its key, and whether it plays into the rooms or the rooms play through it. */
+function Assistant({ name, onIn }: { name: string; onIn: (as: string) => void }) {
+  const api = useApi();
+  const [address, setAddress] = useState('');
+  const [key, setKey] = useState('');
+  const [mode, setMode] = useState<'source' | 'sink'>('source');
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const ready = address.trim() !== '' && key.trim() !== '' && !busy;
+
+  const send = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!ready) return;
+    const [host = '', portText] = address.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').split(':');
+    const port = Number(portText);
+    setBusy(true);
+    setSaid(null);
+    try {
+      await api.addService({ provider: 'musicassistant', label: name, host: host || '127.0.0.1', port: Number.isInteger(port) && port > 0 ? port : 8095, apiKey: key.trim(), mode });
+      onIn('in');
+    } catch (err) {
+      setSaid(refused(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void send(event)} data-busy={busy || undefined}>
+      <input className="cx-sx-input" data-wide aria-label="Address" placeholder="homeassistant.local:8095" autoFocus spellCheck={false} autoCapitalize="none" autoCorrect="off" value={address} disabled={busy} onChange={(event) => setAddress(event.target.value)} />
+      <input className="cx-sx-input" data-wide type="password" aria-label="Token" placeholder="a long-lived token from your Music Assistant account" autoComplete="off" value={key} disabled={busy} onChange={(event) => setKey(event.target.value)} />
+      <div className="cx-sx-choose" role="radiogroup" aria-label="How it works with the rooms">
+        {(
+          [
+            ['source', 'It plays into the rooms'],
+            ['sink', 'The rooms play through its players'],
+          ] as const
+        ).map(([value, label]) => (
+          <button key={value} type="button" role="radio" className="cx-sx-opt" aria-checked={mode === value} data-on={mode === value || undefined} onClick={() => setMode(value)} disabled={busy}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <span className="cx-first-say">
+        {mode === 'source'
+          ? 'Music Assistant streams into this server, and each room plays it through its own speaker, beside every other source.'
+          : 'Music Assistant’s own players (Sonos, Chromecast and the like) become the rooms’ speakers; no sound passes through this server.'}
+      </span>
       <Go submit disabled={!ready}>
         {busy ? 'Trying' : 'Add'}
       </Go>
