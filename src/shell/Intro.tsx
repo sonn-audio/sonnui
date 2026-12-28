@@ -32,13 +32,16 @@
  * once the frame stands (`.cx-top-you` in `app.css`). A sign-in ends the same way, and the welcome
  * grows out of the form: the name stays where it was typed, the rest of the form goes, and
  * "Welcome," comes up before the name. It is read, and then it all goes home.
+ *
+ * After an update that started the player again, the mark stands here already (`standing`, see
+ * `Updating`): what became of it is said where the welcome is, and then it goes home as always.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useT } from '@/i18n';
 
 /** The sleeve's own curve and time (`coverMorph`): this is the same gesture. */
-const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
-const FLIGHT_MS = 760;
+export const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
+export const FLIGHT_MS = 760;
 /** How the rules draw: off at once, arriving without a stop. */
 const DRAW = 'cubic-bezier(0.3, 0.7, 0.2, 1)';
 /**
@@ -77,7 +80,7 @@ const FRAMED_AT = FRAME.at + 200;
  * An even curve for what comes up. The one it had left at once: half the black was gone after a
  * tenth of a second, so a fade read as a cut.
  */
-const CLEAR_EASE = 'cubic-bezier(0.42, 0, 0.36, 1)';
+export const CLEAR_EASE = 'cubic-bezier(0.42, 0, 0.36, 1)';
 const DIM_MS = 600;
 /** How long the server may keep silent before the wait says that it is one. */
 const WAIT_WORD_MS = 2000;
@@ -88,7 +91,7 @@ const WELCOME_OUT_MS = 380;
 /** The plain dissolve, where nothing flies. */
 const DISSOLVE_MS = 640;
 
-function visible(element: Element | null): HTMLElement | null {
+export function visible(element: Element | null): HTMLElement | null {
   if (!(element instanceof HTMLElement) && !(element instanceof SVGElement)) {
     return null;
   }
@@ -96,6 +99,37 @@ function visible(element: Element | null): HTMLElement | null {
   return rect.width > 4 && rect.height > 4 && getComputedStyle(element).visibility !== 'hidden'
     ? (element as HTMLElement)
     : null;
+}
+
+/** The brand, large: the top line's own at `--k` times its size, so one scale lands it there and brings it back. */
+export function Lockup() {
+  return (
+    <div className="intro-lockup" data-part="lockup">
+      {/*
+        The mark's own drawing, not `<Mark>`: each bar has to be addressable so it can keep its
+        own time in the meter, and the roofline is stroked with a dash it draws away. The static
+        mark has neither, and it is used in six calm places.
+      */}
+      <svg className="intro-mark" data-part="mark" viewBox="8 12 84 68" aria-hidden="true">
+        <g>
+          <rect x="20" y="63.1" width="2.17" height="5.78" rx="1.08" fillOpacity="0.4" />
+          <rect x="25.78" y="59.5" width="2.17" height="13.01" rx="1.08" fillOpacity="0.6" />
+          <rect x="31.57" y="61.66" width="2.17" height="8.67" rx="1.08" fillOpacity="0.8" />
+          <rect x="37.35" y="58.05" width="2.17" height="15.9" rx="1.08" />
+          <rect x="46.03" y="56.6" width="2.89" height="18.8" rx="1.45" />
+          <rect x="54.69" y="58.05" width="2.17" height="15.9" rx="1.08" />
+          <rect x="60.48" y="60.94" width="2.17" height="10.12" rx="1.08" fillOpacity="0.9" />
+          <rect x="66.26" y="58.77" width="2.17" height="14.46" rx="1.08" fillOpacity="0.8" />
+          <rect x="72.05" y="62.38" width="2.17" height="7.23" rx="1.08" fillOpacity="0.7" />
+          <rect x="77.83" y="63.83" width="2.17" height="4.34" rx="1.08" fillOpacity="0.6" />
+        </g>
+        <path className="intro-roof" d="M14 46 L50 18 L86 46" />
+      </svg>
+      <span className="intro-word" data-part="word">
+        Sonn
+      </span>
+    </div>
+  );
 }
 
 export function Intro({
@@ -107,6 +141,8 @@ export function Intro({
   who = null,
   fresh = false,
   loxone = false,
+  standing = false,
+  words,
 }: {
   /** The server has answered (or been given up on): go home. */
   leaving: boolean;
@@ -122,6 +158,10 @@ export function Intro({
   fresh?: boolean;
   /** Integrated with Loxone: the door asks for a Loxone user account. */
   loxone?: boolean;
+  /** The mark stood here already when the page was loaded (`Updating`): it is not drawn again. */
+  standing?: boolean;
+  /** What is said under the mark instead of the welcome: what became of an update. */
+  words?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const t = useT();
@@ -298,6 +338,7 @@ export function Intro({
       data-asking={asking || undefined}
       data-busy={busy || undefined}
       data-in={(asking && who) || undefined}
+      data-standing={standing || undefined}
     >
       <div className="intro-black" data-part="black" />
       <div className="intro-black-cut" data-part="black-top" />
@@ -305,37 +346,13 @@ export function Intro({
       <i className="intro-rule" data-part="rule-top" aria-hidden="true" />
       <i className="intro-rule" data-part="rule-foot" aria-hidden="true" />
 
-      <div className="intro-lockup" data-part="lockup">
-        {/*
-          The mark's own drawing, not `<Mark>`: each bar has to be addressable so it can keep its
-          own time in the meter, and the roofline is stroked with a dash it draws away. The static
-          mark has neither, and it is used in six calm places.
-        */}
-        <svg className="intro-mark" data-part="mark" viewBox="8 12 84 68" aria-hidden="true">
-          <g>
-            <rect x="20" y="63.1" width="2.17" height="5.78" rx="1.08" fillOpacity="0.4" />
-            <rect x="25.78" y="59.5" width="2.17" height="13.01" rx="1.08" fillOpacity="0.6" />
-            <rect x="31.57" y="61.66" width="2.17" height="8.67" rx="1.08" fillOpacity="0.8" />
-            <rect x="37.35" y="58.05" width="2.17" height="15.9" rx="1.08" />
-            <rect x="46.03" y="56.6" width="2.89" height="18.8" rx="1.45" />
-            <rect x="54.69" y="58.05" width="2.17" height="15.9" rx="1.08" />
-            <rect x="60.48" y="60.94" width="2.17" height="10.12" rx="1.08" fillOpacity="0.9" />
-            <rect x="66.26" y="58.77" width="2.17" height="14.46" rx="1.08" fillOpacity="0.8" />
-            <rect x="72.05" y="62.38" width="2.17" height="7.23" rx="1.08" fillOpacity="0.7" />
-            <rect x="77.83" y="63.83" width="2.17" height="4.34" rx="1.08" fillOpacity="0.6" />
-          </g>
-          <path className="intro-roof" d="M14 46 L50 18 L86 46" />
-        </svg>
-        <span className="intro-word" data-part="word">
-          Sonn
-        </span>
-      </div>
+      <Lockup />
 
       {asking && onSignIn && <Door onSignIn={onSignIn} busy={busy} setBusy={setBusy} loxone={loxone} />}
 
       {/* Whose house: a welcome under the mark, back for a session that was there, plain after a
           sign-in. */}
-      {who && (
+      {words && !asking ? words : who && (
         <div className="intro-you-row" data-part="welcome" role="status" ref={welcomeRow}>
           <span className="intro-you-hello">{t(asking ? 'intro.welcome' : 'intro.welcomeBack')}</span>
           <span className="intro-you">{who}</span>

@@ -293,6 +293,43 @@ html[data-standalone] .face {
   }
 }
 
+/*
+ * Standing already: out of the corner for an update, and on the page loaded after it (`Updating`). The
+ * mark is whole and only its bars move; what is said under it after the reload stands from the start.
+ */
+.intro[data-standing] .intro-mark rect {
+  animation: intro-bar 1050ms ease-in-out infinite;
+}
+
+.intro[data-standing] .intro-mark rect:nth-child(3n + 1) { animation-delay: -0.2s; }
+.intro[data-standing] .intro-mark rect:nth-child(3n + 2) { animation-delay: -0.55s; }
+.intro[data-standing] .intro-mark rect:nth-child(3n) { animation-delay: -0.4s; }
+
+.intro[data-standing] .intro-roof {
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+.intro[data-standing] .intro-word {
+  animation: none;
+}
+
+/* A build's version is long: on a phone it takes a line of its own. */
+.intro[data-standing] .intro-you-row {
+  flex-wrap: wrap;
+  padding: 0 24px;
+}
+
+html:not([data-updating]) .intro[data-standing] .intro-you-row {
+  animation: none;
+}
+
+/* The brand is the one that left; the one it left from is not seen under it. */
+html[data-updating] .cx-top-brand,
+html[data-updating] .cx-brand-mark {
+  visibility: hidden;
+}
+
 /* The frame's two rules, placed and drawn by the arrival. Brighter than the hairlines they trace,
    which are what is left when these have dimmed. */
 .intro-rule {
@@ -500,6 +537,7 @@ html[data-standalone] .face {
 /* Less motion: the mark stands drawn and still, and the arrival is a dissolve (see `Intro`). */
 @media (prefers-reduced-motion: reduce) {
   .intro-mark rect,
+  .intro[data-standing] .intro-mark rect,
   .intro-roof,
   .intro-word,
   .intro-wait,

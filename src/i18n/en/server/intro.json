@@ -9,5 +9,11 @@
   "name": "Name",
   "namePlaceholder": "name",
   "password": "Password",
-  "passwordPlaceholder": "password"
+  "passwordPlaceholder": "password",
+  "updatingTo": "Updating to",
+  "updatedTo": "Updated to",
+  "stillOn": "Not updated, still on",
+  "updating": "Updating",
+  "updated": "Updated",
+  "takingLong": "taking longer than usual"
 }

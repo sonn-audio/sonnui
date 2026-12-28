@@ -7,6 +7,13 @@
     <!-- The browser chrome around a standalone install takes the page's own near-black. -->
     <meta name="theme-color" content="#0a0a0c" />
     <title>Sonn</title>
+    <!-- The splash's black before any stylesheet has loaded: a page that starts again after an update
+         (`Updating`) does so without a white frame in between. -->
+    <style>
+      html {
+        background: #09090a;
+      }
+    </style>
     <!--
       Installable: a phone puts the player on its home screen, a wall panel runs it without a
       URL bar. The manifest's relative paths resolve against /ui/, where the audioserver

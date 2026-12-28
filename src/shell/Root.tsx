@@ -34,6 +34,7 @@ import { ArtApp } from '@/art/ArtApp';
 import { UpdatesProvider } from '@/art/Updates';
 import { t } from '@/i18n';
 import { Intro, WELCOME_READ_MS } from '@/shell/Intro';
+import { UpdateWords, Updating, UpdatingContext, cameBack, type Update } from '@/shell/Updating';
 import { useApi, useServer } from '@/state/ServerContext';
 import { FirstRunContext, type FirstRun } from '@/state/FirstRunContext';
 import { SessionContext, type Session } from '@/state/SessionContext';
@@ -378,6 +379,9 @@ export function Root() {
 
   const arrived = useCallback(() => setIntro('gone'), []);
 
+  /* An update was installed and starts the player again: see `Updating`. */
+  const [updating, setUpdating] = useState<Update | null>(null);
+
   return (
     <>
       {/* One player, so no key and no entrance to replay: the splash's own arrival is the entrance. */}
@@ -385,9 +389,11 @@ export function Root() {
         {door === 'open' && (
           <SessionContext.Provider value={session}>
             <FirstRunContext.Provider value={firstRunValue}>
-              <UpdatesProvider>
-                <ArtApp />
-              </UpdatesProvider>
+              <UpdatingContext.Provider value={setUpdating}>
+                <UpdatesProvider>
+                  <ArtApp />
+                </UpdatesProvider>
+              </UpdatingContext.Provider>
             </FirstRunContext.Provider>
           </SessionContext.Provider>
         )}
@@ -403,8 +409,11 @@ export function Root() {
           who={who?.username ?? null}
           fresh={fresh}
           loxone={loxoneDoor}
+          standing={cameBack !== null}
+          words={cameBack && <UpdateWords update={cameBack} how={cameBack.how} />}
         />
       )}
+      {updating && <Updating update={updating} />}
     </>
   );
 }

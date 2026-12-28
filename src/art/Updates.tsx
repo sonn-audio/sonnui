@@ -7,8 +7,8 @@
  * newer or older). The admin UI is left out: it is the old interface, kept only as a fallback, and
  * Sonn UI took its place.
  *
- * Every update asks first, under its row, with what it does. A core that restarts itself is waited
- * for, and the page comes back on the new one.
+ * Every update asks first, under its row, with what it does. One that restarts the server, or changes
+ * this UI, then starts the player again (`Updating`).
  *
  * How many there are is known to the whole player (`UpdatesProvider`), so an admin sees it at the
  * word Server from anywhere.
@@ -20,6 +20,7 @@ import { refused } from '@/art/FirstMusic';
 import { Btn, Item, Lead, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Said, Toggle } from '@/art/setup/parts';
 import { locale, t, useT } from '@/i18n';
+import { useStartAgain } from '@/shell/Updating';
 import { useApi } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
 
@@ -37,9 +38,6 @@ function notesOf(repo: string, version: string | null | undefined): string | nul
   if (!version || isDevBuild(version)) return null;
   return `https://github.com/${repo}/releases/tag/v${version.replace(/^v/i, '')}`;
 }
-
-/** How long a restarting core is waited for before the page leaves it to the reader. */
-const RESTART_WAIT_MS = 3 * 60_000;
 
 // --- what stands where ---------------------------------------------------------
 
@@ -237,9 +235,6 @@ const v = (version: string | null | undefined): string => (version ? `v${version
 
 // --- the dialog ----------------------------------------------------------------
 
-/** What was done to a part: what it says, and whether the page should come back for it. */
-type Done = { text: string; reload?: boolean };
-
 export function UpdatesDialog({
   open,
   onClose,
@@ -261,43 +256,12 @@ export function UpdatesDialog({
   /* The part whose update is being asked about, under its row; and the one being done. */
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [done, setDone] = useState<Record<string, Done>>({});
+  const [done, setDone] = useState<Record<string, string>>({});
   const [said, setSaid] = useState<{ part: string; text: string } | null>(null);
   const [page, setPage] = useState<'main' | 'versions' | 'components'>('main');
-  const [restarting, setRestarting] = useState<string | null>(null);
+  const startAgain = useStartAgain();
 
-  /* A core that restarts itself: waited for, and the page comes back on it. */
-  useEffect(() => {
-    if (!restarting) return;
-    const before = info?.version;
-    const started = Date.now();
-    let live = true;
-    const look = async (): Promise<void> => {
-      if (!live) return;
-      if (Date.now() - started > RESTART_WAIT_MS) {
-        setDone((was) => ({ ...was, core: { text: t('updates.takingLong'), reload: true } }));
-        setRestarting(null);
-        return;
-      }
-      try {
-        const now = await api.serverInfo();
-        if (now.version && now.version !== before) {
-          window.location.reload();
-          return;
-        }
-      } catch {
-        /* Still away. */
-      }
-      window.setTimeout(() => void look(), 2000);
-    };
-    const first = window.setTimeout(() => void look(), 4000);
-    return () => {
-      live = false;
-      window.clearTimeout(first);
-    };
-  }, [restarting, api, info?.version, t]);
-
-  const run = async (part: string, does: () => Promise<Done>): Promise<void> => {
+  const run = async (part: string, does: () => Promise<string>): Promise<void> => {
     setBusy(part);
     setSaid(null);
     try {
@@ -316,10 +280,10 @@ export function UpdatesDialog({
     run('core', async () => {
       const result = await api.updateCore(release ?? undefined);
       if (result.willRestart) {
-        setRestarting(result.release ?? release ?? 'new');
-        return { text: t('updates.installedRestarting') };
+        startAgain({ version: result.release ?? release ?? undefined, restarts: true });
+        return '';
       }
-      return { text: t('updates.installedRestart') };
+      return t('updates.installedRestart');
     });
 
   const updateComponent = (name: string, version: string): Promise<void> =>
@@ -327,32 +291,27 @@ export function UpdatesDialog({
       const result = await api.updateComponent(name, version);
       const now = v(result.installed ?? version);
       if (result.willRestart) {
-        setRestarting(name);
-        return { text: t('updates.componentRestarting', { name, version: now }) };
+        startAgain({ part: bareName(name), restarts: true });
+        return '';
       }
-      return { text: t(result.restartRequired === false ? 'updates.componentNow' : 'updates.componentRestart', { name, version: now }) };
+      return t(result.restartRequired === false ? 'updates.componentNow' : 'updates.componentRestart', { name: bareName(name), version: now });
     });
 
   const restartWords = t(supervised ? 'updates.restartSupervised' : 'updates.restartManual');
-  const pending = restarting !== null;
   const ask = (part: string): void => {
     setSaid(null);
     setAsking((was) => (was === part ? null : part));
   };
   /* The word at a part's right: what it waits for, what can be done, or what was. */
   const offer = (part: string): ReactNode =>
-    done[part]?.reload ? (
-      <Btn go onClick={() => window.location.reload()}>
-        {t('updates.reload')}
-      </Btn>
-    ) : done[part] ? (
+    done[part] !== undefined ? (
       <Word>{t('updates.done')}</Word>
     ) : asking === part ? (
       <Btn quiet onClick={() => ask(part)} disabled={busy === part}>
         {t('updates.cancel')}
       </Btn>
     ) : (
-      <Btn go onClick={() => ask(part)} busy={busy === part} disabled={(busy !== null && busy !== part) || pending}>
+      <Btn go onClick={() => ask(part)} busy={busy === part} disabled={busy !== null && busy !== part}>
         {t('updates.update')}
       </Btn>
     );
@@ -365,7 +324,7 @@ export function UpdatesDialog({
     sonnUi: stand.sonnUi.behind || done.sonnUi !== undefined,
     speakers: stand.speakersBehind || done.speakers !== undefined,
   };
-  const readyComponents = stand.components.filter((c) => c.behind || done[`component:${c.name}`]);
+  const readyComponents = stand.components.filter((c) => c.behind || done[`component:${c.name}`] !== undefined);
   const failed = info?.coreUpdateFailed && <p className="cx-set-say">{t('updates.coreFailed', { failed: versionWords(info.coreUpdateFailed), running: versionWords(stand.core) })}</p>;
   const any = ready.core || ready.sonnUi || ready.speakers || readyComponents.length > 0;
   return (
@@ -392,10 +351,8 @@ export function UpdatesDialog({
               restartWords={restartWords}
               install={(version) => updateCore(version)}
               busy={busy === 'core'}
-              pending={pending}
             />
-            {restarting && <Waiting />}
-            {done.core && <p className="cx-set-say">{done.core.text}</p>}
+            {done.core && <p className="cx-set-say">{done.core}</p>}
             <Said text={said?.part === 'core' ? said.text : null} />
           </SubPage>
         ) : page === 'components' ? (
@@ -412,8 +369,7 @@ export function UpdatesDialog({
                   <Ready name={t('updates.serverCore')} next={stand.coreTarget} now={stand.core} repo={REPOS.core} done={done.core !== undefined} act={offer('core')}>
                     {failed}
                     {asking === 'core' && <Ask text={restartWords} go={t('updates.updateNow')} busy={busy === 'core'} onGo={() => void updateCore(stand.coreTarget)} />}
-                    {done.core && <p className="cx-set-say">{done.core.text}</p>}
-                    {restarting && <Waiting />}
+                    {done.core && <p className="cx-set-say">{done.core}</p>}
                     <Said text={said?.part === 'core' ? said.text : null} />
                   </Ready>
                 )}
@@ -424,10 +380,16 @@ export function UpdatesDialog({
                         text={t('updates.sonnUiAsk')}
                         go={t('updates.updateNow')}
                         busy={busy === 'sonnUi'}
-                        onGo={() => void run('sonnUi', async () => (await api.updateSonnUi(v(stand.sonnUi.latest)), { text: t('updates.sonnUiDone'), reload: true }))}
+                        onGo={() =>
+                          void run('sonnUi', async () => {
+                            await api.updateSonnUi(v(stand.sonnUi.latest));
+                            startAgain({ part: 'Sonn UI', restarts: false });
+                            return '';
+                          })
+                        }
                       />
                     )}
-                    {done.sonnUi && <p className="cx-set-say">{done.sonnUi.text}</p>}
+                    {done.sonnUi && <p className="cx-set-say">{done.sonnUi}</p>}
                     <Said text={said?.part === 'sonnUi' ? said.text : null} />
                   </Ready>
                 )}
@@ -445,7 +407,7 @@ export function UpdatesDialog({
                         text={t('updates.speakersAsk')}
                         go={t('updates.updateSpeakers')}
                         busy={busy === 'speakers'}
-                        onGo={() => void run('speakers', async () => (await api.setSpeakersVersion(stand.speakersTarget as string), { text: '' }))}
+                        onGo={() => void run('speakers', async () => (await api.setSpeakersVersion(stand.speakersTarget as string), ''))}
                       />
                     )}
                     <Said text={said?.part === 'speakers' ? said.text : null} />
@@ -456,7 +418,7 @@ export function UpdatesDialog({
                   return (
                     <Ready key={c.name} name={bareName(c.name)} next={c.latest} now={c.installed} done={done[part] !== undefined} act={offer(part)}>
                       {asking === part && c.latest && <Ask text={restartWords} go={t('updates.updateNow')} busy={busy === part} onGo={() => void updateComponent(c.name, c.latest as string)} />}
-                      {done[part] && <p className="cx-set-say">{done[part].text}</p>}
+                      {done[part] && <p className="cx-set-say">{done[part]}</p>}
                       <Said text={said?.part === part ? said.text : null} />
                     </Ready>
                   );
@@ -495,7 +457,7 @@ export function UpdatesDialog({
               value={installedComponents > 0 ? t('updates.packages', { count: installedComponents }) : t('updates.none')}
               onOpen={stand.components.length > 0 ? () => setPage('components') : undefined}
             />
-            <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={pending ? undefined : () => setPage('versions')} />
+            <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={() => setPage('versions')} />
           </>
         )}
       </div>
@@ -588,17 +550,6 @@ function Fit({ installed, wants, minCore, core, name }: { installed: string | nu
   return null;
 }
 
-/** The server restarting: a breathing dot while it is away. */
-function Waiting() {
-  const t = useT();
-  return (
-    <span className="cx-first-say cx-first-wait" role="status">
-      <i aria-hidden="true" />
-      {t('updates.waiting')}
-    </span>
-  );
-}
-
 /**
  * Every published core, newest first: any can be installed, newer or older. A step back says what
  * it may cost, and a less steady channel says so, before it is done.
@@ -611,7 +562,6 @@ function OtherVersions({
   restartWords,
   install,
   busy,
-  pending,
 }: {
   running: string;
   channel: string | null;
@@ -620,8 +570,6 @@ function OtherVersions({
   restartWords: string;
   install: (version: string) => Promise<void>;
   busy: boolean;
-  /** The server is restarting: nothing is installed meanwhile. */
-  pending: boolean;
 }) {
   const api = useApi();
   const t = useT();
@@ -700,7 +648,7 @@ function OtherVersions({
                     {t('updates.cancel')}
                   </Btn>
                 ) : (
-                  <Btn onClick={() => setAsking(entry.version)} disabled={busy || pending}>
+                  <Btn onClick={() => setAsking(entry.version)} disabled={busy}>
                     {t(back ? 'updates.goBack' : 'updates.install')}
                   </Btn>
                 )
