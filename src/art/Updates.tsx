@@ -23,6 +23,18 @@ import { useApi } from '@/state/ServerContext';
 /** How many versions of the core the list shows before it is asked for all. */
 const VERSIONS_SHOWN = 6;
 
+/** How often the server is asked again while the page is open, so a new release shows by itself. */
+const RECHECK_MS = 60_000;
+
+/** Where each part's releases are published, for its notes. */
+const REPOS = { core: 'sonn-audio/core', sonnUi: 'sonn-audio/sonnui', speakers: 'sonn-audio/sonn-client' } as const;
+
+/** A release's notes on GitHub; a dev build is no release and has none. */
+function notesOf(repo: string, version: string | null | undefined): string | null {
+  if (!version || isDevBuild(version)) return null;
+  return `https://github.com/${repo}/releases/tag/v${version.replace(/^v/i, '')}`;
+}
+
 /** How long a restarting core is waited for before the page leaves it to the reader. */
 const RESTART_WAIT_MS = 3 * 60_000;
 
@@ -88,23 +100,29 @@ export function useUpdates(info: ServerInfo | null) {
   const [devBuilds, setDevBuilds] = useState<boolean | null>(devBuildsChosen);
 
   const check = useCallback(
-    async (fresh: boolean): Promise<void> => {
-      setChecking(true);
-      setFailed(false);
+    async (fresh: boolean, quiet = false): Promise<void> => {
+      if (!quiet) setChecking(true);
+      if (!quiet) setFailed(false);
       try {
         const answer = await api.latestVersions(fresh);
         setFound(answer.latest);
         setCheckedAt(answer.checkedAt ?? new Date().toISOString());
       } catch {
-        setFailed(true);
+        // A quiet ask that fails keeps what was found; only one asked for says so.
+        if (!quiet) setFailed(true);
       } finally {
-        setChecking(false);
+        if (!quiet) setChecking(false);
       }
     },
     [api],
   );
+  /* Asked on coming, then quietly every minute: the server keeps the release feed, so this is cheap. */
   useEffect(() => {
     void check(false);
+    const every = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void check(false, true);
+    }, RECHECK_MS);
+    return () => window.clearInterval(every);
   }, [check]);
 
   const showDev = devBuilds ?? isDevBuild(info?.version);
@@ -318,8 +336,8 @@ export function UpdatesDialog({
             <Item
               lead={<Icon><Mark className="cx-upd-sonn" /></Icon>}
               name="Server core"
-              desc={<Version now={v(stand.core)} channel={stand.channel} next={stand.coreBehind && !done.core ? v(stand.coreTarget) : null} />}
-              control={stand.coreBehind || done.core ? offer('core') : null}
+              desc={<Version now={v(stand.core)} nowNotes={notesOf(REPOS.core, stand.core)} channel={stand.channel} next={stand.coreBehind && !done.core ? v(stand.coreTarget) : null} nextNotes={notesOf(REPOS.core, stand.coreTarget)} />}
+              control={stand.coreBehind || done.core ? offer('core') : updates.found && stand.coreTarget ? <Word>Up to date</Word> : null}
             >
               {info?.coreUpdateFailed && <p className="cx-set-say">{`${v(info.coreUpdateFailed)} was installed but did not start, so the server runs ${v(stand.core)} again.`}</p>}
               {asking === 'core' && <Ask text={`This installs ${v(stand.coreTarget)}. ${restartWords}`} go="Update" busy={busy === 'core'} onGo={() => void updateCore(stand.coreTarget)} />}
@@ -333,8 +351,16 @@ export function UpdatesDialog({
             <Item
               lead={<Icon><MonitorGlyph size={18} /></Icon>}
               name="Sonn UI"
-              desc={<Version now={v(info?.sonnUi?.installed)} next={stand.sonnUi.behind && !done.sonnUi ? v(stand.sonnUi.latest) : null} />}
-              control={stand.sonnUi.needs ? <Word title={`A newer one needs server ${stand.sonnUi.needs} or later. Update the core first.`}>{`Needs server ${stand.sonnUi.needs}`}</Word> : stand.sonnUi.behind || done.sonnUi ? offer('sonnUi') : null}
+              desc={<Version now={v(info?.sonnUi?.installed)} nowNotes={notesOf(REPOS.sonnUi, info?.sonnUi?.installed)} next={stand.sonnUi.behind && !done.sonnUi ? v(stand.sonnUi.latest) : null} nextNotes={notesOf(REPOS.sonnUi, stand.sonnUi.latest)} />}
+              control={
+                stand.sonnUi.needs ? (
+                  <Word title={`A newer one needs server ${stand.sonnUi.needs} or later. Update the core first.`}>{`Needs server ${stand.sonnUi.needs}`}</Word>
+                ) : stand.sonnUi.behind || done.sonnUi ? (
+                  offer('sonnUi')
+                ) : updates.found && info?.sonnUi?.installed ? (
+                  <Word>Up to date</Word>
+                ) : null
+              }
             >
               <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />
               {asking === 'sonnUi' && (
@@ -352,8 +378,8 @@ export function UpdatesDialog({
               <Item
                 lead={<Icon><LoudspeakerGlyph size={18} /></Icon>}
                 name="Speakers · Sonn Client"
-                desc={<Version now={v(stand.speakers)} next={stand.speakersBehind ? v(stand.speakersTarget) : null} />}
-                control={stand.speakersBehind ? done.speakers ? <Word>Updating once idle</Word> : offer('speakers', 'Update all') : null}
+                desc={<Version now={v(stand.speakers)} nowNotes={notesOf(REPOS.speakers, stand.speakers)} next={stand.speakersBehind ? v(stand.speakersTarget) : null} nextNotes={notesOf(REPOS.speakers, stand.speakersTarget)} />}
+                control={stand.speakersBehind ? done.speakers ? <Word>Updating once idle</Word> : offer('speakers', 'Update all') : updates.found && stand.speakersTarget ? <Word>Up to date</Word> : null}
               >
                 {asking === 'speakers' && stand.speakersTarget && (
                   <Ask
@@ -392,14 +418,40 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-/** The version that runs, its channel, and the newer one after an arrow. */
-function Version({ now, channel = null, next }: { now: string; channel?: string | null; next: string | null }) {
+/** The version that runs, its channel, and the newer one after an arrow; each opens its release notes. */
+function Version({
+  now,
+  nowNotes = null,
+  channel = null,
+  next,
+  nextNotes = null,
+}: {
+  now: string;
+  nowNotes?: string | null;
+  channel?: string | null;
+  next: string | null;
+  nextNotes?: string | null;
+}) {
   return (
     <span className="cx-upd-ver">
-      {now}
+      <Notes href={nowNotes}>{now}</Notes>
       {channel && channel !== 'stable' && <span className="cx-upd-chan">{channel}</span>}
-      {next && <span className="cx-upd-next">→ {next}</span>}
+      {next && (
+        <span className="cx-upd-next">
+          → <Notes href={nextNotes}>{next}</Notes>
+        </span>
+      )}
     </span>
+  );
+}
+
+/** A version that links to what changed in it, when it is a release. */
+function Notes({ href, children }: { href: string | null; children: ReactNode }) {
+  if (!href) return <>{children}</>;
+  return (
+    <a className="cx-upd-notes" href={href} target="_blank" rel="noreferrer" title="What changed in this version">
+      {children}
+    </a>
   );
 }
 

@@ -3175,6 +3175,17 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t1);
 }
 
+/* A version that opens its release notes: itself, underlined only when pointed at. */
+.cx-upd-notes {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.cx-upd-notes:hover {
+  text-decoration: underline;
+}
+
 /* Its four parts, side by side as the ways of a setting are: the open one lit. */
 .cx-room-tabs {
   display: flex;
