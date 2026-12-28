@@ -1432,6 +1432,8 @@ export type SonnDeviceConfig = {
   name?: string;
   zoneId?: number | null;
   players?: SonnPlayer[];
+  /** Its inputs, each a line-in it can feed. */
+  sources?: unknown[];
   hostname?: string;
   model?: string;
   version?: string;

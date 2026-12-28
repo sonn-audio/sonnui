@@ -19,7 +19,7 @@ import { zoneSleeveCss } from '@/art/cover';
 import { AirPlayGlyph, CastGlyph, ChevronGlyph, GearGlyph, LoudspeakerGlyph, LoxoneGlyph, NoneGlyph, ScreenGlyph, SendspinGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { Mark } from '@/components/Mark';
 import { RoomDialog } from '@/art/setup/RoomDialog';
-import { deviceOfPlayer, outputName, outputOf, protocolWord } from '@/art/setup/room';
+import { deviceLabel, deviceOfPlayer, outputName, outputOf, protocolWord, satellitesOf, sendspinClientOf } from '@/art/setup/room';
 import { AwaitingRow, DeviceRow, RoomSleeve, WaitSteps, outputSlot, roomCount, serialWords, useArrival, useSlowPairing } from '@/art/setup/Arrival';
 import { Arrow } from '@/art/FirstRun';
 import { Modal } from '@/art/Modal';
@@ -322,6 +322,19 @@ export function Configure({
     return () => window.clearInterval(poll);
   }, [awaiting, reload]);
   const listed = (zone: ApiZoneState): RoomConfig | undefined => rooms.find((room) => room.id === zone.id);
+  /*
+   * A Sonn Client that reported in and does nothing here yet: not in a room, playing none, feeding no
+   * line-in, or offered to more than one server. A speaker is picked on the room it plays, so this is
+   * the one place it is said that one came.
+   */
+  /* Playing along with another room's speaker counts as playing. */
+  const playing = new Set(rooms.flatMap((entry) => [sendspinClientOf(outputOf(entry)), ...satellitesOf(outputOf(entry)).map((s) => s.clientId)]).filter(Boolean));
+  const newcomers = devices.filter((device) => {
+    if (device.claimed === false) return true;
+    if (typeof device.config?.zoneId === 'number') return false;
+    if ((device.config?.sources ?? []).length > 0) return false;
+    return !(device.config?.players ?? []).some((player) => playing.has(player.clientId));
+  });
   const ordered = [...zones].sort((a, b) => a.id - b.id);
   const count = zones.length;
 
@@ -639,6 +652,30 @@ export function Configure({
       <Modal open={asking !== null} label="Rooms" onClose={() => !busy && setAsk(null)}>
         {asking}
       </Modal>
+
+      {mode === 'loxone' || mode === 'manual' ? (
+        newcomers.length > 0 && !waiting && (
+          <section className="cx-home-sec cx-setup-sec">
+            <div className="cx-home-sec-head">
+              <span className="cx-home-lbl mono">{newcomers.length === 1 ? 'a new speaker' : `${newcomers.length} new speakers`}</span>
+              <span className="cx-home-lbl mono" data-dim>
+                open a room, and choose it under speaker
+              </span>
+            </div>
+            <ol className="cx-setup-list" aria-label="New speakers">
+              {newcomers.map((device) => (
+                <SetupRow
+                  key={device.deviceId}
+                  mark={<Mark className="cx-cfg-sonn" />}
+                  name={deviceLabel(device)}
+                  line={[device.registration?.model, device.online ? null : 'offline', 'plays no room yet'].filter(Boolean).join(' · ')}
+                  on={device.online}
+                />
+              ))}
+            </ol>
+          </section>
+        )
+      ) : null}
 
       <div className="cx-cfg-house" data-busy={busy || undefined}>
         {waiting ? (
