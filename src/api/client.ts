@@ -458,6 +458,24 @@ export class ApiClient {
   }
 
   /**
+   * Starts the engine again in the running server: what plays stops for a few seconds and the rooms
+   * come back from the configuration. Answers once it is back.
+   */
+  reinitialize(): Promise<void> {
+    return this.admin('POST', '/setup/reinitialize');
+  }
+
+  /** How one track goes into the next, for every room: a fade of so many seconds (0 is none), and gapless. */
+  setPlayback(change: { crossfadeSec?: number; gapless?: boolean }): Promise<void> {
+    return this.admin('POST', '/config/system', { audioserver: change });
+  }
+
+  /** Whether rooms on different speaker systems may play in one group. */
+  setMixedGroups(on: boolean): Promise<void> {
+    return this.admin('POST', '/config/groups', { mixedGroupEnabled: on });
+  }
+
+  /**
    * Puts a configuration exported earlier in place. `dropped` names the accounts it held that this
    * server cannot open, because their passwords were sealed by the installation that exported them.
    */
@@ -1137,8 +1155,15 @@ export type ServerInfo = {
   paired?: boolean;
   loxoneEnabled?: boolean;
   miniserverIp?: string;
+  miniserverSerial?: string;
+  /** The AudioServer's own serial, the identity Loxone pairs with. */
+  serial?: string;
   zones?: number;
-  host?: { hostname?: string };
+  host?: { hostname?: string; platform?: string; arch?: string; release?: string; node?: string };
+  /** Runs in a container. */
+  containerized?: boolean;
+  /** The branch of the working copy it runs from; null in a container. */
+  gitBranch?: string | null;
   apiVersion?: string;
   /** Something brings the server back when it stops, so it restarts itself after an update. */
   restartSupervised?: boolean;
@@ -1300,6 +1325,12 @@ export type RoomsConfig = {
       loxoneEnabled?: boolean;
       paired?: boolean;
       managedPlayers?: boolean;
+      /** Its address on the network. */
+      ip?: string;
+      /** Seconds one track fades into the next, for every room; 0 or none is no fade. */
+      crossfadeSec?: number;
+      /** One track follows the next without a gap; on unless switched off. */
+      gapless?: boolean;
       /** The AudioServer's own serial; an extension's is this one counted up by its place. */
       macId?: string;
       /** The extensions the Loxone project has. */

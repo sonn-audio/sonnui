@@ -4,16 +4,18 @@
  * The head names the server, as apps and the network know it, with where it runs and for how long
  * above. Under it, on
  * one screen as Home is: the ways apps and devices reach Sonn, each turned on and off where it
- * stands; then, side by side, who can sign in, and this Sonn itself.
+ * stands; then, side by side, who can sign in, and this Sonn itself: its version, how its engine
+ * plays, its log, a backup, a restart and what to send with a bug report.
  *
  * The rooms are set up on Home, where they are (`Configure`), and where the music comes from on
  * Music, where the sources are (`SourcesSetup`).
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { AccessWays, Account, ServerInfo } from '@/api/client';
-import { WAYS, refused, type Way } from '@/art/FirstMusic';
+import type { AccessWays, Account, RoomsConfig, ServerInfo } from '@/api/client';
+import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
 import { FolderGlyph, ScreenGlyph } from '@/art/glyphs';
-import { Act, Acts, Row, Said, SetupRow, Toggle, brand } from '@/art/setup/parts';
+import { Btn } from '@/art/settings/Panel';
+import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
 import { UpdatesDialog, updatesWord, useUpdates } from '@/art/Updates';
 import { useApi } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
@@ -68,6 +70,7 @@ function Head({ word, act }: { word: string; act?: ReactNode }) {
 export function ServerPlace() {
   const api = useApi();
   const [info, setInfo] = useState<ServerInfo | null>(null);
+  const [config, setConfig] = useState<RoomsConfig | null>(null);
 
   const readInfo = useCallback(async (): Promise<ServerInfo | null> => {
     try {
@@ -78,11 +81,19 @@ export function ServerPlace() {
       return null;
     }
   }, [api]);
+  const readConfig = useCallback(async (): Promise<void> => {
+    try {
+      setConfig(await api.roomsConfig());
+    } catch {
+      // The rows that read it say nothing until it comes.
+    }
+  }, [api]);
   useEffect(() => {
     void readInfo();
-  }, [readInfo]);
+    void readConfig();
+  }, [readInfo, readConfig]);
 
-  const where = [info?.host?.hostname, info?.uptime !== undefined ? upFor(info.uptime) : null].filter(Boolean).join(' · ');
+  const where = [info?.host?.hostname, config?.system?.audioserver?.ip, info?.uptime !== undefined ? upFor(info.uptime) : null].filter(Boolean).join(' · ');
   return (
     <div className="cx-home cx-server">
       <header className="cx-home-head">
@@ -96,7 +107,7 @@ export function ServerPlace() {
       <WaysIn />
       <div className="cx-server-cols">
         <Accounts loxone={info?.paired === true || info?.loxoneEnabled === true} />
-        <ThisServer info={info} readInfo={readInfo} />
+        <ThisServer info={info} readInfo={readInfo} config={config} readConfig={readConfig} />
       </div>
     </div>
   );
@@ -255,7 +266,24 @@ function Accounts({ loxone }: { loxone: boolean }) {
 
 // --- the server itself -------------------------------------------------------
 
-function ThisServer({ info, readInfo }: { info: ServerInfo | null; readInfo: () => Promise<ServerInfo | null> }) {
+/** Where the server runs, in a word: a container, a working copy and its branch, or installed. */
+function runsAs(info: ServerInfo | null): string | null {
+  if (!info) return null;
+  if (info.containerized) return 'Docker';
+  return info.gitBranch ? `git ${info.gitBranch}` : 'installed';
+}
+
+function ThisServer({
+  info,
+  readInfo,
+  config,
+  readConfig,
+}: {
+  info: ServerInfo | null;
+  readInfo: () => Promise<ServerInfo | null>;
+  config: RoomsConfig | null;
+  readConfig: () => Promise<void>;
+}) {
   const api = useApi();
   const session = useSession();
   const updates = useUpdates(info);
@@ -326,7 +354,7 @@ function ThisServer({ info, readInfo }: { info: ServerInfo | null; readInfo: () 
     }
   };
 
-  const version = info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : undefined;
+  const version = info?.version ? [info.version, info.buildChannel, runsAs(info)].filter(Boolean).join(' · ') : undefined;
   const loxone = !info
     ? undefined
     : info.paired
@@ -349,6 +377,7 @@ function ThisServer({ info, readInfo }: { info: ServerInfo | null; readInfo: () 
         }
       />
       <UpdatesDialog open={updating} onClose={() => setUpdating(false)} info={info} updates={updates} readInfo={readInfo} />
+      <Engine config={config} readConfig={readConfig} />
       <Row name="Loxone" note={loxone} on={info?.paired === true} act={<Word>{info?.paired ? 'On' : info?.loxoneEnabled ? 'Waiting' : 'Off'}</Word>} />
       <Row name="Log" note={problems === null ? undefined : problems === 0 ? 'nothing went wrong in the last hour' : `${problems} warning${problems === 1 ? '' : 's'} in the last hour`} on />
       <Row
@@ -364,10 +393,15 @@ function ThisServer({ info, readInfo }: { info: ServerInfo | null; readInfo: () 
           </Acts>
         }
       >
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(event) => void restore(event.target.files?.[0])} />
-        <Said text={kept} />
-        {restored && <p className="cx-set-say">{restored}</p>}
+        {kept || restored ? (
+          <>
+            <Said text={kept} />
+            {restored && <p className="cx-set-say">{restored}</p>}
+          </>
+        ) : null}
       </Row>
+      <Restart readInfo={readInfo} />
+      <Diagnostics info={info} config={config} />
       {session?.clearServer && (
         <Row
           name="Clear this server"
@@ -382,7 +416,165 @@ function ThisServer({ info, readInfo }: { info: ServerInfo | null; readInfo: () 
           {clearing && <Clear clear={session.clearServer} />}
         </Row>
       )}
+      {/* Last, so the rows stand together as one group. */}
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(event) => void restore(event.target.files?.[0])} />
     </section>
+  );
+}
+
+/**
+ * How the engine plays one track into the next, for every room, and whether rooms on different
+ * speaker systems may share a group. The row says how it stands; Change opens the three under it,
+ * each saved as it is changed.
+ */
+function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig: () => Promise<void> }) {
+  const api = useApi();
+  const { busy, said, run } = useChange();
+  const [open, setOpen] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
+  const gapless = config?.system?.audioserver?.gapless !== false;
+  const mixed = config?.groups?.mixedGroupEnabled === true;
+
+  const change = async (what: string, does: () => Promise<void>): Promise<void> => {
+    if (await run(what, does)) await readConfig();
+  };
+  const saveFade = async (text: string): Promise<void> => {
+    const seconds = text === '' ? 0 : numberOf(text);
+    if (seconds === undefined || seconds < 0 || seconds > 20) {
+      setWrong('A fade is 0 to 20 seconds.');
+      return;
+    }
+    setWrong(null);
+    await change('fade', () => api.setPlayback({ crossfadeSec: seconds }));
+  };
+
+  const note = !config
+    ? undefined
+    : [fade > 0 ? `fades ${fade} s` : gapless ? 'gapless' : 'a short gap between tracks', mixed ? 'mixed groups' : null].filter(Boolean).join(' · ');
+  return (
+    <Row
+      name="Engine"
+      note={note}
+      on
+      act={
+        <Act onClick={() => setOpen((was) => !was)} disabled={!config} expanded={open}>
+          {open ? 'Done' : 'Change'}
+        </Act>
+      }
+    >
+      {open && (
+        <>
+          <Field name="Fade" type="number" value={String(fade)} placeholder="0" note="seconds one track fades into the next; 0 is none" onSave={saveFade} />
+          <Row
+            name="Gapless"
+            note={fade > 0 ? 'the fade takes its place while one is set' : 'one track runs into the next where the music allows'}
+            on={gapless}
+            act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={`Gapless: ${gapless ? 'turn off' : 'turn on'}`} />}
+          />
+          <Row
+            name="Mixed groups"
+            note="rooms on different speaker systems may play in one group; a group keeps to one system where it can"
+            on={mixed}
+            act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={`Mixed groups: ${mixed ? 'turn off' : 'turn on'}`} />}
+          />
+          <Said text={wrong ?? said?.text} />
+        </>
+      )}
+    </Row>
+  );
+}
+
+/** Starting the engine again: asked under the row first, since what plays stops for a moment. */
+function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
+  const api = useApi();
+  const { busy, said, run } = useChange();
+  const [asking, setAsking] = useState(false);
+  const [done, setDone] = useState(false);
+  const go = async (): Promise<void> => {
+    setDone(false);
+    if (await run('restart', () => api.reinitialize())) {
+      setAsking(false);
+      setDone(true);
+      await readInfo();
+    }
+  };
+  return (
+    <Row
+      name="Restart"
+      note={done ? 'restarted' : 'the engine starts again'}
+      on
+      act={
+        <Act onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
+          {asking ? 'Keep running' : 'Restart'}
+        </Act>
+      }
+    >
+      {asking || said ? (
+        <>
+          {asking && (
+            <div className="cx-sx-ask">
+              <p className="cx-set-say">{busy ? 'Restarting. This takes a few seconds.' : 'What plays stops for a few seconds, and every room comes back as it is set up.'}</p>
+              <Btn go onClick={() => void go()} busy={busy === 'restart'}>
+                Restart now
+              </Btn>
+            </div>
+          )}
+          <Said text={said?.text} />
+        </>
+      ) : null}
+    </Row>
+  );
+}
+
+/** What to send with a bug report: versions, where it runs and who it is, as text. */
+function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): string {
+  const audioserver = config?.system?.audioserver;
+  const host = info?.host;
+  const lines: Array<[string, string | null | undefined]> = [
+    ['mode', info ? (info.loxoneEnabled ? 'loxone' : 'standalone') : null],
+    ['server', info?.name],
+    ['core', info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : null],
+    ['sonn ui', info?.sonnUi?.installed ?? __APP_VERSION__],
+    ['admin ui', info?.adminUi?.installed],
+    ['speakers', info?.sonnClient?.installed],
+    ['runs as', runsAs(info)],
+    ['uptime', info?.uptime !== undefined ? upFor(info.uptime).replace(/^up /, '') : null],
+    ['system', host ? [host.platform, host.arch, host.release].filter(Boolean).join(' ') + (host.node ? ` · node ${host.node}` : '') : null],
+    ['host', [host?.hostname, audioserver?.ip].filter(Boolean).join(' · ')],
+    ['serial', info?.serial ?? audioserver?.macId],
+    ['rooms', info?.zones !== undefined ? String(info.zones) : null],
+  ];
+  if (info?.loxoneEnabled) {
+    lines.push(['paired', info.paired ? 'yes' : 'no']);
+    lines.push(['miniserver', [info.miniserverIp, info.miniserverSerial].filter(Boolean).join(' · ')]);
+    lines.push(['config crc', config?.rawAudioConfig?.crc32]);
+  }
+  return lines
+    .filter(([, value]) => value)
+    .map(([key, value]) => `${`${key}:`.padEnd(12)}${value}`)
+    .join('\n');
+}
+
+function Diagnostics({ info, config }: { info: ServerInfo | null; config: RoomsConfig | null }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const take = async (): Promise<void> => {
+    setCopied(await copy(diagnostics(info, config)));
+    window.setTimeout(() => setCopied(null), 2000);
+  };
+  return (
+    <Row
+      name="Diagnostics"
+      note="versions and where it runs, as text for a bug report"
+      on
+      act={
+        <Act onClick={() => void take()} disabled={!info}>
+          {copied ? 'Copied' : 'Copy'}
+        </Act>
+      }
+    >
+      {copied === false ? <Said text="The browser did not let it be copied." /> : null}
+    </Row>
   );
 }
 
