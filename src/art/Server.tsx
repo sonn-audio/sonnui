@@ -128,7 +128,6 @@ export function ServerPlace() {
     <div className="cx-home cx-server">
       <header className="cx-home-head">
         <div className="cx-home-head-words">
-          <span className="cx-home-lbl mono">{t('server.label')}</span>
           <h1 className="cx-home-greet" title={t('server.nameTitle')}>
             {info?.name ? `${info.name}.` : '\u00a0'}
           </h1>
