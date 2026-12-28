@@ -1,0 +1,153 @@
+/**
+ * Where the music comes from, as an admin sets it up: on Music, where the sources are.
+ *
+ * Music's line of sources (`Catalogue`) has a `configure` at its right for an admin; it opens this
+ * in the catalogue's place. Every source there is, in Home's own rows (`SetupRow`): the ones that
+ * are in at the top, each where its word stood in the line, and the ones that are not under them,
+ * dim, with the word that brings each in. A source opens in the settings panel: Spotify's whole
+ * setup (`SpotifyPanel`), another's sign-in and accounts (`SourcePanel`).
+ */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { FolderGlyph, RadioGlyph } from '@/art/glyphs';
+import { OWN, SERVICES, sourcesIn, type Ins, type Source } from '@/art/FirstMusic';
+import { SetupRow, brand } from '@/art/setup/parts';
+import { SourcePanel } from '@/art/setup/SourcePanel';
+import { SpotifyPanel } from '@/art/setup/SpotifySource';
+import { useApi } from '@/state/ServerContext';
+
+const SOURCE_MARK: Record<Source, ReactNode> = {
+  spotify: brand('spotify-mono'),
+  applemusic: brand('apple-music-mono'),
+  tidal: brand('tidal'),
+  amazonmusic: brand('amazon-music-mono'),
+  share: <FolderGlyph size={22} />,
+  jellyfin: brand('jellyfin'),
+  subsonic: brand('subsonic'),
+};
+
+/**
+ * A source's mark by the catalogue's name for it, for Music's line of sources: the same as its row
+ * here, so the one flies into the other. The library and the radio have the glyphs of their kind.
+ */
+export function sourceMark(service: string): ReactNode | null {
+  if (service in SOURCE_MARK) return SOURCE_MARK[service as Source];
+  if (service === 'radio') return <RadioGlyph size={22} />;
+  if (service === 'library') return <FolderGlyph size={22} />;
+  return null;
+}
+
+/** A source that is not in yet: what it would be. */
+const SOURCE_FOR: Record<Source, string> = {
+  spotify: 'not signed in',
+  applemusic: 'not signed in',
+  tidal: 'not signed in',
+  amazonmusic: 'not signed in',
+  share: 'a folder on your network',
+  jellyfin: 'your Jellyfin server',
+  subsonic: 'your Subsonic server',
+};
+
+/**
+ * Where a source stands in Music's line and here, so it flies from the one to the other (`swap`
+ * 'rooms'): by the catalogue's name for it, which is the server's.
+ */
+export function flies(source: string): CSSProperties {
+  return { '--vt-src': `cx-src-${source}` } as CSSProperties;
+}
+
+const ALL = [...SERVICES, ...OWN];
+
+function named(id: Source, name: string): string {
+  return id === 'share' ? 'Network share' : name;
+}
+
+/** `known`: which sources are in, as asked before it opened, so it opens with each in its place. */
+export function SourcesSetup({ known }: { known?: Ins | undefined }) {
+  const api = useApi();
+  const [ins, setIns] = useState<Ins>(known ?? {});
+  const [opened, setOpened] = useState<Source | null>(null);
+
+  const read = useCallback(() => {
+    api
+      .serverConfig()
+      .then((config) => setIns(sourcesIn(config)))
+      .catch(() => undefined);
+  }, [api]);
+  useEffect(read, [read]);
+
+  /* `at`: its place down the page, so the rows come up one after the other as the page opens. */
+  const tile = ({ id, name, act }: (typeof ALL)[number], at: number) => {
+    const isIn = ins[id] !== undefined;
+    const word = isIn ? undefined : (
+      <button type="button" className="cx-first-act" onClick={() => setOpened(id)}>
+        <span data-rest>{act.replace(' ↗', '')}</span>
+      </button>
+    );
+    const line = ins[id] === 'in' ? 'signed in' : (ins[id] ?? SOURCE_FOR[id]);
+    return (
+      <SetupRow
+        key={id}
+        mark={SOURCE_MARK[id]}
+        name={named(id, name)}
+        line={line}
+        on={isIn}
+        act={word}
+        onClick={isIn ? () => setOpened(id) : undefined}
+        style={{ ...flies(id), '--i': at } as CSSProperties}
+      />
+    );
+  };
+  const configured = ALL.filter(({ id }) => ins[id] !== undefined);
+  const available = ALL.filter(({ id }) => ins[id] === undefined);
+  /* The source last opened stays drawn while its panel leaves. */
+  const asked = ALL.find(({ id }) => id === opened && id !== 'spotify');
+  const kept = useRef(asked);
+  if (asked) kept.current = asked;
+  const other = kept.current;
+
+  return (
+    <div className="cx-setup-cfg">
+      <section className="cx-home-sec cx-setup-sec">
+        <div className="cx-home-sec-head">
+          <span className="cx-home-lbl mono">configured</span>
+        </div>
+        <ol className="cx-setup-list">
+          {configured.map((entry, at) => tile(entry, at))}
+          {/* Radio is always there: nothing to sign in to. */}
+          <SetupRow
+            mark={<RadioGlyph size={22} />}
+            name="Radio"
+            line="Radio Paradise and more"
+            on
+            style={{ ...flies('radio'), '--i': configured.length } as CSSProperties}
+          />
+        </ol>
+      </section>
+      {available.length > 0 && (
+        <section className="cx-home-sec cx-setup-sec">
+          <div className="cx-home-sec-head">
+            <span className="cx-home-lbl mono">available</span>
+          </div>
+          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 1 + at))}</ol>
+        </section>
+      )}
+      <SpotifyPanel
+        open={opened === 'spotify'}
+        onClose={() => {
+          setOpened(null);
+          read();
+        }}
+      />
+      <SourcePanel
+        open={asked !== undefined}
+        source={other ?? null}
+        name={other ? named(other.id, other.name) : ''}
+        mark={other ? SOURCE_MARK[other.id] : null}
+        onClose={() => {
+          setOpened(null);
+          read();
+        }}
+      />
+    </div>
+  );
+}

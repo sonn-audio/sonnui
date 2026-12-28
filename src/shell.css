@@ -1,0 +1,520 @@
+/*
+ * The shell: the splash, and the frame the player hangs in.
+ *
+ * Kept out of `art.css` because it belongs to neither the player nor the instruments — it is what is
+ * drawn *over* them, and it outlives whatever they do. It held the transition between two players as
+ * well; one of them has absorbed the other, so what is left is the arrival and the corners.
+ *
+ * The tokens are read from `styles.css`, which is imported first and defines them on `:root`.
+ */
+
+/*
+ * The product is two surfaces, and moving between them is a navigation.
+ *
+ * The player is one bundle; the admin console is a different app at a different url, so going there is a
+ * real page load and no amount of DOM animation can cross it. `@view-transition`
+ * can: same-origin cross-document transitions let the browser snapshot the outgoing page, load the
+ * incoming one, and animate between the two — and `view-transition-name` makes named elements *fly*
+ * between their old and new positions even though they belong to different documents.
+ *
+ * Which is why the mark carries a name here and in the console's hero. Press the wordmark in a player and
+ * the mark travels from the corner to the middle of the console's splash; press it there and it travels
+ * back. One object, two surfaces, one continuous gesture — the same argument as the sleeve's flight
+ * between the stage and the deck, at the scale of the whole product.
+ *
+ * Browsers without it get an ordinary navigation, which is what they got before.
+ */
+@view-transition {
+  navigation: auto;
+}
+
+/* --- the app's own frame --------------------------------------------------- */
+
+.face {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/*
+ * Installed, the app is anchored to the viewport instead of measured against it.
+ *
+ * In a browser tab `dvh` is exactly right: the dynamic viewport shrinks and grows with the
+ * toolbars, so a bottom bar rides the toolbar's edge instead of hiding behind it. Installed on iOS
+ * with a translucent status bar there are no toolbars — the web view *is* the screen — and nothing
+ * that *reports* a height agrees about that. The page is drawn from y=0, so whatever they
+ * under-report piles up at the bottom: the tab bar floating a centimetre off the edge with a black
+ * band beneath it.
+ *
+ * Two attempts went out before this one, and both failed the same way, which is what makes the
+ * third different. `@media (display-mode: standalone) { height: 100vh }` changed nothing. Then
+ * `--app-h` from `window.innerHeight` changed nothing either — so `innerHeight` there is the same
+ * short number the units give, and every remaining variation on "ask how tall the window is" would
+ * be a fourth guess at the same wrong question.
+ *
+ * So stop asking. `position: fixed; inset: 0` resolves against the viewport itself rather than
+ * against anyone's opinion of its height, which is the whole point: the bar sits on the bottom
+ * edge because it *is* the bottom edge, and its own `env(safe-area-inset-bottom)` lifts the
+ * glyphs clear of the home indicator. Only when installed — in a browser this would be the layout
+ * viewport, which does not shrink with the toolbars, and the bar would hide behind them.
+ */
+html[data-standalone] .face {
+  position: fixed;
+  inset: 0;
+  height: auto;
+}
+
+/* --- splash ---------------------------------------------------------------- */
+
+/*
+ * The mark comes home (see `Intro`).
+ *
+ * Above everything, with the app already rendered underneath. The black is a layer of its own so it
+ * can clear while the brand and the frame's two rules stay: the rules draw on black and the app
+ * comes up behind them. The arrival itself is run from script, because where the mark lands is
+ * measured; what is here is the waiting, which is the same every time.
+ */
+.intro {
+  /* The top line's brand, this many times its size: one scale puts it back. */
+  --k: 4;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+}
+
+.intro[data-leaving] {
+  pointer-events: none;
+}
+
+/* The app's own black, so that nothing changes colour when it clears. */
+.intro-black {
+  position: absolute;
+  inset: 0;
+  background: #09090a;
+}
+
+/*
+ * At the door, a light from above on the brand and the form: no colour of its own, only the black
+ * a little less black where you look. It goes before anything else does, so the app's black is
+ * what is left when the splash clears.
+ */
+.intro-black::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 46% 52% at 50% 40%, rgb(255 255 255 / 5%), transparent 72%);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.intro[data-asking]:not([data-in], [data-leaving]) .intro-black::after {
+  opacity: 1;
+  transition: opacity 1200ms ease 200ms;
+}
+
+/* The black over the frame, cut loose from the rest when the splash leaves so it can go first: see `Intro`. */
+.intro-black-cut {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: none;
+  background: #09090a;
+}
+
+.intro-lockup {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(11px * var(--k));
+  will-change: transform;
+  /* Rising to make room for the sign-in, below. */
+  transition: translate 640ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * While the splash is up it is the mark that carries the name, because on a cross-document arrival the
+ * splash is what the incoming page is showing. `Root` moves the name to the bar's copy the moment the
+ * splash is gone — two elements holding one `view-transition-name` at the same time is how a browser
+ * decides to skip the whole transition.
+ */
+.intro[data-vt] .intro-mark {
+  view-transition-name: sonn-mark;
+}
+
+/* The mark, in the product's green as the top line has it: its signature, not a glow. */
+.intro-mark {
+  flex: none;
+  width: calc(26px * var(--k));
+  height: calc(21px * var(--k));
+  overflow: visible;
+}
+
+/* The bars are a level meter while the server is asked. Negative delays (below) so each is already
+   mid-swing when it appears: a meter that is running, not a loader that starts. */
+.intro-mark rect {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    intro-bar 1050ms ease-in-out infinite,
+    intro-in 500ms ease 200ms backwards;
+}
+
+/*
+ * The roofline draws itself: a dash the length of the path, with an offset that runs out.
+ * `stroke-dasharray: 96` is that length, not a round number; change the path and it changes.
+ */
+.intro-roof {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 96;
+  stroke-dashoffset: 96;
+  animation: intro-roof 850ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms forwards;
+}
+
+.intro-mark rect:nth-child(1) { animation-delay: -0.2s, 200ms; }
+.intro-mark rect:nth-child(2) { animation-delay: -0.55s, 200ms; }
+.intro-mark rect:nth-child(3) { animation-delay: -0.4s, 200ms; }
+.intro-mark rect:nth-child(4) { animation-delay: -0.32s, 200ms; }
+.intro-mark rect:nth-child(5) { animation-delay: -0.25s, 200ms; }
+.intro-mark rect:nth-child(6) { animation-delay: -0.48s, 200ms; }
+.intro-mark rect:nth-child(7) { animation-delay: -0.12s, 200ms; }
+.intro-mark rect:nth-child(8) { animation-delay: -0.6s, 200ms; }
+.intro-mark rect:nth-child(9) { animation-delay: -0.36s, 200ms; }
+.intro-mark rect:nth-child(10) { animation-delay: -0.5s, 200ms; }
+
+@keyframes intro-bar {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+  50% {
+    transform: scaleY(1.28);
+  }
+}
+
+@keyframes intro-roof {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes intro-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The name, set as the top line sets it. */
+.intro-word {
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--k));
+  font-weight: 300;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+  color: #f7f8fa;
+  animation: intro-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 550ms backwards;
+}
+
+/*
+ * Whose house it opens to (`Intro`'s `who`): a welcome under the mark, where the wait word would be;
+ * the two are not up at once often, and then the welcome stands over the word. The name in white,
+ * the rest in the wait word's grey.
+ */
+.intro-you-row {
+  position: absolute;
+  top: calc(50% + 10.5px * var(--k) + 22px);
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.3em;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: intro-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 700ms backwards;
+}
+
+.intro-you-hello {
+  color: #8a93a0;
+}
+
+/* The type of the name's field (`Door`), weight and white alike: after a sign-in this name is laid
+   exactly over the one that was typed. */
+.intro-you {
+  color: #f7f8fa;
+}
+
+/* Signed in just now: the form goes from under the welcome that grows out of it (`Intro`). */
+.intro[data-in] .intro-door {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+/* Grown out of the form instead (see `Intro`): no rising of its own. */
+.intro[data-in] .intro-you-row {
+  animation: none;
+}
+
+.intro-you-row + .intro-wait {
+  top: calc(50% + 10.5px * var(--k) + 84px);
+}
+
+/* Only for a server that keeps silent: two seconds in, the wait says that it is one. */
+.intro-wait {
+  position: absolute;
+  top: calc(50% + 10.5px * var(--k) + 30px);
+  right: 0;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #8a93a0;
+  animation: intro-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* The frame's two rules, placed and drawn by the arrival. Brighter than the hairlines they trace,
+   which are what is left when these have dimmed. */
+.intro-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  width: 100%;
+  height: 1px;
+  background: rgb(255 255 255 / 50%);
+  transform-origin: 0 0;
+}
+
+/*
+ * Signing in: the splash standing still (see `Intro`).
+ *
+ * The mark rises to make room and its meter rests: the bars stand as the drawn mark does, and run
+ * again only while the server checks the password. Under it a form in the app's own terms: mono
+ * labels, the display face, one hairline under each field and a brighter one under the field in use,
+ * and the white pill every first action in the player has.
+ */
+.intro[data-asking] .intro-lockup {
+  translate: 0 -128px;
+}
+
+.intro[data-asking]:not([data-busy]) .intro-mark rect {
+  animation: intro-in 500ms ease 200ms backwards;
+}
+
+.intro-door {
+  position: absolute;
+  top: calc(50% - 40px);
+  left: 50%;
+  width: 320px;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  font-family: var(--font-display);
+  animation: intro-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms backwards;
+}
+
+/* Gone with the first move home: the form is not part of where the mark lands. */
+.intro[data-leaving] .intro-door {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+/* The welcome's type, centred as it is; the hairline under it is the field. Kept clear of the
+   arrow on both sides, so a name stands in the middle of its line whatever line it is on. */
+.intro-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 40px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 300;
+  text-align: center;
+  color: #f7f8fa;
+  caret-color: #f7f8fa;
+}
+
+/*
+ * The hairline under a field, drawn from the middle as the form comes up, as the frame draws
+ * itself; brighter under the field in use.
+ */
+.intro-field {
+  position: relative;
+}
+
+.intro-field::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: rgb(255 255 255 / 14%);
+  pointer-events: none;
+  animation: intro-draw 900ms cubic-bezier(0.42, 0, 0.36, 1) 420ms backwards;
+  transition: background-color 200ms ease;
+}
+
+.intro-field + .intro-field::after {
+  animation-delay: 520ms;
+}
+
+.intro-field:focus-within::after {
+  background: rgb(255 255 255 / 55%);
+}
+
+@keyframes intro-draw {
+  from {
+    scale: 0 1;
+  }
+}
+
+.intro-input::placeholder {
+  color: #4b525c;
+  opacity: 1;
+}
+
+/* The field in use is told by its line, brighter (`.intro-field`), not by a ring around it. */
+.intro-input:focus,
+.intro-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.intro-input:disabled {
+  color: #8a93a0;
+}
+
+/* A browser that filled in a saved password paints the field its own colour; this keeps the black. */
+.intro-input:-webkit-autofill {
+  -webkit-text-fill-color: #f7f8fa;
+  -webkit-box-shadow: inset 0 0 0 40px #09090a;
+}
+
+/* The way in: a thumb's size to press, a small round to see, at the end of the password's line. */
+.intro-go {
+  position: absolute;
+  right: -8px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4b525c;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+
+.intro-go::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #f7f8fa;
+  scale: 0.6;
+  opacity: 0;
+  transition:
+    scale 260ms cubic-bezier(0.34, 1.5, 0.64, 1),
+    opacity 200ms ease;
+}
+
+.intro-go svg {
+  position: relative;
+}
+
+/* Something to send: the white round comes up under the arrow. While the server checks it stays. */
+.intro-go:not(:disabled),
+.intro[data-busy] .intro-go {
+  color: #0b0b0d;
+}
+
+.intro-go:not(:disabled)::before,
+.intro[data-busy] .intro-go::before {
+  scale: 1;
+  opacity: 1;
+}
+
+/* Nothing to send yet: no way in drawn either. It comes, white, when there is. */
+.intro-go:disabled {
+  color: transparent;
+  cursor: default;
+}
+
+.intro-note {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 300;
+  line-height: 1.5;
+  text-align: center;
+  color: #6c7480;
+}
+
+.intro-note[data-said] {
+  color: #d5d9df;
+  animation: intro-rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* A narrow window: the same brand, three times its size. */
+@media (max-width: 520px) {
+  .intro {
+    --k: 3;
+  }
+
+  .intro[data-asking] .intro-lockup {
+    translate: 0 -150px;
+  }
+
+  .intro-door {
+    width: min(320px, calc(100vw - 64px));
+  }
+}
+
+/* Less motion: the mark stands drawn and still, and the arrival is a dissolve (see `Intro`). */
+@media (prefers-reduced-motion: reduce) {
+  .intro-mark rect,
+  .intro-roof,
+  .intro-word,
+  .intro-wait,
+  .intro-you-row,
+  .intro-door,
+  .intro-note,
+  .intro-field::after {
+    animation: none;
+  }
+
+  .intro-lockup {
+    transition: none;
+  }
+
+  .intro-roof {
+    stroke-dashoffset: 0;
+  }
+}

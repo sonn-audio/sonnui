@@ -1,0 +1,247 @@
+/**
+ * The art player's derived model: one room, as the stage needs it.
+ *
+ * The technical player reads `ApiZoneState` directly, field by field, because being able to see the
+ * wire shape *is* the point over there. The art player wants the opposite — one flat object with
+ * everything already decided (is it live, what is the source called, how far through are we, who is
+ * playing along) so a component can be markup and nothing else. Every derivation that would
+ * otherwise be repeated in the desktop stage, the mobile stage, the mini bar and the room chips
+ * happens once here.
+ *
+ * Two rules from the contract shape all of it:
+ *
+ *  - **A group is the music.** No room leads it; transport on any of its rooms acts on all of them.
+ *    Playback — the record, its position, the queue — is read from one room of it (see `musicOf`);
+ *    volume and the room's own name come from the zone you selected.
+ *  - **`source.seekable` decides whether there is a timeline** — not `duration === 0`. A live
+ *    stream is not a zero-length track, and reading it off the duration makes every station look
+ *    like a broken file.
+ */
+import { useMemo } from 'react';
+import { useLiveProgress } from '@/state/useLiveProgress';
+import { formatTime } from '@/lib/format';
+import type { ApiGroup, ApiZoneState } from '@/api/types';
+import { outsideLine } from '@/art/outside';
+
+export type Cur = {
+  /** The room the UI is pointed at — its name, its volume. */
+  zone: ApiZoneState | null;
+  /** The room the music is read from: see `musicOf`. The zone itself when it plays alone. */
+  music: ApiZoneState | null;
+  name: string;
+  hasTrack: boolean;
+  isPlaying: boolean;
+  /** Radio, a line-in, anything the server says cannot be seeked. */
+  isLive: boolean;
+  /**
+   * Which of the transport's controls do something here, as the server says (`zone.transport`).
+   * All of them when it does not say.
+   */
+  can: { skip: boolean; shuffle: boolean; repeat: boolean };
+  /** Where the sound comes from when the speaker plays a source of its own, else null. See `outside.ts`. */
+  outside: string | null;
+  /** Whether to draw a timeline at all. */
+  showBar: boolean;
+  title: string;
+  artist: string;
+  album: string;
+  /** The provenance line: a station, a service, an input. Uppercased for the mono chip. */
+  source: string;
+  elapsedSec: number;
+  durationSec: number;
+  /** `43%`, ready to drop into a `width`. */
+  pct: string;
+  elapsed: string;
+  /** `-2:04`, or empty when there is nothing to count down to. */
+  remain: string;
+  volume: number;
+  volumePct: string;
+  /** The zone's own ceiling — sliders run to this, never to 100. */
+  volumeMax: number;
+  grouped: boolean;
+  /** How many *other* rooms are playing along. */
+  groupExtra: number;
+  shuffle: boolean;
+  repeat: boolean;
+  /** Why the last attempt failed, when it did. */
+  error: string | null;
+  /** Motion artwork for the sleeve, when the provider has any. See `art/motionUrl`. */
+  motion: string | undefined;
+};
+
+const IDLE_TITLE = 'Nothing playing';
+
+const EVERYTHING = { skip: true, shuffle: true, repeat: true };
+
+/**
+ * The room a zone's music is read from.
+ *
+ * Every room of a group shows the group's music, so any of them would do for what is on; the queue is
+ * the one thing a server may still keep with the room the music came from. So: the group's `origin`
+ * while it is still in the group, else the zone itself.
+ */
+export function musicOf(zone: ApiZoneState | null, zones: ApiZoneState[]): ApiZoneState | null {
+  if (!zone) {
+    return null;
+  }
+  const group = zone.group;
+  const id = group && group.members.includes(group.origin) ? group.origin : zone.id;
+  return zones.find((candidate) => candidate.id === id) ?? zone;
+}
+
+export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
+  const music = useMemo(() => musicOf(zone, zones), [zone, zones]);
+
+  // Interpolated between the server's once-a-second ticks, so the timeline is smooth without the
+  // client ever becoming the authority on where we are.
+  const elapsedSec = useLiveProgress(music);
+
+  return useMemo<Cur>(() => {
+    const track = music?.track ?? null;
+    const source = music?.source ?? null;
+    const duration = music?.duration ?? 0;
+    // Clamped, because interpolation can run a fraction past the end between the last tick and the
+    // track change that follows it.
+    const elapsed = duration > 0 ? Math.min(elapsedSec, duration) : elapsedSec;
+    const live = Boolean(source && !source.seekable);
+    const members = zone?.group?.members ?? [];
+    const max = zone?.volumeLimits.max ?? 100;
+    const volume = Math.min(zone?.volume ?? 0, max);
+
+    return {
+      zone,
+      music,
+      name: zone?.name ?? '',
+      hasTrack: Boolean(track),
+      isPlaying: music?.state === 'playing',
+      isLive: live,
+      outside: outsideLine(music),
+      can: music?.transport ?? EVERYTHING,
+      showBar: Boolean(track) && !live && duration > 0,
+      // A station usually has no track title until the stream's metadata arrives; the source name
+      // is the honest stand-in, and it is what the room is actually playing.
+      title: track?.title || source?.name || IDLE_TITLE,
+      artist: track?.artist ?? '',
+      album: track?.album ?? '',
+      /*
+       * The provenance chip, or nothing at all.
+       *
+       * `source.kind` is deliberately *not* a fallback: it is a machine word for what the audio is
+       * (`track`, `radio`, `linein`) and a chip reading "TRACK" beside a track title says nothing.
+       * Several real sources arrive with an empty `name` — a radio station whose metadata has not
+       * landed, the local library — and for those the honest render is no
+       * chip, which is what an empty string produces here.
+       */
+      source: (source?.name ?? '').toUpperCase(),
+      elapsedSec: elapsed,
+      durationSec: duration,
+      pct: duration > 0 ? `${Math.max(0, Math.min(100, (elapsed / duration) * 100))}%` : '0%',
+      elapsed: formatTime(elapsed),
+      remain: duration > 0 ? `-${formatTime(Math.max(0, duration - elapsed))}` : '',
+      volume,
+      // Percent of the room's *own* range, so a zone capped at 60 still fills its slider.
+      volumePct: `${max > 0 ? (volume / max) * 100 : 0}%`,
+      volumeMax: max,
+      grouped: members.length > 1,
+      groupExtra: Math.max(0, members.length - 1),
+      motion: track?.animatedCoverUrl,
+      shuffle: music?.shuffle ?? false,
+      repeat: (music?.repeat ?? 'off') !== 'off',
+      error: music?.error ?? zone?.error ?? null,
+    };
+  }, [zone, music, elapsedSec]);
+}
+
+/**
+ * A channel: one music in the house — a group, or a room playing alone — as the rooms and Home show it.
+ *
+ * Built from `group` rather than from a client-side notion of grouping, so what is drawn is what the
+ * server thinks plays as one. `music` is the room it is read from (see `musicOf`); `members` are its
+ * rooms in the house's order.
+ */
+export type Channel = {
+  /** The group's id, or `room-<id>` for a room alone. */
+  key: string;
+  music: ApiZoneState;
+  members: ApiZoneState[];
+  group: ApiGroup | null;
+  /** A short label that is still unique across the strip. */
+  short: string;
+  playing: boolean;
+  hasTrack: boolean;
+};
+
+/**
+ * A room that has a record to show: something playing, or something paused that has a picture. A
+ * line-in with no signal is a room with nothing on, whatever its transport says.
+ */
+export function isLit(channel: Channel): boolean {
+  return channel.hasTrack && (channel.playing || Boolean(channel.music.track?.coverUrl));
+}
+
+/** What the house is doing, as one line: "2 playing · 1 paused · 4 quiet". Empty for no rooms. */
+export function houseTally(channels: Channel[]): string {
+  const lit = channels.filter(isLit);
+  const playing = lit.filter((channel) => channel.playing).length;
+  const paused = lit.length - playing;
+  /* Said as the room's own line says it: a speaker that is off is off, not quiet. */
+  const off = channels.filter((channel) => !isLit(channel) && channel.music.powerState?.power === 'off').length;
+  const quiet = channels.length - lit.length - off;
+  return [
+    playing > 0 ? `${playing} playing` : '',
+    paused > 0 ? `${paused} paused` : '',
+    quiet > 0 ? `${quiet} quiet` : '',
+    off > 0 ? `${off} off` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * Shortens room names for the chip row, keeping them distinguishable.
+ *
+ * "Living room" and "Living room upstairs" both truncate to "LIVING RO…", which is worse than not
+ * shortening at all — so a name only loses its tail while the result stays unique among the others.
+ */
+function shortName(name: string, all: string[]): string {
+  const target = name.trim();
+  const others = all.filter((candidate) => candidate !== target);
+  for (let length = 4; length < target.length; length += 1) {
+    const prefix = target.slice(0, length);
+    if (!others.some((other) => other.startsWith(prefix))) {
+      return prefix;
+    }
+  }
+  return target;
+}
+
+export function channelsOf(zones: ApiZoneState[]): Channel[] {
+  const seen = new Set<string>();
+  const channels: Channel[] = [];
+
+  for (const zone of zones) {
+    const group = zone.group && zone.group.members.length > 1 ? zone.group : null;
+    const key = group ? group.id : `room-${zone.id}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    const members = group ? zones.filter((candidate) => group.members.includes(candidate.id)) : [zone];
+    const music = musicOf(zone, zones) ?? zone;
+    channels.push({
+      key,
+      music,
+      members: members.length > 0 ? members : [zone],
+      group,
+      short: music.name,
+      playing: music.state === 'playing',
+      hasTrack: Boolean(music.track),
+    });
+  }
+
+  const names = channels.map((channel) => channel.music.name.trim());
+  return channels.map((channel) => ({
+    ...channel,
+    short: shortName(channel.music.name, names).toUpperCase(),
+  }));
+}

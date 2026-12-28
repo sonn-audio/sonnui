@@ -1,0 +1,127 @@
+/**
+ * Bluetooth into the room, as a page of its setup: a phone pairs with a Sonn Client and plays here.
+ *
+ * The radio is the box's, so which box carries the room's Bluetooth is chosen here, nearly always
+ * the one that plays the room. Pairing is asked of that box: it becomes findable for a while, and
+ * the phones it knows are listed with what they play.
+ */
+import { useEffect } from 'react';
+import type { RoomBluetooth } from '@/api/client';
+import { useApi } from '@/state/ServerContext';
+import { Act, ChoiceRow, Field, Lbl, PageHead, Row, Said, Toggle, useChange, numberOf } from '@/art/setup/parts';
+import type { SetupProps } from '@/art/setup/RoomSetup';
+import { deviceLabel, deviceOfPlayer, outputOf, sendspinClientOf } from '@/art/setup/room';
+
+/** How long the box is findable when nothing is set, in seconds. */
+const FINDABLE_S = 120;
+/** How often the box's report is asked for while pairing is under way. */
+const WATCH_MS = 4000;
+
+export function BluetoothPage(props: SetupProps & { back: () => void }) {
+  const { room, devices, save, reloadDevices, back } = props;
+  const api = useApi();
+  const { busy, said, run } = useChange();
+  const config = room.inputs?.bluetooth ?? null;
+  const enabled = config?.enabled === true;
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const timer = window.setInterval(() => void reloadDevices(), WATCH_MS);
+    return () => window.clearInterval(timer);
+  }, [enabled, reloadDevices]);
+
+  const follows = deviceOfPlayer(devices, sendspinClientOf(outputOf(room)));
+  const device = config?.deviceId ? devices.find((entry) => entry.deviceId === config.deviceId) : follows;
+  const status = device?.status?.bluetooth;
+  const phones = status?.devices ?? [];
+
+  const update = (change: Partial<RoomBluetooth>): Promise<boolean> =>
+    run('config', () => save({ inputs: { ...(room.inputs ?? {}), bluetooth: { ...(config ?? {}), enabled: true, ...change } } }));
+
+  return (
+    <div className="cx-set">
+      <PageHead title="Bluetooth" back={back} lead={`A phone pairs with the speaker of ${room.name} and plays to the room, as to any Bluetooth speaker. It needs a Sonn Client with a radio.`} />
+      <Row
+        name="Bluetooth"
+        note={enabled ? 'phones can play here' : 'off'}
+        on={enabled}
+        act={
+          <Toggle
+            on={enabled}
+            busy={busy === 'config'}
+            onChange={(next) => void run('config', () => save({ inputs: { ...(room.inputs ?? {}), bluetooth: next ? { ...(config ?? {}), enabled: true } : null } }))}
+          />
+        }
+      />
+      {enabled && (
+        <>
+          <ChoiceRow
+            name="Radio of"
+            value={config?.deviceId ?? ''}
+            options={[
+              { value: '', label: follows ? `the speaker in this room, ${deviceLabel(follows)}` : 'the speaker in this room' },
+              ...devices.map((entry) => ({ value: entry.deviceId, label: `${deviceLabel(entry)}${entry.online ? '' : ' (offline)'}` })),
+            ]}
+            onPick={(deviceId) => void update({ deviceId: deviceId || undefined })}
+          />
+          <Field name="Shown to phones as" value={config?.publishName ?? ''} placeholder={room.name} onSave={(publishName) => void update({ publishName: publishName || undefined })} />
+          <Field
+            name="Findable for"
+            note="seconds after pair a phone"
+            type="number"
+            value={config?.discoverableSeconds !== undefined ? String(config.discoverableSeconds) : ''}
+            placeholder={String(FINDABLE_S)}
+            onSave={(value) => void update({ discoverableSeconds: numberOf(value) })}
+          />
+          <Field name="Passkey" note="for a phone that asks for one" value={config?.pin ?? ''} placeholder="none" onSave={(pin) => void update({ pin: pin || undefined })} />
+          <Row
+            name="The phone controls the room"
+            note="its play, pause and skip, and what it plays"
+            on={config?.control !== false}
+            act={<Toggle on={config?.control !== false} onChange={(control) => void update({ control })} />}
+          />
+          <Said text={said?.what === 'config' ? said.text : null} />
+
+          <Lbl>Phones</Lbl>
+          {!device ? (
+            <p className="cx-set-say">No Sonn Client carries this room's Bluetooth. Give the room a Sonn Client as its speaker, or pick one above.</p>
+          ) : (
+            <>
+              <Row
+                name={status?.discoverable ? `Findable now as ${status.name || config?.publishName || room.name}` : 'Pair a phone'}
+                note={status?.discoverable ? 'look for it in the phone’s Bluetooth settings' : `makes ${deviceLabel(device)} findable for a while`}
+                on={status?.discoverable === true}
+                act={
+                  !status?.discoverable && (
+                    <Act onClick={() => void run('pair', () => api.sonnCommand(device.deviceId, 'bluetooth_discoverable'))} busy={busy === 'pair'}>
+                      Pair a phone
+                    </Act>
+                  )
+                }
+              />
+              {phones.map((phone) => (
+                <Row
+                  key={phone.address}
+                  name={phone.name || phone.address}
+                  note={[phone.streaming ? 'playing' : phone.connected ? 'connected' : 'paired', phone.address].join(' · ')}
+                  on={phone.connected === true}
+                  act={
+                    <Act onClick={() => void run(phone.address, () => api.sonnCommand(device.deviceId, 'bluetooth_forget', [phone.address]))} busy={busy === phone.address}>
+                      Forget
+                    </Act>
+                  }
+                >
+                  {phone.streaming && status?.now_playing && (
+                    <span className="cx-set-facts">{[status.now_playing.title, status.now_playing.artist, status.now_playing.album].filter(Boolean).join(' · ')}</span>
+                  )}
+                </Row>
+              ))}
+              {status?.last_error && <p className="cx-set-say">{status.last_error}</p>}
+              <Said text={said && said.what !== 'config' ? said.text : null} />
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

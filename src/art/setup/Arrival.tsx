@@ -1,0 +1,285 @@
+/**
+ * A Miniserver's rooms coming in, shown by device: the wait, and the arrival.
+ *
+ * One way to wait for a Miniserver, wherever the player does: in configure (`Configure`) and in a
+ * new server's first run (`FirstRun`). The AudioServer's row stands as it will, its outputs empty
+ * where its rooms will be, with what to do in Loxone Config under it. When the rooms are all there
+ * the wait is left in one movement: each output flies into the room that came to it (`--vt-out`,
+ * `arrive` in `app.css`), and every device's row says how many it received.
+ */
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { ApiZoneState } from '@/api/types';
+import { SpeakerGlyph } from '@/art/glyphs';
+import { swap } from '@/art/movement';
+
+/** How many rooms an AudioServer has outputs for, once its stereo outputs are separated, and an extension. */
+export const SERVER_OUTPUTS = 4;
+export const EXTENSION_OUTPUTS = 2;
+
+/** How long a pairing may take before the page says why it may not come. */
+const SLOW_PAIRING_S = 45;
+
+/** A serial as Loxone Config shows it: the MAC address, in pairs. */
+export function serialWords(serial: string): string {
+  return serial.match(/.{2}/g)?.join(':') ?? serial;
+}
+
+export function roomCount(count: number): string {
+  return count === 1 ? '1 room' : `${count} rooms`;
+}
+
+/** The AudioServer's output a room stands on, which the wait showed empty; none on an extension. */
+export function outputSlot(extension: boolean, index: number): number | undefined {
+  return !extension && index < SERVER_OUTPUTS ? index : undefined;
+}
+
+/**
+ * The wait, held until the rooms are all there and then left in one movement. `received`: they came
+ * in while this was open, which the page says for as long as it stays.
+ */
+export function useArrival(awaiting: boolean): { waiting: boolean; received: boolean } {
+  const [held, setHeld] = useState(awaiting);
+  const [received, setReceived] = useState(false);
+  useEffect(() => {
+    if (awaiting) setHeld(true);
+    else if (held)
+      swap(() => {
+        setHeld(false);
+        setReceived(true);
+      }, 'arrive');
+  }, [awaiting, held]);
+  return { waiting: awaiting || held, received };
+}
+
+/** After a while without a pairing, the page says why it may not come. */
+export function useSlowPairing(awaiting: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!awaiting) return undefined;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_PAIRING_S * 1000);
+    return () => window.clearTimeout(timer);
+  }, [awaiting]);
+  return slow;
+}
+
+/** Waiting, or come in: the light before the words, breathing while it waits, still once it is done. */
+function Listening({ done, children }: { done?: boolean; children: ReactNode }) {
+  return (
+    <span className="cx-home-lbl mono cx-cfg-listening" data-done={done || undefined} role="status">
+      <i aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A device's head: its name, what it is when the name does not say, and at the right how its rooms
+ * stand and its serial, with anything more to do with it after them.
+ */
+function DeviceHead({
+  name,
+  extension,
+  serial,
+  rooms,
+  children,
+}: {
+  name: string;
+  extension: boolean;
+  serial: string;
+  /** How many it has, and whether they just came in; null while they are awaited. */
+  rooms: { count: number; received: boolean } | null;
+  children?: ReactNode;
+}) {
+  // Said once: a device called what it is does not need telling twice.
+  const kind = extension ? 'Extension' : 'AudioServer';
+  const sr = serial ? `sr ${serialWords(serial)}` : '';
+  return (
+    <div className="cx-cfg-dev-head">
+      <span className="cx-home-lbl mono">{name}</span>
+      {!name.toLowerCase().includes(kind.toLowerCase()) && (
+        <span className="cx-home-lbl mono" data-dim>
+          {kind}
+        </span>
+      )}
+      <span className="cx-cfg-dev-sr">
+        {rooms === null || (rooms.received && rooms.count > 0) ? (
+          <>
+            {rooms === null ? <Listening>awaiting rooms</Listening> : <Listening done>{roomCount(rooms.count)} received</Listening>}
+            {sr && (
+              <span className="cx-home-lbl mono" data-dim>
+                {sr}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="cx-home-lbl mono" data-dim>
+            {[roomCount(rooms.count), sr].filter(Boolean).join(' · ')}
+          </span>
+        )}
+        {children}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * A device's row: its head, then its rooms (`children`, as `RoomSleeve`s) and the outputs still free.
+ * `actions`: what more can be done with the device, after its serial.
+ */
+export function DeviceRow({
+  serial,
+  name,
+  extension,
+  count,
+  received,
+  actions,
+  children,
+}: {
+  serial: string;
+  name: string;
+  extension: boolean;
+  count: number;
+  received: boolean;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const slots = extension ? EXTENSION_OUTPUTS : SERVER_OUTPUTS;
+  return (
+    <section className="cx-cfg-dev">
+      <DeviceHead name={name} extension={extension} serial={serial} rooms={{ count, received }}>
+        {actions}
+      </DeviceHead>
+      {count === 0 ? (
+        <p className="cx-cfg-none">No rooms configured for this device.</p>
+      ) : (
+        <>
+          {children}
+          {Array.from({ length: Math.max(0, slots - count) }, (_, index) => (
+            <span className="cx-cfg-free" key={`free-${index}`} aria-hidden="true">
+              <span>free</span>
+            </span>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * A room in a device's row: Home's sleeve and name. With `onClick` it opens what is over it
+ * (`children`); `slot` is the AudioServer's output it came to, for the movement in.
+ */
+export function RoomSleeve({
+  zone,
+  slot,
+  cover,
+  title,
+  current,
+  trouble,
+  onClick,
+  children,
+}: {
+  zone: ApiZoneState;
+  slot?: number | undefined;
+  cover?: string | undefined;
+  title?: string;
+  current?: boolean;
+  trouble?: boolean;
+  onClick?: () => void;
+  children?: ReactNode;
+}) {
+  const style = {
+    '--vt-cov': `cx-room-${zone.id}`,
+    '--vt-name': `cx-room-name-${zone.id}`,
+    ...(slot === undefined ? null : { '--vt-out': `cx-out-${slot}` }),
+  } as CSSProperties;
+  const inner = (
+    <>
+      <span className="cx-home-room-cov" style={cover ? { backgroundImage: cover } : undefined}>
+        {!cover && <SpeakerGlyph size={20} />}
+        {children}
+      </span>
+      <span className="cx-home-room-name mono">
+        <span>{zone.name}</span>
+        <em>#{zone.id}</em>
+      </span>
+    </>
+  );
+  const marks = { 'data-current': current || undefined, 'data-trouble': trouble || undefined };
+  return onClick ? (
+    <button type="button" className="cx-home-room cx-cfg-room" {...marks} onClick={onClick} title={title} style={style}>
+      {inner}
+    </button>
+  ) : (
+    <span className="cx-home-room cx-cfg-room" {...marks} style={style}>
+      {inner}
+    </span>
+  );
+}
+
+/**
+ * The AudioServer waiting: its row as it will be, the outputs empty where its rooms will stand. Two
+ * it always has; three and four only once they are separated in Loxone Config.
+ */
+export function AwaitingRow({ serial }: { serial: string }) {
+  return (
+    <section className="cx-cfg-dev">
+      <DeviceHead name="AudioServer" extension={false} serial={serial} rooms={null} />
+      {Array.from({ length: SERVER_OUTPUTS }, (_, index) => (
+        <span className="cx-cfg-await" key={index} data-maybe={index >= 2 || undefined} aria-hidden="true">
+          <i style={{ '--vt-out': `cx-out-${index}` } as CSSProperties} />
+          <span className="cx-home-room-name mono">
+            <span>output {index + 1}</span>
+          </span>
+        </span>
+      ))}
+    </section>
+  );
+}
+
+/** What to do in Loxone Config to pair the server, the serial to pick said in its step. */
+export function PairSteps({ serial }: { serial: string }) {
+  return (
+    <ol className="cx-first-steps">
+      <li>
+        <span>
+          <em>Audio</em> in the periphery tree, then <em>Audioserver Search</em> in the menu bar.
+        </span>
+      </li>
+      <li>
+        <span>
+          {serial ? (
+            <>
+              Pick <em>{serialWords(serial)}</em>, give it a name and a room, and add it with <em>Pair Device</em>.
+            </>
+          ) : (
+            <>
+              Pick this server, give it a name and a room, and add it with <em>Pair Device</em>.
+            </>
+          )}
+        </span>
+      </li>
+      <li>
+        <span>
+          <em>Separate Stereo Output</em> on both outputs: four rooms instead of two, each in stereo.
+        </span>
+      </li>
+      <li>
+        <span>Save the program in the Miniserver. It pairs once that has restarted.</span>
+      </li>
+    </ol>
+  );
+}
+
+/** The steps under the AudioServer's row in configure, and after a while why it may not come. */
+export function WaitSteps({ serial, slow }: { serial: string; slow: boolean }) {
+  return (
+    <section className="cx-cfg-dev cx-cfg-wait">
+      <div className="cx-cfg-wait-steps">
+        <PairSteps serial={serial} />
+        {slow && <p className="cx-first-foot">Not in the search? Loxone Config only finds servers on the Miniserver&rsquo;s own network.</p>}
+      </div>
+    </section>
+  );
+}

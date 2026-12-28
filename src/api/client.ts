@@ -1,0 +1,1394 @@
+/**
+ * The `/api/v1` HTTP client.
+ *
+ * One method per endpoint, and *only* endpoints that exist — no `/admin/api`, no port
+ * 7091, no undocumented back doors. That is deliberate: this player doubles as the test
+ * of whether the public contract is complete, and a private fallback smuggled in here
+ * would hide exactly the gap we are looking for. Anything the API cannot do is reported
+ * to the server rather than worked around here.
+ *
+ * Reading live state does **not** happen here — that is `events.ts`. This class is the
+ * command surface plus the collection reads (queue, favourites, recents) that SSE does
+ * not carry.
+ */
+import { CLIENT_LABEL } from './identity';
+import type {
+  Catalogue,
+  CatalogueKind,
+  CataloguePage,
+  CatalogueQuery,
+  Discover,
+  ContentAbout,
+  ContentItem,
+  ContentListing,
+  ContentSearchResult,
+  ContentService,
+  SearchOptions,
+} from './content';
+import type {
+  ApiAlertRequest,
+  ApiDestination,
+  ApiLocalDestination,
+  ApiPlaylist,
+  ApiFavorite,
+  ApiFavorites,
+  ApiGroupResult,
+  ApiHealthReport,
+  ApiInput,
+  ApiQueue,
+  ApiReadyReport,
+  ApiRecents,
+  ApiRepeatMode,
+  ApiSession,
+  ApiZoneEqualizer,
+  ApiZoneState,
+} from './types';
+
+/**
+ * A `4xx`/`5xx` from the API, carrying the server's own error code.
+ *
+ * The contract documents a closed-ish set of codes (`zone-not-found`, `invalid-volume`,
+ * …), so `code` is what the UI branches on; `status` is kept for the cases where the
+ * code is absent (a proxy error, an HTML 502).
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message?: string,
+    /** The rest of the server's body — `service-unavailable` names the service and the reason. */
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(message ?? code);
+    this.name = 'ApiError';
+  }
+}
+
+/** How long a command may take before we give up on it. */
+const REQUEST_TIMEOUT_MS = 10_000;
+/** A sign-in or a share the server tries out before it answers: it talks to somebody else first. */
+const TRYING_TIMEOUT_MS = 45_000;
+/** An update: the server downloads and installs before it answers. */
+const UPDATE_TIMEOUT_MS = 10 * 60_000;
+
+/**
+ * Whether a body is the about panel's own shape.
+ *
+ * The one route this client checks rather than trusts, because it is the one route that may not
+ * exist: a proposed surface is answered by servers that predate it, and a wrong 200 there costs
+ * a crash instead of a missing panel. `similar` is the field the page indexes into, so it is the
+ * field that decides — a body without it is not an about, whatever else it is.
+ */
+function isAbout(body: unknown): body is ContentAbout {
+  if (typeof body !== 'object' || body === null) {
+    return false;
+  }
+  return Array.isArray((body as Partial<ContentAbout>).similar);
+}
+
+export class ApiClient {
+  /** Absolute base without a trailing slash, e.g. `http://host:7090`. */
+  private readonly origin: string;
+
+  constructor(origin: string) {
+    this.origin = origin.replace(/\/+$/, '');
+  }
+
+  /** Where `/api/v1` lives, for building URLs the UI needs directly (cover art). */
+  get base(): string {
+    return `${this.origin}/api/v1`;
+  }
+
+  // --- reading ---------------------------------------------------------------
+
+  async getZones(): Promise<ApiZoneState[]> {
+    const { zones } = await this.request<{ zones: ApiZoneState[] }>('GET', '/zones');
+    return zones;
+  }
+
+  getZone(zoneId: number): Promise<ApiZoneState> {
+    return this.request('GET', `/zones/${zoneId}`);
+  }
+
+  /** Server-level, not per zone: an input is selectable from anywhere. */
+  async getInputs(): Promise<ApiInput[]> {
+    const { inputs } = await this.request<{ inputs: ApiInput[] }>('GET', '/inputs');
+    return inputs;
+  }
+
+  // --- destinations ----------------------------------------------------------
+
+  /**
+   * Everywhere audio can be sent: the configured zones, plus **your own** local destination.
+   *
+   * `clientId` is what makes a tab visible to itself. The list is otherwise zones only — a
+   * browser tab is not a room, so it appears in nobody else's list, not in `GET /zones`, and not
+   * in the event stream. Send nothing and you get the zones.
+   */
+  async getDestinations(clientId?: string): Promise<ApiDestination[]> {
+    const { destinations } = await this.request<{ destinations: ApiDestination[] }>(
+      'GET',
+      '/destinations',
+      undefined,
+      clientId ? { 'X-Sonn-Client-Id': clientId } : undefined,
+    );
+    return destinations;
+  }
+
+  /**
+   * Registers this client as somewhere audio can be sent, and returns how to connect.
+   *
+   * Pass a previously-issued `clientId` to reclaim the same registration. That is what a page
+   * reload needs: without it every refresh leaves an orphan destination behind until it times
+   * out, which is visible to everyone else browsing the destination list.
+   */
+  registerLocalDestination(name: string, clientId?: string): Promise<ApiLocalDestination> {
+    return this.request('POST', '/destinations/local', {
+      name,
+      // What this app is, for the admin: `name` is what its own user reads.
+      client: CLIENT_LABEL,
+      ...(clientId ? { clientId } : {}),
+    });
+  }
+
+  /** Removes a local destination early. Refuses a configured zone — not this route's to delete. */
+  unregisterLocalDestination(id: string): Promise<void> {
+    return this.command('DELETE', `/destinations/local/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * Transport on a destination rather than a zone.
+   *
+   * The same verbs as their `/zones/{id}/…` counterparts, and for a configured zone the same
+   * thing — the id *is* the zone id. Needed because a local destination has no zone, so
+   * `/zones/9000/play` would 404.
+   */
+  playDestination(id: string, uri?: string): Promise<void> {
+    return this.command('POST', `/destinations/${encodeURIComponent(id)}/play`, uri ? { uri } : undefined);
+  }
+
+  pauseDestination(id: string): Promise<void> {
+    return this.command('POST', `/destinations/${encodeURIComponent(id)}/pause`);
+  }
+
+  setDestinationVolume(id: string, volume: number): Promise<void> {
+    return this.command('PUT', `/destinations/${encodeURIComponent(id)}/volume`, {
+      volume: Math.round(volume),
+    });
+  }
+
+  // --- content ---------------------------------------------------------------
+
+  /** The configured content services, each with what it can actually search. */
+  async getServices(): Promise<ContentService[]> {
+    const { services } = await this.request<{ services: ContentService[] }>('GET', '/services');
+    return services;
+  }
+
+  /**
+   * Lists a container's children, or the services themselves when `id` is omitted.
+   *
+   * Paginates on **`offset`**, not `start` — the one place the content routes differ from the
+   * zone collections, which take `start`. Worth not papering over: a client that sends the
+   * wrong one silently gets page one forever.
+   */
+  browse(id?: string, offset = 0, limit = 100): Promise<ContentListing> {
+    const path = id ? `/browse/${encodeURIComponent(id)}` : '/browse';
+    return this.request(`GET`, `${path}?offset=${offset}&limit=${limit}`);
+  }
+
+  /** Describes one id without browsing its parent — the deep-link / stored-id case. */
+  item(id: string): Promise<ContentItem> {
+    return this.request('GET', `/items/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * The story around an id — a biography, related items — when the server can tell one.
+   *
+   * A **proposed** route (`docs/PROPOSAL-item-about.md`): the server enriches from a cloud
+   * metadata service and caches; this player renders whatever arrives. 404 is the ordinary
+   * answer — an older server, no enrichment configured, an item nobody has written about — so it
+   * resolves null the way `waveform` does, rather than throwing over a page that renders fine
+   * without it.
+   */
+  async itemAbout(id: string): Promise<ContentAbout | null> {
+    try {
+      const body = await this.request<unknown>('GET', `/items/${encodeURIComponent(id)}/about`);
+      // A proposed route is one a server may not have, and "does not have it" has been spelled
+      // more than one way: a server whose `/items/{id}` route matched greedily answered 200 with
+      // the *item* instead, whose shape has no `similar` — and a page that trusted the type
+      // crashed on the panel it was about to skip. So the shape is checked rather than declared:
+      // anything that is not an about is the same nothing a 404 is.
+      return isAbout(body) ? body : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Searches across services, grouped by kind.
+   *
+   * `kinds` is more than a filter: a provider that cannot search a kind is skipped for it
+   * rather than asked and ignored, so narrowing genuinely costs less.
+   */
+  search(query: string, opts: SearchOptions = {}): Promise<ContentSearchResult> {
+    const params = new URLSearchParams({ q: query });
+    if (opts.kinds?.length) {
+      params.set('kind', opts.kinds.join(','));
+    }
+    if (opts.services?.length) {
+      params.set('service', opts.services.join(','));
+    }
+    if (opts.limit) {
+      params.set('limit', String(opts.limit));
+    }
+    return this.request('GET', `/search?${params.toString()}`);
+  }
+
+  /**
+   * What the house has across every service, counted per kind.
+   *
+   * Null from a server that keeps no catalogue — one older than the route — so the page can say
+   * so instead of drawing a collection of nothing.
+   */
+  async getCatalogue(): Promise<Catalogue | null> {
+    try {
+      return await this.request<Catalogue>('GET', '/collection');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** A page of one kind of the catalogue, merged across services and in order. */
+  getCataloguePage(kind: CatalogueKind, query: CatalogueQuery = {}): Promise<CataloguePage> {
+    const params = new URLSearchParams({
+      start: String(query.start ?? 0),
+      limit: String(query.limit ?? 100),
+    });
+    if (query.services?.length) {
+      params.set('service', query.services.join(','));
+    }
+    if (query.sort) {
+      params.set('sort', query.sort);
+    }
+    return this.request('GET', `/collection/${kind}?${params.toString()}`);
+  }
+
+  /**
+   * What the services put forward, as one page of shelves; narrowed when services are named.
+   *
+   * Null from a server older than the route, as for the catalogue.
+   */
+  async getDiscover(services?: string[]): Promise<Discover | null> {
+    try {
+      const query = services?.length ? `?service=${encodeURIComponent(services.join(','))}` : '';
+      return await this.request<Discover>('GET', `/discover${query}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  getPlaylists(start = 0, limit = 100): Promise<{ items: ApiPlaylist[]; total: number }> {
+    return this.request('GET', `/playlists?offset=${start}&limit=${limit}`);
+  }
+
+  createPlaylist(name: string): Promise<ApiPlaylist> {
+    return this.request('POST', '/playlists', { name });
+  }
+
+  renamePlaylist(id: string, name: string): Promise<ApiPlaylist> {
+    return this.request('PATCH', `/playlists/${encodeURIComponent(id)}`, { name });
+  }
+
+  deletePlaylist(id: string): Promise<void> {
+    return this.command('DELETE', `/playlists/${encodeURIComponent(id)}`);
+  }
+
+  addToPlaylist(id: string, itemId: string): Promise<void> {
+    return this.command('POST', `/playlists/${encodeURIComponent(id)}/items`, { id: itemId });
+  }
+
+  removeFromPlaylist(id: string, position: number): Promise<void> {
+    return this.command('DELETE', `/playlists/${encodeURIComponent(id)}/items`, { position });
+  }
+
+  movePlaylistItem(id: string, from: number, to: number): Promise<void> {
+    return this.command('PATCH', `/playlists/${encodeURIComponent(id)}/items`, { from, to });
+  }
+
+  getQueue(zoneId: number, start = 0, limit = 100): Promise<ApiQueue> {
+    return this.request('GET', `/zones/${zoneId}/queue?start=${start}&limit=${limit}`);
+  }
+
+  getFavorites(zoneId: number, start = 0, limit = 50): Promise<ApiFavorites> {
+    return this.request('GET', `/zones/${zoneId}/favorites?start=${start}&limit=${limit}`);
+  }
+
+  getRecents(zoneId: number, start = 0, limit = 50): Promise<ApiRecents> {
+    return this.request('GET', `/zones/${zoneId}/recents?start=${start}&limit=${limit}`);
+  }
+
+  getEqualizer(zoneId: number): Promise<ApiZoneEqualizer> {
+    return this.request('GET', `/zones/${zoneId}/equalizer`);
+  }
+
+  getHealth(): Promise<ApiHealthReport> {
+    return this.request('GET', '/health');
+  }
+
+  /**
+   * The cheap readiness probe. Resolves `ready: false` on a 503 rather than throwing —
+   * "not ready yet" is an answer, not a failure, and the caller polls on it.
+   */
+  async getReady(): Promise<ApiReadyReport> {
+    try {
+      return await this.request<ApiReadyReport>('GET', '/ready');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 503) {
+        return { ready: false, phase: 'starting' };
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * A stable URL for whatever a zone is playing, which follows the music instead of
+   * changing per track.
+   *
+   * `cacheKey` exists because that stability is also the problem: the url does not change
+   * when the picture does, so a browser holds the previous track's image. Vary it with
+   * something that moves per track (`track.coverUrl` is the value the contract suggests)
+   * and unknown parameters are ignored by the server.
+   */
+  coverUrl(zoneId: number, opts: { size?: number; cacheKey?: string } = {}): string {
+    const params = new URLSearchParams();
+    if (opts.size) {
+      params.set('size', String(opts.size));
+    }
+    if (opts.cacheKey) {
+      params.set('v', opts.cacheKey);
+    }
+    const query = params.toString();
+    return `${this.base}/zones/${zoneId}/cover${query ? `?${query}` : ''}`;
+  }
+
+  /**
+   * The prepared shape of a track, or null when the server has none.
+   *
+   * Null carries two situations the caller cannot separate and does not need to: this audio can never
+   * have one (a streaming service hands its audio over as it plays, so there is nothing to scan ahead
+   * of time), or it does not have one *yet* — asking is what starts the decode, and a second ask a
+   * moment later gets it. So a caller retries once and then stops, rather than treating the first null
+   * as final or polling forever.
+   *
+   * Keyed by the audio, not by the room: the same track has the same shape everywhere, so this URL is
+   * cacheable per track and the server marks it as such.
+   */
+  async waveform(uri: string): Promise<number[] | null> {
+    try {
+      const result = await this.request<{ buckets: number[] }>(
+        'GET',
+        `/waveform?uri=${encodeURIComponent(uri)}`,
+      );
+      return Array.isArray(result?.buckets) ? result.buckets : null;
+    } catch {
+      // 404 is the normal answer for "no shape", not an error worth surfacing.
+      return null;
+    }
+  }
+
+  // --- signing in -----------------------------------------------------------
+
+  /**
+   * Who this browser is signed in as. The session rides in a cookie the server sets, so these
+   * three are all there is to it: nothing is kept here.
+   */
+  getSession(): Promise<ApiSession> {
+    return this.request('GET', '/auth/session');
+  }
+
+  signIn(username: string, password: string): Promise<ApiSession> {
+    return this.request('POST', '/auth/login', { username, password });
+  }
+
+  signOut(): Promise<void> {
+    return this.request('POST', '/auth/logout');
+  }
+
+  // --- managing the server ---------------------------------------------------
+
+  /*
+   * Managing the server is not `/api/v1`'s: it goes through the admin API, as the admin UI's does,
+   * which takes an admin's player session and stands open on a server nobody has set up yet. Only
+   * what the player does is here; a new server's first run so far.
+   */
+
+  /** Starts the Loxone side, so a Miniserver can find the server and pair, or stops it again. */
+  setLoxone(enabled: boolean): Promise<void> {
+    return this.admin('POST', '/setup/loxone', { enabled });
+  }
+
+  /**
+   * Whether the rooms are set up here: on, the admin adds them; off, there are none and apps fetch
+   * the music from the server. Loxone, when it is connected, supplies them either way.
+   */
+  setManagedPlayers(managedPlayers: boolean): Promise<void> {
+    return this.admin('POST', '/config/system', { audioserver: { managedPlayers } });
+  }
+
+  /** A new server's first account, an admin. Signing in to listen is a sign-in after it. */
+  makeFirstAccount(username: string, password: string): Promise<void> {
+    return this.admin('POST', '/auth/setup', { username, password });
+  }
+
+  /** Empties the configuration, the Miniserver's pairing included; the server is new after a restart. */
+  clearConfig(): Promise<void> {
+    return this.admin('POST', '/config/clear');
+  }
+
+  /** Starts the server again, so it comes up from the configuration as it now is. */
+  restartServer(): Promise<void> {
+    return this.admin('POST', '/setup/restart');
+  }
+
+  /**
+   * Puts a configuration exported earlier in place. `dropped` names the accounts it held that this
+   * server cannot open, because their passwords were sealed by the installation that exported them.
+   */
+  async importConfig(config: Record<string, unknown>): Promise<{ dropped: string[] }> {
+    const answer = await this.admin<{ dropped?: string[] } | undefined>('POST', '/config/import', config);
+    return { dropped: answer?.dropped ?? [] };
+  }
+
+  /** The stored configuration, as the admin UI reads it. */
+  async serverConfig(): Promise<ServerConfig> {
+    const answer = await this.admin<{ config?: ServerConfig }>('GET', '/config');
+    return answer.config ?? {};
+  }
+
+  /** How apps and devices get at the music: each way in, whether it is open and what to give them. */
+  async accessWays(): Promise<AccessWays> {
+    const [config, subsonic, jellyfin] = await Promise.all([
+      this.serverConfig(),
+      this.admin<WayStatus>('GET', '/subsonic/status').catch(() => null),
+      this.admin<WayStatus>('GET', '/jellyfin-access/status').catch(() => null),
+    ]);
+    const content = config.content ?? {};
+    // The server's own address on the network, as it gives it to apps; the page's when it does not.
+    const home = (subsonic?.url || this.origin || window.location.origin).replace(/\/+$/, '');
+    return {
+      dlna: { on: content.mediaServer?.enabled === true, name: content.mediaServer?.friendlyName || config.system?.audioserver?.name || null },
+      subsonic: subsonic && { on: subsonic.enabled, url: subsonic.url },
+      jellyfin: jellyfin && { on: jellyfin.enabled, url: jellyfin.url },
+      webdav: { on: content.webdav?.enabled === true, url: `${home}/dav/` },
+    };
+  }
+
+  /** Opens or closes one way in. */
+  async setAccess(way: keyof AccessWays, enabled: boolean): Promise<void> {
+    if (way === 'dlna') await this.admin('POST', '/config/content', { mediaServer: { enabled } });
+    else if (way === 'webdav') await this.admin('POST', '/config/content', { webdav: { enabled } });
+    else if (way === 'subsonic') await this.admin('POST', '/subsonic/config', { enabled });
+    else await this.admin('POST', '/jellyfin-access/config', { enabled });
+  }
+
+  /** Where to sign in to Spotify; the account arrives in the configuration once that is done. */
+  async spotifyLink(): Promise<string> {
+    const { link } = await this.admin<{ link?: string }>('GET', '/spotify/accounts/link');
+    if (!link) throw new ApiError(500, 'spotify-account-link-failed');
+    return link;
+  }
+
+  /** The Spotify app this server signs accounts in through; set once, by whoever runs it. */
+  async setSpotifyClientId(clientId: string): Promise<void> {
+    await this.admin('POST', '/config/content', { spotify: { clientId: clientId.trim() || null } });
+  }
+
+  /** Unlinks a Spotify account from this server. */
+  async removeSpotifyAccount(accountId: string): Promise<void> {
+    await this.admin('DELETE', `/spotify/accounts/${encodeURIComponent(accountId)}`);
+  }
+
+  /** Takes a service's account out: Apple Music, Tidal, Amazon Music, Jellyfin or Subsonic. */
+  async removeService(id: string): Promise<void> {
+    await this.admin('DELETE', `/content/services/${encodeURIComponent(id)}`);
+  }
+
+  /** Spotify Soloist, the player every room plays Spotify through: its key, program and versions. */
+  soloist(): Promise<SoloistStatus> {
+    return this.admin('GET', '/spotify/soloist/status');
+  }
+
+  soloistSettings(change: { apiKey?: string; lossless?: boolean; takeOver?: boolean; autoUpdate?: boolean }): Promise<SoloistStatus> {
+    return this.admin('POST', '/spotify/soloist/settings', change);
+  }
+
+  /** Puts a version kept on the server to use; that switches automatic updates off. */
+  useSoloistVersion(version: string): Promise<SoloistStatus> {
+    return this.admin('POST', '/spotify/soloist/builds/activate', { version });
+  }
+
+  /** The program, uploaded by hand: Spotify lets nobody pass it on. */
+  uploadSoloist(file: File): Promise<SoloistStatus> {
+    return this.admin('POST', '/spotify/soloist/binary', file, UPDATE_TIMEOUT_MS);
+  }
+
+  /**
+   * Offers an account to the Spotify app, so it can be signed in to play: the server advertises a
+   * device and someone picks it. `cancel` stops offering it.
+   */
+  async soloistSignIn(accountId: string, cancel = false): Promise<void> {
+    await this.admin('POST', '/spotify/soloist/pair', { accountId, ...(cancel ? { cancel: true } : {}) });
+  }
+
+  /** The page that signs in to Apple Music, to show in a frame: it posts the token back. */
+  appleMusicSignIn(): string {
+    return `${this.origin}/admin/api/applemusic/auth`;
+  }
+
+  /** Adds a streaming service, or a server of one's own, to take music from. */
+  addService(service: Record<string, unknown> & { provider: string; label: string }): Promise<void> {
+    return this.admin('POST', '/content/services', service, TRYING_TIMEOUT_MS);
+  }
+
+  /** Starts Tidal's sign-in on a device: a code to enter at link.tidal.com. */
+  tidalLogin(): Promise<{ loginId: string; userCode: string; verificationUri: string; verificationUriComplete: string; interval: number }> {
+    return this.admin('POST', '/tidal/login/start', { mode: 'device' });
+  }
+
+  tidalLoginStatus(loginId: string): Promise<{ state: 'pending' } | { state: 'done'; userName?: string } | { state: 'error'; message?: string }> {
+    return this.admin('GET', `/tidal/login/status?loginId=${encodeURIComponent(loginId)}`);
+  }
+
+  async amazonStorefronts(): Promise<{ country: string; name: string }[]> {
+    const { storefronts } = await this.admin<{ storefronts?: { country: string; name: string }[] }>('GET', '/amazonmusic/storefronts');
+    return storefronts ?? [];
+  }
+
+  /** Amazon's sign-in cannot come back here: it hands out the page, and takes the address it ends on. */
+  amazonLogin(country: string): Promise<{ loginId: string; url: string }> {
+    return this.admin('POST', '/amazonmusic/login/start', { country });
+  }
+
+  amazonLoginFinish(loginId: string, url: string): Promise<{ loginId: string; accountName?: string }> {
+    return this.admin('POST', '/amazonmusic/login/finish', { loginId, url }, TRYING_TIMEOUT_MS);
+  }
+
+  /** Mounts a share on the network into the library; the server tries it before it answers. */
+  addShare(share: { name: string; server: string; folder: string; username?: string; password?: string; guest?: boolean }): Promise<void> {
+    return this.admin('POST', '/content/library/storages', { ...share, type: 'cifs' }, TRYING_TIMEOUT_MS);
+  }
+
+  /** The server about itself: its version, how long it has run, its name and its pairing. */
+  serverInfo(): Promise<ServerInfo> {
+    return this.admin('GET', '/info');
+  }
+
+  /** How many warnings and errors the server kept since `sinceMs` ago. */
+  async problemCount(sinceMs: number): Promise<number> {
+    const answer = await this.admin<{ problems?: { count?: number }[] }>('GET', `/problems?sinceMs=${sinceMs}`);
+    return (answer.problems ?? []).reduce((sum, problem) => sum + (problem.count ?? 1), 0);
+  }
+
+  /** The newest of every part, as the server last looked them up; `fresh` makes it look again now. */
+  async latestVersions(fresh = false): Promise<{ latest: LatestVersions; checkedAt: string | null }> {
+    const answer = await this.admin<{ latest?: Partial<LatestVersions>; checkedAt?: string }>(
+      'GET',
+      `/updates/check${fresh ? '?force=1' : ''}`,
+      undefined,
+      TRYING_TIMEOUT_MS,
+    );
+    return { latest: { ...NO_LATEST, ...answer.latest }, checkedAt: answer.checkedAt ?? null };
+  }
+
+  /** Every published version of the core, to install any of them. */
+  coreVersions(): Promise<CoreVersions> {
+    return this.admin('GET', '/server/versions', undefined, TRYING_TIMEOUT_MS);
+  }
+
+  /** Installs a version of the core, or the one offered when none is named. */
+  updateCore(release?: string): Promise<CoreUpdate> {
+    return this.admin('POST', '/server/update', release ? { release } : undefined, UPDATE_TIMEOUT_MS);
+  }
+
+  /** Puts a newer Sonn UI on the server, or the one named. */
+  updateSonnUi(release?: string): Promise<{ updatedAt?: string }> {
+    return this.admin('POST', '/sonnui/update', release ? { release } : undefined, UPDATE_TIMEOUT_MS);
+  }
+
+  /** Puts a newer admin UI on the server, or the one named. */
+  updateAdminUi(release?: string): Promise<{ updatedAt?: string }> {
+    return this.admin('POST', '/adminui/update', release ? { release } : undefined, UPDATE_TIMEOUT_MS);
+  }
+
+  /** Installs a version of one of the server's add-ons. */
+  updateComponent(name: string, version: string): Promise<ComponentUpdate> {
+    return this.admin('POST', '/components/update', { name, version }, UPDATE_TIMEOUT_MS);
+  }
+
+  /** The Sonn Client version the speakers take, each when it is not playing. */
+  setSpeakersVersion(version: string): Promise<void> {
+    return this.admin('POST', '/sonnclients/client-version', { version });
+  }
+
+  /** Who can sign in here. Passwords never come back. */
+  async accounts(): Promise<Account[]> {
+    const answer = await this.admin<{ users?: Account[] }>('GET', '/users');
+    return answer.users ?? [];
+  }
+
+  /** Adds an account, or changes one: a password left out stays as it was. */
+  saveAccount(account: { username: string; password?: string; admin?: boolean }): Promise<void> {
+    return this.admin('POST', '/users', account);
+  }
+
+  removeAccount(username: string): Promise<void> {
+    return this.admin('DELETE', `/users/${encodeURIComponent(username)}`);
+  }
+
+  // --- a room's setup --------------------------------------------------------
+
+  /** The whole configuration as rooms are set up from it: the rooms, the power groups, Spotify. */
+  /**
+   * The Miniserver's link as the server sees it: its connection and since when, how many Loxone
+   * apps are connected besides, and what became of the configuration it last pushed (undefined
+   * from a server that does not keep that, null when nothing came since it started).
+   */
+  async loxoneLink(): Promise<LoxoneLink> {
+    const [listeners, conditions] = await Promise.all([
+      this.admin<{ loxone?: { kind?: string; address?: string; since?: number }[] }>('GET', '/listeners'),
+      this.admin<{ miniserverConfig?: LoxoneLink['lastConfig'] }>('GET', '/conditions').catch(() => ({}) as { miniserverConfig?: undefined }),
+    ]);
+    const clients = listeners.loxone ?? [];
+    const miniserver = clients.find((client) => client.kind === 'miniserver');
+    return {
+      miniserver: miniserver?.since ? { since: miniserver.since, ...(miniserver.address ? { address: miniserver.address } : {}) } : null,
+      apps: clients.filter((client) => client.kind === 'app').length,
+      lastConfig: conditions.miniserverConfig,
+    };
+  }
+
+  async roomsConfig(): Promise<RoomsConfig> {
+    const answer = await this.admin<{ config?: RoomsConfig }>('GET', '/config');
+    return answer.config ?? {};
+  }
+
+  /**
+   * Changes one room. What is given replaces what was there, part by part: the inputs as a whole,
+   * the output as a whole (`output: null` takes it away), the power, the sound.
+   */
+  saveRoom(room: { id: number } & Partial<RoomConfig>): Promise<void> {
+    return this.admin('POST', '/config/zones', { zones: [room] });
+  }
+
+  async addRoom(name: string): Promise<number | null> {
+    const answer = await this.admin<{ zone?: { id?: number } } | undefined>('POST', '/config/zones/create', { name });
+    return answer?.zone?.id ?? null;
+  }
+
+  removeRoom(id: number): Promise<void> {
+    return this.admin('DELETE', `/config/zones/${id}`);
+  }
+
+  /**
+   * The extensions added here, ahead of the Loxone project: all of them, as one list. The server
+   * offers them to the Miniserver, which finds them as it finds a real one.
+   */
+  announceExtensions(serials: string[]): Promise<void> {
+    return this.admin('POST', '/config/system', { audioserver: { announcedExtensions: serials } });
+  }
+
+  /** The shared power groups, all of them: they are saved as one list. */
+  savePowerGroups(powerGroups: PowerGroup[]): Promise<void> {
+    return this.admin('POST', '/config/groups', { powerGroups });
+  }
+
+  /** Who may keep a room's state: the server itself, or the system its speaker belongs to. */
+  async stateControllers(): Promise<{ id: string; label: string; description?: string }[]> {
+    const answer = await this.admin<{ stateControllers?: { id: string; label: string; description?: string }[] }>('GET', '/zones/state-controllers');
+    return answer.stateControllers ?? [];
+  }
+
+  /** What went wrong in one room lately, newest first. */
+  async roomProblems(zoneId: number, sinceMs: number): Promise<{ at: number; level: 'warn' | 'error'; message: string; count: number }[]> {
+    const answer = await this.admin<{ problems?: { at: number; level: 'warn' | 'error'; message: string; count: number }[] }>('GET', `/problems?sinceMs=${sinceMs}&zone=${zoneId}`);
+    return answer.problems ?? [];
+  }
+
+  /** Whether a speaker answers at its address; asked once, at rest. */
+  async speakerAnswers(host: string, port?: number): Promise<boolean | null> {
+    const answer = await this.admin<{ reachable?: boolean } | undefined>('POST', '/transports/ping', { host, ...(port ? { port } : {}) }).catch(() => null);
+    return typeof answer?.reachable === 'boolean' ? answer.reachable : null;
+  }
+
+  /** Whether Spotify plays through Soloist here, which makes every room a Connect target. */
+  async soloistInUse(): Promise<boolean> {
+    const answer = await this.admin<{ hasApiKey?: boolean }>('GET', '/spotify/soloist/status').catch(() => null);
+    return answer?.hasApiKey === true;
+  }
+
+  /** The Sonn Clients the server knows of, with what each says of itself. */
+  async sonnClients(): Promise<SonnDevice[]> {
+    const answer = await this.admin<{ devices?: SonnDevice[] }>('GET', '/sonnclients');
+    return answer.devices ?? [];
+  }
+
+  saveSonnClient(deviceId: string, update: Partial<Pick<SonnDeviceConfig, 'zoneId' | 'players' | 'name'>>): Promise<SonnDevice> {
+    return this.admin('PUT', `/sonnclients/${encodeURIComponent(deviceId)}`, update);
+  }
+
+  /** Takes a speaker that offered itself to more than one server. */
+  claimSonnClient(deviceId: string): Promise<SonnDevice> {
+    return this.admin('POST', `/sonnclients/${encodeURIComponent(deviceId)}/claim`);
+  }
+
+  /** Asks a Sonn Client to do something on the box: pair a phone or a remote, forget one. */
+  sonnCommand(deviceId: string, command: string, args: string[] = []): Promise<void> {
+    return this.admin('POST', `/sonnclients/${encodeURIComponent(deviceId)}/commands`, { command, args });
+  }
+
+  /** Every speaker on the network, each once, with every way to it. Null where the server cannot say. */
+  async findSpeakers(): Promise<FoundSpeaker[] | null> {
+    try {
+      const answer = await this.admin<{ speakers?: FoundSpeaker[] }>('GET', '/transports/speakers', undefined, TRYING_TIMEOUT_MS);
+      return (answer.speakers ?? []).filter((speaker) => speaker.ways?.length > 0);
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 501)) return null;
+      throw err;
+    }
+  }
+
+  /** The kinds of output this server can play to, with the fields each is set up with. */
+  async outputKinds(): Promise<OutputKind[]> {
+    const answer = await this.admin<{ transports?: OutputKind[] }>('GET', '/transports');
+    return answer.transports ?? [];
+  }
+
+  /**
+   * One kind's own search, or with `host` the device at that address: what `ways` holds per protocol.
+   * The path is the kind's (`airplay/devices`, `squeezelite/clients`, …); see `SEARCHES` in `setup`.
+   */
+  async searchKind(path: string, query = ''): Promise<Record<string, unknown>[]> {
+    const answer = await this.admin<Record<string, unknown>>('GET', `/transports/${path}${query}`, undefined, TRYING_TIMEOUT_MS);
+    const list = Object.values(answer).find(Array.isArray);
+    return (list as Record<string, unknown>[] | undefined) ?? [];
+  }
+
+  /** What the keys of a room's remote can be given: favourites, inputs, stations. */
+  remoteKeys(zoneId: number): Promise<RemoteKeyOptions> {
+    return this.admin('GET', `/beoremote/zones/${zoneId}/keys`);
+  }
+
+  // --- transport -------------------------------------------------------------
+
+  /**
+   * Resumes what the zone already has queued, or **starts** `uri` when given one.
+   *
+   * `uri` is either a stream URL or a `source.id` this API handed out — resolving it and
+   * rebuilding the queue is the server's job, which is what lets a client store an
+   * opaque id and replay it later without knowing how content is modelled.
+   */
+  play(zoneId: number, uri?: string): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/play`, uri ? { uri } : undefined);
+  }
+
+  /** Keeps the zone's place; `play` resumes it. Live radio has none, so it reconnects. */
+  pause(zoneId: number): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/pause`);
+  }
+
+  /** Gives the place up; `play` starts over. Both let power management switch an amp off. */
+  stop(zoneId: number): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/stop`);
+  }
+
+  next(zoneId: number): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/next`);
+  }
+
+  previous(zoneId: number): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/previous`);
+  }
+
+  /** Moves the complete queue and current playback position to another zone. */
+  handoff(sourceZoneId: number, targetZoneId: number): Promise<void> {
+    return this.command('POST', `/zones/${sourceZoneId}/handoff`, { targetZoneId });
+  }
+
+  /** Absolute volume. A write above `volumeLimits.max` lands on the cap, not an error. */
+  setVolume(zoneId: number, volume: number): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/volume`, { volume: Math.round(volume) });
+  }
+
+  /**
+   * Relative volume — what a remote's up/down should send.
+   *
+   * Preferred over read-then-write: two clients stepping the same zone would otherwise
+   * race, each basing its write on a value the other already changed.
+   */
+  nudgeVolume(zoneId: number, delta: number): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/volume`, { delta: Math.round(delta) });
+  }
+
+  /** Only meaningful when `source.seekable`; a live stream has no position to seek to. */
+  seek(zoneId: number, position: number): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/position`, { position: Math.round(position) });
+  }
+
+  setPower(zoneId: number, power: 'on' | 'off'): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/power`, { power });
+  }
+
+  setRepeat(zoneId: number, repeat: ApiRepeatMode): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/repeat`, { repeat });
+  }
+
+  setShuffle(zoneId: number, shuffle: boolean): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/shuffle`, { shuffle });
+  }
+
+  /** Whether the room plays on with music that goes with its last track when its queue runs out. */
+  setAutoplay(zoneId: number, autoplay: boolean): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/autoplay`, { autoplay });
+  }
+
+  /** Ten gains in dB, low band first, clamped server-side to -6..+6. */
+  async setEqualizer(zoneId: number, bands: number[]): Promise<number[]> {
+    const applied = await this.request<ApiZoneEqualizer>(
+      'PUT',
+      `/zones/${zoneId}/equalizer`,
+      { bands },
+    );
+    return applied.bands;
+  }
+
+  /** Switches a zone to a configured input. There is no "leave" — you select something else. */
+  selectInput(zoneId: number, inputId: string): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/input`, { input: inputId });
+  }
+
+  // --- queue -----------------------------------------------------------------
+
+  queueAppend(zoneId: number, uri: string): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/queue`, { uri });
+  }
+
+  queueNext(zoneId: number, uri: string): Promise<void> {
+    return this.command('POST', `/zones/${zoneId}/queue`, { uri, next: true });
+  }
+
+  /** Jumps to an entry by its *entry* id (the same track twice has two ids). */
+  queuePlay(zoneId: number, itemId: string): Promise<void> {
+    return this.command('PATCH', `/zones/${zoneId}/queue`, { play: itemId });
+  }
+
+  /** Moves an entry before another; omit `beforeId` to send it to the end. */
+  queueMove(zoneId: number, itemId: string, beforeId?: string): Promise<void> {
+    return this.command('PATCH', `/zones/${zoneId}/queue`, {
+      move: itemId,
+      ...(beforeId ? { before: beforeId } : {}),
+    });
+  }
+
+  queueRemove(zoneId: number, itemId: string): Promise<void> {
+    return this.command('DELETE', `/zones/${zoneId}/queue`, { id: itemId });
+  }
+
+  /** `all: true` is required: wiping a queue should be asked for, not implied. */
+  queueClear(zoneId: number): Promise<void> {
+    return this.command('DELETE', `/zones/${zoneId}/queue`, { all: true });
+  }
+
+  queueUndo(zoneId: number): Promise<void> {
+    return this.command('DELETE', `/zones/${zoneId}/queue`, { undo: true });
+  }
+
+  // --- favourites & recents --------------------------------------------------
+
+  /** `name` is optional: without one the server names it from what it knows. */
+  addFavorite(zoneId: number, uri: string, name?: string): Promise<ApiFavorite> {
+    return this.request('POST', `/zones/${zoneId}/favorites`, {
+      uri,
+      ...(name ? { name } : {}),
+    });
+  }
+
+  renameFavorite(zoneId: number, id: number, name: string): Promise<void> {
+    return this.command('PATCH', `/zones/${zoneId}/favorites`, { id, name });
+  }
+
+  /** Reordering is simply the order you send. */
+  reorderFavorites(zoneId: number, order: number[]): Promise<void> {
+    return this.command('PATCH', `/zones/${zoneId}/favorites`, { order });
+  }
+
+  playFavorite(zoneId: number, id: number): Promise<void> {
+    return this.command('PATCH', `/zones/${zoneId}/favorites`, { play: id });
+  }
+
+  removeFavorite(zoneId: number, id: number): Promise<void> {
+    return this.command('DELETE', `/zones/${zoneId}/favorites`, { id });
+  }
+
+  clearRecents(zoneId: number): Promise<void> {
+    return this.command('DELETE', `/zones/${zoneId}/recents`);
+  }
+
+  // --- grouping & alerts -----------------------------------------------------
+
+  /**
+   * Puts a room with the music another room plays: in that room's group, or in a new group with its
+   * music when it plays alone. Without `room`, the music that last started and this room can play with.
+   *
+   * Returns the room's group as it now is. A 409 says why nothing moved (`nothing-playing`,
+   * `protocol-mismatch`, `fixed-group`, `speaker-group`, `leads-group`) as `ApiError.code`.
+   */
+  join(zoneId: number, room?: number): Promise<ApiGroupResult> {
+    return this.request('POST', room === undefined ? `/zones/${zoneId}/join` : `/zones/${zoneId}/join/${room}`);
+  }
+
+  /** Takes a room out of its group; the others play on. */
+  leave(zoneId: number): Promise<ApiGroupResult> {
+    return this.request('POST', `/zones/${zoneId}/leave`);
+  }
+
+  /** These rooms together, as a scene sets them, with `origin`'s music when given. */
+  makeGroup(members: number[], origin?: number): Promise<ApiGroupResult> {
+    return this.request('POST', '/groups', origin === undefined ? { members } : { members, origin });
+  }
+
+  /** Dissolves a group: the music stays in its origin room, if that is still in it; the rest stop. */
+  splitGroup(groupId: string): Promise<void> {
+    return this.command('DELETE', `/groups/${encodeURIComponent(groupId)}`);
+  }
+
+  /** Moves every room of a group by the same amount, so the group's volume lands on `volume`. */
+  setGroupVolume(groupId: string, volume: number): Promise<void> {
+    return this.command('PUT', `/groups/${encodeURIComponent(groupId)}/volume`, { volume: Math.round(volume) });
+  }
+
+  // --- output timing ---------------------------------------------------------
+
+  /**
+   * Sets the delay a zone's speaker chain adds after its audio output, in ms.
+   *
+   * Raising it makes that room play **earlier**: the client subtracts it from every timestamp to
+   * compensate for delay downstream of it (an amp, an active speaker). Use it on a room that arrives
+   * late; there is no negative form.
+   *
+   * Persisted *and* applied live — Sendspin pushes it to the client without restarting the stream,
+   * so the change is audible immediately and survives a reboot. `applied: false` means it was
+   * stored but no live output took it (the protocol has no delay, or the named satellite is not
+   * configured), which is a success: a device connecting later picks it up.
+   *
+   * `clientId` targets one satellite instead of the zone's own output.
+   */
+  setOutputDelay(
+    zoneId: number,
+    delayMs: number,
+    clientId?: string,
+  ): Promise<{ delayMs: number; applied: boolean; clientId: string | null }> {
+    return this.request('PUT', `/zones/${zoneId}/output/delay`, {
+      delayMs,
+      ...(clientId ? { clientId } : {}),
+    });
+  }
+
+  /** Plays a sound or spoken message over whatever the zone was doing, then hands it back. */
+  alert(zoneId: number, request: ApiAlertRequest): Promise<unknown> {
+    return this.request('POST', `/zones/${zoneId}/alert`, request);
+  }
+
+  /** Stops a looping alert (`alarm`, `fire`), which otherwise plays until told to stop. */
+  stopAlert(zoneId: number, kind: ApiAlertRequest['kind']): Promise<unknown> {
+    return this.request('DELETE', `/zones/${zoneId}/alert`, { kind });
+  }
+
+  // --- plumbing --------------------------------------------------------------
+
+  /** A command whose success is `204 No Content` — the new state arrives over SSE. */
+  private async command(method: string, path: string, body?: unknown): Promise<void> {
+    await this.request<void>(method, path, body);
+  }
+
+  private request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    /** Extra headers. Only `X-Sonn-Client-Id` so far, which makes a tab visible to itself. */
+    extraHeaders?: Record<string, string>,
+  ): Promise<T> {
+    return this.send(`${this.base}${path}`, method, body, extraHeaders);
+  }
+
+  /** The admin API, under `/admin/api`; it answers errors in the same `{"error": …}` shape. */
+  private admin<T>(method: string, path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+    return this.send(`${this.origin}/admin/api${path}`, method, body, undefined, timeoutMs);
+  }
+
+  private async send<T>(url: string, method: string, body?: unknown, extraHeaders?: Record<string, string>, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method,
+        signal: controller.signal,
+        headers: {
+          // A file goes as it is; anything else as JSON.
+          ...(body === undefined ? {} : { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json' }),
+          ...extraHeaders,
+        },
+        ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
+      });
+    } catch (err) {
+      // A dropped connection and an aborted timeout look the same to the UI: the
+      // server is not answering. Distinguished from ApiError, which means it did.
+      throw new ApiError(0, 'network-error', err instanceof Error ? err.message : undefined);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!res.ok) {
+      // The contract promises `{"error":"…"}` on 4xx, but a proxy or a crash can put
+      // HTML here instead, so a failed parse must not mask the status code.
+      let code = `http-${res.status}`;
+      let message: string | undefined;
+      let details: Record<string, unknown> = {};
+      try {
+        const payload = (await res.json()) as { error?: string; message?: string } & Record<string, unknown>;
+        const { error, message: said, ...rest } = payload;
+        code = error ?? code;
+        message = said;
+        details = rest;
+      } catch {
+        // Keep the status-derived code.
+      }
+      throw new ApiError(res.status, code, message, details);
+    }
+
+    if (res.status === 204) {
+      return undefined as T;
+    }
+    return (await res.json()) as T;
+  }
+}
+
+/** The part of the stored configuration the player reads. */
+export type ServerConfig = {
+  system?: { audioserver?: { name?: string } };
+  content?: {
+    mediaServer?: { enabled?: boolean; friendlyName?: string };
+    webdav?: { enabled?: boolean };
+    spotify?: { clientId?: string | null; accounts?: { id?: string; user?: string; name?: string; displayName?: string; email?: string }[] };
+    streamingServices?: { id: string; label: string; provider: string }[];
+    radio?: { radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean } };
+  };
+};
+
+type WayStatus = { enabled: boolean; url: string };
+
+/** One account as Soloist knows it: whether it is signed in to play, and a sign-in under way. */
+export type SoloistAccount = {
+  id: string;
+  label: string;
+  paired: boolean;
+  pairing?: { state: 'idle' | 'pairing' | 'paired' | 'failed'; deviceName?: string; error?: string; username?: string };
+};
+
+/** One Soloist version kept on the server. */
+export type SoloistBuild = {
+  version: string;
+  expiresInDays: number | null;
+  playedAt: number | null;
+  active: boolean;
+};
+
+/** The admin API's `/spotify/soloist/status`. */
+export type SoloistStatus = {
+  hasApiKey: boolean;
+  lossless: boolean;
+  /** Absent from a core that cannot leave Spotify playing elsewhere alone. */
+  takeOver?: boolean;
+  hostArch: string;
+  expiry: { daysAtCheck: number } | null;
+  /** Whether Spotify publishes a build for this machine, which the server then fetches itself. */
+  autoUpdates: boolean;
+  build: { checkedAt?: number } | null;
+  binary: { present: boolean; executable: boolean; version?: string; expiresInDays?: number };
+  autoUpdate?: boolean;
+  builds?: SoloistBuild[];
+  newerAvailable?: string | null;
+  accounts: SoloistAccount[];
+};
+
+/** The admin API's `/info`, as far as the player reads it. */
+export type ServerInfo = {
+  version?: string;
+  buildChannel?: string;
+  uptime?: number;
+  name?: string;
+  paired?: boolean;
+  loxoneEnabled?: boolean;
+  miniserverIp?: string;
+  zones?: number;
+  host?: { hostname?: string };
+  apiVersion?: string;
+  /** Something brings the server back when it stops, so it restarts itself after an update. */
+  restartSupervised?: boolean;
+  /** A version an update installed that did not start, so the server went back. */
+  coreUpdateFailed?: string | null;
+  packages?: Record<string, { installed: string | null; declared: string | null }>;
+  sonnUi?: WebBundle;
+  adminUi?: WebBundle;
+  /** The bundle versions this core wants, when it wants any. */
+  requires?: { adminUi: string | null; sonnUi: string | null };
+  sonnClient?: { installed: string | null };
+};
+
+/** A web app the server serves: what is on disk, and the core it was built for. */
+export type WebBundle = { installed?: string | null; satisfied?: boolean; minCore?: string | null };
+
+/** The newest of every part, as the server's release feed has them. */
+export type LatestVersions = {
+  core: string | null;
+  corePrerelease: string | null;
+  ui: string | null;
+  uiPrerelease: string | null;
+  uiMinCore: string | null;
+  uiPrereleaseMinCore: string | null;
+  sonnUi: string | null;
+  sonnUiPrerelease: string | null;
+  sonnUiMinCore: string | null;
+  sonnUiPrereleaseMinCore: string | null;
+  sonnClient: string | null;
+  components: Record<string, string>;
+  /** The core version an update installs on this server, on the channel it follows. */
+  coreOffered: string | null;
+  coreChannel: string | null;
+};
+
+const NO_LATEST: LatestVersions = {
+  core: null,
+  corePrerelease: null,
+  ui: null,
+  uiPrerelease: null,
+  uiMinCore: null,
+  uiPrereleaseMinCore: null,
+  sonnUi: null,
+  sonnUiPrerelease: null,
+  sonnUiMinCore: null,
+  sonnUiPrereleaseMinCore: null,
+  sonnClient: null,
+  components: {},
+  coreOffered: null,
+  coreChannel: null,
+};
+
+export type CoreChannel = 'dev' | 'testing' | 'beta' | 'stable';
+
+export type CoreVersions = {
+  running: string;
+  /** The version it was installed as, which an update leaves in place. */
+  base: string | null;
+  channel: string;
+  tags?: { latest?: string; beta?: string; dev?: string };
+  versions: { version: string; channel: CoreChannel; publishedAt: string | null }[];
+};
+
+export type CoreUpdate = { release?: string; willRestart?: boolean; restartRequired?: boolean; updatedAt?: string };
+
+export type ComponentUpdate = { installed: string | null; willRestart?: boolean; restartRequired?: boolean };
+
+/**
+ * A room as it is set up: the admin API's `zones[]`, as far as the room's setup reads it. Optional
+ * parts take `undefined` as well, because a change sends what it leaves out as such and JSON drops it.
+ */
+export type RoomConfig = {
+  id: number;
+  name: string;
+  output?: RoomOutput | null | undefined;
+  /** The output as older configurations kept it: a list of one. */
+  transports?: RoomOutput[] | undefined;
+  inputs?: RoomInputs | undefined;
+  playback?: { resetVolumeOnPause?: boolean | undefined; autoplay?: boolean | undefined } | null | undefined;
+  equalizer?: { provider?: 'off' | 'builtin' | 'squeezelite-mr' | undefined; callbackUrl?: string | undefined; bands?: number[] | undefined; loudness?: boolean | undefined } | null | undefined;
+  powerManager?: PowerManager | null | undefined;
+  state?: { controller?: string | undefined; [key: string]: unknown } | undefined;
+  volumes?: Partial<Record<'default' | 'alarm' | 'fire' | 'bell' | 'buzzer' | 'tts' | 'volstep' | 'maxVolume', number>> | undefined;
+  /** The serial of the AudioServer or extension the Miniserver put this room on. */
+  sourceSerial?: string | undefined;
+};
+
+/** What a room plays through: the kind, and that kind's own fields. */
+export type RoomOutput = { id: string; [key: string]: unknown };
+
+export type RoomInputs = {
+  airplay?: { enabled: boolean; [key: string]: unknown } | null | undefined;
+  spotify?: { enabled: boolean; [key: string]: unknown } | null | undefined;
+  dlna?: { enabled: boolean; publishName?: string | undefined } | null | undefined;
+  bluetooth?: RoomBluetooth | null | undefined;
+  beoremote?: RoomRemote | null | undefined;
+  [key: string]: unknown;
+};
+
+export type RoomBluetooth = {
+  enabled: boolean;
+  deviceId?: string | undefined;
+  publishName?: string | undefined;
+  discoverableSeconds?: number | undefined;
+  pin?: string | undefined;
+  control?: boolean | undefined;
+};
+
+export type RemoteKey = { kind: 'none' } | { kind: 'favorite'; slot: number } | { kind: 'lineIn'; inputId: string } | { kind: 'radio'; audiopath: string; name?: string | undefined };
+
+export type RoomRemote = {
+  enabled: boolean;
+  models?: { one?: boolean | undefined; essence?: boolean | undefined } | undefined;
+  deviceId?: string | undefined;
+  submenuSource?: 'radio' | 'favorites' | null | undefined;
+  includeLineIns?: boolean | undefined;
+  keys?: Record<string, RemoteKey> | null | undefined;
+};
+
+export type RemoteKeyOptions = {
+  buttons: { button: string; code: string; defaultSlot: number }[];
+  bindings: Record<string, RemoteKey>;
+  favorites: { slot: number; name: string }[];
+  lineIns: { id: string; name: string }[];
+  radios: { audiopath: string; name: string }[];
+};
+
+/** How a room's (or a power group's) amplifier is switched. */
+export type PowerManager = {
+  powerGroupId?: string | undefined;
+  activeModes?: ('play' | 'pause')[] | undefined;
+  playbackPreDelayMs?: number | undefined;
+  offDelayEnabled?: boolean | undefined;
+  offDelayMs?: number | undefined;
+  gpio?: { enabled?: boolean | undefined; pin?: number | undefined; activeHigh?: boolean | undefined; driver?: 'gpioset' | undefined; chip?: string | undefined } | null | undefined;
+  url?: {
+    enabled?: boolean | undefined;
+    onUrl?: string | undefined;
+    onMethod?: string | undefined;
+    onBody?: unknown;
+    offUrl?: string | undefined;
+    offMethod?: string | undefined;
+    offBody?: unknown;
+  } | null | undefined;
+  udp?: { enabled?: boolean | undefined; host?: string | undefined; port?: number | undefined; onPayload?: string | undefined; offPayload?: string | undefined } | null | undefined;
+  crelay?: { enabled?: boolean | undefined; serial?: string | undefined; relay?: string | undefined } | null | undefined;
+};
+
+export type PowerGroup = { id: string; name?: string | undefined; powerManager?: PowerManager | null | undefined };
+
+export type RoomsConfig = {
+  /** When the stored configuration last changed: a Miniserver's push is one such change. */
+  updatedAt?: string;
+  /** What the Miniserver last pushed, as it pushed it; its checksum is how it knows it is unchanged. */
+  rawAudioConfig?: { crc32?: string };
+  system?: {
+    miniserver?: { ip?: string; serial?: string };
+    audioserver?: {
+      loxoneEnabled?: boolean;
+      paired?: boolean;
+      managedPlayers?: boolean;
+      /** The AudioServer's own serial; an extension's is this one counted up by its place. */
+      macId?: string;
+      /** The extensions the Loxone project has. */
+      extensions?: { mac?: string; name?: string }[];
+      /** Serials of extensions added here that the Loxone project does not have yet. */
+      announcedExtensions?: string[];
+    };
+  };
+  content?: { spotify?: { accounts?: unknown[] } };
+  groups?: { powerGroups?: PowerGroup[]; mixedGroupEnabled?: boolean };
+  zones?: RoomConfig[];
+};
+
+/** See `ApiClient.loxoneLink`. */
+export type LoxoneLink = {
+  miniserver: { since: number; address?: string } | null;
+  apps: number;
+  lastConfig: { at: number; outcome: 'applied' | 'unchanged' | 'rejected' } | null | undefined;
+};
+
+export type SonnCard = { id: string; name?: string; is_default?: boolean };
+
+export type SonnPlayer = {
+  clientId: string;
+  name?: string | undefined;
+  output?: string | undefined;
+  enabled?: boolean | undefined;
+  volumeHook?: string | undefined;
+  volumeControl?: 'auto' | 'software' | 'alsa' | 'hook' | undefined;
+  mixerMapped?: boolean | undefined;
+  [key: string]: unknown;
+};
+
+export type SonnDeviceConfig = {
+  deviceId: string;
+  name?: string;
+  zoneId?: number | null;
+  players?: SonnPlayer[];
+  hostname?: string;
+  model?: string;
+  version?: string;
+  lastSeen?: string;
+};
+
+/** A Sonn Client: its settings here, what it registered as, and what it last said of itself. */
+export type SonnDevice = {
+  deviceId: string;
+  online: boolean;
+  claimed?: boolean;
+  config: SonnDeviceConfig | null;
+  registration: { hostname?: string; model?: string; version?: string; ip?: string; outputs: SonnCard[]; inputs: SonnCard[] } | null;
+  status: {
+    version?: string;
+    pairing?: { state?: string; address?: string; name?: string; message?: string };
+    bluetooth?: {
+      enabled?: boolean;
+      discoverable?: boolean;
+      name?: string;
+      devices?: { address: string; name: string; connected?: boolean; streaming?: boolean }[];
+      now_playing?: { title?: string; artist?: string; album?: string } | null;
+      last_error?: string | null;
+    };
+    beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };
+  } | null;
+};
+
+/** One speaker on the network, each once, with every way to play to it. */
+export type FoundSpeaker = {
+  address: string;
+  name: string;
+  model: string;
+  ways: { protocol: 'sendspin' | 'sonos' | 'bluos' | 'squeezelite' | 'snapcast' | 'airplay' | 'googleCast' | 'dlna'; device: Record<string, unknown> }[];
+  suggested: string;
+};
+
+/** A kind of output, with the fields it is set up with. */
+export type OutputKind = {
+  id: string;
+  label: string;
+  fields: { id: string; label?: string; required?: boolean; type?: string; options?: { value: string; label: string }[]; placeholder?: string; description?: string }[];
+};
+
+/** An account that can sign in. */
+export type Account = { username: string; admin: boolean; source: 'local' | 'loxone' };
+
+/** Each way in; null when the server does not have it. */
+export type AccessWays = {
+  dlna: { on: boolean; name: string | null };
+  subsonic: { on: boolean; url: string } | null;
+  jellyfin: { on: boolean; url: string } | null;
+  webdav: { on: boolean; url: string };
+};

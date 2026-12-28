@@ -1,0 +1,31 @@
+/**
+ * A room whose speaker plays something of its own.
+ *
+ * A television on one of its inputs, music started in the speaker's own app: the server only hears
+ * about it from the speaker's system and says so with `source.kind: 'external'`. No stream of the
+ * server's runs to the room, so there is nothing of ours to show for it: the room is drawn as
+ * playing, under the speaker's name for the source, with a sleeve that is not the house's and a
+ * line that says where the sound comes from.
+ */
+import type { ApiZoneState } from '@/api/types';
+
+/** The systems the server names, as their makers write them. An open set: an unknown one gets no name. */
+const SYSTEMS: Record<string, string> = {
+  beolink: 'BeoLink',
+  sonos: 'Sonos',
+  bluos: 'BluOS',
+  musicassistant: 'Music Assistant',
+};
+
+export function isOutside(zone: ApiZoneState | null | undefined): boolean {
+  return zone?.source?.kind === 'external';
+}
+
+/** Where the sound comes from, for the line an artist would stand on; null for a source of ours. */
+export function outsideLine(zone: ApiZoneState | null | undefined): string | null {
+  if (!isOutside(zone)) {
+    return null;
+  }
+  const system = SYSTEMS[zone?.source?.system ?? ''];
+  return system ? `on the speaker itself · ${system}` : 'on the speaker itself';
+}
