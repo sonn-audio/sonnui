@@ -629,6 +629,41 @@ export class ApiClient {
     return this.admin('POST', '/amazonmusic/login/finish', { loginId, url }, TRYING_TIMEOUT_MS);
   }
 
+  /** The radio that comes with the server; what is left out stays as it is. */
+  saveRadio(radio: { tuneInUsername?: string | null; radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean } }): Promise<void> {
+    return this.admin('POST', '/config/content', { radio });
+  }
+
+  /** Whether a TuneIn account has presets to offer, and how many. */
+  checkTuneIn(username: string): Promise<{ valid: boolean; presetCount?: number; error?: string; message?: string }> {
+    return this.admin('POST', '/content/radio/tunein/validate', { username }, TRYING_TIMEOUT_MS);
+  }
+
+  /** The stations made here. */
+  async ownStations(): Promise<OwnStation[]> {
+    const answer = await this.admin<{ stations?: OwnStation[] }>('GET', '/content/radio/custom');
+    return answer.stations ?? [];
+  }
+
+  /** Stations in the index by name, the most listened to first. */
+  async findStations(query: string, limit = 12): Promise<StationHit[]> {
+    const answer = await this.admin<{ stations?: StationHit[] }>('GET', `/content/radio/search?q=${encodeURIComponent(query)}&limit=${limit}`, undefined, TRYING_TIMEOUT_MS);
+    return answer.stations ?? [];
+  }
+
+  addStation(station: { name: string; stream: string; coverurl?: string; source?: { provider: 'radiobrowser'; stationId: string } }): Promise<{ station: OwnStation }> {
+    return this.admin('POST', '/content/radio/custom', station);
+  }
+
+  removeStation(id: string): Promise<void> {
+    return this.admin('DELETE', `/content/radio/custom/${encodeURIComponent(id)}`);
+  }
+
+  /** A stream played through the server, to hear a station before it is added. */
+  stationPreview(stream: string): string {
+    return `${this.origin}/admin/api/content/radio/preview?url=${encodeURIComponent(stream)}`;
+  }
+
   /** Every line-in at once: the list as it should be. */
   saveLineIns(inputs: LineIn[]): Promise<void> {
     return this.admin('POST', '/config/inputs', { lineIn: { inputs } });
@@ -1447,7 +1482,7 @@ export type RoomsConfig = {
       announcedExtensions?: string[];
     };
   };
-  content?: { spotify?: { accounts?: unknown[] }; tts?: VoiceConfig };
+  content?: { spotify?: { accounts?: unknown[] }; tts?: VoiceConfig; radio?: RadioConfig };
   groups?: { powerGroups?: PowerGroup[]; mixedGroupEnabled?: boolean };
   zones?: RoomConfig[];
 };
@@ -1521,6 +1556,15 @@ export type SonnDevice = {
     beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };
   } | null;
 };
+
+/** The radio that comes with the server: TuneIn's presets of an account, Radio Paradise, SomaFM. */
+export type RadioConfig = { tuneInUsername?: string; radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean } };
+
+/** A station of one's own; `source` when it was picked from the station index. */
+export type OwnStation = { id: string; name: string; stream: string; coverurl?: string; source?: { provider: 'radiobrowser'; stationId: string } };
+
+/** A station the index found. */
+export type StationHit = { id: string; name: string; stream: string; coverurl?: string; country?: string; countryCode?: string; codec?: string; bitrate?: number; votes: number };
 
 /** A line-in, as it is kept: what it is called and looks like, and where its sound comes from. */
 export type LineIn = {

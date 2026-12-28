@@ -15,6 +15,7 @@ import { OWN, SERVICES, sourcesIn, type Ins, type Source } from '@/art/FirstMusi
 import { SetupRow, brand } from '@/art/setup/parts';
 import { LibraryPanel, holds } from '@/art/setup/LibraryPanel';
 import { LineInPanel } from '@/art/setup/LineInPanel';
+import { RadioPanel } from '@/art/setup/RadioPanel';
 import { SourcePanel } from '@/art/setup/SourcePanel';
 import { SpotifyPanel } from '@/art/setup/SpotifySource';
 import { useApi } from '@/state/ServerContext';
@@ -70,9 +71,10 @@ function named(id: Source, name: string): string {
 export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   const api = useApi();
   const [ins, setIns] = useState<Ins>(known ?? {});
-  const [opened, setOpened] = useState<Source | 'library' | 'linein' | null>(null);
+  const [opened, setOpened] = useState<Source | 'library' | 'linein' | 'radio' | null>(null);
   const [library, setLibrary] = useState<string | null>(null);
   const [lineIns, setLineIns] = useState<string[] | null>(null);
+  const [radio, setRadio] = useState<string | null>(null);
 
   const read = useCallback(() => {
     api
@@ -85,7 +87,12 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
     });
     api
       .roomsConfig()
-      .then((config) => setLineIns((config.inputs?.lineIn?.inputs ?? []).map((entry) => entry.name)))
+      .then((config) => {
+        setLineIns((config.inputs?.lineIn?.inputs ?? []).map((entry) => entry.name));
+        const kept = config.content?.radio;
+        const on = [kept?.radioParadise?.enabled !== false && 'Radio Paradise', kept?.somaFm?.enabled === true && 'SomaFM', kept?.tuneInUsername?.trim() && 'TuneIn'].filter(Boolean);
+        setRadio(on.length ? on.join(' · ') : 'your own stations');
+      })
       .catch(() => undefined);
   }, [api]);
   useEffect(read, [read]);
@@ -141,8 +148,10 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
           <SetupRow
             mark={<RadioGlyph size={22} />}
             name="Radio"
-            line="Radio Paradise and more"
+            line={radio ?? 'Radio Paradise and more'}
             on
+            onClick={() => setOpened('radio')}
+            title="Open the radio"
             style={{ ...flies('radio'), '--i': configured.length + 1 } as CSSProperties}
           />
           {lineIns && lineIns.length > 0 && (
@@ -180,6 +189,13 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
           </ol>
         </section>
       )}
+      <RadioPanel
+        open={opened === 'radio'}
+        onClose={() => {
+          setOpened(null);
+          read();
+        }}
+      />
       <LineInPanel
         open={opened === 'linein'}
         onClose={() => {
