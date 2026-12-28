@@ -15,6 +15,7 @@ import type { AccessWays, Account, MqttStatus, RoomsConfig, ServerInfo } from '@
 import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
 import { FolderGlyph, MqttGlyph, ScreenGlyph } from '@/art/glyphs';
 import { MqttPanel, mqttWord } from '@/art/Mqtt';
+import { LogPanel } from '@/art/Log';
 import { Btn } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
@@ -328,6 +329,7 @@ function ThisServer({
   const updates = useUpdates(info);
   const [updating, setUpdating] = useState(false);
   const [alerting, setAlerting] = useState(false);
+  const [logging, setLogging] = useState(false);
   const [problems, setProblems] = useState<number | null>(null);
   const [kept, setKept] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -430,7 +432,13 @@ function ThisServer({
       />
       <AlertsDialog open={alerting} onClose={() => setAlerting(false)} tts={config?.content?.tts} saved={readConfig} />
       <Row name="Loxone" note={loxone} on={info?.paired === true} act={<Word>{info?.paired ? 'On' : info?.loxoneEnabled ? 'Waiting' : 'Off'}</Word>} />
-      <Row name="Log" note={problems === null ? undefined : problems === 0 ? 'nothing went wrong in the last hour' : `${problems} warning${problems === 1 ? '' : 's'} in the last hour`} on />
+      <Row
+        name="Log"
+        note={problems === null ? undefined : problems === 0 ? 'nothing went wrong in the last hour' : `${problems} warning${problems === 1 ? '' : 's'} in the last hour`}
+        on
+        act={<Act onClick={() => setLogging(true)}>Open</Act>}
+      />
+      <LogPanel open={logging} onClose={() => setLogging(false)} />
       <Row
         name="Backup"
         note="rooms, services and accounts in one file"

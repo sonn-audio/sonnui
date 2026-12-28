@@ -815,6 +815,19 @@ export class ApiClient {
   }
 
   /** How many warnings and errors the server kept since `sinceMs` ago. */
+  /** The server's log as it stands, its last stretch; `missing` when it keeps none. */
+  logText(): Promise<{ log?: string; missing?: boolean; limit?: number }> {
+    return this.admin('GET', '/logs');
+  }
+
+  /**
+   * The log's new lines as they are written, one event each. The session cookie signs it in, as a
+   * stream cannot carry a header of its own.
+   */
+  logStream(): EventSource {
+    return new EventSource(`${this.origin}/admin/api/logs/stream`, { withCredentials: true });
+  }
+
   async problemCount(sinceMs: number): Promise<number> {
     const answer = await this.admin<{ problems?: { count?: number }[] }>('GET', `/problems?sinceMs=${sinceMs}`);
     return (answer.problems ?? []).reduce((sum, problem) => sum + (problem.count ?? 1), 0);

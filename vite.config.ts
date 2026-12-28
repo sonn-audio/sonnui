@@ -92,6 +92,14 @@ export default defineConfig(({ mode }) => {
         '/admin/api': {
           target,
           changeOrigin: true,
+          // The log's live lines are a stream too (`ApiClient.logStream`).
+          configure: (proxy) => {
+            proxy.on('proxyRes', (proxyRes) => {
+              if (proxyRes.headers['content-type']?.includes('text/event-stream')) {
+                delete proxyRes.headers['content-length'];
+              }
+            });
+          },
         },
         // The service logos (`/admin/providers/*.svg`) are the server's own assets, shared with
         // the admin UI. Same-origin in a real deployment, so this is dev-only plumbing — but
