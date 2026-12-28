@@ -45,6 +45,8 @@ import { ArtistWork, artistLine, useArtistRecords } from '@/art/Artist';
 import { LetterIndex, alphabetical } from '@/art/Index';
 import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
+import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
+import { SourceDoor } from '@/art/setup/SourcesSetup';
 import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
 import {
   BackGlyph,
@@ -522,6 +524,12 @@ function refusalOf(error: unknown): Refusal | null {
   return { service, reason };
 }
 
+/** The source a service id belongs to (`applemusic@bridge-…`, `spotify`), for its panel. */
+function sourceOf(service: string): Source | null {
+  const head = service.split('@')[0] ?? '';
+  return [...SERVICES, ...OWN].find(({ id }) => id === head)?.id ?? null;
+}
+
 /**
  * A page with nothing on it, said in a sentence.
  *
@@ -529,8 +537,8 @@ function refusalOf(error: unknown): Refusal | null {
  * search that matched nothing, and a service that would not answer. The third is the one that
  * matters — a Spotify account whose token has died browses as a library with nothing saved in it,
  * and "nothing here" over four hundred records sends a person to the wrong place. Each gets its own
- * sentence now, the refusal gets the reason and the two doors out of it: ask again, or the admin,
- * where the account is linked.
+ * sentence now, the refusal gets the reason and the two doors out of it: ask again, or, for an
+ * admin, the service's own panel, where the account is signed in.
  */
 function Empty({
   query,
@@ -538,20 +546,23 @@ function Empty({
   refused,
   serviceName,
   onRetry,
+  onMend,
 }: {
   query: string;
   name: string | null;
   refused: Refusal | null;
   serviceName: (id: string) => string;
   onRetry: () => void;
+  /** An admin's way to the account, in the service's own panel; none for anyone else. */
+  onMend?: (() => void) | undefined;
 }) {
   if (refused) {
     const who = refused.service ? serviceName(refused.service) : 'The service';
     const why =
       refused.reason === 'auth'
-        ? `${who} no longer accepts this account's key. Link it again in the admin.`
+        ? `${who} no longer accepts this account's key. ${onMend ? 'Sign it in again.' : 'Whoever set up the music signs it in again.'}`
         : refused.reason === 'denied'
-          ? `${who} let this account in but refused the request. Check the account in the admin.`
+          ? `${who} let this account in but refused the request. ${onMend ? 'Look at the account.' : 'Whoever set up the music can look at the account.'}`
           : refused.reason === 'rate-limited'
             ? `${who} is asking for a pause. Try again in a moment.`
             : refused.reason === 'unreachable'
@@ -565,11 +576,11 @@ function Empty({
           <button type="button" className="cx-empty-act mono" onClick={onRetry}>
             try again
           </button>
-          {(refused.reason === 'auth' || refused.reason === 'denied') && (
-            <a className="cx-empty-act mono" href="/admin/">
-              open admin
+          {onMend && (refused.reason === 'auth' || refused.reason === 'denied') && (
+            <button type="button" className="cx-empty-act mono" onClick={onMend}>
+              {refused.reason === 'auth' ? 'sign in again' : 'the account'}
               <ForwardGlyph size={12} />
-            </a>
+            </button>
           )}
         </div>
       </div>
@@ -910,6 +921,8 @@ export function Browse({
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
   const [configuring, setConfiguring] = useState(false);
+  /* A source's panel opened from this page: a refusal's account, or a line-in to wire in. */
+  const [door, setDoor] = useState<Source | 'linein' | null>(null);
   /* The record we are going back from lands on its tile — see `Tile`'s `anchor`. */
   const [returning, setReturning] = useState<string | null>(null);
   const detailLanding = useCoverAnchor();
@@ -1762,8 +1775,10 @@ export function Browse({
               refused={refused}
               serviceName={(id) => services.find((service) => service.id === id || id.startsWith(`${service.id}@`))?.name ?? id}
               onRetry={() => setAttempt((n) => n + 1)}
+              onMend={session?.admin && refused && sourceOf(refused.service) ? () => setDoor(sourceOf(refused.service)) : undefined}
             />
           )}
+          <SourceDoor source={door} onClose={() => setDoor(null)} />
 
           {/*
            * What was found. Songs and records are the answer and take the page; people and lists are
@@ -1939,7 +1954,7 @@ export function Browse({
               returning={returning}
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
-              inputs={<Sources zone={zone} zones={zones} inputs={cat.inputs} onDone={onExit} />}
+              inputs={<Sources zone={zone} zones={zones} inputs={cat.inputs} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}
               onOpenService={(service) => enter({ id: service.rootId, label: service.name })}
@@ -2174,11 +2189,14 @@ export function Sources({
   zones,
   inputs,
   onDone,
+  onSetUp,
 }: {
   zone: ApiZoneState | null;
   zones: ApiZoneState[];
   inputs: ApiInput[];
   onDone: () => void;
+  /** An admin's way to wire one in, the line-in panel; none for anyone else. */
+  onSetUp?: (() => void) | undefined;
 }) {
   const api = useApi();
 
@@ -2204,9 +2222,11 @@ export function Sources({
               A turntable, a line-in, a phone over Bluetooth — wire something into a room and it appears here,
               ready to play in any of them.
             </p>
-            <a className="cx-inputs-empty-go mono" href="/admin/">
-              set it up in admin
-            </a>
+            {onSetUp && (
+              <button type="button" className="cx-inputs-empty-go mono" onClick={onSetUp}>
+                set one up
+              </button>
+            )}
           </div>
         ) : (
           <div className="cx-inputs">

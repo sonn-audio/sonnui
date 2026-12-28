@@ -256,3 +256,27 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
     </div>
   );
 }
+
+/**
+ * One source's panel opened from elsewhere, the same panel its row here opens: from Music, where a
+ * service refused an account or nothing is wired in yet. `source` is the panel open, null for none.
+ */
+export function SourceDoor({ source, onClose }: { source: Source | 'linein' | null; onClose: () => void }) {
+  /* The source last opened stays drawn while its panel leaves. */
+  const kept = useRef(source);
+  if (source) kept.current = source;
+  const entry = ALL.find(({ id }) => id === kept.current && id !== 'spotify');
+  return (
+    <>
+      <LineInPanel open={source === 'linein'} onClose={onClose} />
+      <SpotifyPanel open={source === 'spotify'} onClose={onClose} />
+      <SourcePanel
+        open={source !== null && source !== 'linein' && source !== 'spotify'}
+        source={entry ?? null}
+        name={entry ? named(entry.id, entry.name) : ''}
+        mark={entry ? SOURCE_MARK[entry.id] : null}
+        onClose={onClose}
+      />
+    </>
+  );
+}
