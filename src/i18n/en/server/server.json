@@ -1,17 +1,29 @@
 {
   "label": "Server",
-  "labelWhere": "Server · {where}",
   "nameTitle": "Its name, in apps and on the network",
   "up": {
-    "minutes": { "one": "up {count} min", "other": "up {count} min" },
-    "hours": { "one": "up {count} hour", "other": "up {count} hours" },
-    "days": { "one": "up {count} day", "other": "up {count} days" }
+    "minutes": { "one": "{count} minute", "other": "{count} minutes" },
+    "hours": { "one": "{count} hour", "other": "{count} hours" },
+    "days": { "one": "{count} day", "other": "{count} days" }
+  },
+  "standing": {
+    "label": "How the server stands",
+    "version": "version",
+    "lastHour": "last hour",
+    "fine": "All well",
+    "warnings": { "one": "{count} warning", "other": "{count} warnings" },
+    "log": "open the log",
+    "paired": "Paired",
+    "waiting": "Waiting",
+    "waitingLine": "for a Miniserver to pair",
+    "notUsed": "Not used",
+    "notUsedLine": "the rooms are set up here",
+    "rooms": { "one": "{count} room", "other": "{count} rooms" },
+    "running": "running for"
   },
   "turnOff": "{name}: turn off",
   "turnOn": "{name}: turn on",
-  "on": "On",
-  "off": "Off",
-  "open": "Open",
+  "on": "on",
   "ways": {
     "head": "access",
     "listedAs": "listed as {name}",
@@ -32,11 +44,11 @@
     "listens": "listens",
     "fromLoxone": "from Loxone",
     "you": "you",
-    "cancelPassword": "Cancel",
-    "password": "Password",
     "listensOnly": "Listens only",
     "makeAdmin": "Make admin",
     "remove": "Remove",
+    "removeNow": "Remove {name}",
+    "keep": "Keep",
     "loxoneUsers": "Loxone users",
     "loxoneUsersNote": "they sign in as themselves",
     "newPassword": "The new password",
@@ -49,22 +61,8 @@
     "adding": "Adding",
     "addButton": "Add"
   },
-  "self": {
-    "head": "this sonn",
-    "installed": "installed",
-    "version": "Version",
-    "alerts": "Alerts",
-    "alertsBuiltIn": "the voice of announcements, and the sounds of alarms",
-    "alertsThrough": "announcements speak through {voice} · the sounds of alarms",
-    "loxonePairedWith": { "one": "paired with {ip} · {count} room", "other": "paired with {ip} · {count} rooms" },
-    "loxonePaired": { "one": "paired · {count} room", "other": "paired · {count} rooms" },
-    "loxoneWaiting": "waiting for a Miniserver to pair",
-    "loxoneNotUsed": "not used",
-    "waiting": "Waiting",
-    "log": "Log",
-    "logFine": "nothing went wrong in the last hour",
-    "logWarnings": { "one": "{count} warning in the last hour", "other": "{count} warnings in the last hour" }
-  },
+  "installed": "installed",
+  "upkeep": "upkeep",
   "backup": {
     "name": "Backup",
     "note": "rooms, services and accounts in one file",
@@ -79,7 +77,6 @@
   },
   "clear": {
     "name": "Clear this server",
-    "note": "start over, new",
     "keep": "Keep it",
     "clear": "Clear",
     "clearing": "Clearing. The server starts again new.",
@@ -87,22 +84,21 @@
     "passwordLabel": "Your password, to clear",
     "passwordPlaceholder": "your password"
   },
-  "engine": {
-    "name": "Engine",
+  "playing": {
+    "head": "how it plays",
+    "between": "Between tracks",
     "fadeRange": "A fade is 0 to 20 seconds.",
     "fades": "fades {seconds} s",
     "gapless": "gapless",
-    "shortGap": "a short gap between tracks",
-    "mixed": "mixed groups",
-    "done": "Done",
-    "change": "Change",
+    "shortGap": "a short gap",
     "fade": "Fade",
     "fadeNote": "seconds one track fades into the next; 0 is none",
     "gaplessName": "Gapless",
     "gaplessFade": "the fade takes its place while one is set",
     "gaplessNote": "one track runs into the next where the music allows",
     "mixedName": "Mixed groups",
-    "mixedNote": "rooms on different speaker systems may play in one group; a group keeps to one system where it can"
+    "mixedNote": "rooms on different speaker systems may play in one group",
+    "alerts": "Announcements and alarms"
   },
   "restart": {
     "name": "Restart",
@@ -115,10 +111,9 @@
     "now": "Restart now"
   },
   "diagnostics": {
-    "name": "Diagnostics",
     "note": "versions and where it runs, as text for a bug report",
     "copied": "Copied",
-    "copy": "Copy",
+    "copy": "Copy diagnostics",
     "notCopied": "The browser did not let it be copied."
   }
 }

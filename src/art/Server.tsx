@@ -1,11 +1,11 @@
 /**
  * The server, as a place: an admin's, beside Home and Music.
  *
- * The head names the server, as apps and the network know it, with where it runs and for how long
- * above. Under it, on
- * one screen as Home is: the ways apps and devices reach Sonn, each turned on and off where it
- * stands; then, side by side, who can sign in, and this Sonn itself: its version, how its engine
- * plays, its log, a backup, a restart and what to send with a bug report.
+ * Read from the top as someone comes to it. First how it stands (`Standing`): its version and
+ * whether there is a newer one, what went wrong lately, its Miniserver, and since when it runs.
+ * Then the ways apps and devices reach Sonn, each turned on and off where it stands; side by side,
+ * who can sign in and how it plays with its upkeep; and at the foot, as quiet words, what is
+ * seldom wanted: the text for a bug report, and starting over.
  *
  * The rooms are set up on Home, where they are (`Configure`), and where the music comes from on
  * Music, where the sources are (`SourcesSetup`).
@@ -48,17 +48,6 @@ function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: n
   return { unit: 'days', count: Math.floor(hours / 24) };
 }
 
-/** How long it has run, as the head says it. */
-function upFor(seconds: number): string {
-  const { unit, count } = upSpan(seconds);
-  return t(`server.up.${unit}`, { count });
-}
-
-/** A word at a row's right that says how a thing stands, and does nothing. */
-function Word({ children }: { children: ReactNode }) {
-  return <span className="cx-sx-v">{children}</span>;
-}
-
 /** A part's head: its word, and at the right the one thing to do about it. */
 function Head({ word, act }: { word: string; act?: ReactNode }) {
   return (
@@ -96,22 +85,26 @@ export function ServerPlace() {
     void readConfig();
   }, [readInfo, readConfig]);
 
-  const where = [info?.host?.hostname, config?.system?.audioserver?.ip, info?.uptime !== undefined ? upFor(info.uptime) : null].filter(Boolean).join(' · ');
   return (
     <div className="cx-home cx-server">
       <header className="cx-home-head">
         <div className="cx-home-head-words">
-          <span className="cx-home-lbl mono">{where ? t('server.labelWhere', { where }) : t('server.label')}</span>
+          <span className="cx-home-lbl mono">{t('server.label')}</span>
           <h1 className="cx-home-greet" title={t('server.nameTitle')}>
             {info?.name ? `${info.name}.` : '\u00a0'}
           </h1>
         </div>
       </header>
+      <Standing info={info} readInfo={readInfo} config={config} />
       <WaysIn />
       <div className="cx-server-cols">
         <Accounts loxone={info?.paired === true || info?.loxoneEnabled === true} />
-        <ThisServer info={info} readInfo={readInfo} config={config} readConfig={readConfig} />
+        <div>
+          <Playing config={config} readConfig={readConfig} />
+          <Upkeep readInfo={readInfo} />
+        </div>
       </div>
+      <Foot info={info} config={config} />
     </div>
   );
 }
@@ -267,40 +260,31 @@ function Accounts({ loxone }: { loxone: boolean }) {
         return (
           <Row
             key={account.username}
-            name={
-              <>
-                <i className="cx-server-who" aria-hidden="true">
-                  {account.username.slice(0, 1).toUpperCase()}
-                </i>
-                {account.username}
-              </>
+            lead={
+              <i className="cx-server-who" aria-hidden="true">
+                {account.username.slice(0, 1).toUpperCase()}
+              </i>
             }
+            name={account.username}
             note={role}
-            on
-            act={
-              <Acts>
-                <Act onClick={() => setOpen(opened ? null : account.username)} disabled={busy !== null} busy={busy === account.username} expanded={opened}>
-                  {t(opened ? 'server.accounts.cancelPassword' : 'server.accounts.password')}
-                </Act>
-                {!you && (
-                  <>
-                    <Act onClick={() => void change(account.username, () => api.saveAccount({ username: account.username, admin: !account.admin }))} disabled={busy !== null}>
-                      {t(account.admin ? 'server.accounts.listensOnly' : 'server.accounts.makeAdmin')}
-                    </Act>
-                    <Act onClick={() => void change(account.username, () => api.removeAccount(account.username))} disabled={busy !== null}>
-                      {t('server.accounts.remove')}
-                    </Act>
-                  </>
-                )}
-              </Acts>
-            }
+            onOpen={() => setOpen(opened ? null : account.username)}
+            expanded={opened}
           >
-            {opened && <NewPassword busy={busy === account.username} save={(password) => void change(account.username, () => api.saveAccount({ username: account.username, password }))} />}
+            {opened && (
+              <OneAccount
+                account={account}
+                you={you}
+                busy={busy !== null}
+                save={(password) => void change(account.username, () => api.saveAccount({ username: account.username, password }))}
+                setAdmin={(admin) => void change(account.username, () => api.saveAccount({ username: account.username, admin }))}
+                remove={() => void change(account.username, () => api.removeAccount(account.username))}
+              />
+            )}
             <Said text={said?.who === account.username ? said.text : null} />
           </Row>
         );
       })}
-      {loxone && <Row name={t('server.accounts.loxoneUsers')} note={t('server.accounts.loxoneUsersNote')} on act={<Word>{t('server.on')}</Word>} />}
+      {loxone && <Row name={t('server.accounts.loxoneUsers')} note={t('server.accounts.loxoneUsersNote')} value={t('server.on')} />}
       <Said text={said?.who === '' ? said.text : null} />
     </section>
   );
@@ -309,36 +293,42 @@ function Accounts({ loxone }: { loxone: boolean }) {
 // --- the server itself -------------------------------------------------------
 
 /** Where the server runs, in a word: a container, a working copy and its branch, or installed. */
-function runsAs(info: ServerInfo | null, installed: string = t('server.self.installed')): string | null {
+function runsAs(info: ServerInfo | null, installed: string = t('server.installed')): string | null {
   if (!info) return null;
   if (info.containerized) return 'Docker';
   return info.gitBranch ? `git ${info.gitBranch}` : installed;
 }
 
-function ThisServer({
-  info,
-  readInfo,
-  config,
-  readConfig,
-}: {
-  info: ServerInfo | null;
-  readInfo: () => Promise<ServerInfo | null>;
-  config: RoomsConfig | null;
-  readConfig: () => Promise<void>;
-}) {
+/** One thing the server says of itself: its label, how it stands, and a word on it. Pressed, it opens. */
+function Fact({ label, stands, line, onOpen }: { label: string; stands: string | null; line?: string | undefined; onOpen?: (() => void) | undefined }) {
+  const inner = (
+    <>
+      <span className="cx-home-lbl mono">{label}</span>
+      <b>{stands ?? '\u00a0'}</b>
+      <i>{line ?? '\u00a0'}</i>
+    </>
+  );
+  return (
+    <li>
+      {onOpen ? (
+        <button type="button" className="cx-server-fact" onClick={onOpen}>
+          {inner}
+        </button>
+      ) : (
+        <div className="cx-server-fact">{inner}</div>
+      )}
+    </li>
+  );
+}
+
+/** How the server stands, the first thing asked of it: four facts, large, in the columns of the page. */
+function Standing({ info, readInfo, config }: { info: ServerInfo | null; readInfo: () => Promise<ServerInfo | null>; config: RoomsConfig | null }) {
   const api = useApi();
   const t = useT();
-  const session = useSession();
   const updates = useUpdates(info);
   const [updating, setUpdating] = useState(false);
-  const [alerting, setAlerting] = useState(false);
   const [logging, setLogging] = useState(false);
   const [problems, setProblems] = useState<number | null>(null);
-  const [kept, setKept] = useState<string | null>(null);
-  const [restoring, setRestoring] = useState(false);
-  const [restored, setRestored] = useState<string | null>(null);
-  const [clearing, setClearing] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -350,6 +340,45 @@ function ThisServer({
       live = false;
     };
   }, [api]);
+
+  const up = info?.uptime === undefined ? null : upSpan(info.uptime);
+  return (
+    <>
+      <ol className="cx-server-facts" aria-label={t('server.standing.label')}>
+        <Fact label={t('server.standing.version')} stands={info ? updatesWord(updates) : null} line={info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : undefined} onOpen={info ? () => setUpdating(true) : undefined} />
+        <Fact
+          label={t('server.standing.lastHour')}
+          stands={problems === null ? null : problems === 0 ? t('server.standing.fine') : t('server.standing.warnings', { count: problems })}
+          line={t('server.standing.log')}
+          onOpen={() => setLogging(true)}
+        />
+        <Fact
+          label="Loxone"
+          stands={!info ? null : t(info.paired ? 'server.standing.paired' : info.loxoneEnabled ? 'server.standing.waiting' : 'server.standing.notUsed')}
+          line={
+            !info
+              ? undefined
+              : info.paired
+                ? [t('server.standing.rooms', { count: info.zones ?? 0 }), info.miniserverIp].filter(Boolean).join(' · ')
+                : t(info.loxoneEnabled ? 'server.standing.waitingLine' : 'server.standing.notUsedLine')
+          }
+        />
+        <Fact label={t('server.standing.running')} stands={up && t(`server.up.${up.unit}`, { count: up.count })} line={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ') || undefined} />
+      </ol>
+      <UpdatesDialog open={updating} onClose={() => setUpdating(false)} info={info} updates={updates} readInfo={readInfo} />
+      <LogPanel open={logging} onClose={() => setLogging(false)} />
+    </>
+  );
+}
+
+/** What is done to it now and then: its configuration kept and put back, and starting it again. */
+function Upkeep({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
+  const api = useApi();
+  const t = useT();
+  const [kept, setKept] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restored, setRestored] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
 
   /* The whole configuration as a file, as the admin UI has always exported it. */
   const backup = async (): Promise<void> => {
@@ -399,59 +428,17 @@ function ThisServer({
     }
   };
 
-  const version = info?.version ? [info.version, info.buildChannel, runsAs(info)].filter(Boolean).join(' · ') : undefined;
-  const loxone = !info
-    ? undefined
-    : info.paired
-      ? info.miniserverIp
-        ? t('server.self.loxonePairedWith', { ip: info.miniserverIp, count: info.zones ?? 0 })
-        : t('server.self.loxonePaired', { count: info.zones ?? 0 })
-      : info.loxoneEnabled
-        ? t('server.self.loxoneWaiting')
-        : t('server.self.loxoneNotUsed');
-
   return (
     <section className="cx-home-sec cx-setup-sec">
-      <Head word={t('server.self.head')} />
-      <Row
-        name={t('server.self.version')}
-        note={version}
-        on
-        act={
-          <Act onClick={() => setUpdating(true)} busy={updates.checking && !updates.found} disabled={!info} expanded={updating}>
-            {updatesWord(updates)}
-          </Act>
-        }
-      />
-      <UpdatesDialog open={updating} onClose={() => setUpdating(false)} info={info} updates={updates} readInfo={readInfo} />
-      <Engine config={config} readConfig={readConfig} />
-      <Row
-        name={t('server.self.alerts')}
-        note={config ? (config.content?.tts?.provider?.type === 'internal' || !config.content?.tts?.provider ? t('server.self.alertsBuiltIn') : t('server.self.alertsThrough', { voice: voiceWord(config.content?.tts) })) : undefined}
-        on
-        act={
-          <Act onClick={() => setAlerting(true)} expanded={alerting} disabled={!config}>
-            {t('server.open')}
-          </Act>
-        }
-      />
-      <AlertsDialog open={alerting} onClose={() => setAlerting(false)} tts={config?.content?.tts} saved={readConfig} />
-      <Row name="Loxone" note={loxone} on={info?.paired === true} act={<Word>{t(info?.paired ? 'server.on' : info?.loxoneEnabled ? 'server.self.waiting' : 'server.off')}</Word>} />
-      <Row
-        name={t('server.self.log')}
-        note={problems === null ? undefined : problems === 0 ? t('server.self.logFine') : t('server.self.logWarnings', { count: problems })}
-        on
-        act={<Act onClick={() => setLogging(true)}>{t('server.open')}</Act>}
-      />
-      <LogPanel open={logging} onClose={() => setLogging(false)} />
+      <Head word={t('server.upkeep')} />
       <Row
         name={t('server.backup.name')}
         note={t('server.backup.note')}
         on
         act={
           <Acts>
-            <Act onClick={() => void backup()}>{t('server.backup.export')}</Act>
-            <Act onClick={() => file.current?.click()} busy={restoring}>
+            <Act quiet onClick={() => void backup()}>{t('server.backup.export')}</Act>
+            <Act quiet onClick={() => file.current?.click()} busy={restoring}>
               {t('server.backup.restore')}
             </Act>
           </Acts>
@@ -465,38 +452,23 @@ function ThisServer({
         ) : null}
       </Row>
       <Restart readInfo={readInfo} />
-      <Diagnostics info={info} config={config} />
-      {session?.clearServer && (
-        <Row
-          name={t('server.clear.name')}
-          note={t('server.clear.note')}
-          on={clearing}
-          act={
-            <Act onClick={() => setClearing((now) => !now)} expanded={clearing}>
-              {t(clearing ? 'server.clear.keep' : 'server.clear.clear')}
-            </Act>
-          }
-        >
-          {clearing && <Clear clear={session.clearServer} />}
-        </Row>
-      )}
-      {/* Last, so the rows stand together as one group. */}
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(event) => void restore(event.target.files?.[0])} />
     </section>
   );
 }
 
 /**
- * How the engine plays one track into the next, for every room, and whether rooms on different
- * speaker systems may share a group. The row says how it stands; Change opens the three under it,
- * each saved as it is changed.
+ * How it plays, in every room: from one track into the next, whether rooms on different speaker
+ * systems may share a group, and what announcements and alarms sound like. Each saved as it is
+ * changed.
  */
-function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig: () => Promise<void> }) {
+function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfig: () => Promise<void> }) {
   const api = useApi();
   const t = useT();
   const { busy, said, run } = useChange();
   const [open, setOpen] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
+  const [alerting, setAlerting] = useState(false);
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
   const mixed = config?.groups?.mixedGroupEnabled === true;
@@ -507,46 +479,41 @@ function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig
   const saveFade = async (text: string): Promise<void> => {
     const seconds = text === '' ? 0 : numberOf(text);
     if (seconds === undefined || seconds < 0 || seconds > 20) {
-      setWrong(t('server.engine.fadeRange'));
+      setWrong(t('server.playing.fadeRange'));
       return;
     }
     setWrong(null);
     await change('fade', () => api.setPlayback({ crossfadeSec: seconds }));
   };
 
-  const note = !config
-    ? undefined
-    : [fade > 0 ? t('server.engine.fades', { seconds: fade }) : t(gapless ? 'server.engine.gapless' : 'server.engine.shortGap'), mixed ? t('server.engine.mixed') : null].filter(Boolean).join(' · ');
+  const now = !config ? undefined : fade > 0 ? t('server.playing.fades', { seconds: fade }) : t(gapless ? 'server.playing.gapless' : 'server.playing.shortGap');
   return (
-    <Row
-      name={t('server.engine.name')}
-      note={note}
-      on
-      act={
-        <Act onClick={() => setOpen((was) => !was)} disabled={!config} expanded={open}>
-          {t(open ? 'server.engine.done' : 'server.engine.change')}
-        </Act>
-      }
-    >
-      {open && (
-        <>
-          <Field name={t('server.engine.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.engine.fadeNote')} onSave={saveFade} />
-          <Row
-            name={t('server.engine.gaplessName')}
-            note={t(fade > 0 ? 'server.engine.gaplessFade' : 'server.engine.gaplessNote')}
-            on={gapless}
-            act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.engine.gaplessName') })} />}
-          />
-          <Row
-            name={t('server.engine.mixedName')}
-            note={t('server.engine.mixedNote')}
-            on={mixed}
-            act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={t(mixed ? 'server.turnOff' : 'server.turnOn', { name: t('server.engine.mixedName') })} />}
-          />
-          <Said text={wrong ?? said?.text} />
-        </>
-      )}
-    </Row>
+    <section className="cx-home-sec cx-setup-sec">
+      <Head word={t('server.playing.head')} />
+      <Row name={t('server.playing.between')} value={now} onOpen={() => setOpen((was) => !was)} disabled={!config} expanded={open}>
+        {open && (
+          <>
+            <Field name={t('server.playing.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.playing.fadeNote')} onSave={saveFade} />
+            <Row
+              name={t('server.playing.gaplessName')}
+              note={t(fade > 0 ? 'server.playing.gaplessFade' : 'server.playing.gaplessNote')}
+              on={gapless}
+              act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.gaplessName') })} />}
+            />
+            <Said text={wrong ?? (said?.what === 'mixed' ? null : said?.text)} />
+          </>
+        )}
+      </Row>
+      <Row
+        name={t('server.playing.mixedName')}
+        note={t('server.playing.mixedNote')}
+        act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={!config || busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={t(mixed ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.mixedName') })} />}
+      >
+        {said?.what === 'mixed' && <Said text={said.text} />}
+      </Row>
+      <Row name={t('server.playing.alerts')} value={config ? voiceWord(config.content?.tts) : undefined} onOpen={() => setAlerting(true)} disabled={!config} />
+      <AlertsDialog open={alerting} onClose={() => setAlerting(false)} tts={config?.content?.tts} saved={readConfig} />
+    </section>
   );
 }
 
@@ -571,7 +538,7 @@ function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
       note={t(done ? 'server.restart.restarted' : 'server.restart.note')}
       on
       act={
-        <Act onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
+        <Act quiet onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
           {t(asking ? 'server.restart.keep' : 'server.restart.restart')}
         </Act>
       }
@@ -628,26 +595,31 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
     .join('\n');
 }
 
-function Diagnostics({ info, config }: { info: ServerInfo | null; config: RoomsConfig | null }) {
+/** The foot: what is seldom wanted, as quiet words, and what one of them asks under it. */
+function Foot({ info, config }: { info: ServerInfo | null; config: RoomsConfig | null }) {
   const t = useT();
+  const session = useSession();
   const [copied, setCopied] = useState<boolean | null>(null);
+  const [clearing, setClearing] = useState(false);
   const take = async (): Promise<void> => {
     setCopied(await copy(diagnostics(info, config)));
     window.setTimeout(() => setCopied(null), 2000);
   };
   return (
-    <Row
-      name={t('server.diagnostics.name')}
-      note={t('server.diagnostics.note')}
-      on
-      act={
-        <Act onClick={() => void take()} disabled={!info}>
+    <footer className="cx-server-foot">
+      <span className="cx-sx-acts">
+        <Act quiet onClick={() => void take()} disabled={!info} title={t('server.diagnostics.note')}>
           {t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}
         </Act>
-      }
-    >
-      {copied === false ? <Said text={t('server.diagnostics.notCopied')} /> : null}
-    </Row>
+        {session?.clearServer && (
+          <Act quiet onClick={() => setClearing((now) => !now)} expanded={clearing}>
+            {t(clearing ? 'server.clear.keep' : 'server.clear.name')}
+          </Act>
+        )}
+      </span>
+      {copied === false && <Said text={t('server.diagnostics.notCopied')} />}
+      {clearing && session?.clearServer && <Clear clear={session.clearServer} />}
+    </footer>
   );
 }
 
@@ -703,12 +675,46 @@ function Clear({ clear }: { clear: (password: string) => Promise<string | null> 
   );
 }
 
+/** An account opened: a new password, and for another's what it may do and taking it out, asked once more. */
+function OneAccount({ account, you, busy, save, setAdmin, remove }: { account: Account; you: boolean; busy: boolean; save: (password: string) => void; setAdmin: (admin: boolean) => void; remove: () => void }) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="cx-set-under">
+      <NewPassword busy={busy} save={save} />
+      {!you && (
+        <Acts>
+          {asking ? (
+            <>
+              <Act onClick={remove} disabled={busy}>
+                {t('server.accounts.removeNow', { name: account.username })}
+              </Act>
+              <Act quiet onClick={() => setAsking(false)} disabled={busy}>
+                {t('server.accounts.keep')}
+              </Act>
+            </>
+          ) : (
+            <>
+              <Act quiet onClick={() => setAdmin(!account.admin)} disabled={busy}>
+                {t(account.admin ? 'server.accounts.listensOnly' : 'server.accounts.makeAdmin')}
+              </Act>
+              <Act quiet onClick={() => setAsking(true)} disabled={busy}>
+                {t('server.accounts.remove')}
+              </Act>
+            </>
+          )}
+        </Acts>
+      )}
+    </div>
+  );
+}
+
 function NewPassword({ busy, save }: { busy: boolean; save: (password: string) => void }) {
   const t = useT();
   const [password, setPassword] = useState('');
   return (
     <form
-      className="cx-sx-form"
+      className="cx-sx-inline"
       onSubmit={(event) => {
         event.preventDefault();
         if (password) save(password);
@@ -720,7 +726,6 @@ function NewPassword({ busy, save }: { busy: boolean; save: (password: string) =
         aria-label={t('server.accounts.newPassword')}
         placeholder={t('server.accounts.newPasswordPlaceholder')}
         autoComplete="new-password"
-        autoFocus
         value={password}
         disabled={busy}
         onChange={(event) => setPassword(event.target.value)}

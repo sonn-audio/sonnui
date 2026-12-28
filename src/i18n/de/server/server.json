@@ -1,6 +1,5 @@
 {
   "label": "",
-  "labelWhere": "",
   "nameTitle": "",
   "up": {
     "minutes": {
@@ -16,11 +15,30 @@
       "other": ""
     }
   },
+  "standing": {
+    "label": "",
+    "version": "",
+    "lastHour": "",
+    "fine": "",
+    "warnings": {
+      "one": "",
+      "other": ""
+    },
+    "log": "",
+    "paired": "",
+    "waiting": "",
+    "waitingLine": "",
+    "notUsed": "",
+    "notUsedLine": "",
+    "rooms": {
+      "one": "",
+      "other": ""
+    },
+    "running": ""
+  },
   "turnOff": "",
   "turnOn": "",
   "on": "",
-  "off": "",
-  "open": "",
   "ways": {
     "head": "",
     "listedAs": "",
@@ -41,11 +59,11 @@
     "listens": "",
     "fromLoxone": "",
     "you": "",
-    "cancelPassword": "",
-    "password": "",
     "listensOnly": "",
     "makeAdmin": "",
     "remove": "",
+    "removeNow": "",
+    "keep": "",
     "loxoneUsers": "",
     "loxoneUsersNote": "",
     "newPassword": "",
@@ -58,31 +76,8 @@
     "adding": "",
     "addButton": ""
   },
-  "self": {
-    "head": "",
-    "installed": "",
-    "version": "",
-    "alerts": "",
-    "alertsBuiltIn": "",
-    "alertsThrough": "",
-    "loxonePairedWith": {
-      "one": "",
-      "other": ""
-    },
-    "loxonePaired": {
-      "one": "",
-      "other": ""
-    },
-    "loxoneWaiting": "",
-    "loxoneNotUsed": "",
-    "waiting": "",
-    "log": "",
-    "logFine": "",
-    "logWarnings": {
-      "one": "",
-      "other": ""
-    }
-  },
+  "installed": "",
+  "upkeep": "",
   "backup": {
     "name": "",
     "note": "",
@@ -97,7 +92,6 @@
   },
   "clear": {
     "name": "",
-    "note": "",
     "keep": "",
     "clear": "",
     "clearing": "",
@@ -105,22 +99,21 @@
     "passwordLabel": "",
     "passwordPlaceholder": ""
   },
-  "engine": {
-    "name": "",
+  "playing": {
+    "head": "",
+    "between": "",
     "fadeRange": "",
     "fades": "",
     "gapless": "",
     "shortGap": "",
-    "mixed": "",
-    "done": "",
-    "change": "",
     "fade": "",
     "fadeNote": "",
     "gaplessName": "",
     "gaplessFade": "",
     "gaplessNote": "",
     "mixedName": "",
-    "mixedNote": ""
+    "mixedNote": "",
+    "alerts": ""
   },
   "restart": {
     "name": "",
@@ -133,7 +126,6 @@
     "now": ""
   },
   "diagnostics": {
-    "name": "",
     "note": "",
     "copied": "",
     "copy": "",
