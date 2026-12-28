@@ -7890,15 +7890,17 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 /*
  * The kinds, as the head of the page.
  *
- * The page is the albums, or the artists: the open kind is its heading, at heading size, and the
- * other five stand beside it in the same face, smaller and quieter, each with how many there are.
- * No rule, no cell, no capsule — a line of type that is also how you change what the page is.
+ * The page is the albums, or the artists: the open kind is its heading, at the size every page is
+ * headed in, with how many there are. The others stand beside it in the same face, as small as the
+ * words of the top line, so there is one heading and not seven. No rule, no cell, no capsule — a
+ * line of type that is also how you change what the page is.
  */
 .cx-kinds {
   display: flex;
-  flex: 0 1 auto;
+  /* Takes what is left, so the sources end the line; where they do not fit they start the next. */
+  flex: 1 1 auto;
   align-items: baseline;
-  gap: clamp(18px, 2.2vw, 30px);
+  gap: clamp(18px, 1.9vw, 28px);
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -7916,11 +7918,11 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-root .cx-kind-name {
-  font-size: 21px;
+  font-size: 17px;
   font-weight: 300;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   white-space: nowrap;
-  color: var(--t6);
+  color: var(--t5);
   /* The open one grows into the heading and the one left shrinks back into the row, both at once. */
   transition:
     color var(--m-in) var(--m-ease),
@@ -7933,13 +7935,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
  */
 .cx-kind-name::before {
   content: '\200b';
-  font-size: var(--kind-open, 32px);
+  font-size: var(--kind-open, 40px);
 }
 
+/* How many there are is said of the page that is open; beside every word it was six more things to read. */
 .cx-kind-fig {
-  font-size: 10.5px;
-  color: var(--t7);
-  transition: color 0.18s;
+  display: none;
 }
 
 .cx-kind:hover .cx-kind-name,
@@ -7948,33 +7949,42 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-root .cx-kind[data-on] .cx-kind-name {
-  font-size: 32px;
+  font-size: 40px;
+  letter-spacing: -0.03em;
   color: var(--t1);
 }
 
 .cx-kind[data-on] .cx-kind-fig {
-  font-size: 11.5px;
-  color: var(--t4);
+  display: inline;
+  margin-right: 10px;
+  font-size: 12px;
+  color: var(--t5);
 }
 
 /*
- * The head of the front: the kinds on the left, the search on the right, on one line while they
- * fit. When they do not, the search goes *above* — it is the page's, the kinds are the list's —
- * which is what the lines running upwards does, and why `flex-start` here is the foot of the line.
+ * The head of the front: the kinds, and at the other end of their line the sources and the order.
+ * One line while they fit; where they do not, the sources start a line of their own.
  */
 .cx-root .cx-browse-inner[data-root] .cx-browse-title-row {
-  flex-wrap: wrap-reverse;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px 40px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 14px 40px;
 }
 
-/* The field gives way before the line breaks: wide when there is room, never under a word's width. */
+.cx-cat-side {
+  display: contents;
+}
+
+.cx-root[data-shell] .cx-browse-inner[data-root] .cx-browse-head {
+  padding-top: 14px;
+}
+
+/* A search field of the page's own stands above it: it is the page's, the kinds are the list's. */
 .cx-browse-inner[data-root] .cx-search {
-  flex: 1 1 220px;
+  order: -1;
+  flex: 1 1 100%;
   width: auto;
-  max-width: 340px;
-  margin-left: auto;
 }
 
 .cx-root .cx-browse-inner[data-root] .cx-browse-head {
@@ -7982,23 +7992,24 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /*
- * Narrowing it: the sources that hold this kind on the left, and on the right the way in to the one
- * that is chosen and the order the list stands in. Words in the label voice, the one in effect white.
+ * Narrowing it: the sources that hold this kind, then the way in to the one that is chosen and the
+ * order the list stands in. Words in the label voice, the one in effect white.
  */
 .cx-root .cx-narrow {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
-  gap: 26px;
-  min-height: 58px;
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
+  gap: 24px;
+  min-width: 0;
+  font-size: 10px;
+  letter-spacing: 0.2em;
   color: var(--t6);
 }
 
 .cx-narrow-sources {
   display: flex;
   flex: 1 1 auto;
-  gap: 26px;
+  gap: 24px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -8029,10 +8040,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
+/* The chosen source opens on a second press: the arrow after its name says so. */
 .cx-narrow-door {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  margin-left: 7px;
 }
 
 /*
@@ -8050,10 +8060,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   flex: none;
   width: 16px;
   height: 16px;
-  margin-right: 9px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: #000;
+  margin-right: 7px;
   color: #fff;
   transition: opacity 0.18s;
 }
@@ -8064,22 +8071,20 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   height: 100%;
 }
 
+/* The marks are drawn on black; in a line only the mark itself is seen, not a tile around it. */
+.cx-narrow-mark img,
+.cx-disc-mark img {
+  mask: var(--mark) center / contain no-repeat;
+  mask-mode: luminance;
+}
+
 .cx-narrow-mark svg {
   width: 12px;
   height: 12px;
 }
 
 .cx-narrow-sources > :not([data-on]) .cx-narrow-mark {
-  opacity: 0.7;
-}
-
-/* Setting the sources up: after them, past a stroke, the rooms' gear and the word for what it sets up. */
-.cx-narrow-sep {
-  flex: none;
-  align-self: center;
-  width: 1px;
-  height: 14px;
-  background: rgb(255 255 255 / 18%);
+  opacity: 0.55;
 }
 
 .cx-root .cx-narrow-cfg {
@@ -8091,9 +8096,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-/* The way to add one: an empty place after the sources, quieter than they are, lit when pointed at. */
+/* The way to add one: a plus after the sources, quieter than they are, lit when pointed at. */
 .cx-root .cx-narrow-add {
-  gap: 9px;
+  gap: 6px;
   color: var(--t6);
 }
 
@@ -8101,15 +8106,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 16px;
+  width: 12px;
   height: 16px;
-  border: 1px dashed rgb(255 255 255 / 30%);
-  border-radius: 3px;
-  color: var(--t4);
-  transition:
-    border-color 0.18s,
-    color 0.18s,
-    transform var(--m-press) var(--m-ease);
+  transition: transform var(--m-press) var(--m-ease);
 }
 
 .cx-root .cx-narrow-add:hover,
@@ -8117,25 +8116,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-.cx-narrow-add:hover .cx-narrow-add-mark,
-.cx-narrow-add:focus-visible .cx-narrow-add-mark {
-  border-color: rgb(255 255 255 / 60%);
-  border-style: solid;
-  color: var(--t1);
-}
-
 .cx-narrow-add:active .cx-narrow-add-mark {
   transform: scale(0.92);
 }
 
-/* As the heading of the sources' setup: lit, its empty place drawn whole. */
+/* As the heading of the sources' setup: lit. */
 .cx-root .cx-narrow-add[data-on] {
-  color: var(--t1);
-}
-
-.cx-narrow-add[data-on] .cx-narrow-add-mark {
-  border-style: solid;
-  border-color: rgb(255 255 255 / 60%);
   color: var(--t1);
 }
 
@@ -8189,9 +8175,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   align-items: center;
 }
 
-/* Where no line of sources stands under the head — the inputs, a house with nothing read yet —
-   the page keeps the air that line would have been. */
-.cx-browse-inner[data-root] > .cx-browse-body > :first-child:not(.cx-narrow, .cx-setup-head) {
+/* The air between the head and what it heads. */
+.cx-browse-inner[data-root] > .cx-browse-body > :first-child:not(.cx-setup-head) {
   margin-top: 30px;
 }
 
@@ -8456,11 +8441,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     row-gap: 8px;
   }
 
-  .cx-browse-inner[data-root] .cx-search {
-    flex: 1 1 100%;
-    max-width: none;
-  }
-
   .cx-kinds {
     flex: 1 1 100%;
     align-items: stretch;
@@ -8495,6 +8475,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
   .cx-kind-fig,
   .cx-kind[data-on] .cx-kind-fig {
+    display: inline;
+    margin-right: 0;
     font-size: 11px;
   }
 
@@ -8517,8 +8499,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 
   .cx-root .cx-narrow {
+    flex: 1 1 100%;
     gap: 22px;
-    font-size: 10px;
+  }
+
+  .cx-browse-inner[data-root] > .cx-browse-body > :first-child:not(.cx-setup-head) {
+    margin-top: 12px;
   }
 
   /* More sources than fit: the row is pushed along, and fades where it goes under the order. */

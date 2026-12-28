@@ -8,10 +8,10 @@
  * "where is that album" began with remembering which of them it was saved in. That is the
  * service's question, not the listener's. The listener's is *what kind of thing* they are after,
  * so the page is headed by the kinds: albums, artists, playlists, songs, stations, and what is
- * wired in, each with how many there are. A record that sits in two services stands here once.
+ * wired in, the open one with how many there are. A record that sits in two services stands here once.
  *
- * The services are still there, one line down, as what they are for a collection: a way to
- * narrow it. Narrowed to one, that line also carries the door to the service's own front — its
+ * The services are still there, at the other end of that line, as what they are for a collection:
+ * a way to narrow it. Narrowed to one, its word there is also the door to the service's own front — its
  * new releases, its genres, the library's folders — which is everything a service has that is
  * not yours.
  *
@@ -22,6 +22,7 @@
  * Nothing is merged, sorted, filed or counted here; see `useCatalogue`.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CatalogueItem, ContentItem, ContentService } from '@/api/content';
 import { Tile, TrackRow } from '@/art/Browse';
 import { DiscoverSheet } from '@/art/Discover';
@@ -100,6 +101,7 @@ export function CatalogueKinds({ cat }: { cat: CatalogueState }) {
 
 export function Catalogue({
   cat,
+  side: place,
   services,
   scroller,
   returning,
@@ -114,6 +116,8 @@ export function Catalogue({
   onConfigure,
 }: {
   cat: CatalogueState;
+  /** The other end of the kinds' line, where the sources and the order stand. */
+  side: HTMLElement | null;
   /** For the door to a service's own front: its root is the server's to name. */
   services: ContentService[];
   /** The scroll container, as the frame the ends of the list are watched in. */
@@ -317,6 +321,7 @@ export function Catalogue({
           </i>
         )}
         {holder.name}
+        {door?.id === holder.service && <ForwardGlyph size={9} className="cx-narrow-door" />}
       </>
     );
   };
@@ -351,7 +356,7 @@ export function Catalogue({
 
   return (
     <>
-      {listing && (cat.holders.length > 0 || cat.setSort || configure) && (
+      {place && listing && (cat.holders.length > 0 || cat.setSort || configure) && createPortal(
         <div className="cx-narrow mono">
           <div className="cx-narrow-sources">
             {cat.holders.length === 0 && bare && <span>{t('catalogue.noSources')}</span>}
@@ -367,11 +372,17 @@ export function Catalogue({
                   key={holder.service}
                   data-on={cat.source === holder.service || undefined}
                   style={flies(holder.service)}
+                  title={door?.id === holder.service ? t('catalogue.open', { name: door.name }) : undefined}
                   onClick={() =>
-                    cat.source !== holder.service &&
-                    swap(() => cat.setSource(holder.service), 'inner', side([null, ...cat.holders.map((entry) => entry.service)], cat.source, holder.service))
+                    cat.source === holder.service
+                      ? door && onOpenService(door)
+                      : swap(() => cat.setSource(holder.service), 'inner', side([null, ...cat.holders.map((entry) => entry.service)], cat.source, holder.service))
                   }
                 >
+                  {named(holder)}
+                </button>
+              ) : door ? (
+                <button type="button" key={holder.service} data-on style={flies(holder.service)} title={t('catalogue.open', { name: door.name })} onClick={() => onOpenService(door)}>
                   {named(holder)}
                 </button>
               ) : (
@@ -381,9 +392,8 @@ export function Catalogue({
               ),
             )}
             {/*
-              Adding one, as the next place in their row: where their marks are, an empty one, drawn
-              in a broken line, with a plus. It is the source that is not there yet, not one more to
-              pick, and quiet until asked for.
+              Adding one, as the next place in their row: a plus where their marks are. It is the
+              source that is not there yet, not one more to pick, and quiet until asked for.
             */}
             {configure && (
               <>
@@ -402,12 +412,6 @@ export function Catalogue({
               </>
             )}
           </div>
-          {door && (
-            <button type="button" className="cx-narrow-door" onClick={() => onOpenService(door)}>
-              {t('catalogue.open', { name: door.name })}
-              <ForwardGlyph size={11} />
-            </button>
-          )}
           {cat.setSort && (
             <button
               type="button"
@@ -418,7 +422,8 @@ export function Catalogue({
               {t(`catalogue.sort.${cat.sort}.word`)}
             </button>
           )}
-        </div>
+        </div>,
+        place,
       )}
 
       {listing && before && <div className="cx-cat-above" ref={head} />}

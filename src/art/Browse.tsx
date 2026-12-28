@@ -927,6 +927,8 @@ export function Browse({
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
   const [configuring, setConfiguring] = useState(false);
+  /* Where the front's sources stand, in its head: see `Catalogue`. */
+  const [catSide, setCatSide] = useState<HTMLElement | null>(null);
   /* A source's panel opened from this page: a refusal's account, or a line-in to wire in. */
   const [door, setDoor] = useState<Source | 'linein' | null>(null);
   /* The record we are going back from lands on its tile — see `Tile`'s `anchor`. */
@@ -1672,7 +1674,12 @@ export function Browse({
             <div className="cx-browse-title-row">
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}
-              {atRoot && !query ? <CatalogueKinds cat={cat} /> : <h1 className="disp cx-browse-title">{title}</h1>}
+              {atRoot && !query ? (
+                <>
+                  <CatalogueKinds cat={cat} />
+                  <div className="cx-cat-side" ref={setCatSide} />
+                </>
+              ) : <h1 className="disp cx-browse-title">{title}</h1>}
               {/* How much of it there is. Only for a listing of things — the count of a page of
                   categories is a fact about the menu, not about the music. */}
               {!query && !doors && listing?.total ? (
@@ -1958,6 +1965,7 @@ export function Browse({
           {atRoot && !query && (
             <Catalogue
               cat={cat}
+              side={catSide}
               services={services}
               scroller={scroller}
               returning={returning}

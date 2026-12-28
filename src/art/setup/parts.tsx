@@ -300,7 +300,9 @@ export function numberOf(text: string): number | undefined {
  * colour stands beside the sleeves; what has none of its own, the glyph of its kind.
  */
 export function brand(file: string): ReactNode {
-  return <img src={`${import.meta.env.BASE_URL}providers/${file}.svg`} alt="" />;
+  const src = `${import.meta.env.BASE_URL}providers/${file}.svg`;
+  // Its own picture as `--mark` too: where a mark stands in a line, the black it is drawn on is left out.
+  return <img src={src} alt="" style={{ '--mark': `url("${src}")` } as CSSProperties} />;
 }
 
 /**
