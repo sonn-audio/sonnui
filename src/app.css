@@ -1701,8 +1701,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-top-find:focus-visible,
 .cx-top-room:focus-visible,
 .cx-top-you:focus-visible,
-.cx-pbar-cov:focus-visible,
-.cx-top-brand:focus-visible {
+.cx-pbar-cov:focus-visible {
   outline: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 2px;
 }

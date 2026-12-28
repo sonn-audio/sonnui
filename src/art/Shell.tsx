@@ -122,14 +122,13 @@ export function TopLine({
       {/* The line itself, in a header that measures it: a narrow line (a panel beside the page, a
           small window) gives its words back, the brand's and the name's first (`@container top`). */}
       <div className="cx-top-line">
-        {/* The mark is the way to the console, and the only one here: the admin is another product's
-            room, not one of the player's places. */}
-        <a className="cx-top-brand" href="/admin/" aria-label="Sonn — open the admin" title="Admin">
+        {/* The mark is the product's signature, not a way anywhere. */}
+        <span className="cx-top-brand" aria-label="Sonn">
           <Mark className="cx-top-mark" />
           <span className="cx-top-word disp">Sonn</span>
           {/* Out of touch with the house: a dot, as the old bar had. */}
           {status !== 'open' && <span className="cx-stale" title="Not in touch with the house right now" />}
-        </a>
+        </span>
 
         <nav className="cx-top-nav" aria-label="Player" ref={nav}>
           <button
