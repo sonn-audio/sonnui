@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@/api/client';
 import type { ApiPaired, ApiSession, ApiSetup } from '@/api/types';
 import { ArtApp } from '@/art/ArtApp';
+import { t } from '@/i18n';
 import { Intro, WELCOME_READ_MS } from '@/shell/Intro';
 import { useApi, useServer } from '@/state/ServerContext';
 import { FirstRunContext, type FirstRun } from '@/state/FirstRunContext';
@@ -70,30 +71,30 @@ const RESTART_POLLS = 40;
 function refusal(err: unknown): string {
   const code = err instanceof ApiError ? err.code : '';
   if (code === 'invalid-credentials' || code === 'insufficient-permissions') {
-    return 'That name and password do not open this house.';
+    return t('root.refused.credentials');
   }
   if (code === 'miniserver-unreachable') {
-    return 'The Miniserver does not answer. Try again in a moment.';
+    return t('root.refused.miniserverUnreachable');
   }
   if (code === 'miniserver-not-configured') {
-    return 'This server cannot reach its Miniserver to ask.';
+    return t('root.refused.miniserverNotConfigured');
   }
   if (code === 'network-error') {
-    return 'The server does not answer.';
+    return t('root.refused.network');
   }
   if (code === 'invalid-username') {
-    return 'A name is letters, digits, dots, dashes and underscores, without spaces.';
+    return t('root.refused.username');
   }
   if (code === 'invalid-password') {
-    return 'That password cannot be used.';
+    return t('root.refused.password');
   }
   if (code === 'already-set-up' || code === 'auth-required') {
-    return 'Someone set this server up meanwhile. Reload to sign in.';
+    return t('root.refused.alreadySetUp');
   }
   if (code === 'invalid-config' || code === 'invalid-json') {
-    return 'That file is not a Sonn backup.';
+    return t('root.refused.config');
   }
-  return 'That did not work. Try again.';
+  return t('root.refused.failed');
 }
 
 export function Root() {
@@ -299,7 +300,7 @@ export function Root() {
                   await api.clearConfig();
                 } catch (err) {
                   // Only the password was asked for, so a no is about the password.
-                  return err instanceof ApiError && err.code === 'invalid-credentials' ? 'That is not your password.' : refusal(err);
+                  return err instanceof ApiError && err.code === 'invalid-credentials' ? t('root.refused.notYourPassword') : refusal(err);
                 }
                 // The wipe has landed; a restart that does not answer still comes up clean.
                 await api.restartServer().catch(() => undefined);

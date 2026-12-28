@@ -1,0 +1,28 @@
+{
+  "tabs": {
+    "discover": "Discover",
+    "album": "Albums",
+    "artist": "Artists",
+    "playlist": "Playlists",
+    "track": "Songs",
+    "radio": "Stations",
+    "inputs": "Inputs"
+  },
+  "sort": {
+    "name": { "word": "a – z", "title": "In order of title. Press for order of artist." },
+    "artist": { "word": "by artist", "title": "In order of artist. Press for newest first." },
+    "added": { "word": "newest", "title": "Newest in the house first. Press for order of title." }
+  },
+  "music": "Music",
+  "addSource": "add a source",
+  "addSourceTitle": "Add a source, or set one up",
+  "done": "done",
+  "noSources": "no sources yet",
+  "allSources": "all sources",
+  "open": "open {name}",
+  "noCatalogue": "this server keeps no catalogue yet",
+  "reading": "reading what the house has…",
+  "nothingOfKind": "nothing of this kind yet",
+  "more": "more…",
+  "notAnswered": "{services} did not answer · showing what was read before"
+}

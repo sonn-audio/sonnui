@@ -1,0 +1,22 @@
+{
+  "cookie": {
+    "ok": "The cookie signs in: your library is there.",
+    "expired": "The cookie no longer signs in. Remove the account and sign in again with a fresh one.",
+    "invalid": "This is not the cookie of a signed-in browser.",
+    "missing": "No cookie: search only.",
+    "unknown": "Not checked yet."
+  },
+  "potOk": "Its PO Token helper answers: 256 kbps.",
+  "potNoAnswer": "Its PO Token helper does not answer.",
+  "potNoAnswerWhy": "Its PO Token helper does not answer: {error}.",
+  "noPot": "No PO Token helper: standard quality.",
+  "whatItPlaysWith": "What it plays with",
+  "check": "Check",
+  "plugin": "PO Token plugin",
+  "pluginDesc": "yt-dlp needs it to ask the helper; it is not installed yet.",
+  "install": "Install",
+  "notInstalled": "Not installed: YouTube cannot play without it.",
+  "updateAvailable": "Version {version}; {latest} is out. An old one is the usual reason YouTube fails or sounds worse.",
+  "newest": "Version {version}, the newest. It unlocks every YouTube track, for all YouTube accounts here.",
+  "update": "Update"
+}

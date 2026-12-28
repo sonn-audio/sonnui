@@ -1,0 +1,22 @@
+{
+  "rooms": { "one": "{count} room", "other": "{count} rooms" },
+  "received": { "one": "{count} room received", "other": "{count} rooms received" },
+  "extension": "Extension",
+  "serial": "sr {serial}",
+  "awaiting": "awaiting rooms",
+  "noRooms": "No rooms configured for this device.",
+  "free": "free",
+  "output": "output {n}",
+  "steps": {
+    "search": "{audio} in the periphery tree, then {search} in the menu bar.",
+    "audio": "Audio",
+    "audioserverSearch": "Audioserver Search",
+    "pickSerial": "Pick {serial}, give it a name and a room, and add it with {pair}.",
+    "pickServer": "Pick this server, give it a name and a room, and add it with {pair}.",
+    "pairDevice": "Pair Device",
+    "separate": "{separate} on both outputs: four rooms instead of two, each in stereo.",
+    "separateStereo": "Separate Stereo Output",
+    "save": "Save the program in the Miniserver. It pairs once that has restarted."
+  },
+  "notFound": "Not in the search? Loxone Config only finds servers on the Miniserver’s own network."
+}

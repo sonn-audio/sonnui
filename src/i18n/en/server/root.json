@@ -1,0 +1,14 @@
+{
+  "refused": {
+    "credentials": "That name and password do not open this house.",
+    "miniserverUnreachable": "The Miniserver does not answer. Try again in a moment.",
+    "miniserverNotConfigured": "This server cannot reach its Miniserver to ask.",
+    "network": "The server does not answer.",
+    "username": "A name is letters, digits, dots, dashes and underscores, without spaces.",
+    "password": "That password cannot be used.",
+    "alreadySetUp": "Someone set this server up meanwhile. Reload to sign in.",
+    "config": "That file is not a Sonn backup.",
+    "failed": "That did not work. Try again.",
+    "notYourPassword": "That is not your password."
+  }
+}

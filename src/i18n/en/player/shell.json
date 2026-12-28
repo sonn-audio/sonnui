@@ -1,0 +1,28 @@
+{
+  "stale": "Not in touch with the house right now",
+  "nav": "Player",
+  "home": "Home",
+  "music": "Music",
+  "server": "Server",
+  "searchEverything": "Search everything",
+  "roomNamed": "Room: {name}. Choose rooms",
+  "roomNone": "Room: none. Choose rooms",
+  "rooms": "rooms",
+  "signedInAs": "Signed in as {name}",
+  "nobodySignedIn": "Nobody signed in",
+  "you": { "manages": "manages this house", "listens": "listens here", "signOut": "Sign out", "thisBrowser": "this browser" },
+  "favourite": { "remove": "Remove from favourites", "add": "Add to favourites" },
+  "bar": {
+    "closeNowPlaying": "Close now playing",
+    "nowPlaying": "Now playing",
+    "noRoom": "No room",
+    "nothingPlaying": "nothing playing · browse music",
+    "live": "live",
+    "roomSheet": "This room: queue and favourites",
+    "roomSheetTitle": "Queue and favourites",
+    "house": "The house, full screen",
+    "houseTitle": "Every room, full screen",
+    "fullScreen": "Full screen",
+    "fullScreenTitle": "The record, full screen"
+  }
+}

@@ -16,6 +16,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { t as translate, useT } from '@/i18n';
 import { zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { horizontalDrag } from '@/art/drag';
 import { useVolumeControl } from '@/art/volume';
@@ -52,10 +53,10 @@ import type { ContentItem } from '@/api/content';
 
 /** Greeting by hour — the welcome screen's line, reused as the stage's eyebrow. */
 export function greeting(hour = new Date().getHours()): string {
-  if (hour < 6) return 'Still up';
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 6) return translate('stage.greeting.night');
+  if (hour < 12) return translate('stage.greeting.morning');
+  if (hour < 18) return translate('stage.greeting.afternoon');
+  return translate('stage.greeting.evening');
 }
 
 /**
@@ -72,6 +73,7 @@ function out(can: boolean): { 'data-off'?: ''; disabled?: true; tabIndex?: -1 } 
 
 export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
   const api = useApi();
+  const t = useT();
   const music = cur.music;
 
   const toggle = (): void => {
@@ -106,7 +108,7 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
         data-place="1"
         {...out(cur.can.shuffle)}
         data-on={cur.shuffle || undefined}
-        aria-label="Shuffle"
+        aria-label={t('stage.transport.shuffle')}
         onClick={() => music && void api.setShuffle(music.id, !cur.shuffle)}
       >
         <ShuffleGlyph size={19} />
@@ -116,12 +118,12 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
         className="cx-tr-skip"
         data-place="2"
         {...out(cur.can.skip)}
-        aria-label="Previous"
+        aria-label={t('stage.transport.previous')}
         onClick={() => music && void api.previous(music.id)}
       >
         <PrevGlyph size={23} />
       </button>
-      <button type="button" className="cx-tr-play" data-place="3" aria-label={cur.isPlaying ? 'Pause' : 'Play'} onClick={toggle}>
+      <button type="button" className="cx-tr-play" data-place="3" aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')} onClick={toggle}>
         {cur.isPlaying ? <PauseGlyph size={20} /> : <PlayGlyph size={21} />}
       </button>
       <button
@@ -129,7 +131,7 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
         className="cx-tr-skip"
         data-place="4"
         {...out(cur.can.skip)}
-        aria-label="Next"
+        aria-label={t('stage.transport.next')}
         onClick={() => music && void api.next(music.id)}
       >
         <NextGlyph size={23} />
@@ -140,7 +142,7 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
         data-place="5"
         {...out(cur.can.repeat)}
         data-on={cur.repeat || undefined}
-        aria-label="Repeat"
+        aria-label={t('stage.transport.repeat')}
         onClick={() => music && void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
       >
         <RepeatGlyph size={19} />
@@ -216,6 +218,7 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
  */
 let showTotal = false;
 function Times({ cur }: { cur: Cur }) {
+  const t = useT();
   const [total, setTotal] = useState(showTotal);
   return (
     <div className="cx-times mono">
@@ -223,7 +226,7 @@ function Times({ cur }: { cur: Cur }) {
       <button
         type="button"
         className="cx-time-tot mono"
-        title={total ? 'Show time remaining' : 'Show the length'}
+        title={total ? t('stage.showRemaining') : t('stage.showLength')}
         onClick={() => {
           showTotal = !total;
           setTotal(!total);
@@ -236,10 +239,11 @@ function Times({ cur }: { cur: Cur }) {
 }
 
 function Live() {
+  const t = useT();
   return (
     <div className="cx-live">
       <span className="cx-live-dot" />
-      <span className="cx-live-txt mono">live</span>
+      <span className="cx-live-txt mono">{t('stage.live')}</span>
     </div>
   );
 }
@@ -258,11 +262,12 @@ function Live() {
  * Anything else is a grey dot and the figure — a fact, not a warning.
  */
 function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
+  const t = useT();
   const ok = Boolean(cur.music?.format?.bitPerfect);
   return (
-    <button type="button" className="cx-wire mono" data-ok={ok || undefined} onClick={onSignal} title="What is happening to the audio">
+    <button type="button" className="cx-wire mono" data-ok={ok || undefined} onClick={onSignal} title={t('stage.wire.title')}>
       <i className="cx-wire-lamp" aria-hidden="true" />
-      {ok && 'Bit-perfect'}
+      {ok && t('stage.wire.bitPerfect')}
       <b>{wireLabel(cur)}</b>
       <ForwardGlyph size={11} />
     </button>
@@ -270,6 +275,7 @@ function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
 }
 
 function Favourite({ cur }: { cur: Cur }) {
+  const t = useT();
   const { available, saved, toggle } = useZoneFavorite(cur.music);
 
   if (!available) {
@@ -280,7 +286,7 @@ function Favourite({ cur }: { cur: Cur }) {
       type="button"
       className="cx-fav"
       data-on={saved ? '' : undefined}
-      aria-label={saved ? 'Remove from favourites' : 'Add to favourites'}
+      aria-label={saved ? t('stage.favourite.remove') : t('stage.favourite.add')}
       onClick={toggle}
     >
       <HeartGlyph size={17} filled={Boolean(saved)} />
@@ -418,7 +424,7 @@ export function wireLabel(cur: Cur): string {
   const format = cur.music?.format?.output;
   const protocol = cur.music?.output?.protocol;
   if (!format) {
-    return 'signal';
+    return translate('stage.wire.signal');
   }
   const rate = (format.sampleRate / 1000).toString().replace(/\.0$/, '');
   const depth = format.bitDepth ? `${format.bitDepth} / ` : '';
@@ -430,7 +436,6 @@ export function wireLabel(cur: Cur): string {
 /** The lists under the record, in the order their words stand. */
 type FootList = 'next' | 'radio' | 'earlier' | 'kept';
 const FOOT_LISTS: FootList[] = ['next', 'radio', 'earlier', 'kept'];
-const FOOT_WORD: Record<FootList, string> = { next: 'up next', radio: 'on radio', earlier: 'earlier', kept: 'favourites' };
 const FOOT_KEY = 'sonn.player.stageList';
 
 function heldFoot(): FootList | null {
@@ -531,6 +536,7 @@ export function Stage({
   onOpenOrigin?: ((item: ContentItem) => void) | undefined;
 }) {
   const api = useApi();
+  const t = useT();
   const music = cur.music;
   const coverAnchor = useCoverAnchor();
   /* What "the artwork changed" means — the same handle the page's wash dissolves on. */
@@ -684,7 +690,7 @@ export function Stage({
                 type="button"
                 className="cx-cover"
                 data-paused={!cur.isPlaying || undefined}
-                aria-label={cur.isPlaying ? 'Pause' : 'Play'}
+                aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')}
                 onClick={toggle}
                 /*
                  * Press it to stop the music, pull it to move the music.
@@ -766,17 +772,17 @@ export function Stage({
               className="cx-cover cx-cover-last"
               style={lately[0]!.cover ? { backgroundImage: lately[0]!.cover } : undefined}
               onClick={lately[0]!.play}
-              title={`Play ${lately[0]!.title} again`}
+              title={t('stage.last.playAgainTitle', { title: lately[0]!.title })}
             >
               <span className="cx-cover-last-scrim" aria-hidden="true" />
               <span className="cx-cover-last-txt">
-                <span className="mono cx-cover-last-lbl">last here</span>
+                <span className="mono cx-cover-last-lbl">{t('stage.last.here')}</span>
                 <span className="cx-cover-last-title">{lately[0]!.title}</span>
                 {lately[0]!.artist && <span className="cx-cover-last-artist">{lately[0]!.artist}</span>}
               </span>
               <span className="cx-cover-last-go mono">
                 <PlayGlyph size={11} />
-                play again
+                {t('stage.last.playAgain')}
               </span>
             </button>
           ) : (
@@ -844,7 +850,7 @@ export function Stage({
                 text={cur.artist}
                 item={origin?.artist}
                 onOpen={onOpenOrigin}
-                title={`Everything by ${cur.artist}`}
+                title={t('stage.everythingBy', { artist: cur.artist })}
               />
             )}
             {cur.outside && (
@@ -919,7 +925,7 @@ export function Stage({
                 text={albumText}
                 item={origin?.album}
                 onOpen={onOpenOrigin}
-                title={`Open ${albumText}`}
+                title={t('stage.open', { album: albumText })}
               />
             )}
           </span>
@@ -932,10 +938,10 @@ export function Stage({
             <>
               <span className="cx-cta">
                 <button type="button" className="mono" onClick={onBrowse}>
-                  browse music
+                  {t('stage.browseMusic')}
                 </button>
                 <button type="button" className="mono" data-rooms-door onClick={onOpenRooms}>
-                  rooms
+                  {t('stage.rooms')}
                 </button>
               </span>
               {/* What the house is doing, as an invitation rather than a fact: one press and this room
@@ -943,9 +949,9 @@ export function Stage({
               {elsewhere && (
                 <button type="button" className="cx-else" onClick={elsewhere.join}>
                   <span className="cx-else-txt">
-                    <i className="cx-else-room mono">{elsewhere.room}</i> is playing {elsewhere.title}
+                    {t.rich('stage.elsewhere.playing', { room: <i className="cx-else-room mono">{elsewhere.room}</i>, title: elsewhere.title })}
                   </span>
-                  <span className="cx-else-go mono">listen here</span>
+                  <span className="cx-else-go mono">{t('stage.elsewhere.listen')}</span>
                 </button>
               )}
             </>
@@ -971,26 +977,24 @@ export function Stage({
                           aria-pressed={list === footShown}
                           onClick={() => pickFoot(list)}
                         >
-                          {FOOT_WORD[list]}
-                          {list === 'next' && upNextTotal > 0 ? ` · ${upNextTotal}` : ''}
+                          {list === 'next' && upNextTotal > 0 ? t('stage.foot.nextCount', { count: upNextTotal }) : t(`stage.foot.${list}`)}
                         </button>
                       ))}
                     </span>
                   ) : (
                     <span className="cx-upnext-lbl mono">
-                      {FOOT_WORD[footShown]}
-                      {footShown === 'next' && upNextTotal > 0 ? ` · ${upNextTotal}` : ''}
+                      {footShown === 'next' && upNextTotal > 0 ? t('stage.foot.nextCount', { count: upNextTotal }) : t(`stage.foot.${footShown}`)}
                     </span>
                   )}
                   {footShown === 'next' && upNext.length > 0 && (
                     <button type="button" className="cx-qsec-act mono" onClick={onOpenQueue}>
-                      all ›
+                      {t('stage.foot.all')}
                     </button>
                   )}
                   {footShown === 'earlier' && earlier && <EarlierAside held={earlier.held} onClear={earlier.clear} onUndo={earlier.undo} />}
                   {footShown === 'kept' && onEditKept && (
                     <button type="button" className="cx-qsec-act mono" onClick={onEditKept}>
-                      edit
+                      {t('stage.foot.edit')}
                     </button>
                   )}
                 </div>
@@ -1012,7 +1016,7 @@ export function Stage({
                           type="button"
                           className="cx-upnext-item"
                           onClick={entry.play}
-                          title={`Play ${entry.title}${entry.artist ? ` — ${entry.artist}` : ''}`}
+                          title={entry.artist ? t('stage.playEntryBy', { title: entry.title, artist: entry.artist }) : t('stage.playEntry', { title: entry.title })}
                         >
                           <span className="cx-upnext-art" style={{ backgroundImage: entry.cover }} aria-hidden="true" />
                           <span className="cx-upnext-txt">
@@ -1023,7 +1027,7 @@ export function Stage({
                         </button>
                       </li>
                     ))}
-                    {footShown === 'next' && upNext.length === 0 && <li className="cx-upnext-empty">nothing after this one</li>}
+                    {footShown === 'next' && upNext.length === 0 && <li className="cx-upnext-empty">{t('stage.foot.empty')}</li>}
                   </ol>
                 )}
               </div>
@@ -1102,6 +1106,7 @@ export function MobileStage({
   onDismiss?: (() => void) | undefined;
 }) {
   const api = useApi();
+  const t = useT();
   const music = cur.music;
   /* The same measured fit the desk uses, in a box two lines tall: a long name is set smaller rather
      than cut off at an ellipsis, and the transport below it does not move from track to track. */
@@ -1200,17 +1205,17 @@ export function MobileStage({
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
-          <button type="button" className="cx-np-close" onClick={onDismiss} aria-label="Close the player">
+          <button type="button" className="cx-np-close" onClick={onDismiss} aria-label={t('stage.closePlayer')}>
             <ChevronGlyph size={22} />
           </button>
         )}
         <button type="button" className="cx-np-room mono" onClick={onOpenRooms}>
-          {cur.name || 'rooms'}
+          {cur.name || t('stage.rooms')}
           {cur.grouped && <i>+{cur.groupExtra}</i>}
         </button>
         {/* The room's sheet: what follows, what was, what it keeps — so a stream has the door too. */}
         {cur.zone && (
-          <button type="button" className="cx-np-queue mono" onClick={onOpenQueue} aria-label="This room: queue and favourites">
+          <button type="button" className="cx-np-queue mono" onClick={onOpenQueue} aria-label={t('stage.roomSheet')}>
             {upNextTotal > 0 && <b>{upNextTotal}</b>}
             <QueueGlyph size={18} />
           </button>
@@ -1306,7 +1311,7 @@ export function MobileStage({
                 text={cur.artist}
                 item={origin?.artist}
                 onOpen={onOpenOrigin}
-                title={`Everything by ${cur.artist}`}
+                title={t('stage.everythingBy', { artist: cur.artist })}
               />
             )}
             {cur.outside && (
@@ -1321,7 +1326,7 @@ export function MobileStage({
                 text={npAlbum}
                 item={origin?.album}
                 onOpen={onOpenOrigin}
-                title={`Open ${npAlbum}`}
+                title={t('stage.open', { album: npAlbum })}
               />
             )}
           </span>
@@ -1340,7 +1345,7 @@ export function MobileStage({
         {!cur.hasTrack && (
           <span className="cx-cta">
             <button type="button" className="mono" onClick={onBrowse}>
-              browse music
+              {t('stage.browseMusic')}
             </button>
           </span>
         )}

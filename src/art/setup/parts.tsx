@@ -10,6 +10,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { refused } from '@/art/FirstMusic';
 import { Item } from '@/art/settings/Panel';
+import { useT } from '@/i18n';
 
 export { refused };
 
@@ -73,6 +74,7 @@ export function Acts({ children }: { children: ReactNode }) {
  * dimmed, standing as it is.
  */
 export function Toggle({ on, onChange, busy, disabled, title }: { on: boolean; onChange: (next: boolean) => void; busy?: boolean; disabled?: boolean; title?: string }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -82,7 +84,7 @@ export function Toggle({ on, onChange, busy, disabled, title }: { on: boolean; o
       aria-busy={busy || undefined}
       onClick={() => onChange(!on)}
       disabled={disabled || busy}
-      title={title ?? (on ? 'Turn off' : 'Turn on')}
+      title={title ?? t(on ? 'setupParts.turnOff' : 'setupParts.turnOn')}
     >
       <i className="cx-switch-knob" aria-hidden="true" />
     </button>
@@ -139,6 +141,7 @@ export function ChoiceRow<T extends string>({
   /** A line on what the ways mean, shown with them. */
   lead?: string | undefined;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const now = options.find((option) => option.value === value)?.label ?? value ?? '';
   return (
@@ -147,7 +150,7 @@ export function ChoiceRow<T extends string>({
       note={now}
       act={
         <Act onClick={() => setOpen((was) => !was)} busy={busy} disabled={Boolean(disabled)} title={disabled} expanded={open}>
-          {open ? 'Close' : 'Change'}
+          {t(open ? 'setupParts.close' : 'setupParts.change')}
         </Act>
       }
     >
@@ -243,14 +246,15 @@ export function Said({ text }: { text: string | null | undefined }) {
 }
 
 /** The head of a page opened from a row: the way back, its name, and a sentence on it. */
-export function PageHead({ title, lead, back, backTo = 'Back' }: { title: string; lead: string; back: () => void; backTo?: string }) {
+export function PageHead({ title, lead, back, backTo }: { title: string; lead: string; back: () => void; backTo?: string }) {
+  const t = useT();
   return (
     <>
       <button type="button" className="cx-sx-back" onClick={back}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 6l-6 6 6 6" />
         </svg>
-        {backTo}
+        {backTo ?? t('setupParts.back')}
       </button>
       <h3 className="cx-sx-title">{title}</h3>
       <p className="cx-sx-lead">{lead}</p>
@@ -322,6 +326,7 @@ export function SetupRow({
   /** What a press does, said on hover; configuring it, unless said otherwise. */
   title?: string | undefined;
 }) {
+  const t = useT();
   const inner = (
     <>
       <span className="cx-upnext-art cx-setup-mark" aria-hidden="true">
@@ -336,7 +341,7 @@ export function SetupRow({
   return (
     <li className={act ? 'cx-setup-switched' : undefined} style={style}>
       {onClick ? (
-        <button type="button" className="cx-upnext-item" data-off={!on || undefined} onClick={onClick} title={title ?? `Configure ${name}`}>
+        <button type="button" className="cx-upnext-item" data-off={!on || undefined} onClick={onClick} title={title ?? t('setupParts.configure', { name })}>
           {inner}
         </button>
       ) : (

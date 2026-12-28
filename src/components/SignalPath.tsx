@@ -31,6 +31,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { describeFormat, isLosslessCodec } from '@/lib/streamFormat';
+import { t, useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
 import type { ApiProcessingChain, ApiStreamFormat, ApiZoneState } from '@/api/types';
 
@@ -119,9 +120,9 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   // Only when there is one: a delay of zero is not a stage, it is the absence of one.
   if (chain.delayMs !== null && chain.delayMs > 0) {
     stages.push({
-      label: 'Delay',
+      label: t('signalPath.stage.delay'),
       value: `${Math.round(chain.delayMs)} ms`,
-      detail: 'aligning this room against another output',
+      detail: t('signalPath.delayDetail'),
       state: 'on',
     });
   }
@@ -129,19 +130,19 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   stages.push(
     chain.gainDb
       ? {
-          label: 'Gain',
+          label: t('signalPath.stage.gain'),
           value: db(chain.gainDb.source + chain.gainDb.output),
           // Where it came from, because the two are set in different places and fixed differently:
           // one is the provider's loudness normalisation, the other is this output's trim.
           detail: [
-            chain.gainDb.source !== 0 ? `${db(chain.gainDb.source)} source` : null,
-            chain.gainDb.output !== 0 ? `${db(chain.gainDb.output)} output trim` : null,
+            chain.gainDb.source !== 0 ? t('signalPath.gainSource', { gain: db(chain.gainDb.source) }) : null,
+            chain.gainDb.output !== 0 ? t('signalPath.gainOutputTrim', { gain: db(chain.gainDb.output) }) : null,
           ]
             .filter(Boolean)
             .join(' · '),
           state: 'on',
         }
-      : { label: 'Gain', value: 'Unity — no change', state: 'idle' },
+      : { label: t('signalPath.stage.gain'), value: t('signalPath.gainUnity'), state: 'idle' },
   );
 
   const rateChanged = Boolean(source && output && source.sampleRate !== output.sampleRate);
@@ -161,38 +162,38 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   const depthChanged = source?.bitDepth != null && output?.bitDepth != null && source.bitDepth !== output.bitDepth;
   const reduced = depthChanged && (output?.bitDepth ?? 0) < (source?.bitDepth ?? 0);
   const sameRateReason = forcedByFilter
-    ? 'a filter in the chain forced it'
+    ? t('signalPath.sameRate.filter')
     : reduced
-      ? 'the depth is reduced here, with dither'
+      ? t('signalPath.sameRate.depthReduced')
       : depthChanged
-        ? 'the depth is widened here'
+        ? t('signalPath.sameRate.depthWidened')
         : chain.channelsRemapped
-          ? 'the channels are remapped here'
+          ? t('signalPath.sameRate.channelsRemapped')
           : !source
-            ? 'the source was undeclared, so the bypass could not be taken'
+            ? t('signalPath.sameRate.undeclared')
             : source.bitDepth == null && output?.bitDepth === 16
-              ? 'the lossy decode is dithered to 16-bit here'
+              ? t('signalPath.sameRate.lossyDithered')
               : null;
   stages.push(
     chain.resampled
       ? {
-          label: 'Resample',
+          label: t('signalPath.stage.resample'),
           /*
            * Three different truths, and they must not be collapsed. Rates differ: name both. Rates are
            * equal and the resampler still ran: a filter forced the path, which is worth saying. The
            * source rate is unknown (a stream that declares nothing): say *that*, rather than claiming
            * the rates matched — which we cannot know.
            */
-          value: rateChanged && source && output ? `${khz(source.sampleRate)} → ${khz(output.sampleRate)}` : 'Ran at the same rate',
+          value: rateChanged && source && output ? `${khz(source.sampleRate)} → ${khz(output.sampleRate)}` : t('signalPath.resampleSameRate'),
           detail: [
-            chain.resampler ? `${chain.resampler.name} · precision ${chain.resampler.precision} · cutoff ${chain.resampler.cutoff}` : null,
+            chain.resampler ? t('signalPath.resampler', { name: chain.resampler.name, precision: chain.resampler.precision, cutoff: chain.resampler.cutoff }) : null,
             rateChanged ? null : sameRateReason,
           ]
             .filter(Boolean)
             .join(' · '),
           state: 'on',
         }
-      : { label: 'Resample', value: 'Not needed — bypassed', state: 'idle' },
+      : { label: t('signalPath.stage.resample'), value: t('signalPath.resampleBypassed'), state: 'idle' },
   );
 
   /*
@@ -206,21 +207,21 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   stages.push(
     depthChanged || chain.requantised
       ? {
-          label: 'Depth',
-          value: source?.bitDepth != null && output?.bitDepth != null ? `${source.bitDepth}-bit → ${output.bitDepth}-bit` : 'Changed',
-          detail: reduced ? 'reduced — information dropped' : 'padded — nothing lost',
+          label: t('signalPath.stage.depth'),
+          value: source?.bitDepth != null && output?.bitDepth != null ? `${source.bitDepth}-bit → ${output.bitDepth}-bit` : t('signalPath.depthChanged'),
+          detail: t(reduced ? 'signalPath.depthReduced' : 'signalPath.depthPadded'),
           // Padding is not an alteration worth an accent: it is a wider container for the same audio.
           state: reduced ? 'on' : 'idle',
         }
-      : { label: 'Depth', value: 'Kept', state: 'idle' },
+      : { label: t('signalPath.stage.depth'), value: t('signalPath.depthKept'), state: 'idle' },
   );
 
   // Stereo in, stereo out is the overwhelming case and says nothing; a remap is worth a row.
   if (chain.channelsRemapped && source && output) {
     stages.push({
-      label: 'Channels',
+      label: t('signalPath.stage.channels'),
       value: `${source.channels} → ${output.channels}`,
-      detail: output.channels < source.channels ? 'downmixed' : 'upmixed',
+      detail: t(output.channels < source.channels ? 'signalPath.downmixed' : 'signalPath.upmixed'),
       state: 'on',
     });
   }
@@ -228,21 +229,21 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   stages.push(
     chain.equalizer
       ? {
-          label: 'Equalizer',
-          value: `${chain.equalizer.bands.filter((gain) => gain !== 0).length} bands`,
+          label: t('signalPath.stage.equalizer'),
+          value: t('signalPath.eqBands', { count: chain.equalizer.bands.filter((gain) => gain !== 0).length }),
           detail: describeEqualizer(chain.equalizer.bands),
           state: 'on',
         }
-      : { label: 'Equalizer', value: 'Flat', state: 'idle' },
+      : { label: t('signalPath.stage.equalizer'), value: t('signalPath.eqFlat'), state: 'idle' },
   );
 
   // Transient, so it is absent rather than "not crossfading": a row that is false 99% of the time
   // teaches people to stop reading the panel.
   if (chain.crossfading) {
     stages.push({
-      label: 'Crossfade',
-      value: 'Blending two tracks',
-      detail: 'the blend requantises by definition',
+      label: t('signalPath.stage.crossfade'),
+      value: t('signalPath.crossfadeValue'),
+      detail: t('signalPath.crossfadeDetail'),
       state: 'on',
     });
   }
@@ -250,15 +251,15 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   stages.push(
     chain.reencoded && output
       ? {
-          label: 'Encode',
-          value: `${output.codec.toUpperCase()} — re-encoded`,
-          detail: output.bitrate === null ? 'lossy' : `lossy · ${Math.round(output.bitrate / 1000)} kbps`,
+          label: t('signalPath.stage.encode'),
+          value: t('signalPath.reencoded', { codec: output.codec.toUpperCase() }),
+          detail: output.bitrate === null ? t('signalPath.lossy') : t('signalPath.lossyKbps', { kbps: Math.round(output.bitrate / 1000) }),
           state: 'on',
         }
       : {
-          label: 'Encode',
-          value: output ? `${output.codec.toUpperCase()} — samples carried` : 'Nothing streaming',
-          detail: output && isLosslessCodec(output.codec) ? 'lossless container' : undefined,
+          label: t('signalPath.stage.encode'),
+          value: output ? t('signalPath.samplesCarried', { codec: output.codec.toUpperCase() }) : t('signalPath.nothingStreaming'),
+          detail: output && isLosslessCodec(output.codec) ? t('signalPath.losslessContainer') : undefined,
           state: output ? 'idle' : 'off',
         },
   );
@@ -275,15 +276,15 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
 
   const stages: Stage[] = [
     {
-      label: 'Source',
+      label: t('signalPath.stage.source'),
       /*
        * `format.source` is null in two different situations and they must not read alike: nothing
        * is playing, or something is playing and the server did not report what it came from.
        * The second is normal — a re-encoding path often does not carry the origin — and marking
        * it as a fault put an orange dot on a healthy stream.
        */
-      value: source ? describeFormat(source) : output ? 'Not reported' : 'Nothing playing',
-      ...(source ? { detail: isLosslessCodec(source.codec) ? 'lossless' : 'lossy — encoded before it reached us' } : {}),
+      value: source ? describeFormat(source) : output ? t('signalPath.notReported') : t('signalPath.nothingPlaying'),
+      ...(source ? { detail: t(isLosslessCodec(source.codec) ? 'signalPath.lossless' : 'signalPath.lossyBefore') } : {}),
       state: source ? 'on' : output ? 'idle' : 'off',
     },
   ];
@@ -299,11 +300,11 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
      * is all there is to fall back on, so that is exactly what this row says.
      */
     stages.push({
-      label: 'Processing',
-      value: format ? (format.dspApplied ? 'Applied by this server' : 'None — passed through') : 'Nothing streaming',
+      label: t('signalPath.stage.processing'),
+      value: format ? t(format.dspApplied ? 'signalPath.processingApplied' : 'signalPath.processingNone') : t('signalPath.nothingStreaming'),
       // The claim about the server belongs only where it is true: a zone streaming nothing has no chain
       // to describe, which is not the same as a server that cannot describe one.
-      ...(format ? { detail: 'this server does not report the individual stages' } : {}),
+      ...(format ? { detail: t('signalPath.processingUnreported') } : {}),
       state: format?.dspApplied ? 'on' : format ? 'idle' : 'off',
     });
   }
@@ -313,9 +314,9 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
     // when there is one; `connected === false` is the reason this row can be `off`.
     const name = device?.name;
     stages.push({
-      label: 'Output',
+      label: t('signalPath.stage.output'),
       value: name ? `${name} · ${zone.output.protocol}` : zone.output.protocol,
-      ...(device?.connected === false ? { detail: 'not connected' } : {}),
+      ...(device?.connected === false ? { detail: t('signalPath.notConnected') } : {}),
       state: device?.connected === false ? 'off' : 'on',
     });
   }
@@ -325,14 +326,14 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
    * The measured throughput lands in `detail` — it moves every second and the main line should not.
    */
   const wireDetail = output
-    ? [output.highRes ? 'high-res' : null, output.bitrate === null ? null : `${Math.round(output.bitrate / 1000)} kbps`]
+    ? [output.highRes ? t('signalPath.highRes') : null, output.bitrate === null ? null : `${Math.round(output.bitrate / 1000)} kbps`]
         .filter(Boolean)
         .join(' · ')
     : '';
 
   stages.push({
-    label: 'On the wire',
-    value: output ? describeFormat(output) : 'Nothing streaming',
+    label: t('signalPath.stage.onTheWire'),
+    value: output ? describeFormat(output) : t('signalPath.nothingStreaming'),
     ...(wireDetail ? { detail: wireDetail } : {}),
     state: output ? 'on' : 'off',
   });
@@ -395,6 +396,7 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
   // The other rooms, for the resample reason: a group shares one format, so the device that cannot
   // take the source's rate may be any of them.
   const { zones } = useServer();
+  const t = useT();
   const format = zone.format;
   // Absent rather than "false" when nothing is streaming: "not bit-perfect" reads as a fault in a room
   // that is simply idle.
@@ -415,13 +417,13 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
    */
   const reason = ((): string | null => {
     if (!chain) {
-      return format.dspApplied ? 'this server processed the stream' : null;
+      return format.dspApplied ? t('signalPath.reason.processed') : null;
     }
     if (chain.reencoded) {
-      return `re-encoded to ${output.codec.toUpperCase()} for this output`;
+      return t('signalPath.reason.reencoded', { codec: output.codec.toUpperCase() });
     }
     if (source?.bitDepth != null && output.bitDepth != null && output.bitDepth < source.bitDepth) {
-      return `depth reduced to ${output.bitDepth}-bit for this output`;
+      return t('signalPath.reason.depthReduced', { depth: output.bitDepth });
     }
     if (chain.resampled && source && source.sampleRate !== output.sampleRate) {
       const rate = `${source.sampleRate / 1000} kHz`;
@@ -434,45 +436,45 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
       });
       const culprit = blocked[0];
       if (!culprit) {
-        return `resampled to ${output.sampleRate / 1000} kHz for this output`;
+        return t('signalPath.reason.resampled', { rate: output.sampleRate / 1000 });
       }
       if (culprit.id === zone.id) {
-        return `resampled — this speaker cannot play ${rate}`;
+        return t('signalPath.reason.speakerCannot', { rate });
       }
       if (blocked.length === 1) {
-        return `resampled — grouped with ${culprit.name}, which cannot play ${rate}`;
+        return t('signalPath.reason.groupedWith', { room: culprit.name, rate });
       }
-      return `resampled — grouped with rooms that cannot play ${rate}`;
+      return t('signalPath.reason.groupedWithRooms', { rate });
     }
     if (chain.equalizer) {
-      return 'the zone equalizer is not flat';
+      return t('signalPath.reason.eqNotFlat');
     }
     if (chain.gainDb) {
-      return 'gain is applied in the chain';
+      return t('signalPath.reason.gain');
     }
     if (chain.crossfading) {
-      return 'a crossfade is blending two tracks';
+      return t('signalPath.reason.crossfade');
     }
     if (chain.resampled) {
-      return 'the resampler ran — the source format was not declared in time';
+      return t('signalPath.reason.undeclared');
     }
     if (chain.delayMs) {
-      return `delayed ${Math.round(chain.delayMs)} ms to align with another output`;
+      return t('signalPath.reason.delayed', { ms: Math.round(chain.delayMs) });
     }
     return null;
   })();
 
   const sourceLossless = source ? isLosslessCodec(source.codec) : null;
-  const verdict = format.bitPerfect ? 'Bit-perfect' : reason ? 'Altered' : sourceLossless === false ? 'Untouched' : 'Untouched';
+  const verdict = t(format.bitPerfect ? 'signalPath.verdict.bitPerfect' : reason ? 'signalPath.verdict.altered' : sourceLossless === false ? 'signalPath.verdict.untouched' : 'signalPath.verdict.untouched');
   const tone = format.bitPerfect ? 'perfect' : reason ? 'altered' : 'clean';
 
   const note = format.bitPerfect
-    ? 'the file’s own samples reach the player'
+    ? t('signalPath.verdict.bitPerfectNote')
     : reason
       ? reason
       : sourceLossless === false
-        ? 'nothing here altered it — the source itself is lossy'
-        : 'nothing in this server altered the samples';
+        ? t('signalPath.verdict.lossySourceNote')
+        : t('signalPath.verdict.cleanNote');
 
   return (
     <div className="signal-verdict" data-tone={tone}>
@@ -518,6 +520,7 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
  *    `deviceDelayMs` trails what we asked for, so what is shown is what we asked for.
  */
 export function SignalWire({ zone }: { zone: ApiZoneState }) {
+  const t = useT();
   const output = zone.format?.output;
   const sync = zone.output?.sync;
   const streaming = zone.state === 'playing';
@@ -542,7 +545,7 @@ export function SignalWire({ zone }: { zone: ApiZoneState }) {
     <dl className="signal-metrics signal-wire">
       {kbps !== null && (
         <div>
-          <dt>Bitrate</dt>
+          <dt>{t('signalPath.wire.bitrate')}</dt>
           <dd>
             {kbps} <span className="signal-metric-unit">kbps</span>
           </dd>
@@ -551,13 +554,13 @@ export function SignalWire({ zone }: { zone: ApiZoneState }) {
 
       {channels !== null && (
         <div>
-          <dt>Channels</dt>
-          <dd>{channels === 2 ? 'stereo' : channels === 1 ? 'mono' : channels}</dd>
+          <dt>{t('signalPath.wire.channels')}</dt>
+          <dd>{channels === 2 ? t('signalPath.wire.stereo') : channels === 1 ? t('signalPath.wire.mono') : channels}</dd>
         </div>
       )}
 
       <div>
-        <dt>Device delay</dt>
+        <dt>{t('signalPath.wire.deviceDelay')}</dt>
         <dd>
           {sync ? sync.delayMs : '—'} {sync && <span className="signal-metric-unit">ms</span>}
         </dd>
@@ -568,6 +571,7 @@ export function SignalWire({ zone }: { zone: ApiZoneState }) {
 }
 
 export function SignalClock({ zone }: { zone: ApiZoneState }) {
+  const t = useT();
   const sync = zone.output?.sync;
 
   /*
@@ -602,16 +606,16 @@ export function SignalClock({ zone }: { zone: ApiZoneState }) {
   const streaming = sync.leadMs !== null;
   const lock =
     sync.state === 'synchronized'
-      ? { label: 'Locked', tone: 'ok' as const, note: 'the player is following our clock' }
+      ? { label: t('signalPath.clock.locked'), tone: 'ok' as const, note: t('signalPath.clock.lockedNote') }
       : sync.state === 'error'
-        ? { label: 'Lost', tone: 'bad' as const, note: 'the player cannot hold the clock' }
+        ? { label: t('signalPath.clock.lost'), tone: 'bad' as const, note: t('signalPath.clock.lostNote') }
         : sync.state === 'external_source'
-          ? { label: 'Elsewhere', tone: 'warn' as const, note: 'the player switched to its own input' }
-          : { label: 'Not reported', tone: 'idle' as const, note: 'the player has not said yet' };
+          ? { label: t('signalPath.clock.elsewhere'), tone: 'warn' as const, note: t('signalPath.clock.elsewhereNote') }
+          : { label: t('signalPath.clock.notReported'), tone: 'idle' as const, note: t('signalPath.clock.notReportedNote') };
 
   return (
     <div className="signal-timing">
-      <h4 className="signal-timing-head">Clock</h4>
+      <h4 className="signal-timing-head">{t('signalPath.clock.title')}</h4>
 
       <p className="signal-lock" data-tone={lock.tone}>
         <span className="signal-lock-label">{lock.label}</span>
@@ -626,30 +630,30 @@ export function SignalClock({ zone }: { zone: ApiZoneState }) {
       {streaming && (
         <dl className="signal-metrics">
           <div>
-            <dt>Lead</dt>
+            <dt>{t('signalPath.clock.lead')}</dt>
             <dd>
               {sync.leadMs} <span className="signal-metric-unit">ms</span>
               {/* The band, not the target: the sender settles at the top of it by design, so
                   "of 250" alone reads as 100 ms behind on a stream that is exactly right. */}
               <span className="signal-metric-of">
-                band {sync.targetLeadMs}–{sync.targetLeadMs + sync.leadMarginMs}
+                {t('signalPath.clock.band', { low: sync.targetLeadMs, high: sync.targetLeadMs + sync.leadMarginMs })}
               </span>
             </dd>
           </div>
           {sync.leadMinMs !== null && (
             <div>
-              <dt>Floor</dt>
+              <dt>{t('signalPath.clock.floor')}</dt>
               <dd>
                 {sync.leadMinMs} <span className="signal-metric-unit">ms</span>
                 {/* The lowest lead of the last couple of seconds. At or above the target means the
                     player never ran short; sinking toward zero is what dropouts look like. */}
-                <span className="signal-metric-of">lowest lead</span>
+                <span className="signal-metric-of">{t('signalPath.clock.lowestLead')}</span>
               </dd>
             </div>
           )}
           {sync.driftMs !== null && (
             <div>
-              <dt>Drift</dt>
+              <dt>{t('signalPath.clock.drift')}</dt>
               <dd>
                 {sync.driftMs > 0 ? '+' : ''}
                 {sync.driftMs} <span className="signal-metric-unit">ms</span>
@@ -678,6 +682,7 @@ export function SignalClock({ zone }: { zone: ApiZoneState }) {
  * about twenty seconds, by which time the trace is a third of the way across and reads as history.
  */
 function LeadTrace({ samples, lo, hi }: { samples: number[]; lo: number; hi: number }) {
+  const t = useT();
   if (samples.length < 20) {
     return null;
   }
@@ -706,7 +711,7 @@ function LeadTrace({ samples, lo, hi }: { samples: number[]; lo: number; hi: num
           figures reads as a stray bar. The label lives inside the component because the component
           renders nothing at all until it has twenty samples — a caption over an empty box would be
           worse than no caption. */}
-      <h5 className="signal-trace-head mono">Lead, last {TRACE_LENGTH} frames</h5>
+      <h5 className="signal-trace-head mono">{t('signalPath.clock.trace', { frames: TRACE_LENGTH })}</h5>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
         <rect className="signal-trace-band" x="0" y={y(hi)} width="100" height={Math.max(0, y(lo) - y(hi))} />
         <polyline className="signal-trace-line" points={points} />

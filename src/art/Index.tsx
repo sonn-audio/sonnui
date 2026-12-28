@@ -23,6 +23,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Tile } from '@/art/Browse';
 import type { ContentItem } from '@/api/content';
+import { useT } from '@/i18n';
 import { captureNameFrom } from '@/shell/nameMorph';
 
 /** Anything that does not begin with a letter, filed at the end where a rack puts it. */
@@ -130,6 +131,7 @@ export function LetterRail({
   /** `held` when the letter was reached by running along the rail rather than by a press. */
   onJump: (letter: string, held: boolean) => void;
 }) {
+  const t = useT();
   const [at, setAt] = useState(0);
   const last = useRef<string | null>(null);
 
@@ -153,13 +155,13 @@ export function LetterRail({
 
   const current = Math.min(at, letters.length - 1);
   return (
-    <nav className="cx-index-rail" aria-label="Jump to a letter">
+    <nav className="cx-index-rail" aria-label={t('letterIndex.jump')}>
       <div
         className="cx-index-ruler mono"
         role="slider"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label="Letter"
+        aria-label={t('letterIndex.letter')}
         aria-valuemin={0}
         aria-valuemax={letters.length - 1}
         aria-valuenow={current}

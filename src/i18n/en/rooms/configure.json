@@ -1,0 +1,82 @@
+{
+  "modes": {
+    "none": { "label": "Disabled", "say": "No rooms: your own apps fetch the music", "use": "Use disabled" },
+    "manual": { "label": "Set up here", "say": "You add the rooms and give each a speaker", "use": "Use set up here" },
+    "loxone": { "label": "Loxone integrated", "say": "Your Miniserver supplies the rooms", "use": "Use loxone integrated" }
+  },
+  "extensionName": "Extension {index}",
+  "noSpeaker": "No speaker yet",
+  "notConnected": "The speaker is not connected",
+  "dayAndTime": "{day}, {time}",
+  "outcomes": { "applied": "applied", "unchanged": "unchanged", "rejected": "refused" },
+  "facts": {
+    "connected": "connected",
+    "since": "since {moment}",
+    "no": "no",
+    "lastConfig": "last config",
+    "outcome": "{moment}, {outcome}",
+    "configChanged": "config changed",
+    "apps": "loxone apps"
+  },
+  "serial": "sr {serial}",
+  "failed": "That did not go through.",
+  "setUpRoom": "Set up {room}",
+  "maxExtensions": "Maximum of {max} extensions reached.",
+  "maxRooms": "Maximum of {max} rooms reached.",
+  "ask": {
+    "cancel": "cancel",
+    "manualTitle": "Set up rooms here instead?",
+    "offTitle": "Turn rooms off?",
+    "manualText": "This disconnects the Loxone integration. The Miniserver stops supplying rooms and you manage them here.",
+    "offText": "This disconnects the Loxone integration and leaves the server sharing content only.",
+    "switch": "switch",
+    "connectTitle": "Connect Loxone?",
+    "connectText": {
+      "one": "The room set up here is set aside while Loxone is connected. Your Miniserver then says which rooms there are.",
+      "other": "The {count} rooms set up here are set aside while Loxone is connected. Your Miniserver then says which rooms there are."
+    },
+    "connect": "connect",
+    "addTitle": "Add a room",
+    "addText": "Give the room a name. You choose its speaker next.",
+    "addPlaceholder": "Room name (e.g. Kitchen)",
+    "creating": "creating…",
+    "create": "create",
+    "removeTitle": "Remove \"{name}\"?",
+    "removeText": "Loxone Config will no longer find this extension when searching.",
+    "removeExtension": "remove extension"
+  },
+  "remove": "remove",
+  "connectedSupplies": "Connected · your Miniserver supplies the rooms",
+  "connectedWaiting": "Connected · waiting for its rooms",
+  "label": "rooms · configure",
+  "head": {
+    "waiting": "Waiting for your Miniserver.",
+    "none": "No rooms.",
+    "received": { "one": "{count} room received from your Miniserver.", "other": "{count} rooms received from your Miniserver." },
+    "noneFromMiniserver": "No rooms yet, from your Miniserver.",
+    "noneHere": "No rooms yet, set up here.",
+    "fromMiniserver": { "one": "{count} room, from your Miniserver.", "other": "{count} rooms, from your Miniserver." },
+    "here": { "one": "{count} room, set up here.", "other": "{count} rooms, set up here." }
+  },
+  "lead": {
+    "none": "Your own apps fetch the music from this server.",
+    "rooms": "Give each room a speaker, and choose what may play to it from a phone: AirPlay, Spotify Connect or DLNA."
+  },
+  "currentMode": "current mode",
+  "changeMode": "Change how rooms are set up",
+  "done": "done",
+  "question": "how are rooms set up?",
+  "questionLabel": "How are rooms set up?",
+  "inUse": "in use",
+  "useThis": "use this",
+  "modalLabel": "Rooms",
+  "newcomers": { "one": "a new speaker", "other": "{count} new speakers" },
+  "newcomersHint": "open a room, and choose it under speaker",
+  "newcomersLabel": "New speakers",
+  "offline": "offline",
+  "playsNoRoom": "plays no room yet",
+  "addExtension": "+ add extension",
+  "elsewhere": "on no extension the server knows",
+  "empty": { "title": "No rooms yet", "sub": "Add your first room, then choose its speaker." },
+  "addRoom": "+ add room"
+}

@@ -7,6 +7,7 @@
  */
 import { useEffect } from 'react';
 import type { RoomBluetooth } from '@/api/client';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 import { Act, ChoiceRow, Field, Lbl, PageHead, Row, Said, Toggle, useChange, numberOf } from '@/art/setup/parts';
 import type { SetupProps } from '@/art/setup/RoomSetup';
@@ -20,6 +21,7 @@ const WATCH_MS = 4000;
 export function BluetoothPage(props: SetupProps & { back: () => void }) {
   const { room, devices, save, reloadDevices, back } = props;
   const api = useApi();
+  const t = useT();
   const { busy, said, run } = useChange();
   const config = room.inputs?.bluetooth ?? null;
   const enabled = config?.enabled === true;
@@ -40,10 +42,10 @@ export function BluetoothPage(props: SetupProps & { back: () => void }) {
 
   return (
     <div className="cx-set">
-      <PageHead title="Bluetooth" back={back} lead={`A phone pairs with the speaker of ${room.name} and plays to the room, as to any Bluetooth speaker. It needs a Sonn Client with a radio.`} />
+      <PageHead title="Bluetooth" back={back} lead={t('bluetooth.lead', { room: room.name })} />
       <Row
         name="Bluetooth"
-        note={enabled ? 'phones can play here' : 'off'}
+        note={t(enabled ? 'bluetooth.phonesCanPlay' : 'bluetooth.off')}
         on={enabled}
         act={
           <Toggle
@@ -56,45 +58,45 @@ export function BluetoothPage(props: SetupProps & { back: () => void }) {
       {enabled && (
         <>
           <ChoiceRow
-            name="Radio of"
+            name={t('bluetooth.radioOf')}
             value={config?.deviceId ?? ''}
             options={[
-              { value: '', label: follows ? `the speaker in this room, ${deviceLabel(follows)}` : 'the speaker in this room' },
-              ...devices.map((entry) => ({ value: entry.deviceId, label: `${deviceLabel(entry)}${entry.online ? '' : ' (offline)'}` })),
+              { value: '', label: follows ? t('bluetooth.speakerInRoomNamed', { device: deviceLabel(follows) }) : t('bluetooth.speakerInRoom') },
+              ...devices.map((entry) => ({ value: entry.deviceId, label: entry.online ? deviceLabel(entry) : t('bluetooth.offline', { device: deviceLabel(entry) }) })),
             ]}
             onPick={(deviceId) => void update({ deviceId: deviceId || undefined })}
           />
-          <Field name="Shown to phones as" value={config?.publishName ?? ''} placeholder={room.name} onSave={(publishName) => void update({ publishName: publishName || undefined })} />
+          <Field name={t('bluetooth.shownAs')} value={config?.publishName ?? ''} placeholder={room.name} onSave={(publishName) => void update({ publishName: publishName || undefined })} />
           <Field
-            name="Findable for"
-            note="seconds after pair a phone"
+            name={t('bluetooth.findableFor')}
+            note={t('bluetooth.findableNote')}
             type="number"
             value={config?.discoverableSeconds !== undefined ? String(config.discoverableSeconds) : ''}
             placeholder={String(FINDABLE_S)}
             onSave={(value) => void update({ discoverableSeconds: numberOf(value) })}
           />
-          <Field name="Passkey" note="for a phone that asks for one" value={config?.pin ?? ''} placeholder="none" onSave={(pin) => void update({ pin: pin || undefined })} />
+          <Field name={t('bluetooth.passkey')} note={t('bluetooth.passkeyNote')} value={config?.pin ?? ''} placeholder={t('bluetooth.passkeyPlaceholder')} onSave={(pin) => void update({ pin: pin || undefined })} />
           <Row
-            name="The phone controls the room"
-            note="its play, pause and skip, and what it plays"
+            name={t('bluetooth.phoneControls')}
+            note={t('bluetooth.phoneControlsNote')}
             on={config?.control !== false}
             act={<Toggle on={config?.control !== false} onChange={(control) => void update({ control })} />}
           />
           <Said text={said?.what === 'config' ? said.text : null} />
 
-          <Lbl>Phones</Lbl>
+          <Lbl>{t('bluetooth.phones')}</Lbl>
           {!device ? (
-            <p className="cx-set-say">No Sonn Client carries this room's Bluetooth. Give the room a Sonn Client as its speaker, or pick one above.</p>
+            <p className="cx-set-say">{t('bluetooth.noClient')}</p>
           ) : (
             <>
               <Row
-                name={status?.discoverable ? `Findable now as ${status.name || config?.publishName || room.name}` : 'Pair a phone'}
-                note={status?.discoverable ? 'look for it in the phone’s Bluetooth settings' : `makes ${deviceLabel(device)} findable for a while`}
+                name={status?.discoverable ? t('bluetooth.findableNow', { name: status.name || config?.publishName || room.name }) : t('bluetooth.pairPhone')}
+                note={status?.discoverable ? t('bluetooth.lookForIt') : t('bluetooth.makesFindable', { device: deviceLabel(device) })}
                 on={status?.discoverable === true}
                 act={
                   !status?.discoverable && (
                     <Act onClick={() => void run('pair', () => api.sonnCommand(device.deviceId, 'bluetooth_discoverable'))} busy={busy === 'pair'}>
-                      Pair a phone
+                      {t('bluetooth.pairPhone')}
                     </Act>
                   )
                 }
@@ -103,11 +105,11 @@ export function BluetoothPage(props: SetupProps & { back: () => void }) {
                 <Row
                   key={phone.address}
                   name={phone.name || phone.address}
-                  note={[phone.streaming ? 'playing' : phone.connected ? 'connected' : 'paired', phone.address].join(' · ')}
+                  note={[t(phone.streaming ? 'bluetooth.playing' : phone.connected ? 'bluetooth.connected' : 'bluetooth.paired'), phone.address].join(' · ')}
                   on={phone.connected === true}
                   act={
                     <Act onClick={() => void run(phone.address, () => api.sonnCommand(device.deviceId, 'bluetooth_forget', [phone.address]))} busy={busy === phone.address}>
-                      Forget
+                      {t('bluetooth.forget')}
                     </Act>
                   }
                 >

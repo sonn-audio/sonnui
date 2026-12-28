@@ -19,6 +19,7 @@ import { RadioPanel } from '@/art/setup/RadioPanel';
 import { SourcePanel } from '@/art/setup/SourcePanel';
 import { SpotifyPanel } from '@/art/setup/SpotifySource';
 import { readHealth, troubleAmong } from '@/art/setup/health';
+import { t as translate, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 const SOURCE_MARK: Record<Source, ReactNode> = {
@@ -47,21 +48,7 @@ export function sourceMark(service: string): ReactNode | null {
   return null;
 }
 
-/** A source that is not in yet: what it would be. */
-const SOURCE_FOR: Record<Source, string> = {
-  spotify: 'not signed in',
-  applemusic: 'not signed in',
-  tidal: 'not signed in',
-  amazonmusic: 'not signed in',
-  ytmusic: 'not signed in',
-  youtube: 'search and public playlists',
-  deezer: 'its catalogue',
-  soundcloud: 'not signed in',
-  share: 'a folder on your network',
-  jellyfin: 'your Jellyfin server',
-  subsonic: 'your Subsonic server',
-  musicassistant: 'your Music Assistant server',
-};
+/* A source that is not in yet: what it would be, by its id under `sourcesSetup.sourceFor`. */
 
 /**
  * Where a source stands in Music's line and here, so it flies from the one to the other (`swap`
@@ -75,12 +62,13 @@ export function flies(source: string): CSSProperties {
 const ALL = [...SERVICES, ...OWN].filter(({ id }) => id !== 'share');
 
 function named(id: Source, name: string): string {
-  return id === 'share' ? 'Network share' : name;
+  return id === 'share' ? translate('sourcesSetup.networkShare') : name;
 }
 
 /** `known`: which sources are in, as asked before it opened, so it opens with each in its place. */
 export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   const api = useApi();
+  const t = useT();
   const [ins, setIns] = useState<Ins>(known ?? {});
   const [opened, setOpened] = useState<Source | 'library' | 'linein' | 'radio' | null>(null);
   const [library, setLibrary] = useState<string | null>(null);
@@ -101,15 +89,15 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
           const trouble = troubleAmong(services.filter((service) => service.provider === id), health);
           if (trouble) said[id] = trouble.line;
         }
-        if ((found.content?.spotify?.accounts ?? []).some((account) => account.id && health.refused.has(account.id))) said.spotify = 'sign in again';
-        if (health.conditions.some((entry) => entry.kind === 'share')) said.library = 'a share cannot be reached';
-        else if (health.conditions.some((entry) => entry.kind === 'library-scan')) said.library = 'the last scan did not finish';
+        if ((found.content?.spotify?.accounts ?? []).some((account) => account.id && health.refused.has(account.id))) said.spotify = t('sourcesSetup.signInAgain');
+        if (health.conditions.some((entry) => entry.kind === 'share')) said.library = t('sourcesSetup.shareUnreachable');
+        else if (health.conditions.some((entry) => entry.kind === 'library-scan')) said.library = t('sourcesSetup.scanUnfinished');
         setWrong(said);
       })
       .catch(() => undefined);
     void Promise.all([api.libraryStatus().catch(() => null), api.libraryShares().catch(() => [])]).then(([status, shares]) => {
-      const share = shares.length === 0 ? null : shares.length === 1 ? 'a share' : `${shares.length} shares`;
-      setLibrary([holds(status) ?? 'your music folder', share].filter(Boolean).join(' · '));
+      const share = shares.length === 0 ? null : t('sourcesSetup.shares', { count: shares.length });
+      setLibrary([holds(status) ?? t('sourcesSetup.yourMusicFolder'), share].filter(Boolean).join(' · '));
     });
     api
       .roomsConfig()
@@ -117,10 +105,10 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
         setLineIns((config.inputs?.lineIn?.inputs ?? []).map((entry) => entry.name));
         const kept = config.content?.radio;
         const on = [kept?.radioParadise?.enabled !== false && 'Radio Paradise', kept?.somaFm?.enabled === true && 'SomaFM', kept?.tuneInUsername?.trim() && 'TuneIn'].filter(Boolean);
-        setRadio(on.length ? on.join(' · ') : 'your own stations');
+        setRadio(on.length ? on.join(' · ') : t('sourcesSetup.ownStations'));
       })
       .catch(() => undefined);
-  }, [api]);
+  }, [api, t]);
   useEffect(read, [read]);
 
   /* `at`: its place down the page, so the rows come up one after the other as the page opens. */
@@ -128,10 +116,10 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
     const isIn = ins[id] !== undefined;
     const word = isIn ? undefined : (
       <button type="button" className="cx-first-act" onClick={() => setOpened(id)}>
-        <span data-rest>{act.replace(' ↗', '')}</span>
+        <span data-rest>{t(act === 'add' ? 'sourcesSetup.act.add' : 'sourcesSetup.act.signIn')}</span>
       </button>
     );
-    const line = (isIn ? wrong[id] : undefined) ?? (ins[id] === 'in' ? 'signed in' : (ins[id] ?? SOURCE_FOR[id]));
+    const line = (isIn ? wrong[id] : undefined) ?? (ins[id] === 'in' ? t('sourcesSetup.signedIn') : (ins[id] ?? t(`sourcesSetup.sourceFor.${id}`)));
     return (
       <SetupRow
         key={id}
@@ -157,37 +145,37 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
     <div className="cx-setup-cfg">
       <section className="cx-home-sec cx-setup-sec">
         <div className="cx-home-sec-head">
-          <span className="cx-home-lbl mono">configured</span>
+          <span className="cx-home-lbl mono">{t('sourcesSetup.configured')}</span>
         </div>
         <ol className="cx-setup-list">
           {configured.map((entry, at) => tile(entry, at))}
           {/* The library and the radio are always there: nothing to sign in to. */}
           <SetupRow
             mark={<FolderGlyph size={22} />}
-            name="Library"
-            line={wrong.library ?? library ?? 'your music folder'}
+            name={t('sourcesSetup.library')}
+            line={wrong.library ?? library ?? t('sourcesSetup.yourMusicFolder')}
             on
             onClick={() => setOpened('library')}
-            title="Open the library"
+            title={t('sourcesSetup.openLibrary')}
             style={{ ...flies('library'), '--i': configured.length } as CSSProperties}
           />
           <SetupRow
             mark={<RadioGlyph size={22} />}
-            name="Radio"
-            line={radio ?? 'Radio Paradise and more'}
+            name={t('sourcesSetup.radio')}
+            line={radio ?? t('sourcesSetup.radioMore')}
             on
             onClick={() => setOpened('radio')}
-            title="Open the radio"
+            title={t('sourcesSetup.openRadio')}
             style={{ ...flies('radio'), '--i': configured.length + 1 } as CSSProperties}
           />
           {lineIns && lineIns.length > 0 && (
             <SetupRow
               mark={<LineInGlyph size={22} />}
-              name="Line-in"
+              name={t('sourcesSetup.lineIn')}
               line={lineIns.join(' · ')}
               on
               onClick={() => setOpened('linein')}
-              title="Open the line-ins"
+              title={t('sourcesSetup.openLineIns')}
               style={{ ...flies('linein'), '--i': configured.length + 2 } as CSSProperties}
             />
           )}
@@ -196,18 +184,18 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
       {(available.length > 0 || lineIns?.length === 0) && (
         <section className="cx-home-sec cx-setup-sec">
           <div className="cx-home-sec-head">
-            <span className="cx-home-lbl mono">available</span>
+            <span className="cx-home-lbl mono">{t('sourcesSetup.available')}</span>
           </div>
           <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 3 + at))}
             {lineIns && lineIns.length === 0 && (
               <SetupRow
                 mark={<LineInGlyph size={22} />}
-                name="Line-in"
-                line="a turntable or a CD player"
+                name={t('sourcesSetup.lineIn')}
+                line={t('sourcesSetup.lineInFor')}
                 on={false}
                 act={
                   <button type="button" className="cx-first-act" onClick={() => setOpened('linein')}>
-                    <span data-rest>add</span>
+                    <span data-rest>{t('sourcesSetup.act.add')}</span>
                   </button>
                 }
               />
@@ -262,6 +250,7 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
  * service refused an account or nothing is wired in yet. `source` is the panel open, null for none.
  */
 export function SourceDoor({ source, onClose }: { source: Source | 'linein' | null; onClose: () => void }) {
+  useT();
   /* The source last opened stays drawn while its panel leaves. */
   const kept = useRef(source);
   if (source) kept.current = source;

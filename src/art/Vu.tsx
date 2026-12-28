@@ -17,6 +17,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { toDb, useAnalysis } from '@/state/useAnalysis';
+import { useT } from '@/i18n';
 
 const VU_MIN = -20;
 const VU_MAX = 3;
@@ -75,10 +76,11 @@ const PRINT = '#4a3f2c';
  * falling along the top of the face, and a sheen from the upper left.
  */
 function Face({ side, hands }: { side: 'Left' | 'Right'; hands: Hands }) {
+  const t = useT();
   const id = `cx-vu-${side}`;
   const face = { x: 18, y: 18, width: W - 36, height: H - 36 };
   return (
-    <svg className="cx-vu-face" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${side} level`}>
+    <svg className="cx-vu-face" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={side === 'Left' ? t('vu.leftLevel') : t('vu.rightLevel')}>
       <defs>
         <linearGradient id={`${id}-bezel`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2a2a2e" />
@@ -140,7 +142,7 @@ function Face({ side, hands }: { side: 'Left' | 'Right'; hands: Hands }) {
           VU
         </text>
         <text x="44" y={H - 40} fontSize="10" letterSpacing="3" fill={PRINT} className="cx-vu-num">
-          {side.toUpperCase()}
+          {(side === 'Left' ? t('vu.left') : t('vu.right')).toUpperCase()}
         </text>
         <text x={W - 44} y={H - 40} textAnchor="end" fontSize="10" letterSpacing="2" fill={PRINT} className="cx-vu-num">
           0 = {ALIGN_DBFS} dBFS
@@ -152,7 +154,7 @@ function Face({ side, hands }: { side: 'Left' | 'Right'; hands: Hands }) {
           <circle cx={W - 52} cy="50" r="5" className="cx-vu-lamp-dot" />
         </g>
         <text x={W - 66} y="54" textAnchor="end" fontSize="9" letterSpacing="2" fill={PRINT} className="cx-vu-num">
-          PEAK
+          {t('vu.peak')}
         </text>
 
         {/* The shadow falls down and to the right of the needle, wherever the needle points. */}

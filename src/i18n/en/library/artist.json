@@ -1,0 +1,8 @@
+{
+  "records": { "one": "{count} record", "other": "{count} records" },
+  "songs": { "one": "{count} song", "other": "{count} songs" },
+  "recordsHead": "records",
+  "mostPlayed": "most played",
+  "fewer": "fewer",
+  "all": "all {count}"
+}

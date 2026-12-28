@@ -9,18 +9,12 @@ import { useCallback, useEffect, useState } from 'react';
 import type { YtDlpStatus, YtMusicStatus } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
 import { Btn, Item, Note } from '@/art/settings/Panel';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
-
-const COOKIE_WORDS: Record<YtMusicStatus['bridges'][number]['cookie']['state'], string> = {
-  ok: 'The cookie signs in: your library is there.',
-  expired: 'The cookie no longer signs in. Remove the account and sign in again with a fresh one.',
-  invalid: 'This is not the cookie of a signed-in browser.',
-  missing: 'No cookie: search only.',
-  unknown: 'Not checked yet.',
-};
 
 export function YouTubeHealth({ music, accounts }: { music: boolean; accounts: string[] }) {
   const api = useApi();
+  const t = useT();
   const [ytdlp, setYtdlp] = useState<YtDlpStatus | null>(null);
   const [status, setStatus] = useState<YtMusicStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -52,7 +46,7 @@ export function YouTubeHealth({ music, accounts }: { music: boolean; accounts: s
   const anyHelper = status?.bridges.some((bridge) => bridge.potTokenUrl) ?? false;
   return (
     <>
-      <span className="cx-sx-lbl">What it plays with</span>
+      <span className="cx-sx-lbl">{t('youTubeHealth.whatItPlaysWith')}</span>
       {music &&
         status?.bridges
           .filter((bridge) => accounts.includes(bridge.id))
@@ -61,23 +55,29 @@ export function YouTubeHealth({ music, accounts }: { music: boolean; accounts: s
               key={bridge.id}
               name={bridge.label}
               desc={[
-                COOKIE_WORDS[bridge.cookie.state],
-                bridge.potTokenUrl ? (bridge.potServer?.ok ? 'Its PO Token helper answers: 256 kbps.' : `Its PO Token helper does not answer${bridge.potServer?.error ? `: ${bridge.potServer.error}` : ''}.`) : 'No PO Token helper: standard quality.',
+                t(`youTubeHealth.cookie.${bridge.cookie.state}`),
+                bridge.potTokenUrl
+                  ? bridge.potServer?.ok
+                    ? t('youTubeHealth.potOk')
+                    : bridge.potServer?.error
+                      ? t('youTubeHealth.potNoAnswerWhy', { error: bridge.potServer.error })
+                      : t('youTubeHealth.potNoAnswer')
+                  : t('youTubeHealth.noPot'),
               ].join(' ')}
               control={
                 <Btn quiet onClick={() => void act(`check:${bridge.id}`, () => api.checkYtmusic(bridge.id))} busy={busy === `check:${bridge.id}`} disabled={busy !== null}>
-                  Check
+                  {t('youTubeHealth.check')}
                 </Btn>
               }
             />
           ))}
       {music && anyHelper && plugin && !plugin.installed && (
         <Item
-          name="PO Token plugin"
-          desc="yt-dlp needs it to ask the helper; it is not installed yet."
+          name={t('youTubeHealth.plugin')}
+          desc={t('youTubeHealth.pluginDesc')}
           control={
             <Btn onClick={() => void act('plugin', () => api.installPotPlugin())} busy={busy === 'plugin'} disabled={busy !== null}>
-              Install
+              {t('youTubeHealth.install')}
             </Btn>
           }
         />
@@ -87,15 +87,15 @@ export function YouTubeHealth({ music, accounts }: { music: boolean; accounts: s
           name="yt-dlp"
           desc={
             !ytdlp.version
-              ? 'Not installed: YouTube cannot play without it.'
+              ? t('youTubeHealth.notInstalled')
               : ytdlp.updateAvailable
-                ? `Version ${ytdlp.version}; ${ytdlp.latest} is out. An old one is the usual reason YouTube fails or sounds worse.`
-                : `Version ${ytdlp.version}, the newest. It unlocks every YouTube track, for all YouTube accounts here.`
+                ? t('youTubeHealth.updateAvailable', { version: ytdlp.version, latest: String(ytdlp.latest) })
+                : t('youTubeHealth.newest', { version: ytdlp.version })
           }
           control={
             ytdlp.updateAvailable || !ytdlp.version ? (
               <Btn onClick={() => void act('ytdlp', () => api.updateYtdlp())} busy={busy === 'ytdlp'} disabled={busy !== null}>
-                Update
+                {t('youTubeHealth.update')}
               </Btn>
             ) : null
           }

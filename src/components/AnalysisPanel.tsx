@@ -20,6 +20,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useAnalysis, spectrumFrequency, spectrumGeometry, SPECTRUM_BARS, spectrumPosition, toDb, toHeight } from '@/state/useAnalysis';
 import { EqOverlay } from '@/components/EqOverlay';
 import { Icon } from '@/components/Icon';
+import { useT } from '@/i18n';
 import type { ApiOutputCapabilities } from '@/api/types';
 
 /** Frequencies to label under the spectrum. Three decades, enough to read it by. */
@@ -97,6 +98,7 @@ export function AnalysisPanel({
   /** The output's reported visualizer limits, when it has any. */
   capabilities?: ApiOutputCapabilities | null | undefined;
 }) {
+  const t = useT();
   // `rateMax` is a ceiling the device published; asking above it is asking for trouble.
   const analysis = useAnalysis(zoneId, active, capabilities?.visualizer?.rateMax ?? 30);
   /*
@@ -277,7 +279,7 @@ export function AnalysisPanel({
   return (
     <section className="analysis-panel">
       <div className="analysis-heading">
-        <span>Spectrum</span>
+        <span>{t('analysisPanel.spectrum')}</span>
         {/*
          * What the display is actually drawing, said once.
          *
@@ -287,9 +289,11 @@ export function AnalysisPanel({
          * from what is being drawn.
          */}
         <span className="analysis-geometry mono">
-          {SPECTRUM_BARS} bands · {Math.round(geometry.fMin)} Hz –{' '}
-          {geometry.fMax >= 1000 ? `${Math.round(geometry.fMax / 1000)} kHz` : `${Math.round(geometry.fMax)} Hz`} · L
-          above, R below
+          {t('analysisPanel.geometry', {
+            count: SPECTRUM_BARS,
+            low: Math.round(geometry.fMin),
+            high: geometry.fMax >= 1000 ? `${Math.round(geometry.fMax / 1000)} kHz` : `${Math.round(geometry.fMax)} Hz`,
+          })}
         </span>
         {/* The numbers moved up to the nameplate, where there was a window's worth of empty page and
             where a reading this face is *about* should be legible from across a desk.
@@ -300,9 +304,9 @@ export function AnalysisPanel({
             className="text-button analysis-eq-toggle"
             data-active={showEq || undefined}
             onClick={() => setShowEq((value) => !value)}
-            title="Adjust the equalizer on this display"
+            title={t('analysisPanel.eqTitle')}
           >
-            <Icon name="sliders" /> EQ
+            <Icon name="sliders" /> {t('analysisPanel.eq')}
           </button>
         </span>
       </div>
@@ -317,7 +321,7 @@ export function AnalysisPanel({
       <div
         ref={canvas}
         className="spectrum"
-        aria-label="Spectrum"
+        aria-label={t('analysisPanel.spectrum')}
         data-eq={showEq || undefined}
         data-settling={!active || undefined}
         onPointerMove={(event) => {

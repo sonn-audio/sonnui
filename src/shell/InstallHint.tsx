@@ -11,10 +11,12 @@
  */
 import { Mark } from '@/components/Mark';
 import { CloseGlyph, ForwardGlyph } from '@/art/glyphs';
+import { useT } from '@/i18n';
 import { useInstall } from '@/shell/useInstall';
 
 export function InstallHint() {
   const install = useInstall();
+  const t = useT();
 
   if (!install.offer) {
     return null;
@@ -25,17 +27,15 @@ export function InstallHint() {
       <Mark className="cx-install-mark" />
 
       <span className="cx-install-text">
-        <span className="cx-install-title">Put sonn on your home screen</span>
+        <span className="cx-install-title">{t('installHint.title')}</span>
         <span className="cx-install-sub">
-          {install.manual
-            ? 'Share, then “Add to Home Screen” — it opens like an app, with no address bar.'
-            : 'Opens like an app, with no address bar.'}
+          {t(install.manual ? 'installHint.manual' : 'installHint.sub')}
         </span>
       </span>
 
       {!install.manual && (
         <button type="button" className="mono cx-install-go" onClick={install.install}>
-          add
+          {t('installHint.add')}
           <ForwardGlyph size={13} />
         </button>
       )}
@@ -44,7 +44,7 @@ export function InstallHint() {
         type="button"
         className="cx-install-close"
         onClick={install.dismiss}
-        aria-label="Not now"
+        aria-label={t('installHint.notNow')}
       >
         <CloseGlyph size={13} />
       </button>

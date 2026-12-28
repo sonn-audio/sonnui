@@ -12,41 +12,38 @@ import { Btn, Item, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { ServicePage } from '@/art/setup/ServicePage';
 import { HEALTHY, readHealth, troubleOf, type Health } from '@/art/setup/health';
 import { YouTubeHealth } from '@/art/setup/YouTubeHealth';
+import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 /** What each source asks before it is in, in a line. */
-const ASKS: Partial<Record<Source, string>> = {
-  applemusic: 'Sign in with your Apple ID, in a window of Apple’s own.',
-  tidal: 'Tidal gives a code to enter on its site; this panel waits while you do.',
-  amazonmusic: 'Pick your store and sign in at Amazon. It ends on an empty page whose address you paste here.',
-  share: 'A folder shared on your network, like //nas/music. Its music joins your library.',
-  jellyfin: 'The address of your Jellyfin server and an account on it.',
-  subsonic: 'The address of your Subsonic or Navidrome server and an account on it.',
-  ytmusic: 'YouTube Music signs in with the cookie of a browser that is signed in. A private window makes it last.',
-  youtube: 'Works without anything: search and public playlists. A key of your own gives better search and the charts.',
-  deezer: 'Works without anything for its catalogue. Your ARL adds your own playlists and recommendations.',
-  soundcloud: 'SoundCloud signs in with the token of a browser that is signed in. A few tracks are protected and do not play.',
-  musicassistant: 'Your Music Assistant server (2.7 or later), its address and a token.',
-};
+function asksOf(id: Source): string | undefined {
+  return id === 'spotify' ? undefined : t(`sourcePanel.asks.${id}`);
+}
 
 /** A row's line as the first word of a sentence. */
 function capital(line: string | undefined): string | undefined {
   return line ? line[0]?.toUpperCase() + line.slice(1) : undefined;
 }
 
+/** Who at where, or the one of the two there is. */
+function userAt(user: string | undefined, where: string | undefined): string {
+  return user && where ? t('sourcePanel.userAt', { user, where }) : (user || where || '');
+}
+
 /** What stands under an account's name: who it is, or where. */
 function describe(account: StoredService): string {
-  if (account.provider === 'tidal') return account.tidal ? `Signed in${account.tidal.userName ? ` as ${account.tidal.userName}` : ''}` : 'Signed out';
-  if (account.provider === 'amazonmusic') return account.amazonMusic?.accountName ? `Signed in as ${account.amazonMusic.accountName}` : 'Plays in your rooms';
-  if (account.provider === 'jellyfin') return [account.jellyfinUsername, account.jellyfinUrl?.replace(/^https?:\/\//, '')].filter(Boolean).join(' at ');
-  if (account.provider === 'subsonic') return [account.subsonicUsername, account.subsonicUrl?.replace(/^https?:\/\//, '')].filter(Boolean).join(' at ');
+  if (account.provider === 'tidal') return account.tidal ? (account.tidal.userName ? t('sourcePanel.signedInAs', { name: account.tidal.userName }) : t('sourcePanel.signedIn')) : t('sourcePanel.signedOut');
+  if (account.provider === 'amazonmusic') return account.amazonMusic?.accountName ? t('sourcePanel.signedInAs', { name: account.amazonMusic.accountName }) : t('sourcePanel.playsInRooms');
+  if (account.provider === 'jellyfin') return userAt(account.jellyfinUsername, account.jellyfinUrl?.replace(/^https?:\/\//, ''));
+  if (account.provider === 'subsonic') return userAt(account.subsonicUsername, account.subsonicUrl?.replace(/^https?:\/\//, ''));
   if (account.provider === 'musicassistant')
-    return `${account.host ?? ''}${account.port ? `:${account.port}` : ''} · ${account.mode === 'sink' ? 'the rooms play through its players' : 'plays into the rooms'}`;
-  return 'Plays in your rooms';
+    return `${account.host ?? ''}${account.port ? `:${account.port}` : ''} · ${t(account.mode === 'sink' ? 'sourcePanel.modeSink' : 'sourcePanel.modeSource')}`;
+  return t('sourcePanel.playsInRooms');
 }
 
 export function SourcePanel({ open, source, name, mark, onClose }: { open: boolean; source: { id: Source; name: string } | null; name: string; mark: ReactNode; onClose: () => void }) {
   const api = useApi();
+  const t = useT();
   const [accounts, setAccounts] = useState<StoredService[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
@@ -87,35 +84,35 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
     accounts === null
       ? null
       : stuck > 0
-        ? { text: stuck === accounts.length ? 'Sign in again' : `${stuck} of ${accounts.length} accounts to sign in again`, ok: false }
+        ? { text: stuck === accounts.length ? t('sourcePanel.signInAgain') : t('sourcePanel.someToSignIn', { stuck, count: accounts.length }), ok: false }
         : any || added
-          ? { text: share ? 'Added to your library' : 'In your music', ok: true }
-          : { text: share ? 'Nothing added yet' : 'Not signed in', ok: false };
+          ? { text: t(share ? 'sourcePanel.addedToLibrary' : 'sourcePanel.inYourMusic'), ok: true }
+          : { text: t(share ? 'sourcePanel.nothingAdded' : 'sourcePanel.notSignedIn'), ok: false };
 
   return (
     <SettingsPanel open={open} onClose={onClose} label={name} mark={mark} title={name} state={state}>
       <div className="cx-sx-turn" key={account ? account.id : 'list'}>
         {account && id ? (
           <SubPage back={() => setOpened(null)} backTo={name} title={account.label}>
-            <ServicePage stored={account} source={id} asks={ASKS[id]} trouble={troubleOf(account, health)} reload={read} gone={() => setOpened(null)} />
+            <ServicePage stored={account} source={id} asks={asksOf(id)} trouble={troubleOf(account, health)} reload={read} gone={() => setOpened(null)} />
           </SubPage>
         ) : (
           <>
             {any && (
               <>
-                <span className="cx-sx-lbl">Accounts</span>
+                <span className="cx-sx-lbl">{t('sourcePanel.accounts')}</span>
                 {accounts?.map((entry) => (
                   <Item key={entry.id} name={entry.label} desc={capital(troubleOf(entry, health)?.line) ?? describe(entry)} onOpen={() => setOpened(entry.id)} />
                 ))}
               </>
             )}
             {any && (id === 'ytmusic' || id === 'youtube') && <YouTubeHealth music={id === 'ytmusic'} accounts={(accounts ?? []).map((account) => account.id)} />}
-            {added && <Note text={share ? `${added} is in your library. It is read in the background.` : added === 'in' ? 'Signed in.' : `Signed in as ${added}.`} />}
+            {added && <Note text={share ? t('sourcePanel.shareAdded', { share: added }) : added === 'in' ? t('sourcePanel.signedInDot') : t('sourcePanel.signedInAsDot', { name: added })} />}
             {id && (
               <>
-                <span className="cx-sx-lbl">{share ? 'Add a share' : any ? 'Another account' : 'Sign in'}</span>
+                <span className="cx-sx-lbl">{t(share ? 'sourcePanel.addShare' : any ? 'sourcePanel.anotherAccount' : 'sourcePanel.signIn')}</span>
                 {signIn ? (
-                  <Item name={share || id === 'jellyfin' || id === 'subsonic' || id === 'musicassistant' ? 'Where it is' : 'Your account'} desc={ASKS[id]}>
+                  <Item name={t(share || id === 'jellyfin' || id === 'subsonic' || id === 'musicassistant' ? 'sourcePanel.whereItIs' : 'sourcePanel.yourAccount')} desc={asksOf(id)}>
                     <SignIn
                       id={id}
                       name={source?.name ?? name}
@@ -128,9 +125,9 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
                   </Item>
                 ) : (
                   <Item
-                    name={share ? 'Another share' : 'Add an account'}
-                    desc={share ? ASKS.share : 'For a second person in the house.'}
-                    control={<Btn onClick={() => (share ? setAdded(null) : setAdding(true))}>{share ? 'Add' : 'Sign in'}</Btn>}
+                    name={t(share ? 'sourcePanel.anotherShare' : 'sourcePanel.addAccount')}
+                    desc={share ? asksOf('share') : t('sourcePanel.secondPerson')}
+                    control={<Btn onClick={() => (share ? setAdded(null) : setAdding(true))}>{t(share ? 'sourcePanel.add' : 'sourcePanel.signIn')}</Btn>}
                   />
                 )}
               </>

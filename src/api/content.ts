@@ -18,6 +18,7 @@
  *    so a kind is skipped rather than asked-and-ignored, and `services[].failed` says which
  *    provider let you down instead of silently returning less.
  */
+import { t } from '@/i18n';
 import { ApiError, type ApiClient } from './client';
 
 /**
@@ -301,9 +302,9 @@ export class HttpContentSource implements ContentSource {
  */
 export class UnavailableContentSource implements ContentSource {
   readonly available = false;
-  readonly reason =
-    'This server does not expose a content API. Browsing and search need /api/v1/browse; ' +
-    'until then, start playback from a zone’s favourites, its recents, or an input.';
+  get reason(): string {
+    return t('content.unavailable');
+  }
 
   async services(): Promise<ContentService[]> {
     return [];

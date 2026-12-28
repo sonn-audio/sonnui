@@ -5,6 +5,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, type AccessWays, type ServerConfig, type StoredService } from '@/api/client';
+/* `tNow`: words made inside a wait, in the language of that moment, so a change of language does not start the wait over. */
+import { t, t as tNow, useT, type TextKey } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 /** How often a sign-in elsewhere is asked after. */
@@ -15,11 +17,11 @@ const SIGN_IN_WAIT_MS = 5 * 60_000;
 /** Why it did not work, in words for whoever tried. */
 export function refused(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 0) return 'The server is not answering. Try again in a moment.';
-    if (err.status === 401 || err.status === 403) return 'Your admin rights ran out. Sign in again from the ring, top right.';
+    if (err.status === 0) return t('firstMusic.refused.notAnswering');
+    if (err.status === 401 || err.status === 403) return t('firstMusic.refused.rightsRanOut');
     if (err.message && err.message !== err.code) return err.message;
   }
-  return 'That did not work. Try again.';
+  return t('firstMusic.refused.didNotWork');
 }
 
 /**
@@ -48,11 +50,38 @@ export async function copy(text: string): Promise<boolean> {
 
 export type Way = keyof AccessWays;
 
+/* The words are getters: read in the language on the screen when they are drawn, not when this loads. */
 export const WAYS: { way: Way; name: string; say: string }[] = [
-  { way: 'dlna', name: 'DLNA', say: 'For smart TVs, receivers and network players. They find Sonn on the network as a media library, streaming services included.' },
-  { way: 'subsonic', name: 'Subsonic', say: 'For music apps like Symfonium, Amperfy or DSub. Give the app this address and sign in with your account.' },
-  { way: 'jellyfin', name: 'Jellyfin', say: 'For Finamp and other apps made for Jellyfin. Give the app this address and sign in with your account.' },
-  { way: 'webdav', name: 'Network drive', say: 'Your music folder in Finder or Explorer, over WebDAV. Drag albums in and Sonn picks them up by itself.' },
+  {
+    way: 'dlna',
+    name: 'DLNA',
+    get say() {
+      return t('firstMusic.ways.dlna.say');
+    },
+  },
+  {
+    way: 'subsonic',
+    name: 'Subsonic',
+    get say() {
+      return t('firstMusic.ways.subsonic.say');
+    },
+  },
+  {
+    way: 'jellyfin',
+    name: 'Jellyfin',
+    get say() {
+      return t('firstMusic.ways.jellyfin.say');
+    },
+  },
+  {
+    way: 'webdav',
+    get name() {
+      return t('firstMusic.ways.webdav.name');
+    },
+    get say() {
+      return t('firstMusic.ways.webdav.say');
+    },
+  },
 ];
 
 // --- the music ---------------------------------------------------------------
@@ -76,19 +105,28 @@ export function sourcesIn(config: ServerConfig): Ins {
   return found;
 }
 
-export const SERVICES: { id: Source; name: string; act: string }[] = [
-  { id: 'spotify', name: 'Spotify', act: 'sign in ↗' },
-  { id: 'applemusic', name: 'Apple Music', act: 'sign in ↗' },
-  { id: 'tidal', name: 'Tidal', act: 'sign in' },
-  { id: 'amazonmusic', name: 'Amazon Music', act: 'sign in ↗' },
-  { id: 'ytmusic', name: 'YouTube Music', act: 'sign in' },
+/** The word that brings a source in: signing in (`signInAway`: at the service's own page), or adding it. */
+export type SourceAct = 'signInAway' | 'signIn' | 'add';
+
+export const SERVICES: { id: Source; name: string; act: SourceAct }[] = [
+  { id: 'spotify', name: 'Spotify', act: 'signInAway' },
+  { id: 'applemusic', name: 'Apple Music', act: 'signInAway' },
+  { id: 'tidal', name: 'Tidal', act: 'signIn' },
+  { id: 'amazonmusic', name: 'Amazon Music', act: 'signInAway' },
+  { id: 'ytmusic', name: 'YouTube Music', act: 'signIn' },
   { id: 'youtube', name: 'YouTube', act: 'add' },
   { id: 'deezer', name: 'Deezer', act: 'add' },
-  { id: 'soundcloud', name: 'SoundCloud', act: 'sign in' },
+  { id: 'soundcloud', name: 'SoundCloud', act: 'signIn' },
 ];
 
-export const OWN: { id: Source; name: string; act: string }[] = [
-  { id: 'share', name: 'A share on your network', act: 'add' },
+export const OWN: { id: Source; name: string; act: SourceAct }[] = [
+  {
+    id: 'share',
+    get name() {
+      return t('firstMusic.shareName');
+    },
+    act: 'add',
+  },
   { id: 'jellyfin', name: 'Jellyfin', act: 'add' },
   { id: 'subsonic', name: 'Subsonic', act: 'add' },
   { id: 'musicassistant', name: 'Music Assistant', act: 'add' },
@@ -158,6 +196,7 @@ function tabNow(): Window | null {
 /** Spotify signs in in a tab of its own; the account shows up in the configuration after it. */
 function Spotify({ onIn }: { onIn: (as: string) => void }) {
   const api = useApi();
+  const t = useT();
   const landed = useLatest(onIn);
   const [waiting, setWaiting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -184,7 +223,7 @@ function Spotify({ onIn }: { onIn: (as: string) => void }) {
     const timer = window.setInterval(() => {
       if (Date.now() > until) {
         setWaiting(false);
-        setSaid('Spotify did not come back. Sign in again.');
+        setSaid(tNow('firstMusic.spotify.noReturn'));
         return;
       }
       api
@@ -204,12 +243,12 @@ function Spotify({ onIn }: { onIn: (as: string) => void }) {
     <div className="cx-sx-signin">
       {waiting ? (
         <>
-          <span>Sign in in the tab that opened, then come back here.</span>
-          <Waiting>Waiting for Spotify</Waiting>
+          <span>{t('firstMusic.spotify.inTab')}</span>
+          <Waiting>{t('firstMusic.spotify.waiting')}</Waiting>
         </>
       ) : (
         <Go onClick={() => void start()}>
-          Sign in at Spotify
+          {t('firstMusic.spotify.signIn')}
         </Go>
       )}
       <Said text={said} />
@@ -220,6 +259,7 @@ function Spotify({ onIn }: { onIn: (as: string) => void }) {
 /** Apple's sign-in runs in a window of its own, from the server's page, which posts the token back. */
 function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
+  const t = useT();
   const landed = useLatest(onIn);
   const [waiting, setWaiting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -266,7 +306,7 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
     setSaid(null);
     const page = window.open(api.appleMusicSignIn(), 'sonn-applemusic', 'popup,width=520,height=420');
     if (!page) {
-      setSaid('The browser stopped the sign-in window. Allow pop-ups for Sonn and try again.');
+      setSaid(t('firstMusic.apple.popupBlocked'));
       return;
     }
     setWaiting(true);
@@ -276,27 +316,27 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
     <div className="cx-sx-signin">
       {waiting ? (
         <>
-          <span>Sign in with your Apple ID in the window that opened.</span>
-          <Waiting>Waiting for Apple Music</Waiting>
+          <span>{t('firstMusic.apple.inWindow')}</span>
+          <Waiting>{t('firstMusic.apple.waiting')}</Waiting>
         </>
       ) : pasting ? (
         <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void paste(event)} data-busy={busy || undefined}>
-          <span className="cx-first-say">The Music User Token a sign-in gives, copied from where it was fetched.</span>
-          <textarea className="cx-sx-input cx-sx-area" aria-label="Music User Token" rows={3} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={token} disabled={busy} onChange={(event) => setToken(event.target.value)} />
+          <span className="cx-first-say">{t('firstMusic.apple.tokenSay')}</span>
+          <textarea className="cx-sx-input cx-sx-area" aria-label={t('firstMusic.apple.tokenLabel')} rows={3} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={token} disabled={busy} onChange={(event) => setToken(event.target.value)} />
           <span className="cx-sx-pair">
             <Go submit disabled={!token.trim() || busy}>
-              {busy ? 'Trying' : keep ? 'Save' : 'Add'}
+              {t(busy ? 'firstMusic.trying' : keep ? 'firstMusic.save' : 'firstMusic.add')}
             </Go>
             <button type="button" className="cx-sx-btn" data-quiet onClick={() => setPasting(false)} disabled={busy}>
-              Sign in with Apple instead
+              {t('firstMusic.apple.signInInstead')}
             </button>
           </span>
         </form>
       ) : (
         <>
-          <Go onClick={start}>Sign in with Apple</Go>
+          <Go onClick={start}>{t('firstMusic.apple.signIn')}</Go>
           <button type="button" className="cx-sx-btn" data-quiet onClick={() => setPasting(true)}>
-            Paste a token instead
+            {t('firstMusic.apple.pasteInstead')}
           </button>
         </>
       )}
@@ -308,6 +348,7 @@ function AppleMusic({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredS
 /** Tidal hands out a code to enter at its own page; the row waits for it to be entered. */
 function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
+  const t = useT();
   const landed = useLatest(onIn);
   const [login, setLogin] = useState<{ loginId: string; userCode: string; verificationUri: string; verificationUriComplete: string; interval: number } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -359,7 +400,7 @@ function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServic
             if (status.state === 'pending') return;
             if (status.state === 'error') {
               setLogin(null);
-              setSaid(status.message || 'Tidal did not accept the sign-in.');
+              setSaid(status.message || tNow('firstMusic.tidal.notAccepted'));
               return;
             }
             setAdding(true);
@@ -387,29 +428,31 @@ function Tidal({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServic
       {login ? (
         <>
           <span>
-            At{' '}
-            <a href={login.verificationUriComplete} target="_blank" rel="noreferrer">
-              {host}
-            </a>
-            , enter
+            {t.rich('firstMusic.tidal.enterAt', {
+              host: (
+                <a href={login.verificationUriComplete} target="_blank" rel="noreferrer">
+                  {host}
+                </a>
+              ),
+            })}
           </span>
           <code className="cx-first-code">{login.userCode}</code>
           {!adding && (
             <button type="button" className="cx-sx-btn" data-quiet onClick={() => void copy(login.userCode).then(setCopied)}>
-              {copied ? 'Copied' : 'Copy'}
+              {t(copied ? 'firstMusic.copied' : 'firstMusic.copy')}
             </button>
           )}
-          <Waiting>{adding ? 'Adding Tidal' : 'Waiting for Tidal'}</Waiting>
+          <Waiting>{t(adding ? 'firstMusic.tidal.adding' : 'firstMusic.tidal.waiting')}</Waiting>
           {!adding && (
             <button type="button" className="cx-sx-btn" data-quiet onClick={cancel}>
-              Cancel
+              {t('firstMusic.cancel')}
             </button>
           )}
         </>
       ) : asking ? (
-        <Waiting>Asking Tidal for a code</Waiting>
+        <Waiting>{t('firstMusic.tidal.asking')}</Waiting>
       ) : (
-        <Go onClick={() => void start()}>Ask Tidal for a code</Go>
+        <Go onClick={() => void start()}>{t('firstMusic.tidal.ask')}</Go>
       )}
       <Said text={said} />
     </div>
@@ -428,6 +471,7 @@ function guessCountry(storefronts: { country: string }[]): string {
  */
 function Amazon({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
+  const t = useT();
   const [storefronts, setStorefronts] = useState<{ country: string; name: string }[]>([]);
   const [country, setCountry] = useState('');
   const [login, setLogin] = useState<{ loginId: string } | null>(null);
@@ -484,10 +528,10 @@ function Amazon({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServi
     <div className="cx-sx-signin">
       {login ? (
         <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void finish(event)}>
-          <span className="cx-first-say">Signed in, Amazon shows an empty page. Copy its address from the address bar into here.</span>
+          <span className="cx-first-say">{t('firstMusic.amazon.emptyPage')}</span>
           <input
             className="cx-sx-input"
-            aria-label="The address the sign-in ended on"
+            aria-label={t('firstMusic.amazon.addressLabel')}
             placeholder="https://www.amazon…"
             autoFocus
             spellCheck={false}
@@ -498,13 +542,13 @@ function Amazon({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServi
             onChange={(event) => setAddress(event.target.value)}
           />
           <Go submit disabled={!address.trim() || busy}>
-            {busy ? (keep ? 'Saving' : 'Adding') : keep ? 'Save' : 'Add'}
+            {t(busy ? (keep ? 'firstMusic.saving' : 'firstMusic.adding') : keep ? 'firstMusic.save' : 'firstMusic.add')}
           </Go>
         </form>
       ) : (
         <>
           <label className="cx-first-country">
-            <span className="cx-home-lbl mono">store</span>
+            <span className="cx-home-lbl mono">{t('firstMusic.amazon.store')}</span>
             <select value={country} onChange={(event) => setCountry(event.target.value)} disabled={storefronts.length === 0}>
               {storefronts.map((s) => (
                 <option key={s.country} value={s.country}>
@@ -514,7 +558,7 @@ function Amazon({ onIn, keep }: { onIn: (as: string) => void; keep?: StoredServi
             </select>
           </label>
           <Go onClick={() => void start()} disabled={!country}>
-            Sign in at Amazon
+            {t('firstMusic.amazon.signIn')}
           </Go>
         </>
       )}
@@ -534,6 +578,7 @@ function readShare(address: string): { server: string; folder: string } | null {
 /** An address, a name and a password: a share, or a server of one's own, tried before it is kept. */
 function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
+  const t = useT();
   const [address, setAddress] = useState((id === 'jellyfin' ? keep?.jellyfinUrl : keep?.subsonicUrl) ?? '');
   const [username, setUsername] = useState((id === 'jellyfin' ? keep?.jellyfinUsername : keep?.subsonicUsername) ?? '');
   const [password, setPassword] = useState('');
@@ -551,7 +596,7 @@ function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as:
     if (share) {
       found = readShare(address);
       if (!found) {
-        setSaid('Give the share as the computer and the folder on it, like //nas/music.');
+        setSaid(t('firstMusic.server.shareFormat'));
         return;
       }
     }
@@ -585,7 +630,7 @@ function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as:
       <input
         className="cx-sx-input"
         data-wide
-        aria-label={share ? 'The share' : 'Address'}
+        aria-label={t(share ? 'firstMusic.server.share' : 'firstMusic.server.address')}
         placeholder={share ? '//nas/music' : id === 'jellyfin' ? 'http://jellyfin:8096' : 'http://navidrome:4533'}
         autoFocus={!keep}
         spellCheck={false}
@@ -597,8 +642,8 @@ function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as:
       />
       <input
         className="cx-sx-input"
-        aria-label="Name"
-        placeholder={share ? 'name, if it asks' : 'name'}
+        aria-label={t('firstMusic.server.name')}
+        placeholder={t(share ? 'firstMusic.server.nameIfAsked' : 'firstMusic.server.namePlaceholder')}
         autoComplete="off"
         spellCheck={false}
         autoCapitalize="none"
@@ -610,15 +655,15 @@ function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as:
       <input
         className="cx-sx-input"
         type="password"
-        aria-label="Password"
-        placeholder={keep ? 'password, if it changed' : 'password'}
+        aria-label={t('firstMusic.server.password')}
+        placeholder={t(keep ? 'firstMusic.server.passwordIfChanged' : 'firstMusic.server.passwordPlaceholder')}
         autoComplete="off"
         value={password}
         disabled={busy}
         onChange={(event) => setPassword(event.target.value)}
       />
       <Go submit disabled={!ready}>
-        {busy ? 'Trying' : keep ? 'Save' : 'Add'}
+        {t(busy ? 'firstMusic.trying' : keep ? 'firstMusic.save' : 'firstMusic.add')}
       </Go>
       <Said text={said} />
     </form>
@@ -631,34 +676,32 @@ function Server({ id, name, onIn, keep }: { id: Source; name: string; onIn: (as:
  * What each service asks, copied from the service itself: YouTube Music's cookie, SoundCloud's
  * token; YouTube's key and Deezer's ARL only add to what works without them.
  */
-const TOKENS: Record<'ytmusic' | 'youtube' | 'deezer' | 'soundcloud', { field: string; label: string; placeholder: string; needed: boolean; steps?: string[]; long?: boolean }> = {
+const TOKENS: Record<'ytmusic' | 'youtube' | 'deezer' | 'soundcloud', { field: string; label: TextKey; placeholder: TextKey | { as: string }; needed: boolean; steps?: TextKey[]; long?: boolean }> = {
   ytmusic: {
     field: 'ytmusicCookie',
-    label: 'The cookie',
-    placeholder: 'SID=…; HSID=…; SAPISID=…; __Secure-3PAPISID=…',
+    label: 'firstMusic.token.ytmusic.label',
+    placeholder: { as: 'SID=…; HSID=…; SAPISID=…; __Secure-3PAPISID=…' },
     needed: true,
     long: true,
-    steps: [
-      'Open a private window and sign in to music.youtube.com.',
-      'Open the developer tools (F12), then Network, and click any request to music.youtube.com.',
-      'Under Request Headers, copy everything after “cookie:” and paste it here.',
-      'Close the private window without signing out: that keeps YouTube from replacing the cookie.',
-    ],
+    steps: ['firstMusic.token.ytmusic.steps.open', 'firstMusic.token.ytmusic.steps.devTools', 'firstMusic.token.ytmusic.steps.copy', 'firstMusic.token.ytmusic.steps.close'],
   },
-  youtube: { field: 'youtubeApiKey', label: 'API key, if you have one', placeholder: 'AIza… (not needed)', needed: false },
-  deezer: { field: 'deezerArl', label: 'ARL, if you have one', placeholder: 'ARL (not needed)', needed: false },
+  youtube: { field: 'youtubeApiKey', label: 'firstMusic.token.youtube.label', placeholder: 'firstMusic.token.youtube.placeholder', needed: false },
+  deezer: { field: 'deezerArl', label: 'firstMusic.token.deezer.label', placeholder: 'firstMusic.token.deezer.placeholder', needed: false },
   soundcloud: {
     field: 'soundcloudOauthToken',
-    label: 'The token',
-    placeholder: 'the value after “OAuth ”',
+    label: 'firstMusic.token.soundcloud.label',
+    placeholder: 'firstMusic.token.soundcloud.placeholder',
     needed: true,
-    steps: ['Sign in at soundcloud.com.', 'Open the developer tools (F12), then Network, and click a request to api-v2.soundcloud.com.', 'Copy the value after “OAuth ” in its Authorization header and paste it here.'],
+    steps: ['firstMusic.token.soundcloud.steps.signIn', 'firstMusic.token.soundcloud.steps.devTools', 'firstMusic.token.soundcloud.steps.copy'],
   },
 };
 
 function Token({ id, name, onIn, keep }: { id: 'ytmusic' | 'youtube' | 'deezer' | 'soundcloud'; name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
+  const t = useT();
   const ask = TOKENS[id];
+  const label = t(ask.label);
+  const placeholder = typeof ask.placeholder === 'string' ? t(ask.placeholder) : ask.placeholder.as;
   const kept = keep?.[ask.field];
   const [value, setValue] = useState(typeof kept === 'string' ? kept : '');
   const [potUrl, setPotUrl] = useState(keep?.ytmusicPoTokenUrl ?? '');
@@ -693,23 +736,23 @@ function Token({ id, name, onIn, keep }: { id: 'ytmusic' | 'youtube' | 'deezer' 
       {ask.steps && (
         <ol className="cx-sx-steps">
           {ask.steps.map((step) => (
-            <li key={step}>{step}</li>
+            <li key={step}>{t(step)}</li>
           ))}
         </ol>
       )}
       {ask.long ? (
-        <textarea className="cx-sx-input cx-sx-area" aria-label={ask.label} placeholder={ask.placeholder} rows={4} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} />
+        <textarea className="cx-sx-input cx-sx-area" aria-label={label} placeholder={placeholder} rows={4} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} />
       ) : (
-        <input className="cx-sx-input" data-wide aria-label={ask.label} placeholder={ask.placeholder} autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} />
+        <input className="cx-sx-input" data-wide aria-label={label} placeholder={placeholder} autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)} />
       )}
       {id === 'ytmusic' && (
         <>
-          <span className="cx-first-say">For 256 kbps streams, the address of your own PO Token helper (bgutil, port 4416). Empty plays at standard quality.</span>
-          <input className="cx-sx-input" data-wide aria-label="PO Token helper" placeholder="http://127.0.0.1:4416 (not needed)" autoComplete="off" spellCheck={false} autoCapitalize="none" value={potUrl} disabled={busy} onChange={(event) => setPotUrl(event.target.value)} />
+          <span className="cx-first-say">{t('firstMusic.token.potSay')}</span>
+          <input className="cx-sx-input" data-wide aria-label={t('firstMusic.token.potLabel')} placeholder={t('firstMusic.token.potPlaceholder')} autoComplete="off" spellCheck={false} autoCapitalize="none" value={potUrl} disabled={busy} onChange={(event) => setPotUrl(event.target.value)} />
         </>
       )}
       <Go submit disabled={!ready}>
-        {busy ? 'Trying' : keep ? 'Save' : ask.needed ? 'Sign in' : 'Add'}
+        {t(busy ? 'firstMusic.trying' : keep ? 'firstMusic.save' : ask.needed ? 'firstMusic.signIn' : 'firstMusic.add')}
       </Go>
       <Said text={said} />
     </form>
@@ -721,6 +764,7 @@ function Token({ id, name, onIn, keep }: { id: 'ytmusic' | 'youtube' | 'deezer' 
 /** Music Assistant: where it is, its key, and whether it plays into the rooms or the rooms play through it. */
 function Assistant({ name, onIn, keep }: { name: string; onIn: (as: string) => void; keep?: StoredService | undefined }) {
   const api = useApi();
+  const t = useT();
   const [address, setAddress] = useState(keep?.host ? `${keep.host}:${keep.port ?? 8095}` : '');
   const [key, setKey] = useState(keep?.apiKey ?? '');
   const [mode, setMode] = useState<'source' | 'sink'>(keep?.mode === 'sink' ? 'sink' : 'source');
@@ -746,27 +790,18 @@ function Assistant({ name, onIn, keep }: { name: string; onIn: (as: string) => v
 
   return (
     <form className="cx-sx-signin cx-sx-form" onSubmit={(event) => void send(event)} data-busy={busy || undefined}>
-      <input className="cx-sx-input" data-wide aria-label="Address" placeholder="homeassistant.local:8095" autoFocus={!keep} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={address} disabled={busy} onChange={(event) => setAddress(event.target.value)} />
-      <input className="cx-sx-input" data-wide type="password" aria-label="Token" placeholder="a long-lived token from your Music Assistant account" autoComplete="off" value={key} disabled={busy} onChange={(event) => setKey(event.target.value)} />
-      <div className="cx-sx-choose" role="radiogroup" aria-label="How it works with the rooms">
-        {(
-          [
-            ['source', 'It plays into the rooms'],
-            ['sink', 'The rooms play through its players'],
-          ] as const
-        ).map(([value, label]) => (
+      <input className="cx-sx-input" data-wide aria-label={t('firstMusic.assistant.address')} placeholder="homeassistant.local:8095" autoFocus={!keep} spellCheck={false} autoCapitalize="none" autoCorrect="off" value={address} disabled={busy} onChange={(event) => setAddress(event.target.value)} />
+      <input className="cx-sx-input" data-wide type="password" aria-label={t('firstMusic.assistant.token')} placeholder={t('firstMusic.assistant.tokenPlaceholder')} autoComplete="off" value={key} disabled={busy} onChange={(event) => setKey(event.target.value)} />
+      <div className="cx-sx-choose" role="radiogroup" aria-label={t('firstMusic.assistant.how')}>
+        {(['source', 'sink'] as const).map((value) => (
           <button key={value} type="button" role="radio" className="cx-sx-opt" aria-checked={mode === value} data-on={mode === value || undefined} onClick={() => setMode(value)} disabled={busy}>
-            {label}
+            {t(`firstMusic.assistant.modes.${value}`)}
           </button>
         ))}
       </div>
-      <span className="cx-first-say">
-        {mode === 'source'
-          ? 'Music Assistant streams into this server, and each room plays it through its own speaker, beside every other source.'
-          : 'Music Assistant’s own players (Sonos, Chromecast and the like) become the rooms’ speakers; no sound passes through this server.'}
-      </span>
+      <span className="cx-first-say">{t(`firstMusic.assistant.says.${mode}`)}</span>
       <Go submit disabled={!ready}>
-        {busy ? 'Trying' : keep ? 'Save' : 'Add'}
+        {t(busy ? 'firstMusic.trying' : keep ? 'firstMusic.save' : 'firstMusic.add')}
       </Go>
       <Said text={said} />
     </form>

@@ -1,0 +1,100 @@
+{
+  "refused": {
+    "notAnswering": "The server is not answering. Try again in a moment.",
+    "rightsRanOut": "Your admin rights ran out. Sign in again from the ring, top right.",
+    "didNotWork": "That did not work. Try again."
+  },
+  "ways": {
+    "dlna": { "say": "For smart TVs, receivers and network players. They find Sonn on the network as a media library, streaming services included." },
+    "subsonic": { "say": "For music apps like Symfonium, Amperfy or DSub. Give the app this address and sign in with your account." },
+    "jellyfin": { "say": "For Finamp and other apps made for Jellyfin. Give the app this address and sign in with your account." },
+    "webdav": { "name": "Network drive", "say": "Your music folder in Finder or Explorer, over WebDAV. Drag albums in and Sonn picks them up by itself." }
+  },
+  "shareName": "A share on your network",
+  "trying": "Trying",
+  "save": "Save",
+  "saving": "Saving",
+  "add": "Add",
+  "adding": "Adding",
+  "signIn": "Sign in",
+  "copy": "Copy",
+  "copied": "Copied",
+  "cancel": "Cancel",
+  "spotify": {
+    "noReturn": "Spotify did not come back. Sign in again.",
+    "inTab": "Sign in in the tab that opened, then come back here.",
+    "waiting": "Waiting for Spotify",
+    "signIn": "Sign in at Spotify"
+  },
+  "apple": {
+    "popupBlocked": "The browser stopped the sign-in window. Allow pop-ups for Sonn and try again.",
+    "inWindow": "Sign in with your Apple ID in the window that opened.",
+    "waiting": "Waiting for Apple Music",
+    "tokenSay": "The Music User Token a sign-in gives, copied from where it was fetched.",
+    "tokenLabel": "Music User Token",
+    "signInInstead": "Sign in with Apple instead",
+    "signIn": "Sign in with Apple",
+    "pasteInstead": "Paste a token instead"
+  },
+  "tidal": {
+    "notAccepted": "Tidal did not accept the sign-in.",
+    "enterAt": "At {host}, enter",
+    "adding": "Adding Tidal",
+    "waiting": "Waiting for Tidal",
+    "asking": "Asking Tidal for a code",
+    "ask": "Ask Tidal for a code"
+  },
+  "amazon": {
+    "emptyPage": "Signed in, Amazon shows an empty page. Copy its address from the address bar into here.",
+    "addressLabel": "The address the sign-in ended on",
+    "store": "store",
+    "signIn": "Sign in at Amazon"
+  },
+  "server": {
+    "shareFormat": "Give the share as the computer and the folder on it, like //nas/music.",
+    "share": "The share",
+    "address": "Address",
+    "name": "Name",
+    "nameIfAsked": "name, if it asks",
+    "namePlaceholder": "name",
+    "password": "Password",
+    "passwordIfChanged": "password, if it changed",
+    "passwordPlaceholder": "password"
+  },
+  "token": {
+    "ytmusic": {
+      "label": "The cookie",
+      "steps": {
+        "open": "Open a private window and sign in to music.youtube.com.",
+        "devTools": "Open the developer tools (F12), then Network, and click any request to music.youtube.com.",
+        "copy": "Under Request Headers, copy everything after “cookie:” and paste it here.",
+        "close": "Close the private window without signing out: that keeps YouTube from replacing the cookie."
+      }
+    },
+    "youtube": { "label": "API key, if you have one", "placeholder": "AIza… (not needed)" },
+    "deezer": { "label": "ARL, if you have one", "placeholder": "ARL (not needed)" },
+    "soundcloud": {
+      "label": "The token",
+      "placeholder": "the value after “OAuth ”",
+      "steps": {
+        "signIn": "Sign in at soundcloud.com.",
+        "devTools": "Open the developer tools (F12), then Network, and click a request to api-v2.soundcloud.com.",
+        "copy": "Copy the value after “OAuth ” in its Authorization header and paste it here."
+      }
+    },
+    "potSay": "For 256 kbps streams, the address of your own PO Token helper (bgutil, port 4416). Empty plays at standard quality.",
+    "potLabel": "PO Token helper",
+    "potPlaceholder": "http://127.0.0.1:4416 (not needed)"
+  },
+  "assistant": {
+    "address": "Address",
+    "token": "Token",
+    "tokenPlaceholder": "a long-lived token from your Music Assistant account",
+    "how": "How it works with the rooms",
+    "modes": { "source": "It plays into the rooms", "sink": "The rooms play through its players" },
+    "says": {
+      "source": "Music Assistant streams into this server, and each room plays it through its own speaker, beside every other source.",
+      "sink": "Music Assistant’s own players (Sonos, Chromecast and the like) become the rooms’ speakers; no sound passes through this server."
+    }
+  }
+}

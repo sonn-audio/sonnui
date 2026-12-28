@@ -8,22 +8,16 @@ import type { LibraryEntry, LibraryKind, LibraryShare } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
 import { Btn, Group } from '@/art/settings/Panel';
 import { Act, Acts, Choose, Row, Said, Toggle } from '@/art/setup/parts';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 const PAGE = 50;
 
-const KINDS: { value: LibraryKind; label: string }[] = [
-  { value: 'albums', label: 'Albums' },
-  { value: 'artists', label: 'Artists' },
-  { value: 'tracks', label: 'Tracks' },
-];
+/* Each named under `libraryParts.kind`. */
+const KINDS: LibraryKind[] = ['albums', 'artists', 'tracks'];
 
 /** What the library takes in, as the server's list has it (libraryAudioFiles). */
 const AUDIO = /\.(mp3|flac|m4a|m4b|mp4|aac|ogg|wav)$/i;
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
 
 function length(seconds: number | undefined): string | null {
   if (!seconds || !Number.isFinite(seconds)) return null;
@@ -39,6 +33,7 @@ function length(seconds: number | undefined): string | null {
  */
 export function Holdings({ storageId, changed, stamp }: { storageId: string; changed: () => void; stamp: number }) {
   const api = useApi();
+  const t = useT();
   const [kind, setKind] = useState<LibraryKind>('albums');
   const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
@@ -108,17 +103,17 @@ export function Holdings({ storageId, changed, stamp }: { storageId: string; cha
     }
   };
 
-  const noun = kind === 'albums' ? 'album' : kind === 'artists' ? 'artist' : 'track';
+  const kinds = KINDS.map((value) => ({ value, label: t(`libraryParts.kind.${value}.label`) }));
   return (
     <>
       <div className="cx-sx-find">
-        <Choose options={KINDS} value={kind} onPick={setKind} />
+        <Choose options={kinds} value={kind} onPick={setKind} />
         <input
           className="cx-sx-input"
           data-prose
           type="search"
-          aria-label={`Find ${kind}`}
-          placeholder={`Find ${kind === 'albums' ? 'an album' : kind === 'artists' ? 'an artist' : 'a track'}`}
+          aria-label={t(`libraryParts.kind.${kind}.findLabel`)}
+          placeholder={t(`libraryParts.kind.${kind}.find`)}
           spellCheck={false}
           autoCapitalize="none"
           autoCorrect="off"
@@ -126,29 +121,29 @@ export function Holdings({ storageId, changed, stamp }: { storageId: string; cha
           onChange={(event) => setTyped(event.target.value)}
         />
       </div>
-      <Group label={items === null ? kind : query ? `${plural(items.length, noun)} found` : plural(total, noun)}>
-        {items === null && <Row name="Loading" />}
-        {items?.length === 0 && <Row name={query ? `Nothing found for “${query}”` : 'Nothing here yet'} />}
+      <Group label={items === null ? t(`libraryParts.kind.${kind}.loading`) : query ? t(`libraryParts.kind.${kind}.found`, { count: items.length }) : t(`libraryParts.kind.${kind}.count`, { count: total })}>
+        {items === null && <Row name={t('libraryParts.loading')} />}
+        {items?.length === 0 && <Row name={query ? t('libraryParts.nothingFound', { query }) : t('libraryParts.nothingYet')} />}
         {items?.map((item) => {
           const at = key(item);
           const tracks = kind === 'tracks' ? 1 : (item.items ?? 0);
-          const meta = kind === 'tracks' ? [item.artist, item.album, length(item.duration)].filter(Boolean).join(' · ') : plural(tracks, 'track');
+          const meta = kind === 'tracks' ? [item.artist, item.album, length(item.duration)].filter(Boolean).join(' · ') : t('libraryParts.tracks', { count: tracks });
           return (
             <Row
               key={at}
-              name={item.name || 'Without a name'}
-              note={asking === at ? `Delete ${tracks === 1 ? 'its file' : `its ${plural(tracks, 'file')}`} from the disk? They do not come back.` : meta}
+              name={item.name || t('libraryParts.noName')}
+              note={asking === at ? t('libraryParts.deleteAsk', { count: tracks }) : meta}
               act={
                 asking === at ? (
                   <Acts>
                     <Act onClick={() => void remove(item)} busy={busy === at}>
-                      Delete
+                      {t('libraryParts.delete')}
                     </Act>
-                    <Act onClick={() => setAsking(null)}>keep</Act>
+                    <Act onClick={() => setAsking(null)}>{t('libraryParts.keep')}</Act>
                   </Acts>
                 ) : (
                   <Act onClick={() => setAsking(at)} disabled={busy !== null}>
-                    Delete
+                    {t('libraryParts.delete')}
                   </Act>
                 )
               }
@@ -157,10 +152,10 @@ export function Holdings({ storageId, changed, stamp }: { storageId: string; cha
         })}
         {more && (
           <Row
-            name={`${plural(items?.length ?? 0, noun)} of ${total}`}
+            name={t(`libraryParts.kind.${kind}.of`, { count: items?.length ?? 0, total })}
             act={
               <Act onClick={() => void next()} busy={busy === 'more'}>
-                More
+                {t('libraryParts.more')}
               </Act>
             }
           />
@@ -204,6 +199,7 @@ async function dropped(event: DragEvent): Promise<Picked[]> {
  */
 export function Upload({ done }: { done: () => void }) {
   const api = useApi();
+  const t = useT();
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -215,7 +211,7 @@ export function Upload({ done }: { done: () => void }) {
     const left = picked.length - music.length;
     setSaid(null);
     if (music.length === 0) {
-      setSaid(picked.length ? 'None of that is music the library takes: mp3, flac, m4a, aac, ogg or wav.' : null);
+      setSaid(picked.length ? t('libraryParts.noMusic') : null);
       return;
     }
     try {
@@ -223,7 +219,8 @@ export function Upload({ done }: { done: () => void }) {
         setGoing({ at: at + 1, of: music.length });
         await api.uploadToLibrary(entry.file, entry.path.replace(/\\/g, '/').replace(/^\/+/, '') || entry.file.name);
       }
-      setSaid(`${plural(music.length, 'file')} in your library${left ? `; ${plural(left, 'file')} that are no music left out` : ''}. It is read in the background.`);
+      const sent = t('libraryParts.files', { count: music.length });
+      setSaid(left ? t('libraryParts.uploadedLeftOut', { files: sent, left: t('libraryParts.files', { count: left }) }) : t('libraryParts.uploaded', { files: sent }));
       done();
     } catch (err) {
       setSaid(refused(err));
@@ -239,7 +236,7 @@ export function Upload({ done }: { done: () => void }) {
   };
 
   return (
-    <Group label="Put music in">
+    <Group label={t('libraryParts.putIn')}>
       <div
         className="cx-sx-drop"
         data-over={over || undefined}
@@ -256,15 +253,15 @@ export function Upload({ done }: { done: () => void }) {
         }}
       >
         <Row
-          name={going ? `Sending ${going.at} of ${going.of}` : 'Files or a folder'}
-          note={going ? 'keep this page open until it is done' : 'drop them here, or pick them; folders stay as they are'}
+          name={going ? t('libraryParts.sending', { at: going.at, of: going.of }) : t('libraryParts.filesOrFolder')}
+          note={t(going ? 'libraryParts.keepOpen' : 'libraryParts.dropHere')}
           act={
             <Acts>
               <Act onClick={() => files.current?.click()} disabled={going !== null}>
-                Files
+                {t('libraryParts.pickFiles')}
               </Act>
               <Act onClick={() => folder.current?.click()} disabled={going !== null}>
-                Folder
+                {t('libraryParts.pickFolder')}
               </Act>
             </Acts>
           }
@@ -285,6 +282,7 @@ export function Upload({ done }: { done: () => void }) {
  */
 export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => void }) {
   const api = useApi();
+  const t = useT();
   const [name, setName] = useState(share.name);
   const [address, setAddress] = useState(`//${share.server}/${share.folder.replace(/^\//, '')}`);
   const [guest, setGuest] = useState(share.guest === true);
@@ -306,7 +304,7 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
     const plain = address.trim().replace(/^smb:/i, '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+$/, '');
     const at = plain.indexOf('/');
     if (at <= 0 || at === plain.length - 1) {
-      setSaid({ text: 'Give the share as the computer and the folder on it, like //nas/music.', ok: false });
+      setSaid({ text: t('libraryParts.shareFormat'), ok: false });
       return;
     }
     setBusy(true);
@@ -327,7 +325,7 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
         options: options.trim(),
       });
       setPassword('');
-      setSaid({ text: 'Saved. The share is read again in the background.', ok: true });
+      setSaid({ text: t('libraryParts.saved'), ok: true });
       saved();
     } catch (err) {
       setSaid({ text: refused(err), ok: false });
@@ -338,14 +336,14 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
 
   return (
     <>
-      <Group label="The share">
-        <Row name="Name" note="as the library shows it">
-          <input className="cx-sx-input" data-prose aria-label="Name" value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
+      <Group label={t('libraryParts.theShare')}>
+        <Row name={t('libraryParts.name')} note={t('libraryParts.nameNote')}>
+          <input className="cx-sx-input" data-prose aria-label={t('libraryParts.name')} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
         </Row>
-        <Row name="Where it is" note="the computer and the folder on it">
+        <Row name={t('libraryParts.whereItIs')} note={t('libraryParts.whereNote')}>
           <input
             className="cx-sx-input"
-            aria-label="Where it is"
+            aria-label={t('libraryParts.whereItIs')}
             placeholder="//nas/music"
             spellCheck={false}
             autoCapitalize="none"
@@ -355,13 +353,13 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
             onChange={(event) => setAddress(event.target.value)}
           />
         </Row>
-        <Row name="As a guest" note="for a share that asks no name" act={<Toggle on={guest} onChange={setGuest} disabled={busy} />} />
+        <Row name={t('libraryParts.guest')} note={t('libraryParts.guestNote')} act={<Toggle on={guest} onChange={setGuest} disabled={busy} />} />
         {!guest && (
           <>
-            <Row name="Name to sign in with">
+            <Row name={t('libraryParts.signInName')}>
               <input
                 className="cx-sx-input"
-                aria-label="Name to sign in with"
+                aria-label={t('libraryParts.signInName')}
                 autoComplete="off"
                 spellCheck={false}
                 autoCapitalize="none"
@@ -371,15 +369,15 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
                 onChange={(event) => setUsername(event.target.value)}
               />
             </Row>
-            <Row name="Password" note="empty keeps the one it has">
-              <input className="cx-sx-input" type="password" aria-label="Password" autoComplete="new-password" value={password} disabled={busy} onChange={(event) => setPassword(event.target.value)} />
+            <Row name={t('libraryParts.password')} note={t('libraryParts.passwordNote')}>
+              <input className="cx-sx-input" type="password" aria-label={t('libraryParts.password')} autoComplete="new-password" value={password} disabled={busy} onChange={(event) => setPassword(event.target.value)} />
             </Row>
           </>
         )}
-        <Row name="Mount options" note="for mount.cifs, comma-separated, like vers=2.0; empty for none">
+        <Row name={t('libraryParts.mountOptions')} note={t('libraryParts.mountNote')}>
           <input
             className="cx-sx-input"
-            aria-label="Mount options"
+            aria-label={t('libraryParts.mountOptions')}
             placeholder="vers=3.0"
             spellCheck={false}
             autoCapitalize="none"
@@ -391,9 +389,9 @@ export function ShareForm({ share, saved }: { share: LibraryShare; saved: () => 
         </Row>
       </Group>
       <div className="cx-sx-ask">
-        <p className="cx-set-say">{busy ? 'Trying the new details; the old ones come back if they do not mount.' : changed ? 'Not saved yet.' : 'Nothing changed.'}</p>
+        <p className="cx-set-say">{t(busy ? 'libraryParts.trying' : changed ? 'libraryParts.notSaved' : 'libraryParts.nothingChanged')}</p>
         <Btn go onClick={() => void send()} busy={busy} disabled={!changed || busy}>
-          Save
+          {t('libraryParts.save')}
         </Btn>
       </div>
       {said && (

@@ -1,0 +1,70 @@
+{
+  "path": {
+    "rooms": "Multiroom",
+    "loxone": "Multiroom · Loxone integrated",
+    "apps": "Music server",
+    "restored": "Restored"
+  },
+  "stepOf": "{path} · {step} of {steps}",
+  "back": "back",
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "name",
+    "password": "Password",
+    "passwordPlaceholder": "password",
+    "hide": "hide",
+    "show": "show",
+    "make": "Make the account"
+  },
+  "pairing": {
+    "awaiting": "Awaiting pairing",
+    "noRooms": "No rooms in its config",
+    "received": { "one": "{count} room received", "other": "{count} rooms received" },
+    "completed": "Pairing completed",
+    "notInSearch": "Not in the search? Loxone Config only finds servers on the Miniserver’s own network."
+  },
+  "addInLoxone": "Add it in Loxone Config.",
+  "welcome": {
+    "label": "New · Sonn on {host}",
+    "title": "Let’s set up your Sonn.",
+    "lead": "Sonn brings your music together in one place: your own library, radio and the services you subscribe to. It can play that music itself, in the rooms of your house, or serve it to the apps and devices you already have.",
+    "setUp": "Set it up",
+    "setUpSay": "Start fresh. Choose how Sonn plays, then make your account or bring in your Loxone rooms.",
+    "setUpNext": "Next · how you will use it",
+    "restoreFoot": "Moving from another Sonn instance? {restore} instead.",
+    "restoringFoot": "Moving from another Sonn instance? {restore}…",
+    "restore": "Restore a backup",
+    "restoring": "Restoring the backup"
+  },
+  "use": {
+    "label": "Set up",
+    "title": "How will you use Sonn?",
+    "multiroom": "Multiroom",
+    "multiroomSay": "You make rooms and give each its speakers. Sonn plays in them, a room on its own or several together, started from here, Spotify, AirPlay or your home automation.",
+    "multiroomNext": "Next · where the rooms come from",
+    "server": "Music server",
+    "serverSay": "You connect apps and devices to Sonn. It holds the music, and they play it themselves: anything that speaks DLNA, Subsonic or Jellyfin.",
+    "nextAccount": "Next · your account",
+    "foot": "Both? Choose multiroom: apps and devices connect beside the rooms, now or later."
+  },
+  "from": {
+    "title": "Where do the rooms come from?",
+    "managed": "Managed from Sonn",
+    "managedSay": "You make each room here and give it its speakers.",
+    "loxone": "Loxone integrated",
+    "loxoneSay": "Your Miniserver pairs with Sonn and pushes its config: the rooms you make in Loxone Config come to Sonn.",
+    "loxoneNext": "Next · pair in Loxone Config"
+  },
+  "account": {
+    "title": "Make your account.",
+    "sealed": {
+      "one": "The backup's account, {names}, was sealed by the server that exported it and cannot sign in here.",
+      "other": "The backup's accounts, {names}, were sealed by the server that exported it and cannot sign in here."
+    },
+    "noAccount": "The backup holds no account to sign in with.",
+    "nameRuleRestored": "A name of letters, digits, dots, dashes or underscores; it is what you sign in with from now on.",
+    "nameRule": "A name of letters, digits, dots, dashes or underscores. It is what you sign in with from now on.",
+    "thenRooms": "Then Home, where you add the rooms and your music.",
+    "thenApps": "Then Home, where you open Sonn to your apps and devices and bring in your music."
+  }
+}

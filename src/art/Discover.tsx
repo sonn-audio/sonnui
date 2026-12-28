@@ -22,6 +22,7 @@ import { useItemMenu } from '@/art/ItemMenu';
 import { Motion } from '@/art/Motion';
 import { sourceMark } from '@/art/setup/SourcesSetup';
 import { captureCoverFrom } from '@/shell/coverMorph';
+import { t, useT } from '@/i18n';
 
 type Pick = { item: ContentItem; shelf: DiscoverShelf };
 
@@ -66,15 +67,15 @@ export function todaysPicks(shelves: DiscoverShelf[], day: number): Pick[] {
 }
 
 /** A single's or an EP's name without the word a service adds to it, which the line under says. */
-function nameOf(item: ContentItem): { name: string; form: string | null } {
+function nameOf(item: ContentItem): { name: string; form: 'ep' | 'single' | null } {
   const found = /^(.*\S)\s+-\s+(Single|EP)$/.exec(item.name);
-  return found ? { name: found[1]!, form: found[2] === 'EP' ? 'EP' : 'single' } : { name: item.name, form: null };
+  return found ? { name: found[1]!, form: found[2] === 'EP' ? 'ep' : 'single' } : { name: item.name, form: null };
 }
 
 /** Who made it, or what it is when nobody is named. */
-function whoOf(item: ContentItem, form: string | null = null): string {
-  const who = item.artist || (item.kind === 'playlist' ? 'Playlist' : item.kind === 'artist' ? 'Artist' : '');
-  return [who, form].filter(Boolean).join(' · ');
+function whoOf(item: ContentItem, form: 'ep' | 'single' | null = null): string {
+  const who = item.artist || (item.kind === 'playlist' ? t('discover.playlist') : item.kind === 'artist' ? t('discover.artist') : '');
+  return [who, form && t(`discover.${form}`)].filter(Boolean).join(' · ');
 }
 
 /** The services a thing is from, as their marks, where the page holds more than one. */
@@ -102,6 +103,7 @@ function opener(item: ContentItem, onOpen: (item: ContentItem) => void, onPlay: 
 
 /** The one put forward: its sleeve large, the shelf it is from over its name, and the two things to do. */
 function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onOpen: (item: ContentItem) => void; onPlay: (item: ContentItem) => void }) {
+  const t = useT();
   const menu = useItemMenu();
   const { item, shelf } = pick;
   const open = opener(item, onOpen, onPlay);
@@ -139,13 +141,13 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
         <span className="cx-disc-lead-acts">
           {/* The record page's play, the bar's ring: one figure for play wherever a record is put forward. */}
           {item.playable && (
-            <button type="button" className="cx-play-btn" aria-label="Play" title="Play" onClick={() => onPlay(item)}>
+            <button type="button" className="cx-play-btn" aria-label={t('discover.play')} title={t('discover.play')} onClick={() => onPlay(item)}>
               <PlayGlyph size={16} />
             </button>
           )}
           {item.browsable && (
             <button type="button" className="cx-first-act" onClick={() => open(cover())}>
-              open ›
+              {t('discover.open')}
             </button>
           )}
         </span>
@@ -156,11 +158,12 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
 
 /** The others put forward, as Home lists what was played: sleeve, name, who, and at the right why. */
 function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolean; onOpen: (item: ContentItem) => void; onPlay: (item: ContentItem) => void }) {
+  const t = useT();
   const menu = useItemMenu();
   return (
-    <section className="cx-disc-others" aria-label="Also today">
+    <section className="cx-disc-others" aria-label={t('discover.alsoTodayLabel')}>
       <div className="cx-home-sec-head">
-        <span className="cx-home-lbl mono">also today</span>
+        <span className="cx-home-lbl mono">{t('discover.alsoToday')}</span>
       </div>
       <ol className="cx-disc-list">
         {picks.map(({ item, shelf }) => {
@@ -171,7 +174,7 @@ function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolea
               <button
                 type="button"
                 className="cx-upnext-item"
-                title={item.browsable ? `Open ${item.name}` : `Play ${item.name}`}
+                title={item.browsable ? t('discover.openItem', { name: item.name }) : t('discover.playItem', { name: item.name })}
                 onClick={(event) => open(event.currentTarget.querySelector<HTMLElement>('.cx-upnext-art'))}
                 onContextMenu={(event) => {
                   if (menu && item.playable) {
@@ -230,6 +233,7 @@ function Shelves({
   onPlay: (item: ContentItem) => void;
   onOpenFolder: (shelf: DiscoverShelf) => void;
 }) {
+  const t = useT();
   const [held, setHeld] = useState<string | null>(heldShelf);
   /* The lit stretch under the open word, as Home's lists have it: one, moving to the word chosen. */
   const words = useRef<HTMLSpanElement>(null);
@@ -257,7 +261,7 @@ function Shelves({
       <div className="cx-disc-shelves-head">
         {/* The shelves' names in Home's small capitals, as its lists are chosen; whose the open one
             is said once, at the right, not before every name. */}
-        <span className="cx-disc-words" role="tablist" aria-label="Shelves" ref={words}>
+        <span className="cx-disc-words" role="tablist" aria-label={t('discover.shelves')} ref={words}>
           {shelves.map((one) => (
             <button type="button" role="tab" key={one.id} className="cx-home-lbl mono cx-disc-word" data-on={one.id === shelf.id || undefined} aria-selected={one.id === shelf.id} onClick={() => pick(one.id)}>
               {one.name}
@@ -268,7 +272,7 @@ function Shelves({
         {marks && <Marks services={shelf.services} />}
         {shelf.folder && (
           <button type="button" className="cx-home-lbl mono" data-act onClick={() => onOpenFolder(shelf)}>
-            all ›
+            {t('discover.all')}
           </button>
         )}
       </div>

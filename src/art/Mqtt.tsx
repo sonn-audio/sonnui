@@ -13,6 +13,7 @@ import { refused } from '@/art/FirstMusic';
 import { MqttGlyph } from '@/art/glyphs';
 import { Btn, Group, SettingsPanel } from '@/art/settings/Panel';
 import { Choose, Row, Said, Toggle } from '@/art/setup/parts';
+import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 /** How often the connection is asked after while the panel is open. */
@@ -33,12 +34,13 @@ function draftOf(status: MqttStatus | null): Draft {
 
 /** What a row on the Server page says of it. */
 export function mqttWord(status: MqttStatus | null): string {
-  if (!status?.enabled) return 'for home automation';
-  return status.connected ? `connected to ${status.host}` : `not connected${status.lastError ? `: ${status.lastError}` : ''}`;
+  if (!status?.enabled) return t('mqtt.forHomeAutomation');
+  return status.connected ? t('mqtt.connectedTo', { host: status.host }) : status.lastError ? t('mqtt.notConnectedError', { error: status.lastError }) : t('mqtt.notConnected');
 }
 
 export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: () => void; changed: (status: MqttStatus) => void }) {
   const api = useApi();
+  const t = useT();
   const [status, setStatus] = useState<MqttStatus | null>(null);
   const [draft, setDraft] = useState<Draft>(draftOf(null));
   const [busy, setBusy] = useState<string | null>(null);
@@ -118,31 +120,31 @@ export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: 
     status === null
       ? null
       : !status.enabled
-        ? { text: 'Off', ok: false }
+        ? { text: t('mqtt.off'), ok: false }
         : status.connected
-          ? { text: `Connected · ${status.published} update${status.published === 1 ? '' : 's'} sent`, ok: true }
-          : { text: status.lastError ?? 'Not connected to the broker', ok: false };
+          ? { text: t('mqtt.connected', { count: status.published }), ok: true }
+          : { text: status.lastError ?? t('mqtt.notConnectedBroker'), ok: false };
 
   return (
     <SettingsPanel open={open} onClose={onClose} label="MQTT" mark={<MqttGlyph size={22} />} title="MQTT" state={state}>
       <Group>
         <Row
-          name="Publish to the broker"
-          note="what each room plays goes out, and commands come back"
+          name={t('mqtt.publish')}
+          note={t('mqtt.publishNote')}
           act={
             <Toggle
               on={status?.enabled === true}
               onChange={(enabled) => void write('on', { enabled })}
               busy={busy === 'on'}
               disabled={status === null || (busy !== null && busy !== 'on')}
-              title={status?.enabled ? 'Stop publishing' : 'Start publishing'}
+              title={t(status?.enabled ? 'mqtt.stopPublishing' : 'mqtt.startPublishing')}
             />
           }
         />
         {status?.enabled && (
           <Row
-            name="Send the playing time"
-            note="a live counter of how far into the track each room is; a message every second per room, so off unless you need it"
+            name={t('mqtt.progress')}
+            note={t('mqtt.progressNote')}
             act={
               <Toggle
                 on={status.publishProgress}
@@ -158,12 +160,12 @@ export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: 
 
       {status && (
         <>
-          <Group label="The broker">
-            <Row name="Address" note="and the port, when it is not the usual 1883 (8883 over TLS)">
+          <Group label={t('mqtt.broker')}>
+            <Row name={t('mqtt.address')} note={t('mqtt.addressNote')}>
               <div className="cx-sx-inline">
                 <input
                   className="cx-sx-input"
-                  aria-label="Broker address"
+                  aria-label={t('mqtt.brokerAddress')}
                   placeholder="192.168.1.10"
                   spellCheck={false}
                   autoCapitalize="none"
@@ -175,29 +177,29 @@ export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: 
                   className="cx-sx-input"
                   data-port
                   inputMode="numeric"
-                  aria-label="Port"
+                  aria-label={t('mqtt.port')}
                   placeholder={draft.protocol === 'mqtts' ? '8883' : '1883'}
                   value={draft.port}
                   onChange={(event) => set({ port: event.target.value })}
                 />
               </div>
             </Row>
-            <Row name="Connection">
+            <Row name={t('mqtt.connection')}>
               <Choose
                 options={[
-                  { value: 'mqtt', label: 'Plain' },
-                  { value: 'mqtts', label: 'Over TLS' },
+                  { value: 'mqtt', label: t('mqtt.plain') },
+                  { value: 'mqtts', label: t('mqtt.overTls') },
                 ]}
                 value={draft.protocol}
                 onPick={(protocol) => set({ protocol })}
               />
             </Row>
-            <Row name="Sign-in" note="leave both empty when the broker takes connections without a password">
+            <Row name={t('mqtt.signIn')} note={t('mqtt.signInNote')}>
               <div className="cx-sx-inline">
                 <input
                   className="cx-sx-input"
-                  aria-label="Username"
-                  placeholder="username"
+                  aria-label={t('mqtt.username')}
+                  placeholder={t('mqtt.usernamePlaceholder')}
                   autoComplete="off"
                   spellCheck={false}
                   autoCapitalize="none"
@@ -208,18 +210,18 @@ export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: 
                 <input
                   className="cx-sx-input"
                   type="password"
-                  aria-label="Password"
-                  placeholder={status.hasPassword ? 'saved; type to replace' : 'password'}
+                  aria-label={t('mqtt.password')}
+                  placeholder={t(status.hasPassword ? 'mqtt.passwordSaved' : 'mqtt.passwordPlaceholder')}
                   autoComplete="new-password"
                   value={draft.password}
                   onChange={(event) => set({ password: event.target.value })}
                 />
               </div>
             </Row>
-            <Row name="Topic name" note="everything is published under it; change it when another server uses it on the same broker">
+            <Row name={t('mqtt.topic')} note={t('mqtt.topicNote')}>
               <input
                 className="cx-sx-input"
-                aria-label="Topic name"
+                aria-label={t('mqtt.topic')}
                 placeholder="sonn"
                 spellCheck={false}
                 autoCapitalize="none"
@@ -230,15 +232,17 @@ export function MqttPanel({ open, onClose, changed }: { open: boolean; onClose: 
             </Row>
           </Group>
           <div className="cx-sx-ask">
-            <p className="cx-set-say">{changedForm ? 'Not saved yet.' : 'Nothing changed.'}</p>
+            <p className="cx-set-say">{t(changedForm ? 'mqtt.notSaved' : 'mqtt.nothingChanged')}</p>
             <Btn go onClick={() => void save()} busy={busy === 'broker'} disabled={!changedForm || busy !== null}>
-              Save
+              {t('mqtt.save')}
             </Btn>
           </div>
           <p className="cx-sx-lead cx-mqtt-note">
-            Each room is published at <code>{status.topicPrefix || 'sonn'}/zones/&lt;room number&gt;</code>, as one message with everything and as separate values. To control a room, publish to that
-            address with <code>/set/volume</code>, <code>/set/state</code> and so on. Anyone who can publish to your broker can control this server: its own accounts and permissions decide who that
-            is.
+            {t.rich('mqtt.note', {
+              topic: <code>{`${status.topicPrefix || 'sonn'}/zones/<${t('mqtt.roomNumber')}>`}</code>,
+              volume: <code>/set/volume</code>,
+              state: <code>/set/state</code>,
+            })}
           </p>
         </>
       )}

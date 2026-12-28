@@ -1,0 +1,7 @@
+{
+  "none": "Nothing kept in this room yet. The heart beside what is playing keeps it.",
+  "remove": "Remove {name} from favourites",
+  "removed": "removed “{name}”",
+  "undo": "undo",
+  "count": { "one": "{count} kept", "other": "{count} kept" }
+}

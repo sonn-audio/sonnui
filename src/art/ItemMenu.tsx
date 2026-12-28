@@ -19,6 +19,7 @@ import { useApi } from '@/state/ServerContext';
 import { BackGlyph, ForwardGlyph } from '@/art/glyphs';
 import { useLeaving } from '@/art/movement';
 import type { ContentItem } from '@/api/content';
+import { useT } from '@/i18n';
 import type { ApiPlaylist, ApiZoneState } from '@/api/types';
 
 /** A row's place on a list of the house: which list, and where on it. */
@@ -64,6 +65,7 @@ const SAID_MS = 700;
 
 export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null; children: React.ReactNode }) {
   const api = useApi();
+  const t = useT();
   const [asked, setAsked] = useState<Asked | null>(null);
   const [open, setOpen] = useState(false);
   const [pane, setPane] = useState<Pane>('actions');
@@ -178,7 +180,7 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
         closing.current = window.setTimeout(close, SAID_MS);
       },
       () => {
-        setSaid({ key, word: 'did not work' });
+        setSaid({ key, word: t('itemMenu.didNotWork') });
         closing.current = window.setTimeout(() => setSaid(null), SAID_MS * 2);
       },
     );
@@ -206,10 +208,10 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
       return;
     }
     if (pane === 'renaming') {
-      act('name', 'renamed', () => api.renamePlaylist(item.id, wanted), changed);
+      act('name', t('itemMenu.renamed'), () => api.renamePlaylist(item.id, wanted), changed);
       return;
     }
-    act('name', `on ${wanted}`, () => api.createPlaylist(wanted).then((made) => api.addToPlaylist(made.id, item.id)), changed);
+    act('name', t('itemMenu.onList', { name: wanted }), () => api.createPlaylist(wanted).then((made) => api.addToPlaylist(made.id, item.id)), changed);
   };
 
   const menu = useMemo<ItemMenu>(
@@ -239,33 +241,33 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
             <>
               {zone && item.playable && (
                 <>
-                  {line('next', 'Play next', () => act('next', 'up next', () => api.queueNext(zone.id, item.id)))}
-                  {line('queue', 'Add to queue', () => act('queue', 'in the queue', () => api.queueAppend(zone.id, item.id)))}
+                  {line('next', t('itemMenu.playNext'), () => act('next', t('itemMenu.upNext'), () => api.queueNext(zone.id, item.id)))}
+                  {line('queue', t('itemMenu.addToQueue'), () => act('queue', t('itemMenu.inQueue'), () => api.queueAppend(zone.id, item.id)))}
                   <hr className="cx-imenu-rule" />
                 </>
               )}
-              {line('lists', 'Put on a list', () => setPane('lists'), <ForwardGlyph size={12} />)}
+              {line('lists', t('itemMenu.putOnList'), () => setPane('lists'), <ForwardGlyph size={12} />)}
               {onList && asked?.place && (
                 <>
                   <hr className="cx-imenu-rule" />
-                  {line('off', `Take off ${onList.name}`, () =>
-                    act('off', 'taken off', () => api.removeFromPlaylist(asked.place!.listId, asked.place!.position), changed),
+                  {line('off', t('itemMenu.takeOff', { name: onList.name }), () =>
+                    act('off', t('itemMenu.takenOff'), () => api.removeFromPlaylist(asked.place!.listId, asked.place!.position), changed),
                   )}
                 </>
               )}
               {ownList && (
                 <>
                   <hr className="cx-imenu-rule" />
-                  {line('rename', 'Rename', () => {
+                  {line('rename', t('itemMenu.rename'), () => {
                     setName(item.name);
                     setPane('renaming');
                   })}
-                  {line('delete', sure ? 'Throw away, sure?' : 'Throw away', () => {
+                  {line('delete', sure ? t('itemMenu.throwAwaySure') : t('itemMenu.throwAway'), () => {
                     if (!sure) {
                       setSure(true);
                       return;
                     }
-                    act('delete', 'gone', () => api.deletePlaylist(item.id), () => {
+                    act('delete', t('itemMenu.gone'), () => api.deletePlaylist(item.id), () => {
                       setDeleted(item.id);
                       changed();
                     });
@@ -278,9 +280,9 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
           {pane === 'lists' && (
             <>
               <button type="button" className="cx-imenu-lbl mono" onClick={() => setPane('actions')}>
-                <BackGlyph size={12} /> put on a list
+                <BackGlyph size={12} /> {t('itemMenu.putOnListHead')}
               </button>
-              {line('new', 'New list…', () => {
+              {line('new', t('itemMenu.newList'), () => {
                 setName('');
                 setPane('naming');
               })}
@@ -292,7 +294,7 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
                     line(
                       list.id,
                       list.name,
-                      () => act(list.id, `on ${list.name}`, () => api.addToPlaylist(list.id, item.id), changed),
+                      () => act(list.id, t('itemMenu.onList', { name: list.name }), () => api.addToPlaylist(list.id, item.id), changed),
                       <span className="cx-imenu-n mono">{list.tracks}</span>,
                     ),
                   )}
@@ -303,7 +305,7 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
           {(pane === 'naming' || pane === 'renaming') && (
             <>
               <button type="button" className="cx-imenu-lbl mono" onClick={() => setPane(pane === 'naming' ? 'lists' : 'actions')}>
-                <BackGlyph size={12} /> {pane === 'naming' ? 'new list' : 'rename'}
+                <BackGlyph size={12} /> {pane === 'naming' ? t('itemMenu.newListHead') : t('itemMenu.renameHead')}
               </button>
               {said?.key === 'name' ? (
                 <span className="cx-imenu-i" data-said>
@@ -322,13 +324,13 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
                     autoFocus
                     value={name}
                     maxLength={80}
-                    placeholder="its name"
-                    aria-label={pane === 'naming' ? 'Name of the new list' : 'Name of the list'}
+                    placeholder={t('itemMenu.namePlaceholder')}
+                    aria-label={pane === 'naming' ? t('itemMenu.nameNew') : t('itemMenu.nameList')}
                     onChange={(event) => setName(event.target.value)}
                     onFocus={(event) => event.target.select()}
                   />
                   <button type="submit" className="cx-imenu-ok mono" disabled={!name.trim()}>
-                    {pane === 'naming' ? 'make' : 'save'}
+                    {pane === 'naming' ? t('itemMenu.make') : t('itemMenu.save')}
                   </button>
                 </form>
               )}

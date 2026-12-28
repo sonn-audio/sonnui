@@ -22,6 +22,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
@@ -32,7 +33,7 @@ import { houseTally, isLit, type Channel } from '@/art/useCur';
 
 /** `Wednesday 11 November` */
 function dayLine(now = new Date()): string {
-  return now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 export type Shelf = { key: string; title: string; sub?: string; cover: string | undefined; play: () => void }[];
@@ -41,9 +42,6 @@ export type Shelf = { key: string; title: string; sub?: string; cover: string | 
 type Lately = 'played' | 'added' | 'foryou';
 /** In the order their words stand, which is the order a turn goes. */
 const LISTS: Lately[] = ['played', 'added', 'foryou'];
-const WORD: Record<Lately, string> = { played: 'played', added: 'added', foryou: 'for you' };
-/** What the head says when one list is all there is. */
-const ALONE: Record<Lately, string> = { played: 'lately in the house', added: 'added lately', foryou: 'for you' };
 const LATELY_KEY = 'sonn.player.homeLately';
 
 /* How long the list that was open takes to go, while the other one's rows come in after it. */
@@ -108,6 +106,7 @@ export function House({
   trouble?: boolean;
 }) {
   const api = useApi();
+  const t = useT();
   const [picked, setPicked] = useState<Lately>(heldLately);
   /*
    * A turn between the two lists: the one that was open stays a moment while it goes, sideways away
@@ -145,7 +144,8 @@ export function House({
   useLayoutEffect(() => {
     const on = words.current?.querySelector<HTMLElement>('.cx-home-lately-word[data-on]');
     setLit(on ? { x: on.offsetLeft, w: on.offsetWidth } : null);
-  }, [shown, lists.length]);
+    /* `t`: in another language the words are another width, so they are measured again. */
+  }, [shown, lists.length, t]);
 
   /* One list's rows: what was played, to play again, or what came in, to open. */
   const rows = (which: Lately): ReactNode =>
@@ -156,7 +156,7 @@ export function House({
               type="button"
               className="cx-upnext-item"
               onClick={item.play}
-              title={`Play ${item.title}${heldRoom ? ` in ${heldRoom}` : ''}`}
+              title={heldRoom ? t('house.playIn', { title: item.title, room: heldRoom }) : t('house.play', { title: item.title })}
             >
               <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
               <span className="cx-upnext-txt">
@@ -171,7 +171,7 @@ export function House({
       : which === 'foryou'
         ? forYou.map((item, index) => (
             <li key={item.key} style={{ '--i': index } as React.CSSProperties}>
-              <button type="button" className="cx-upnext-item" onClick={item.open} title={`Open ${item.title}`}>
+              <button type="button" className="cx-upnext-item" onClick={item.open} title={t('house.open', { title: item.title })}>
                 <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
                 <span className="cx-upnext-txt">
                   <span className="cx-upnext-title">{bareAlbum(item.title)}</span>
@@ -183,7 +183,7 @@ export function House({
           ))
       : added.map((item, index) => (
           <li key={item.key} style={{ '--i': index } as React.CSSProperties}>
-            <button type="button" className="cx-upnext-item" onClick={item.open} title={`Open ${item.title}`}>
+            <button type="button" className="cx-upnext-item" onClick={item.open} title={t('house.open', { title: item.title })}>
               <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
               <span className="cx-upnext-txt">
                 {/* A record by its name, as its own page has it: `- Single` is its shape, not its name. */}
@@ -209,36 +209,38 @@ export function House({
       <header className="cx-home-head">
         <div className="cx-home-head-words">
           <span className="cx-home-lbl mono">{dayLine()}</span>
-          <h1 className="cx-home-greet">{`${greeting()}.`}</h1>
+          <h1 className="cx-home-greet">{t('house.greeting', { greeting: greeting() })}</h1>
         </div>
         {/* Where the house's tally stands, and as quiet: what the row is, without rooms. In the head,
             so the row costs no more height than the rooms do and Home stays one screen. */}
         <span className="cx-home-lbl mono" data-dim>
-          {!roomless ? houseTally(channels) : lately.length > 0 ? 'played lately · press one to play it here' : 'nothing played here yet'}
+          {!roomless ? houseTally(channels) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
         </span>
       </header>
 
       {roomless && lately.length === 0 ? (
         <p className="cx-home-empty">
-          Everything Sonn has is under{' '}
-          <button type="button" onClick={onMusic}>
-            Music
-          </button>
-          : the services you signed in to, radio and your own.
+          {t.rich('house.empty', {
+            music: (
+              <button type="button" onClick={onMusic}>
+                {t('house.music')}
+              </button>
+            ),
+          })}
         </p>
       ) : (
       <RoomsRow
         count={count}
-        label={!roomless ? 'rooms' : onConfigure ? 'no rooms · played lately' : undefined}
+        label={!roomless ? t('house.rooms') : onConfigure ? t('house.noRoomsLately') : undefined}
         onConfigure={onConfigure}
         trouble={trouble}
       >
         {roomless &&
           lately.map((item) => (
-            <button type="button" className="cx-home-room" key={item.key} onClick={item.play} title={`Play ${item.title}`}>
+            <button type="button" className="cx-home-room" key={item.key} onClick={item.play} title={t('house.play', { title: item.title })}>
               <span className="cx-home-room-cov" style={item.cover ? { backgroundImage: item.cover } : undefined} aria-hidden="true" />
               <span className="cx-home-room-name mono">
-                <span>{item.service || 'Library'}</span>
+                <span>{item.service || t('house.library')}</span>
               </span>
               <span className="cx-home-room-title">{item.title}</span>
               {item.sub && <span className="cx-home-room-artist">{item.sub}</span>}
@@ -271,7 +273,7 @@ export function House({
                 <span>{music.name}</span>
                 {channel.members.length > 1 && <em> +{channel.members.length - 1}</em>}
                 {/* How the room is, on the room's own line: a pause is the room's, not the artist's. */}
-                {lit && !channel.playing && <b className="cx-home-room-state">paused</b>}
+                {lit && !channel.playing && <b className="cx-home-room-state">{t('house.paused')}</b>}
               </span>
               {lit ? (
                 <>
@@ -281,7 +283,7 @@ export function House({
               ) : (
                 /* Nothing on: what the room is, in the place a record's name stands, so every room reads alike. */
                 <span className="cx-home-room-title" data-idle>
-                  {off ? 'Off' : 'Quiet'}
+                  {off ? t('house.off') : t('house.quiet')}
                 </span>
               )}
               {/* Every room stands on the line, so the row ends on one; only a record fills it. */}
@@ -297,10 +299,10 @@ export function House({
       {!roomless && scenes.length > 0 && (
         <section className="cx-home-sec">
           <div className="cx-home-sec-head">
-            <span className="cx-home-lbl mono">scenes</span>
+            <span className="cx-home-lbl mono">{t('house.scenes')}</span>
             {onSaveScene && (
               <button type="button" className="cx-home-lbl mono" data-act onClick={onSaveScene}>
-                save this moment
+                {t('house.saveMoment')}
               </button>
             )}
           </div>
@@ -332,7 +334,7 @@ export function House({
           <div className="cx-home-sec-head">
             {lists.length > 1 ? (
               <span className="cx-home-lately-words" ref={words}>
-                <span className="cx-home-lbl mono">lately</span>
+                <span className="cx-home-lbl mono">{t('house.lately')}</span>
                 {lists.map((which) => (
                   <button
                     type="button"
@@ -342,7 +344,7 @@ export function House({
                     aria-pressed={shown === which}
                     onClick={() => pick(which)}
                   >
-                    {WORD[which]}
+                    {t(`house.word.${which}`)}
                   </button>
                 ))}
                 {lit && (
@@ -354,18 +356,18 @@ export function House({
                 )}
               </span>
             ) : (
-              <span className="cx-home-lbl mono">{ALONE[shown]}</span>
+              <span className="cx-home-lbl mono">{t(`house.alone.${shown}`)}</span>
             )}
             {shown !== 'played' ? (
               (shown === 'added' || onAllForYou) && (
                 <button type="button" className="cx-home-lbl mono" data-act onClick={shown === 'added' ? onAllAdded : onAllForYou}>
-                  all ›
+                  {t('house.all')}
                 </button>
               )
             ) : (
               heldRoom && (
                 <span className="cx-home-lbl mono" data-dim>
-                  plays in {heldRoom}
+                  {t('house.playsIn', { room: heldRoom })}
                 </span>
               )
             )}
@@ -410,6 +412,7 @@ export function RoomsRow({
   trouble?: boolean;
   children: ReactNode;
 }) {
+  const t = useT();
   const house = useRef<HTMLDivElement>(null);
   const [across, setAcross] = useState(count);
   useLayoutEffect(() => {
@@ -441,7 +444,7 @@ export function RoomsRow({
           <span className="cx-home-lbl mono">{label}</span>
           {onConfigure && (
             <button type="button" className="cx-home-lbl mono" data-act data-trouble={trouble || undefined} onClick={() => onConfigure()}>
-              configure
+              {t('house.configure')}
             </button>
           )}
         </div>

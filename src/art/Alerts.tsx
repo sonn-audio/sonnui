@@ -14,6 +14,7 @@ import type { AlertSound, VoiceConfig, VoiceFormat } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
 import { Btn, Group, SettingsPanel } from '@/art/settings/Panel';
 import { Act, Acts, ChoiceRow, Field, Row, Said, Toggle } from '@/art/setup/parts';
+import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 type Kind = 'internal' | 'loxberry-tts' | 'openai-tts';
@@ -26,29 +27,32 @@ type Draft = {
   fallback: boolean;
 };
 
-const KINDS: Array<{ value: Kind; label: string }> = [
-  { value: 'internal', label: 'Built in' },
-  { value: 'loxberry-tts', label: 'LoxBerry' },
-  { value: 'openai-tts', label: 'OpenAI-compatible' },
-];
+/** The voices to choose from, in the reader's language. */
+function kinds(): Array<{ value: Kind; label: string }> {
+  return [
+    { value: 'internal', label: t('alerts.kinds.internal') },
+    { value: 'loxberry-tts', label: 'LoxBerry' },
+    { value: 'openai-tts', label: t('alerts.kinds.openai') },
+  ];
+}
 
 const FORMATS: Array<{ value: VoiceFormat; label: string }> = ['mp3', 'opus', 'aac', 'flac', 'wav'].map((format) => ({ value: format as VoiceFormat, label: format }));
 
-/** What the alert sounds are called; the server names them by id. */
-const SOUND_NAMES: Record<string, string> = {
-  alarm: 'Alarm',
-  firealarm: 'Fire alarm',
-  bell: 'Bell',
-  buzzer: 'Buzzer',
-  wecker: 'Alarm clock',
-  clock: 'Clock',
-};
+/** The alert sounds that have a name; the server names them by id. */
+const SOUND_IDS = ['alarm', 'firealarm', 'bell', 'buzzer', 'wecker', 'clock'] as const;
+type SoundId = (typeof SOUND_IDS)[number];
+const named = (id: string): id is SoundId => (SOUND_IDS as readonly string[]).includes(id);
 
 /** A sound of one's own may be any of these; the server refuses the rest. */
 const OWN_SOUND_TYPES = '.mp3,.wav,.ogg,.m4a,.aac,.flac';
 
 function soundName(id: string): string {
-  return SOUND_NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
+  return named(id) ? t(`alerts.sounds.${id}`) : id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+/** A sound's name inside a sentence: `also the alarm clock`. */
+function soundNameInline(id: string): string {
+  return named(id) ? t(`alerts.soundsInline.${id}`) : soundName(id).toLowerCase();
 }
 
 function draftOf(tts: VoiceConfig | undefined): Draft {
@@ -112,10 +116,10 @@ function ignoresStyle(baseUrl: string, model: string): boolean {
 function notReady(draft: Draft): string | null {
   if (draft.kind === 'loxberry-tts') {
     const port = Number(draft.loxberry.port);
-    if (!draft.loxberry.host.trim()) return 'LoxBerry needs the address of its MQTT broker.';
-    if (!Number.isInteger(port) || port < 1 || port > 65535) return 'The port is a number from 1 to 65535.';
+    if (!draft.loxberry.host.trim()) return t('alerts.needsBroker');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return t('alerts.portRange');
   }
-  if (draft.kind === 'openai-tts' && !isHttpUrl(draft.openai.baseUrl)) return 'The server address starts with http:// or https://.';
+  if (draft.kind === 'openai-tts' && !isHttpUrl(draft.openai.baseUrl)) return t('alerts.serverAddress');
   return null;
 }
 
@@ -159,12 +163,12 @@ export function voiceWord(tts: VoiceConfig | undefined): string {
   if (provider?.type === 'loxberry-tts') return 'LoxBerry';
   if (provider?.type === 'openai-tts') {
     try {
-      return new URL(provider.baseUrl ?? '').host || 'OpenAI-compatible';
+      return new URL(provider.baseUrl ?? '').host || t('alerts.kinds.openai');
     } catch {
-      return 'OpenAI-compatible';
+      return t('alerts.kinds.openai');
     }
   }
-  return 'built in';
+  return t('alerts.builtInWord');
 }
 
 /** A file as base64, as the server takes it. */
@@ -172,14 +176,15 @@ function base64Of(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
-    reader.onerror = () => reject(reader.error ?? new Error('The file could not be read.'));
+    reader.onerror = () => reject(reader.error ?? new Error(t('alerts.fileUnreadable')));
     reader.readAsDataURL(file);
   });
 }
 
 export function AlertsDialog({ open, onClose, tts, saved }: { open: boolean; onClose: () => void; tts: VoiceConfig | undefined; saved: () => Promise<void> }) {
+  const t = useT();
   return (
-    <SettingsPanel open={open} onClose={onClose} label="Alerts" title="Alerts" sub="the voice of announcements, and the sounds of alarms">
+    <SettingsPanel open={open} onClose={onClose} label={t('alerts.title')} title={t('alerts.title')} sub={t('alerts.sub')}>
       <Voice tts={tts} saved={saved} />
       <Sounds open={open} />
       <OwnSound />
@@ -191,6 +196,7 @@ export function AlertsDialog({ open, onClose, tts, saved }: { open: boolean; onC
 
 function Voice({ tts, saved }: { tts: VoiceConfig | undefined; saved: () => Promise<void> }) {
   const api = useApi();
+  const t = useT();
   const stored = JSON.stringify(tts ?? null);
   const [draft, setDraft] = useState<Draft>(() => draftOf(tts));
   const [busy, setBusy] = useState(false);
@@ -236,44 +242,44 @@ function Voice({ tts, saved }: { tts: VoiceConfig | undefined; saved: () => Prom
   const { openai, loxberry } = draft;
   const ownHost = isOpenAiHost(openai.baseUrl);
   return (
-    <Group label="Voice">
-      <ChoiceRow name="Speaks with" options={KINDS} value={draft.kind} onPick={pick} busy={busy && draft.kind === 'internal'} lead="Announcements and alarms are spoken in this voice. The built-in one needs nothing; the others are a service of your own." />
+    <Group label={t('alerts.voice.group')}>
+      <ChoiceRow name={t('alerts.voice.speaksWith')} options={kinds()} value={draft.kind} onPick={pick} busy={busy && draft.kind === 'internal'} lead={t('alerts.voice.speaksWithLead')} />
       {draft.kind === 'loxberry-tts' && (
         <>
-          <Field name="MQTT broker" value={loxberry.host} placeholder="loxberry.local" note="the address of LoxBerry's MQTT broker" onSave={(value) => lox('host', value)} />
-          <Field name="Port" type="number" value={loxberry.port} placeholder="1883" note="1883 for MQTT, 8883 for MQTTS" onSave={(value) => lox('port', value || '1883')} />
+          <Field name={t('alerts.voice.broker')} value={loxberry.host} placeholder="loxberry.local" note={t('alerts.voice.brokerNote')} onSave={(value) => lox('host', value)} />
+          <Field name={t('alerts.voice.port')} type="number" value={loxberry.port} placeholder="1883" note={t('alerts.voice.portNote')} onSave={(value) => lox('port', value || '1883')} />
           <ChoiceRow
-            name="Connection"
+            name={t('alerts.voice.connection')}
             options={[
               { value: 'mqtt', label: 'MQTT' },
               { value: 'mqtts', label: 'MQTTS' },
             ]}
             value={loxberry.protocol}
             onPick={(protocol) => lox('protocol', protocol)}
-            lead="MQTTS when the broker is set up for it."
+            lead={t('alerts.voice.connectionLead')}
           />
-          <Field name="User" value={loxberry.username} note="when the broker asks for one" onSave={(value) => lox('username', value)} />
-          <Field name="Password" type="password" value={loxberry.password} onSave={(value) => lox('password', value)} />
+          <Field name={t('alerts.voice.user')} value={loxberry.username} note={t('alerts.voice.userNote')} onSave={(value) => lox('username', value)} />
+          <Field name={t('alerts.voice.password')} type="password" value={loxberry.password} onSave={(value) => lox('password', value)} />
         </>
       )}
       {draft.kind === 'openai-tts' && (
         <>
-          <Field name="Server" wide value={openai.baseUrl} placeholder="https://api.openai.com/v1" note="the address of the speech server; without a path, /v1 is assumed" onSave={(value) => oai('baseUrl', value)} />
-          <Field name="Key" type="password" value={openai.apiKey} placeholder="not needed on your own network" note="what a paid service asks for" onSave={(value) => oai('apiKey', value)} />
-          <Field name="Voice" value={openai.voice} placeholder="alloy" note="as the server names it" onSave={(value) => oai('voice', value)} />
-          <Field name="Model" value={openai.model} placeholder={ownHost ? 'gpt-realtime-2.1-mini' : 'tts-1'} note={ownHost ? 'empty for OpenAI itself' : 'most servers take tts-1'} onSave={(value) => oai('model', value)} />
-          <ChoiceRow name="Format" options={FORMATS} value={openai.format} onPick={(format) => oai('format', format)} lead={ownHost ? 'OpenAI itself always delivers wav.' : 'mp3 works everywhere.'} />
-          <Field name="Speaking style" wide prose value={openai.instructions} placeholder="Speak calmly and clearly, in a friendly tone." note="how announcements should sound: tone, pace, accent" onSave={(value) => oai('instructions', value)} />
-          {openai.instructions.trim() && ignoresStyle(openai.baseUrl, openai.model) && <p className="cx-set-say">This model ignores a speaking style. Use one your server says supports it.</p>}
-          <Row name="Voice per language" note="the server is never told the language; an announcement in a language listed here takes its voice">
+          <Field name={t('alerts.voice.server')} wide value={openai.baseUrl} placeholder="https://api.openai.com/v1" note={t('alerts.voice.serverNote')} onSave={(value) => oai('baseUrl', value)} />
+          <Field name={t('alerts.voice.key')} type="password" value={openai.apiKey} placeholder={t('alerts.voice.keyPlaceholder')} note={t('alerts.voice.keyNote')} onSave={(value) => oai('apiKey', value)} />
+          <Field name={t('alerts.voice.voice')} value={openai.voice} placeholder="alloy" note={t('alerts.voice.voiceNote')} onSave={(value) => oai('voice', value)} />
+          <Field name={t('alerts.voice.model')} value={openai.model} placeholder={ownHost ? 'gpt-realtime-2.1-mini' : 'tts-1'} note={t(ownHost ? 'alerts.voice.modelOwn' : 'alerts.voice.modelOther')} onSave={(value) => oai('model', value)} />
+          <ChoiceRow name={t('alerts.voice.format')} options={FORMATS} value={openai.format} onPick={(format) => oai('format', format)} lead={t(ownHost ? 'alerts.voice.formatOwn' : 'alerts.voice.formatOther')} />
+          <Field name={t('alerts.voice.style')} wide prose value={openai.instructions} placeholder={t('alerts.voice.stylePlaceholder')} note={t('alerts.voice.styleNote')} onSave={(value) => oai('instructions', value)} />
+          {openai.instructions.trim() && ignoresStyle(openai.baseUrl, openai.model) && <p className="cx-set-say">{t('alerts.voice.styleIgnored')}</p>}
+          <Row name={t('alerts.voice.perLanguage')} note={t('alerts.voice.perLanguageNote')}>
             {openai.languages.map((row, index) => (
               <Row
                 key={`${row.code}-${index}`}
                 name={row.code}
                 note={row.voice}
                 act={
-                  <Act onClick={() => oai('languages', openai.languages.filter((_, at) => at !== index))} title={`Remove ${row.code}`}>
-                    Remove
+                  <Act onClick={() => oai('languages', openai.languages.filter((_, at) => at !== index))} title={t('alerts.voice.removeCode', { code: row.code })}>
+                    {t('alerts.voice.remove')}
                   </Act>
                 }
               />
@@ -288,10 +294,10 @@ function Voice({ tts, saved }: { tts: VoiceConfig | undefined; saved: () => Prom
                 setCodeVoice('');
               }}
             >
-              <input className="cx-sx-input" data-short aria-label="Language code" placeholder="de" value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} autoCapitalize="none" />
-              <input className="cx-sx-input" data-short aria-label="Its voice" placeholder="its voice" value={codeVoice} onChange={(event) => setCodeVoice(event.target.value)} spellCheck={false} autoCapitalize="none" />
+              <input className="cx-sx-input" data-short aria-label={t('alerts.voice.languageCode')} placeholder="de" value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} autoCapitalize="none" />
+              <input className="cx-sx-input" data-short aria-label={t('alerts.voice.itsVoice')} placeholder={t('alerts.voice.itsVoicePlaceholder')} value={codeVoice} onChange={(event) => setCodeVoice(event.target.value)} spellCheck={false} autoCapitalize="none" />
               <button className="cx-sx-btn" type="submit" disabled={!code.trim() || !codeVoice.trim()}>
-                Add
+                {t('alerts.voice.add')}
               </button>
             </form>
           </Row>
@@ -300,15 +306,15 @@ function Voice({ tts, saved }: { tts: VoiceConfig | undefined; saved: () => Prom
       {draft.kind !== 'internal' && (
         <>
           <Row
-            name="Built in when it fails"
-            note="the built-in voice speaks when this one does not answer"
+            name={t('alerts.voice.fallback')}
+            note={t('alerts.voice.fallbackNote')}
             on={draft.fallback}
-            act={<Toggle on={draft.fallback} onChange={(next) => set((now) => ({ ...now, fallback: next }))} title={`Built in when it fails: ${draft.fallback ? 'turn off' : 'turn on'}`} />}
+            act={<Toggle on={draft.fallback} onChange={(next) => set((now) => ({ ...now, fallback: next }))} title={t(draft.fallback ? 'alerts.voice.turnOff' : 'alerts.voice.turnOn', { name: t('alerts.voice.fallback') })} />}
           />
           <div className="cx-sx-ask">
-            <p className="cx-set-say">{changed && wrong ? wrong : done && !changed ? 'Saved. Announcements speak in this voice now.' : changed ? 'Not saved yet.' : 'This is the voice in use.'}</p>
+            <p className="cx-set-say">{changed && wrong ? wrong : done && !changed ? t('alerts.voice.saved') : changed ? t('alerts.voice.notSaved') : t('alerts.voice.inUse')}</p>
             <Btn go onClick={() => void save()} busy={busy} disabled={!changed || Boolean(wrong)}>
-              Save
+              {t('alerts.voice.save')}
             </Btn>
           </div>
         </>
@@ -322,6 +328,7 @@ function Voice({ tts, saved }: { tts: VoiceConfig | undefined; saved: () => Prom
 
 function Sounds({ open }: { open: boolean }) {
   const api = useApi();
+  const t = useT();
   const [sounds, setSounds] = useState<AlertSound[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -361,7 +368,7 @@ function Sounds({ open }: { open: boolean }) {
   /* One row per file: the alarm clock and the clock sound as the buzzer does, so they stand with it. */
   const files = (sounds ?? []).reduce<Array<{ sound: AlertSound; also: string[] }>>((rows, sound) => {
     const same = rows.find((row) => row.sound.filename === sound.filename);
-    if (same) same.also.push(soundName(sound.id).toLowerCase());
+    if (same) same.also.push(soundNameInline(sound.id));
     else rows.push({ sound, also: [] });
     return rows;
   }, []);
@@ -377,7 +384,7 @@ function Sounds({ open }: { open: boolean }) {
     next.onended = () => setPlaying((now) => (now === sound.filename ? null : now));
     next.onerror = () => {
       setPlaying(null);
-      setSaid({ file: sound.filename, text: 'The sound could not be played.' });
+      setSaid({ file: sound.filename, text: t('alerts.alertSounds.notPlayed') });
     };
     audio.current = next;
     setPlaying(sound.filename);
@@ -409,21 +416,21 @@ function Sounds({ open }: { open: boolean }) {
   };
 
   return (
-    <Group label="Alert sounds">
-      {sounds === null && !failed && <Row name="Loading" note="the sounds the server came with" />}
+    <Group label={t('alerts.alertSounds.group')}>
+      {sounds === null && !failed && <Row name={t('alerts.alertSounds.loading')} note={t('alerts.alertSounds.loadingNote')} />}
       {failed && (
-        <Row name="Not loaded" note={failed} act={<Act onClick={() => void load()}>Try again</Act>} />
+        <Row name={t('alerts.alertSounds.notLoaded')} note={failed} act={<Act onClick={() => void load()}>{t('alerts.alertSounds.tryAgain')}</Act>} />
       )}
       {files.map(({ sound, also }) => (
         <Row
           key={sound.filename}
           name={soundName(sound.id)}
-          note={[also.length ? `also the ${also.join(' and ')}` : null, sound.hasBackup ? 'your own' : 'built in'].filter(Boolean).join(' · ')}
+          note={[also.length ? t('alerts.alertSounds.also', { names: also.reduce((first, second) => t('alerts.alertSounds.and', { first, second })) }) : null, t(sound.hasBackup ? 'alerts.alertSounds.yourOwn' : 'alerts.alertSounds.builtIn')].filter(Boolean).join(' · ')}
           on
           act={
             <Acts>
-              <Act onClick={() => play(sound)} disabled={busy !== null} title={`${playing === sound.filename ? 'Stop' : 'Play'} ${soundName(sound.id)}`}>
-                {playing === sound.filename ? 'Stop' : 'Play'}
+              <Act onClick={() => play(sound)} disabled={busy !== null} title={t(playing === sound.filename ? 'alerts.alertSounds.stopName' : 'alerts.alertSounds.playName', { name: soundName(sound.id) })}>
+                {t(playing === sound.filename ? 'alerts.alertSounds.stop' : 'alerts.alertSounds.play')}
               </Act>
               <Act
                 onClick={() => {
@@ -433,11 +440,11 @@ function Sounds({ open }: { open: boolean }) {
                 busy={busy === sound.filename}
                 disabled={busy !== null}
               >
-                Replace
+                {t('alerts.alertSounds.replace')}
               </Act>
               {sound.hasBackup && (
                 <Act onClick={() => void change(sound, () => api.revertAlertSound(sound.id))} disabled={busy !== null}>
-                  Built in
+                  {t('alerts.alertSounds.builtInAct')}
                 </Act>
               )}
             </Acts>
@@ -455,6 +462,7 @@ function Sounds({ open }: { open: boolean }) {
 
 function OwnSound() {
   const api = useApi();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -466,7 +474,7 @@ function OwnSound() {
     setSaid(null);
     try {
       await api.uploadEventSound(file.name, await base64Of(file));
-      setSaid({ ok: true, text: `Stored as Event_Sounds/${file.name}. The Miniserver plays it with audio/grouped/playeventfile/<room~volume>/Event_Sounds/${file.name}.` });
+      setSaid({ ok: true, text: t('alerts.own.stored', { file: file.name }) });
     } catch (err) {
       setSaid({ ok: false, text: refused(err) });
     } finally {
@@ -475,14 +483,14 @@ function OwnSound() {
   };
 
   return (
-    <Group label="Your own sounds">
+    <Group label={t('alerts.own.group')}>
       <Row
-        name="Add a sound"
-        note="for the Miniserver to play, in mp3, wav, ogg, m4a, aac or flac"
+        name={t('alerts.own.add')}
+        note={t('alerts.own.addNote')}
         on
         act={
           <Act onClick={() => picker.current?.click()} busy={busy}>
-            Choose
+            {t('alerts.own.choose')}
           </Act>
         }
       >

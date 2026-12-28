@@ -1,0 +1,29 @@
+{
+  "greeting": { "night": "Still up", "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" },
+  "transport": { "shuffle": "Shuffle", "previous": "Previous", "play": "Play", "pause": "Pause", "next": "Next", "repeat": "Repeat" },
+  "showRemaining": "Show time remaining",
+  "showLength": "Show the length",
+  "live": "live",
+  "wire": { "title": "What is happening to the audio", "bitPerfect": "Bit-perfect", "signal": "signal" },
+  "favourite": { "remove": "Remove from favourites", "add": "Add to favourites" },
+  "foot": {
+    "next": "up next",
+    "nextCount": "up next · {count}",
+    "radio": "on radio",
+    "earlier": "earlier",
+    "kept": "favourites",
+    "all": "all ›",
+    "edit": "edit",
+    "empty": "nothing after this one"
+  },
+  "last": { "playAgainTitle": "Play {title} again", "here": "last here", "playAgain": "play again" },
+  "everythingBy": "Everything by {artist}",
+  "open": "Open {album}",
+  "browseMusic": "browse music",
+  "rooms": "rooms",
+  "elsewhere": { "playing": "{room} is playing {title}", "listen": "listen here" },
+  "playEntry": "Play {title}",
+  "playEntryBy": "Play {title} — {artist}",
+  "closePlayer": "Close the player",
+  "roomSheet": "This room: queue and favourites"
+}

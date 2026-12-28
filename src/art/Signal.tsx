@@ -22,6 +22,7 @@
  * and disagree about what happened to it on the way out.
  */
 import { useEffect, useState } from 'react';
+import { useT, type Translate } from '@/i18n';
 import { AnalysisPanel } from '@/components/AnalysisPanel';
 import { Goniometer, LoudnessGraph, Meter, Scope } from '@/art/Instruments';
 import { VuPair } from '@/art/Vu';
@@ -63,12 +64,13 @@ function caps(format: ApiStreamFormat | null | undefined): string {
  * doing something is a lit point; one that is present and passive is a ring.
  */
 function Path({ zone }: { zone: ApiZoneState }) {
+  const t = useT();
   const end = (label: string, format: ApiStreamFormat | null | undefined): Stage => ({
     label,
     value: caps(format),
     state: format ? 'on' : 'off',
   });
-  const steps = [end('Decoded in', zone.format?.source), ...stagesOf(zone), end('Handed off', zone.format?.output)];
+  const steps = [end(t('signal.decodedIn'), zone.format?.source), ...stagesOf(zone), end(t('signal.handedOff'), zone.format?.output)];
   return (
     <ol
       className="cx-sig-chain"
@@ -101,16 +103,17 @@ function Path({ zone }: { zone: ApiZoneState }) {
  * picture. Everything else on the page is the working.
  */
 function Figures({ zoneId, active, rate }: { zoneId: number; active: boolean; rate: number }) {
+  const t = useT();
   const analysis = useAnalysis(zoneId, active, rate);
   const truePeak = Math.max(analysis.truePeakLeft ?? -Infinity, analysis.truePeakRight ?? -Infinity);
   const correlation = analysis.correlation;
   return (
     <div className="cx-sig-figs">
-      <Figure label="Integrated" value={reading(analysis.loudnessIntegrated)} unit="LUFS" />
-      <Figure label="Range" value={reading(analysis.loudnessRange)} unit="LU" />
-      <Figure label="True peak" value={signed(truePeak)} unit="dBTP" bad={truePeak > 0} />
+      <Figure label={t('signal.reading.integrated')} value={reading(analysis.loudnessIntegrated)} unit="LUFS" />
+      <Figure label={t('signal.reading.range')} value={reading(analysis.loudnessRange)} unit="LU" />
+      <Figure label={t('signal.reading.truePeak')} value={signed(truePeak)} unit="dBTP" bad={truePeak > 0} />
       <Figure
-        label="Correlation"
+        label={t('signal.reading.correlation')}
         value={correlation === null ? '—' : `${correlation >= 0 ? '+' : '−'}${Math.abs(correlation).toFixed(2)}`}
         bad={correlation !== null && correlation < -0.1}
       />
@@ -183,12 +186,12 @@ function Num({ value, unit }: { value: number | string; unit?: string }) {
 }
 
 /** `6d 04:12` — an uptime reads as a duration, not as a number of seconds. */
-function uptime(seconds: number): string {
+function uptime(seconds: number, t: Translate): string {
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const clock = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-  return days > 0 ? `${days}d ${clock}` : clock;
+  return days > 0 ? t('signal.machine.uptime', { days, clock }) : clock;
 }
 
 /**
@@ -290,6 +293,7 @@ function LevelRead({
   active: boolean;
   capabilities: ApiOutputCapabilities | null | undefined;
 }) {
+  const t = useT();
   const analysis = useAnalysis(zoneId, active, capabilities?.visualizer?.rateMax ?? 30);
   const held = Math.max(analysis.leftPeak, analysis.rightPeak);
   const floor = spectrumGeometry().floorDb;
@@ -312,15 +316,15 @@ function LevelRead({
   return (
     <div className="cx-sig-foot-rows">
       <div className="cx-sig-rows">
-        <Row label="True peak">
+        <Row label={t('signal.reading.truePeak')}>
           <span data-tone={truePeak > 0 ? 'bad' : undefined}>
             <Num value={Number.isFinite(truePeak) ? signed(truePeak) : '—'} unit="dBTP" />
           </span>
         </Row>
-        <Row label="Sample peak">
+        <Row label={t('signal.reading.samplePeak')}>
           <Num value={db(held)} unit="dBFS" />
         </Row>
-        <Row label="Clips">
+        <Row label={t('signal.reading.clips')}>
           <span data-tone={analysis.clips > 0 ? 'bad' : undefined}>{analysis.clips}</span>
         </Row>
       </div>
@@ -338,6 +342,7 @@ function LevelRead({
  * it stopped moving.
  */
 function ScopeTile({ zoneId, active, rate }: { zoneId: number; active: boolean; rate: number }) {
+  const t = useT();
   const analysis = useAnalysis(zoneId, active, rate);
   const peak = Math.max(analysis.truePeakLeft ?? -Infinity, analysis.truePeakRight ?? -Infinity);
   const level = toDb(analysis.loudness);
@@ -349,13 +354,13 @@ function ScopeTile({ zoneId, active, rate }: { zoneId: number; active: boolean; 
         <Scope zoneId={zoneId} active={active} rate={rate} />
       </div>
       <div className="cx-sig-rows">
-        <Row label="Root">{(active && analysis.pitch) || '—'}</Row>
-        <Row label="Crest factor">
+        <Row label={t('signal.reading.root')}>{(active && analysis.pitch) || '—'}</Row>
+        <Row label={t('signal.reading.crestFactor')}>
           {crest === null ? '—' : <Num value={crest.toFixed(1)} unit="dB" />}
         </Row>
         {/* Not a decoration: a waveform sitting off centre is spending headroom on a constant, and on
             the wrong amplifier it is spending it on heat. Zero is what it should read. */}
-        <Row label="DC offset">
+        <Row label={t('signal.reading.dcOffset')}>
           {analysis.dcOffset === null ? (
             '—'
           ) : (
@@ -393,6 +398,7 @@ function signed(value: number | null | undefined): string {
  * The integrated figure restarts at every track, because that is the thing it describes.
  */
 function Loudness({ zoneId, active, rate }: { zoneId: number; active: boolean; rate: number }) {
+  const t = useT();
   const analysis = useAnalysis(zoneId, active, rate);
   return (
     <>
@@ -414,10 +420,10 @@ function Loudness({ zoneId, active, rate }: { zoneId: number; active: boolean; r
        * DAC. Signed and to two decimals, because the whole question is which side of zero it is on.
        */}
       <div className="cx-sig-stats">
-        <Stat label="Momentary" value={reading(analysis.loudnessMomentary)} unit="LUFS" />
-        <Stat label="Short-term" value={reading(analysis.loudnessShort)} unit="LUFS" />
-        <Stat label="Integrated" value={reading(analysis.loudnessIntegrated)} unit="LUFS" lead />
-        <Stat label="Range" value={reading(analysis.loudnessRange)} unit="LU" />
+        <Stat label={t('signal.reading.momentary')} value={reading(analysis.loudnessMomentary)} unit="LUFS" />
+        <Stat label={t('signal.reading.shortTerm')} value={reading(analysis.loudnessShort)} unit="LUFS" />
+        <Stat label={t('signal.reading.integrated')} value={reading(analysis.loudnessIntegrated)} unit="LUFS" lead />
+        <Stat label={t('signal.reading.range')} value={reading(analysis.loudnessRange)} unit="LU" />
       </div>
     </>
   );
@@ -431,6 +437,7 @@ function Loudness({ zoneId, active, rate }: { zoneId: number; active: boolean; r
  * the difference, which is what makes a negative reading worth catching before someone hears it.
  */
 function Stereo({ zoneId, active, rate }: { zoneId: number; active: boolean; rate: number }) {
+  const t = useT();
   const analysis = useAnalysis(zoneId, active, rate);
   const value = analysis.correlation;
 
@@ -455,12 +462,12 @@ function Stereo({ zoneId, active, rate }: { zoneId: number; active: boolean; rat
     value === null
       ? '—'
       : value > 0.9
-        ? 'near mono'
+        ? t('signal.stereo.nearMono')
         : value > 0.35
-          ? 'wide'
+          ? t('signal.stereo.wide')
           : value > -0.1
-            ? 'very wide'
-            : 'out of phase';
+            ? t('signal.stereo.veryWide')
+            : t('signal.stereo.outOfPhase');
 
   return (
     <>
@@ -474,7 +481,7 @@ function Stereo({ zoneId, active, rate }: { zoneId: number; active: boolean; rat
           {...(value !== null && value < -0.1 ? { tone: 'bad' as const } : {})}
         />
         <div className="cx-sig-rows">
-          <Row label="Balance">
+          <Row label={t('signal.reading.balance')}>
             <Num value={balance()} unit="dB" />
           </Row>
         </div>
@@ -504,6 +511,7 @@ export function Signal({
   bare?: boolean;
 }) {
   const api = useApi();
+  const t = useT();
   const { status } = useServer();
   const coverAnchor = useCoverAnchor();
   const health = useHealth();
@@ -522,7 +530,7 @@ export function Signal({
         <header className="cx-sig-band">
           <button type="button" className="cx-sig-back mono" onClick={onLeave}>
             <BackGlyph size={13} />
-            player
+            {t('signal.back')}
           </button>
           <div className="cx-sig-now">
             <span className="cx-sig-cover" style={{ backgroundImage: zoneSleeveCss(api, music, 160) }} {...coverAnchor} />
@@ -542,15 +550,14 @@ export function Signal({
        */}
       <header className="cx-sig-head">
         <span className="cx-sig-lbl mono">
-          Signal · {zone.name}
-          {cur.source && ` · ${cur.source}`}
+          {cur.source ? t('signal.headWithSource', { room: zone.name, source: cur.source }) : t('signal.head', { room: zone.name })}
         </span>
         {zone.format?.output ? (
           <Verdict zone={zone} />
         ) : (
           <div className="signal-verdict">
-            <p className="signal-verdict-head">Idle</p>
-            <p className="signal-verdict-note">nothing is on the line in this room</p>
+            <p className="signal-verdict-head">{t('signal.idle')}</p>
+            <p className="signal-verdict-note">{t('signal.idleNote')}</p>
           </div>
         )}
       </header>
@@ -566,7 +573,7 @@ export function Signal({
         </div>
 
         <aside className="cx-sig-path">
-          <span className="cx-sig-lbl mono">The path</span>
+          <span className="cx-sig-lbl mono">{t('signal.thePath')}</span>
           <Path zone={zone} />
         </aside>
       </div>
@@ -577,19 +584,19 @@ export function Signal({
        * own timing.
        */}
       <div className="cx-sig-deck">
-        <Tile span={6} label="Loudness" aside="EBU R128 · last 90 s">
+        <Tile span={6} label={t('signal.tile.loudness')} aside={t('signal.tile.loudnessAside')}>
           <Loudness zoneId={zone.id} active={streaming} rate={rate} />
         </Tile>
 
-        <Tile span={3} label="Stereo field" aside="goniometer">
+        <Tile span={3} label={t('signal.tile.stereo')} aside={t('signal.tile.stereoAside')}>
           <Stereo zoneId={zone.id} active={streaming} rate={rate} />
         </Tile>
 
-        <Tile span={3} label="Scope" aside="43 ms window">
+        <Tile span={3} label={t('signal.tile.scope')} aside={t('signal.tile.scopeAside')}>
           <ScopeTile zoneId={zone.id} active={streaming} rate={rate} />
         </Tile>
 
-        <Tile span={3} label="Peak" aside={`hold ${(PEAK_HOLD_MS / 1000).toFixed(1)} s`}>
+        <Tile span={3} label={t('signal.tile.peak')} aside={t('signal.tile.peakAside', { seconds: (PEAK_HOLD_MS / 1000).toFixed(1) })}>
           <Meter zoneId={zone.id} active={streaming} rate={rate} />
           <LevelRead zoneId={zone.id} active={streaming} capabilities={zone.output?.capabilities} />
         </Tile>
@@ -599,7 +606,7 @@ export function Signal({
           <SignalClock zone={zone} />
         </Tile>
 
-        <Tile span={3} label="On the wire">
+        <Tile span={3} label={t('signal.tile.onTheWire')}>
           <SignalWire zone={zone} />
         </Tile>
 
@@ -609,18 +616,18 @@ export function Signal({
          * the rest of it is current. No CPU, no temperature: neither exists on the wire, and a tile
          * that invents its numbers undermines every honest reading above it.
          */}
-        <Tile span={3} label="The machine">
+        <Tile span={3} label={t('signal.tile.machine')}>
           <div className="cx-sig-rows">
             <Row label="Sonn">{health?.version ?? '—'}</Row>
-            <Row label="Up">{health ? uptime(health.uptimeSec) : '—'}</Row>
-            <Row label="Rooms">{zones.length}</Row>
+            <Row label={t('signal.machine.up')}>{health ? uptime(health.uptimeSec, t) : '—'}</Row>
+            <Row label={t('signal.machine.rooms')}>{zones.length}</Row>
             {health && health.status !== 'ok' && (
-              <Row label="Server">
-                <span data-tone="bad">{health.status}</span>
+              <Row label={t('signal.machine.server')}>
+                <span data-tone="bad">{t(`signal.machine.status.${health.status}`)}</span>
               </Row>
             )}
-            <Row label="Stream">
-              <span data-tone={status === 'open' ? undefined : 'bad'}>{status === 'open' ? 'connected' : 'reconnecting'}</span>
+            <Row label={t('signal.machine.stream')}>
+              <span data-tone={status === 'open' ? undefined : 'bad'}>{t(status === 'open' ? 'signal.machine.connected' : 'signal.machine.reconnecting')}</span>
             </Row>
           </div>
         </Tile>

@@ -16,6 +16,7 @@
  * machines it exists for.
  */
 import { useEffect, useState } from 'react';
+import { locale } from '@/i18n';
 
 /** How far a pointer has to actually travel before it counts as someone being there. */
 const MOVE_THRESHOLD_PX = 8;
@@ -88,7 +89,7 @@ export function useClock(active: boolean): { time: string; date: string } {
   return {
     time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
     // Lowercased to match the face's mono voice, which never shouts — `WED` at poster size does.
-    date: new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short' })
+    date: new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
       .format(now)
       .toLowerCase(),
   };

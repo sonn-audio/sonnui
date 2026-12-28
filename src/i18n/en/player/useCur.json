@@ -1,0 +1,9 @@
+{
+  "idleTitle": "Nothing playing",
+  "tally": {
+    "playing": { "one": "{count} playing", "other": "{count} playing" },
+    "paused": { "one": "{count} paused", "other": "{count} paused" },
+    "quiet": { "one": "{count} quiet", "other": "{count} quiet" },
+    "off": { "one": "{count} off", "other": "{count} off" }
+  }
+}

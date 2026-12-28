@@ -1,0 +1,3 @@
+{
+  "unavailable": "This server does not expose a content API. Browsing and search need /api/v1/browse; until then, start playback from a zone’s favourites, its recents, or an input."
+}

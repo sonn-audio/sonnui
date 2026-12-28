@@ -18,6 +18,7 @@
  *    like a broken file.
  */
 import { useMemo } from 'react';
+import { t as translate, useT } from '@/i18n';
 import { useLiveProgress } from '@/state/useLiveProgress';
 import { formatTime } from '@/lib/format';
 import type { ApiGroup, ApiZoneState } from '@/api/types';
@@ -69,8 +70,6 @@ export type Cur = {
   motion: string | undefined;
 };
 
-const IDLE_TITLE = 'Nothing playing';
-
 const EVERYTHING = { skip: true, shuffle: true, repeat: true };
 
 /**
@@ -90,6 +89,7 @@ export function musicOf(zone: ApiZoneState | null, zones: ApiZoneState[]): ApiZo
 }
 
 export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
+  const t = useT();
   const music = useMemo(() => musicOf(zone, zones), [zone, zones]);
 
   // Interpolated between the server's once-a-second ticks, so the timeline is smooth without the
@@ -120,7 +120,7 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       showBar: Boolean(track) && !live && duration > 0,
       // A station usually has no track title until the stream's metadata arrives; the source name
       // is the honest stand-in, and it is what the room is actually playing.
-      title: track?.title || source?.name || IDLE_TITLE,
+      title: track?.title || source?.name || t('useCur.idleTitle'),
       artist: track?.artist ?? '',
       album: track?.album ?? '',
       /*
@@ -149,7 +149,7 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       repeat: (music?.repeat ?? 'off') !== 'off',
       error: music?.error ?? zone?.error ?? null,
     };
-  }, [zone, music, elapsedSec]);
+  }, [zone, music, elapsedSec, t]);
 }
 
 /**
@@ -188,10 +188,10 @@ export function houseTally(channels: Channel[]): string {
   const off = channels.filter((channel) => !isLit(channel) && channel.music.powerState?.power === 'off').length;
   const quiet = channels.length - lit.length - off;
   return [
-    playing > 0 ? `${playing} playing` : '',
-    paused > 0 ? `${paused} paused` : '',
-    quiet > 0 ? `${quiet} quiet` : '',
-    off > 0 ? `${off} off` : '',
+    playing > 0 ? translate('useCur.tally.playing', { count: playing }) : '',
+    paused > 0 ? translate('useCur.tally.paused', { count: paused }) : '',
+    quiet > 0 ? translate('useCur.tally.quiet', { count: quiet }) : '',
+    off > 0 ? translate('useCur.tally.off', { count: off }) : '',
   ]
     .filter(Boolean)
     .join(' · ');

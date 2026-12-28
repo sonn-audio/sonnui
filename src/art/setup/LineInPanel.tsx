@@ -14,29 +14,18 @@ import { refused } from '@/art/FirstMusic';
 import { Btn, Group, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Act, ChoiceRow, Field, Row, Said, Toggle, useChange } from '@/art/setup/parts';
 import { deviceLabel } from '@/art/setup/room';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 /** How often the recording clients are asked again while the panel is open: they come and go. */
 const SOURCES_MS = 5000;
 
-const ICONS = [
-  { value: '8', label: 'Turntable' },
-  { value: '1', label: 'CD player' },
-  { value: '0', label: 'Line in' },
-  { value: '6', label: 'Radio' },
-  { value: '7', label: 'Screen' },
-  { value: '2', label: 'Computer' },
-  { value: '3', label: 'iMac' },
-  { value: '4', label: 'iPod' },
-  { value: '5', label: 'Phone' },
-];
+/* The Loxone app's pictures by its number, each named under `lineInPanel.icons`. */
+const ICONS = ['8', '1', '0', '6', '7', '2', '3', '4', '5'] as const;
 
 type Kind = NonNullable<LineIn['source']['type']>;
-const KINDS: Array<{ value: Kind; label: string }> = [
-  { value: 'sendspin', label: 'A Sonn Client or Sendspin source' },
-  { value: 'dlna', label: 'Cast to it over DLNA' },
-  { value: 'ingest', label: 'Streamed in, for testing' },
-];
+/* Each named under `lineInPanel.kinds`. */
+const KINDS: Kind[] = ['sendspin', 'dlna', 'ingest'];
 
 /** A line-in being made or changed, with whether it is new. */
 type Editing = { entry: LineIn; isNew: boolean };
@@ -70,6 +59,7 @@ function cardName(card: { id: string; name?: string }): string {
 
 export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const api = useApi();
+  const t = useT();
   const [config, setConfig] = useState<RoomsConfig | null>(null);
   const [devices, setDevices] = useState<SonnDevice[]>([]);
   const [sources, setSources] = useState<SendspinSource[]>([]);
@@ -100,12 +90,12 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
 
   const describe = (entry: LineIn): string => {
     const source = entry.source ?? {};
-    if (source.type === 'dlna') return `on the network as ${source.publishName || entry.name}`;
-    if (source.type === 'ingest') return 'streamed in';
+    if (source.type === 'dlna') return t('lineInPanel.onNetworkAs', { name: source.publishName || entry.name });
+    if (source.type === 'ingest') return t('lineInPanel.streamedInLine');
     const sonn = sonnInputOf(devices, source.clientId);
     const live = sources.find((client) => client.clientId === source.clientId);
-    const from = sonn ? `${deviceLabel(sonn.device)}'s input` : (live?.name ?? source.clientId ?? 'no source chosen');
-    const signal = live ? (live.sourceSignal === 'present' ? 'sound coming in' : 'quiet') : 'not connected';
+    const from = sonn ? t('lineInPanel.deviceInput', { device: deviceLabel(sonn.device) }) : (live?.name ?? source.clientId ?? t('lineInPanel.noSourceChosen'));
+    const signal = t(live ? (live.sourceSignal === 'present' ? 'lineInPanel.soundComingIn' : 'lineInPanel.quiet') : 'lineInPanel.notConnected');
     return `${from} · ${signal}`;
   };
 
@@ -133,10 +123,10 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
   const recording = devices.filter((device) => device.claimed !== false && ((device.config?.sources ?? []).length > 0 || (device.registration?.inputs ?? []).length > 0));
 
   return (
-    <SettingsPanel open={open} onClose={onClose} label="Line-in" title="Line-in" sub="a turntable or a CD player, as a source in every room">
+    <SettingsPanel open={open} onClose={onClose} label={t('lineInPanel.lineIn')} title={t('lineInPanel.lineIn')} sub={t('lineInPanel.sub')}>
       <div className="cx-sx-turn" key={editing ? editing.entry.id : 'list'}>
         {editing ? (
-          <SubPage back={() => setEditing(null)} backTo="Line-in" title={editing.isNew ? 'A new line-in' : editing.entry.name} lead="Offered as a source in every room, and in the Loxone app.">
+          <SubPage back={() => setEditing(null)} backTo={t('lineInPanel.lineIn')} title={editing.isNew ? t('lineInPanel.newLineIn') : editing.entry.name} lead={t('lineInPanel.lead')}>
             <LineInForm
               editing={editing}
               rooms={config?.zones ?? []}
@@ -155,15 +145,15 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
           </SubPage>
         ) : (
           <>
-            <Group label="Line-ins">
-              {config === null && <Row name="Loading" />}
-              {config && lineIns.length === 0 && <Row name="None yet" note="make one from an input on a Sonn Client below, or add one of another kind" />}
+            <Group label={t('lineInPanel.lineIns')}>
+              {config === null && <Row name={t('lineInPanel.loading')} />}
+              {config && lineIns.length === 0 && <Row name={t('lineInPanel.noneYet')} note={t('lineInPanel.noneYetNote')} />}
               {lineIns.map((entry) => (
-                <Row key={entry.id} name={entry.name} note={describe(entry)} on act={<Act onClick={() => setEditing({ entry, isNew: false })}>Change</Act>} />
+                <Row key={entry.id} name={entry.name} note={describe(entry)} on act={<Act onClick={() => setEditing({ entry, isNew: false })}>{t('lineInPanel.change')}</Act>} />
               ))}
             </Group>
             {recording.length > 0 && (
-              <Group label="Inputs on your Sonn Clients">
+              <Group label={t('lineInPanel.inputsOn')}>
                 {recording.map((device) => {
                   const free = (device.config?.sources ?? []).filter((source) => !fed.has(source.clientId));
                   const none = (device.config?.sources ?? []).length === 0;
@@ -172,33 +162,33 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
                       <Row
                         key={device.deviceId}
                         name={deviceLabel(device)}
-                        note="its sound card records, and no input is set up yet"
+                        note={t('lineInPanel.noInputNote')}
                         act={
                           <Act onClick={() => void addInput(device)} busy={busy === device.deviceId}>
-                            Add input
+                            {t('lineInPanel.addInput')}
                           </Act>
                         }
                       />
                     );
                   }
-                  if (free.length === 0) return <Row key={device.deviceId} name={deviceLabel(device)} note="every input on it is a line-in above" on />;
+                  if (free.length === 0) return <Row key={device.deviceId} name={deviceLabel(device)} note={t('lineInPanel.everyInput')} on />;
                   return free.map((source) => (
                     <Row
                       key={source.clientId}
                       name={deviceLabel(device)}
-                      note={`${source.input ? cardName({ id: source.input, ...((device.registration?.inputs ?? []).find((card) => card.id === source.input) ?? {}) }) : 'an input'} · not a line-in yet`}
-                      act={<Act onClick={() => makeOne(source.clientId, deviceLabel(device))}>Make it a line-in</Act>}
+                      note={t('lineInPanel.notLineInYet', { input: source.input ? cardName({ id: source.input, ...((device.registration?.inputs ?? []).find((card) => card.id === source.input) ?? {}) }) : t('lineInPanel.anInput') })}
+                      act={<Act onClick={() => makeOne(source.clientId, deviceLabel(device))}>{t('lineInPanel.makeLineIn')}</Act>}
                     />
                   ));
                 })}
                 <Said text={said?.text} />
               </Group>
             )}
-            <Group label="Another kind">
+            <Group label={t('lineInPanel.anotherKind')}>
               <Row
-                name="Add a line-in"
-                note="from a Sendspin source, cast to over DLNA, or streamed in"
-                act={<Act onClick={() => setEditing({ entry: { id: newId(), name: '', iconType: 0, metadataEnabled: true, source: { type: sources.length ? 'sendspin' : 'dlna' } }, isNew: true })}>Add</Act>}
+                name={t('lineInPanel.addLineIn')}
+                note={t('lineInPanel.addLineInNote')}
+                act={<Act onClick={() => setEditing({ entry: { id: newId(), name: '', iconType: 0, metadataEnabled: true, source: { type: sources.length ? 'sendspin' : 'dlna' } }, isNew: true })}>{t('lineInPanel.add')}</Act>}
               />
             </Group>
           </>
@@ -228,6 +218,7 @@ function LineInForm({
   onRemove: () => Promise<void>;
 }) {
   const api = useApi();
+  const t = useT();
   const [draft, setDraft] = useState<LineIn>(editing.entry);
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -241,7 +232,7 @@ function LineInForm({
   const setSource = (change: Partial<LineIn['source']>): void => setDraft((now) => ({ ...now, source: { ...now.source, ...change } }));
 
   const changed = editing.isNew || JSON.stringify(draft) !== JSON.stringify(editing.entry);
-  const wrong = !draft.name.trim() ? 'A line-in needs a name.' : kind === 'sendspin' && !source.clientId ? 'Choose where its sound comes from.' : null;
+  const wrong = !draft.name.trim() ? t('lineInPanel.needsName') : kind === 'sendspin' && !source.clientId ? t('lineInPanel.chooseSource') : null;
 
   /* What is kept: the fields of its kind only, so a kind left behind leaves nothing of itself. */
   const kept = (): LineIn => {
@@ -299,14 +290,14 @@ function LineInForm({
   const clientOptions = useMemo(() => {
     const listed = sources.map((client) => {
       const box = sonnInputOf(devices, client.clientId);
-      return { value: client.clientId, label: box ? `${deviceLabel(box.device)}'s input` : `${client.name ?? client.clientId}${client.remote ? ` · ${client.remote}` : ''}` };
+      return { value: client.clientId, label: box ? t('lineInPanel.deviceInput', { device: deviceLabel(box.device) }) : `${client.name ?? client.clientId}${client.remote ? ` · ${client.remote}` : ''}` };
     });
     if (source.clientId && !listed.some((option) => option.value === source.clientId)) {
       const box = sonnInputOf(devices, source.clientId);
-      listed.push({ value: source.clientId, label: `${box ? `${deviceLabel(box.device)}'s input` : source.clientId} (not connected now)` });
+      listed.push({ value: source.clientId, label: t('lineInPanel.notConnectedNow', { name: box ? t('lineInPanel.deviceInput', { device: deviceLabel(box.device) }) : source.clientId }) });
     }
     return listed;
-  }, [sources, devices, source.clientId]);
+  }, [sources, devices, source.clientId, t]);
 
   const origin = useMemo(() => {
     try {
@@ -320,85 +311,91 @@ function LineInForm({
   return (
     <>
       <Group>
-        <Field name="Name" note="as the rooms and the Loxone app show it" value={draft.name} placeholder="Turntable" onSave={(name) => set({ name })} />
-        <ChoiceRow name="Picture" options={ICONS} value={String(draft.iconType ?? 0)} onPick={(value) => set({ iconType: Number(value) })} lead="Its picture in the Loxone app." />
-        <ChoiceRow name="Its sound comes" options={KINDS} value={kind} onPick={(type) => setSource({ type })} />
+        <Field name={t('lineInPanel.name')} note={t('lineInPanel.nameNote')} value={draft.name} placeholder={t('lineInPanel.namePlaceholder')} onSave={(name) => set({ name })} />
+        <ChoiceRow
+          name={t('lineInPanel.picture')}
+          options={ICONS.map((value) => ({ value, label: t(`lineInPanel.icons.${value}`) }))}
+          value={String(draft.iconType ?? 0)}
+          onPick={(value) => set({ iconType: Number(value) })}
+          lead={t('lineInPanel.pictureLead')}
+        />
+        <ChoiceRow name={t('lineInPanel.soundComes')} options={KINDS.map((value) => ({ value, label: t(`lineInPanel.kinds.${value}`) }))} value={kind} onPick={(type) => setSource({ type })} />
       </Group>
 
       {kind === 'sendspin' && (
-        <Group label="Where from">
+        <Group label={t('lineInPanel.whereFrom')}>
           <ChoiceRow
-            name="Source"
-            options={clientOptions.length ? clientOptions : [{ value: '', label: 'none found yet', disabled: 'No Sendspin source is connected.' }]}
+            name={t('lineInPanel.source')}
+            options={clientOptions.length ? clientOptions : [{ value: '', label: t('lineInPanel.noneFound'), disabled: t('lineInPanel.noneConnected') }]}
             value={source.clientId ?? ''}
             onPick={(clientId) => setSource({ clientId })}
-            lead="A Sonn Client's input, or another client that records over Sendspin."
+            lead={t('lineInPanel.sourceLead')}
           />
           {sonn && (
             <>
               <ChoiceRow
-                name="Sound card"
+                name={t('lineInPanel.soundCard')}
                 value={sonn.source.input ?? ''}
                 busy={device.busy === 'input'}
                 options={[
-                  { value: '', label: 'what the box uses by default' },
+                  { value: '', label: t('lineInPanel.boxDefault') },
                   ...cards.map((card) => ({ value: card.id, label: cardName(card) })),
-                  ...(sonn.source.input && !cards.some((card) => card.id === sonn.source.input) ? [{ value: sonn.source.input, label: `${sonn.source.input.replace(/^alsa:/, '')} (not connected now)` }] : []),
+                  ...(sonn.source.input && !cards.some((card) => card.id === sonn.source.input) ? [{ value: sonn.source.input, label: t('lineInPanel.notConnectedNow', { name: sonn.source.input.replace(/^alsa:/, '') }) }] : []),
                 ]}
                 onPick={(input) => void saveInput({ input: input || undefined })}
-                lead={`On ${deviceLabel(sonn.device)}, saved there at once.`}
+                lead={t('lineInPanel.soundCardLead', { device: deviceLabel(sonn.device) })}
               />
               {(draft.controllable || sonn.source.controlHook) && (
-                <Field name="Control script" note={`on ${deviceLabel(sonn.device)}: what each command does to the gear`} value={sonn.source.controlHook ?? ''} placeholder="/usr/local/bin/ml-cmd" wide onSave={(controlHook) => void saveInput({ controlHook: controlHook || undefined })} />
+                <Field name={t('lineInPanel.controlScript')} note={t('lineInPanel.controlNote', { device: deviceLabel(sonn.device) })} value={sonn.source.controlHook ?? ''} placeholder="/usr/local/bin/ml-cmd" wide onSave={(controlHook) => void saveInput({ controlHook: controlHook || undefined })} />
               )}
               <Said text={device.said?.text} />
             </>
           )}
           <ChoiceRow
-            name="Starts by itself in"
-            options={[{ value: '', label: 'nowhere' }, ...rooms.map((room) => ({ value: String(room.id), label: room.name }))]}
+            name={t('lineInPanel.startsIn')}
+            options={[{ value: '', label: t('lineInPanel.nowhere') }, ...rooms.map((room) => ({ value: String(room.id), label: room.name }))]}
             value={draft.autoPlayZoneId ? String(draft.autoPlayZoneId) : ''}
             onPick={(value) => set({ autoPlayZoneId: value ? Number(value) : undefined })}
-            lead="When sound comes in, it starts playing in this room."
+            lead={t('lineInPanel.startsLead')}
           />
-          <Field name="Sound from" type="number" note="dB: quieter than this is silence" value={String(source.vad_threshold_db ?? -45)} onSave={(value) => setSource({ vad_threshold_db: value === '' ? undefined : Number(value) })} />
-          <Field name="Silence after" type="number" note="ms of quiet before it counts as stopped" value={String(source.vad_hold_ms ?? 2000)} onSave={(value) => setSource({ vad_hold_ms: value === '' ? undefined : Number(value) })} />
+          <Field name={t('lineInPanel.soundFrom')} type="number" note={t('lineInPanel.soundFromNote')} value={String(source.vad_threshold_db ?? -45)} onSave={(value) => setSource({ vad_threshold_db: value === '' ? undefined : Number(value) })} />
+          <Field name={t('lineInPanel.silenceAfter')} type="number" note={t('lineInPanel.silenceNote')} value={String(source.vad_hold_ms ?? 2000)} onSave={(value) => setSource({ vad_hold_ms: value === '' ? undefined : Number(value) })} />
         </Group>
       )}
 
       {kind === 'dlna' && (
-        <Group label="On the network">
-          <Field name="Its name there" note="what a DLNA control point lists; empty for the line-in's name" value={source.publishName ?? ''} placeholder={draft.name || 'Turntable'} onSave={(publishName) => setSource({ publishName })} />
-          <p className="cx-set-say">It shows up as a DLNA renderer. Whatever is cast to it, from a WiiM with DLNA out for one, is this line-in's sound.</p>
+        <Group label={t('lineInPanel.onNetwork')}>
+          <Field name={t('lineInPanel.nameThere')} note={t('lineInPanel.nameThereNote')} value={source.publishName ?? ''} placeholder={draft.name || t('lineInPanel.namePlaceholder')} onSave={(publishName) => setSource({ publishName })} />
+          <p className="cx-set-say">{t('lineInPanel.dlnaSay')}</p>
         </Group>
       )}
 
       {kind === 'ingest' && origin && (
-        <Group label="Streamed in">
-          <Row name="Over a WebSocket" note={`${origin.protocol === 'https:' ? 'wss' : 'ws'}://${origin.host}/ingest/${draft.id}`} on />
-          <Row name="Over TCP" note={`tcp://${origin.hostname}:7080 · send ${draft.id} and a newline first, then the raw audio`} on />
+        <Group label={t('lineInPanel.streamedIn')}>
+          <Row name={t('lineInPanel.overWebSocket')} note={`${origin.protocol === 'https:' ? 'wss' : 'ws'}://${origin.host}/ingest/${draft.id}`} on />
+          <Row name={t('lineInPanel.overTcp')} note={t('lineInPanel.tcpNote', { address: `tcp://${origin.hostname}:7080`, id: draft.id })} on />
         </Group>
       )}
 
-      <Group label="What it does">
+      <Group label={t('lineInPanel.whatItDoes')}>
         <Row
-          name="Recognize what plays"
-          note="for the title and artist of what is on"
+          name={t('lineInPanel.recognize')}
+          note={t('lineInPanel.recognizeNote')}
           on={draft.metadataEnabled !== false}
-          act={<Toggle on={draft.metadataEnabled !== false} onChange={(metadataEnabled) => set({ metadataEnabled })} title="Recognize what plays" />}
+          act={<Toggle on={draft.metadataEnabled !== false} onChange={(metadataEnabled) => set({ metadataEnabled })} title={t('lineInPanel.recognize')} />}
         />
         <Row
-          name="Can be controlled"
-          note="gear that takes commands, like a CD player on a MasterLink bus: started when picked, stopped when the room moves on"
+          name={t('lineInPanel.controlled')}
+          note={t('lineInPanel.controlledNote')}
           on={draft.controllable === true}
-          act={<Toggle on={draft.controllable === true} onChange={(controllable) => set({ controllable })} title="Can be controlled" />}
+          act={<Toggle on={draft.controllable === true} onChange={(controllable) => set({ controllable })} title={t('lineInPanel.controlled')} />}
         />
       </Group>
 
       <div className="cx-sx-ask">
-        <p className="cx-set-say">{changed && wrong ? wrong : changed ? 'Not saved yet.' : 'Nothing changed.'}</p>
+        <p className="cx-set-say">{changed && wrong ? wrong : t(changed ? 'lineInPanel.notSaved' : 'lineInPanel.nothingChanged')}</p>
         <Btn go onClick={() => void save()} busy={busy === 'save'} disabled={!changed || Boolean(wrong) || busy !== null}>
-          {editing.isNew ? 'Add line-in' : 'Save'}
+          {t(editing.isNew ? 'lineInPanel.addLineInButton' : 'lineInPanel.save')}
         </Btn>
       </div>
       <Said text={said} />
@@ -406,18 +403,18 @@ function LineInForm({
       {!editing.isNew && (
         <Group>
           <Row
-            name="Remove this line-in"
-            note={asking ? 'The rooms stop offering it. The input on the box stays.' : 'it stops being a source'}
+            name={t('lineInPanel.removeThis')}
+            note={t(asking ? 'lineInPanel.removeAsking' : 'lineInPanel.removeNote')}
             act={
               asking ? (
                 <>
                   <Act onClick={() => void remove()} busy={busy === 'remove'}>
-                    Remove
+                    {t('lineInPanel.remove')}
                   </Act>
-                  <Act onClick={() => setAsking(false)}>keep</Act>
+                  <Act onClick={() => setAsking(false)}>{t('lineInPanel.keep')}</Act>
                 </>
               ) : (
-                <Act onClick={() => setAsking(true)}>Remove</Act>
+                <Act onClick={() => setAsking(true)}>{t('lineInPanel.remove')}</Act>
               )
             }
           />

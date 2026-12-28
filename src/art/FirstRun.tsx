@@ -32,23 +32,22 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { swap } from '@/art/movement';
-import { PairSteps, roomCount, useArrival, useSlowPairing } from '@/art/setup/Arrival';
+import { PairSteps, useArrival, useSlowPairing } from '@/art/setup/Arrival';
+import { locale, t, useT } from '@/i18n';
 import { useFirstRun, type FirstRun as Run } from '@/state/FirstRunContext';
 
 type Step = 'welcome' | 'use' | 'from' | 'account' | 'loxone';
 type Path = 'rooms' | 'loxone' | 'apps' | 'restored';
 
-/** Where the answers so far have led, said above the question. */
-const PATH: Record<Path, string> = {
-  rooms: 'Multiroom',
-  loxone: 'Multiroom · Loxone integrated',
-  apps: 'Music server',
-  restored: 'Restored',
-};
+/** Where the answers so far have led, said above the question, and how far along it is. */
+function crumb(path: Path, step?: number, steps?: number): string {
+  const said = t(`firstRun.path.${path}`);
+  return step === undefined || steps === undefined ? said : t('firstRun.stepOf', { path: said, step, steps });
+}
 
 /** `anna, kids and radio` */
 function names(list: string[]): string {
-  return new Intl.ListFormat('en', { type: 'conjunction' }).format(list);
+  return new Intl.ListFormat(locale(), { type: 'conjunction' }).format(list);
 }
 
 /** A press this soon after a step came is the second half of the press that brought it. */
@@ -67,11 +66,11 @@ export function Arrow({ size = 18 }: { size?: number }) {
  * The answers side by side, each a title, a line on what it means, and what comes after it. One
  * answer alone is the way on rather than a choice: it stands lit, its arrow after its title.
  */
-function Picks({ picks, busy, settled }: { picks: { name: string; say: string; next: string; pick: () => void }[]; busy: boolean; settled: () => boolean }) {
+function Picks({ picks, busy, settled }: { picks: { id: string; name: string; say: string; next: string; pick: () => void }[]; busy: boolean; settled: () => boolean }) {
   return (
     <div className="cx-first-picks" data-one={picks.length === 1 || undefined}>
       {picks.map((item) => (
-        <button type="button" className="cx-first-pick" key={item.name} onClick={() => settled() && item.pick()} disabled={busy}>
+        <button type="button" className="cx-first-pick" key={item.id} onClick={() => settled() && item.pick()} disabled={busy}>
           <b>
             {item.name}
             <Arrow />
@@ -86,6 +85,7 @@ function Picks({ picks, busy, settled }: { picks: { name: string; say: string; n
 
 /** A new name and password, and the round to send them: the door's, on Home's line. */
 function Account({ onSend }: { onSend: (username: string, password: string) => Promise<string | null> }) {
+  const t = useT();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -109,8 +109,8 @@ function Account({ onSend }: { onSend: (username: string, password: string) => P
       <input
         className="cx-first-input"
         name="username"
-        aria-label="Name"
-        placeholder="name"
+        aria-label={t('firstRun.form.name')}
+        placeholder={t('firstRun.form.namePlaceholder')}
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"
@@ -126,8 +126,8 @@ function Account({ onSend }: { onSend: (username: string, password: string) => P
           className="cx-first-input"
           name="password"
           type={shown ? 'text' : 'password'}
-          aria-label="Password"
-          placeholder="password"
+          aria-label={t('firstRun.form.password')}
+          placeholder={t('firstRun.form.passwordPlaceholder')}
           autoComplete="new-password"
           autoCapitalize="none"
           autoCorrect="off"
@@ -138,11 +138,11 @@ function Account({ onSend }: { onSend: (username: string, password: string) => P
         />
         {password !== '' && (
           <button type="button" className="cx-home-lbl mono" data-act onClick={() => setShown(!shown)} aria-pressed={shown}>
-            {shown ? 'hide' : 'show'}
+            {t(shown ? 'firstRun.form.hide' : 'firstRun.form.show')}
           </button>
         )}
       </span>
-      <button className="cx-first-go" type="submit" disabled={!ready} aria-label="Make the account">
+      <button className="cx-first-go" type="submit" disabled={!ready} aria-label={t('firstRun.form.make')}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12h14M13 6l6 6-6 6" />
         </svg>
@@ -179,6 +179,7 @@ const ARRIVED_MS = COMPLETED_MS + 2200;
  * been followed and step back.
  */
 function Pairing({ serial, slow, rooms }: { serial: string; slow: boolean; rooms: 'awaiting' | 'paired' | number }) {
+  const t = useT();
   const [counted, setCounted] = useState(false);
   useEffect(() => {
     if (typeof rooms !== 'number') return undefined;
@@ -186,22 +187,24 @@ function Pairing({ serial, slow, rooms }: { serial: string; slow: boolean; rooms
     return () => window.clearTimeout(timer);
   }, [rooms]);
   const done = rooms !== 'awaiting';
+  /* Keyed by what it says, not how it is said, so a line comes up anew only when the pairing moves. */
+  const stage = rooms === 'awaiting' ? 'awaiting' : typeof rooms === 'number' && counted ? `rooms-${rooms}` : 'completed';
   const state =
     rooms === 'awaiting'
-      ? 'Awaiting pairing'
+      ? t('firstRun.pairing.awaiting')
       : typeof rooms === 'number' && counted
         ? rooms === 0
-          ? 'No rooms in its config'
-          : `${roomCount(rooms)} received`
-        : 'Pairing completed';
+          ? t('firstRun.pairing.noRooms')
+          : t('firstRun.pairing.received', { count: rooms })
+        : t('firstRun.pairing.completed');
   return (
     /* What to do, then what comes of it: the wait is where the steps lead, not a line over them. */
     <div className="cx-first-pair" data-done={done || undefined}>
       <PairSteps serial={serial} />
-      {slow && !done && <p className="cx-first-foot">Not in the search? Loxone Config only finds servers on the Miniserver&rsquo;s own network.</p>}
+      {slow && !done && <p className="cx-first-foot">{t('firstRun.pairing.notInSearch')}</p>}
       <p className="cx-first-pair-state" role="status">
         <i aria-hidden="true" />
-        <span key={state}>{state}</span>
+        <span key={stage}>{state}</span>
       </p>
     </div>
   );
@@ -212,6 +215,7 @@ function Pairing({ serial, slow, rooms }: { serial: string; slow: boolean; rooms
  * the first run is over, at the door.
  */
 function Arrived({ run, zones }: { run: Run; zones: ApiZoneState[] }) {
+  const t = useT();
   useEffect(() => {
     const timer = window.setTimeout(run.toDoor, ARRIVED_MS);
     return () => window.clearTimeout(timer);
@@ -223,9 +227,9 @@ function Arrived({ run, zones }: { run: Run; zones: ApiZoneState[] }) {
       <header className="cx-home-head">
         <div className="cx-home-head-words">
           <span className="cx-first-crumb">
-            <span className="cx-home-lbl mono">{`${PATH.loxone} · 3 of 3`}</span>
+            <span className="cx-home-lbl mono">{crumb('loxone', 3, 3)}</span>
           </span>
-          <h1 className="cx-home-greet">Add it in Loxone Config.</h1>
+          <h1 className="cx-home-greet">{t('firstRun.addInLoxone')}</h1>
         </div>
       </header>
       <div className="cx-first-body">
@@ -236,6 +240,7 @@ function Arrived({ run, zones }: { run: Run; zones: ApiZoneState[] }) {
 }
 
 function Asking({ run }: { run: Run }) {
+  const t = useT();
   /*
    * A page opened again while the server waits for its Miniserver comes back to the wait; one opened
    * once it has paired, to the wait its rooms are about to leave.
@@ -306,10 +311,9 @@ function Asking({ run }: { run: Run }) {
   let body: ReactNode;
   let foot: ReactNode = null;
   if (step === 'welcome') {
-    label = `New · Sonn on ${window.location.hostname}`;
-    title = 'Let’s set up your Sonn.';
-    lead =
-      'Sonn brings your music together in one place: your own library, radio and the services you subscribe to. It can play that music itself, in the rooms of your house, or serve it to the apps and devices you already have.';
+    label = t('firstRun.welcome.label', { host: window.location.hostname });
+    title = t('firstRun.welcome.title');
+    lead = t('firstRun.welcome.lead');
     body = (
       <>
         <Picks
@@ -317,9 +321,10 @@ function Asking({ run }: { run: Run }) {
           settled={settled}
           picks={[
             {
-              name: 'Set it up',
-              say: 'Start fresh. Choose how Sonn plays, then make your account or bring in your Loxone rooms.',
-              next: 'Next · how you will use it',
+              id: 'setUp',
+              name: t('firstRun.welcome.setUp'),
+              say: t('firstRun.welcome.setUpSay'),
+              next: t('firstRun.welcome.setUpNext'),
               pick: () => go('use'),
             },
           ]}
@@ -337,36 +342,36 @@ function Asking({ run }: { run: Run }) {
         />
       </>
     );
-    foot = (
-      <>
-        Moving from another Sonn instance?{' '}
+    foot = t.rich(busy ? 'firstRun.welcome.restoringFoot' : 'firstRun.welcome.restoreFoot', {
+      restore: (
         <button type="button" className="cx-first-link" onClick={() => settled() && file.current?.click()} disabled={busy}>
-          {busy ? 'Restoring the backup' : 'Restore a backup'}
+          {t(busy ? 'firstRun.welcome.restoring' : 'firstRun.welcome.restore')}
         </button>
-        {busy ? '…' : ' instead.'}
-      </>
-    );
+      ),
+    });
   } else if (step === 'use') {
-    label = 'Set up';
-    title = 'How will you use Sonn?';
+    label = t('firstRun.use.label');
+    title = t('firstRun.use.title');
     body = (
       <Picks
         busy={busy}
         settled={settled}
         picks={[
           {
-            name: 'Multiroom',
-            say: 'You make rooms and give each its speakers. Sonn plays in them, a room on its own or several together, started from here, Spotify, AirPlay or your home automation.',
-            next: 'Next · where the rooms come from',
+            id: 'rooms',
+            name: t('firstRun.use.multiroom'),
+            say: t('firstRun.use.multiroomSay'),
+            next: t('firstRun.use.multiroomNext'),
             pick: () => {
               setPath('rooms');
               go('from');
             },
           },
           {
-            name: 'Music server',
-            say: 'You connect apps and devices to Sonn. It holds the music, and they play it themselves: anything that speaks DLNA, Subsonic or Jellyfin.',
-            next: 'Next · your account',
+            id: 'apps',
+            name: t('firstRun.use.server'),
+            say: t('firstRun.use.serverSay'),
+            next: t('firstRun.use.nextAccount'),
             pick: () => {
               setPath('apps');
               go('account');
@@ -375,28 +380,30 @@ function Asking({ run }: { run: Run }) {
         ]}
       />
     );
-    foot = 'Both? Choose multiroom: apps and devices connect beside the rooms, now or later.';
+    foot = t('firstRun.use.foot');
   } else if (step === 'from') {
-    label = `${PATH.rooms} · 2 of 3`;
-    title = 'Where do the rooms come from?';
+    label = crumb('rooms', 2, 3);
+    title = t('firstRun.from.title');
     body = (
       <Picks
         busy={busy}
         settled={settled}
         picks={[
           {
-            name: 'Managed from Sonn',
-            say: 'You make each room here and give it its speakers.',
-            next: 'Next · your account',
+            id: 'managed',
+            name: t('firstRun.from.managed'),
+            say: t('firstRun.from.managedSay'),
+            next: t('firstRun.use.nextAccount'),
             pick: () => {
               setPath('rooms');
               go('account');
             },
           },
           {
-            name: 'Loxone integrated',
-            say: 'Your Miniserver pairs with Sonn and pushes its config: the rooms you make in Loxone Config come to Sonn.',
-            next: 'Next · pair in Loxone Config',
+            id: 'loxone',
+            name: t('firstRun.from.loxone'),
+            say: t('firstRun.from.loxoneSay'),
+            next: t('firstRun.from.loxoneNext'),
             pick: () => {
               setPath('loxone');
               void loxone(true);
@@ -406,8 +413,8 @@ function Asking({ run }: { run: Run }) {
       />
     );
   } else if (step === 'account') {
-    label = path === 'restored' ? PATH.restored : path === 'rooms' ? `${PATH.rooms} · 3 of 3` : `${PATH.apps} · 2 of 2`;
-    title = 'Make your account.';
+    label = path === 'restored' ? crumb('restored') : path === 'rooms' ? crumb('rooms', 3, 3) : crumb('apps', 2, 2);
+    title = t('firstRun.account.title');
     body = (
       <div className="cx-first-next">
         <Account onSend={run.makeAccount} />
@@ -416,20 +423,17 @@ function Asking({ run }: { run: Run }) {
     foot =
       path === 'restored' ? (
         <>
-          {run.restored && run.restored.length > 0
-            ? `The backup's ${run.restored.length === 1 ? 'account' : 'accounts'}, ${names(run.restored)}, ${run.restored.length === 1 ? 'was' : 'were'} sealed by the server that exported it and cannot sign in here. `
-            : 'The backup holds no account to sign in with. '}
-          A name of letters, digits, dots, dashes or underscores; it is what you sign in with from now on.
+          {run.restored && run.restored.length > 0 ? t('firstRun.account.sealed', { count: run.restored.length, names: names(run.restored) }) : t('firstRun.account.noAccount')}{' '}
+          {t('firstRun.account.nameRuleRestored')}
         </>
       ) : (
         <>
-          A name of letters, digits, dots, dashes or underscores. It is what you sign in with from now on.
-          {path === 'rooms' ? ' Then Home, where you add the rooms and your music.' : ' Then Home, where you open Sonn to your apps and devices and bring in your music.'}
+          {t('firstRun.account.nameRule')} {t(path === 'rooms' ? 'firstRun.account.thenRooms' : 'firstRun.account.thenApps')}
         </>
       );
   } else {
-    label = `${PATH.loxone} · 3 of 3`;
-    title = 'Add it in Loxone Config.';
+    label = crumb('loxone', 3, 3);
+    title = t('firstRun.addInLoxone');
     const serial = run.setup?.serial || run.paired?.devices[0]?.serial || '';
     body = <Pairing serial={serial} slow={slow} rooms={run.paired ? 'paired' : 'awaiting'} />;
   }
@@ -444,7 +448,7 @@ function Asking({ run }: { run: Run }) {
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M19 12H5M11 6l-6 6 6 6" />
                 </svg>
-                back
+                {t('firstRun.back')}
               </button>
             )}
             <span className="cx-home-lbl mono">{label}</span>

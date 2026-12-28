@@ -40,6 +40,7 @@ import { loadSendspinClientIdentity, SendspinPlayer, type SendspinStorage } from
 import { useApi } from '@/state/ServerContext';
 import { ApiError } from '@/api/client';
 import { CLIENT_LABEL } from '@/api/identity';
+import { t } from '@/i18n';
 import type { ApiAudioFormat, ApiLocalDestination, ApiZoneState } from '@/api/types';
 
 /**
@@ -81,7 +82,8 @@ function identityId(): string | undefined {
  * read once at module load: a registration keeps its name for its lifetime, and a window resized
  * across the boundary mid-session is a desk being narrowed, not a phone appearing.
  */
-const DEFAULT_NAME = window.matchMedia?.('(max-width: 979px)').matches ? 'This phone' : 'This browser';
+const ON_PHONE = window.matchMedia?.('(max-width: 979px)').matches;
+const defaultName = (): string => t(ON_PHONE ? 'useLocalPlayback.thisPhone' : 'useLocalPlayback.thisBrowser');
 
 /** How long to wait for the audio socket before calling it a failure. */
 const CONNECT_TIMEOUT_MS = 8000;
@@ -363,7 +365,7 @@ export function useLocalPlayback(): LocalPlaybackState {
     // the second is using and the destination disappears. A hot reload does the same. Sharing the
     // in-flight promise is half the fix; the deferred release below is the other half.
     registrationRefs += 1;
-    registration ??= api.registerLocalDestination(DEFAULT_NAME, identityId());
+    registration ??= api.registerLocalDestination(defaultName(), identityId());
 
     void (async () => {
       try {

@@ -11,6 +11,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { SpeakerGlyph } from '@/art/glyphs';
 import { swap } from '@/art/movement';
+import { t as translate, useT } from '@/i18n';
 
 /** How many rooms an AudioServer has outputs for, once its stereo outputs are separated, and an extension. */
 export const SERVER_OUTPUTS = 4;
@@ -25,7 +26,7 @@ export function serialWords(serial: string): string {
 }
 
 export function roomCount(count: number): string {
-  return count === 1 ? '1 room' : `${count} rooms`;
+  return translate('arrival.rooms', { count });
 }
 
 /** The AudioServer's output a room stands on, which the wait showed empty; none on an extension. */
@@ -91,13 +92,15 @@ function DeviceHead({
   rooms: { count: number; received: boolean } | null;
   children?: ReactNode;
 }) {
-  // Said once: a device called what it is does not need telling twice.
-  const kind = extension ? 'Extension' : 'AudioServer';
-  const sr = serial ? `sr ${serialWords(serial)}` : '';
+  const t = useT();
+  // Said once: a device called what it is does not need telling twice, in its words or in Loxone's.
+  const kind = extension ? t('arrival.extension') : 'AudioServer';
+  const named = [kind, extension ? 'Extension' : 'AudioServer'].some((word) => name.toLowerCase().includes(word.toLowerCase()));
+  const sr = serial ? t('arrival.serial', { serial: serialWords(serial) }) : '';
   return (
     <div className="cx-cfg-dev-head">
       <span className="cx-home-lbl mono">{name}</span>
-      {!name.toLowerCase().includes(kind.toLowerCase()) && (
+      {!named && (
         <span className="cx-home-lbl mono" data-dim>
           {kind}
         </span>
@@ -105,7 +108,7 @@ function DeviceHead({
       <span className="cx-cfg-dev-sr">
         {rooms === null || (rooms.received && rooms.count > 0) ? (
           <>
-            {rooms === null ? <Listening>awaiting rooms</Listening> : <Listening done>{roomCount(rooms.count)} received</Listening>}
+            {rooms === null ? <Listening>{t('arrival.awaiting')}</Listening> : <Listening done>{t('arrival.received', { count: rooms.count })}</Listening>}
             {sr && (
               <span className="cx-home-lbl mono" data-dim>
                 {sr}
@@ -144,6 +147,7 @@ export function DeviceRow({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   const slots = extension ? EXTENSION_OUTPUTS : SERVER_OUTPUTS;
   return (
     <section className="cx-cfg-dev">
@@ -151,13 +155,13 @@ export function DeviceRow({
         {actions}
       </DeviceHead>
       {count === 0 ? (
-        <p className="cx-cfg-none">No rooms configured for this device.</p>
+        <p className="cx-cfg-none">{t('arrival.noRooms')}</p>
       ) : (
         <>
           {children}
           {Array.from({ length: Math.max(0, slots - count) }, (_, index) => (
             <span className="cx-cfg-free" key={`free-${index}`} aria-hidden="true">
-              <span>free</span>
+              <span>{t('arrival.free')}</span>
             </span>
           ))}
         </>
@@ -223,6 +227,7 @@ export function RoomSleeve({
  * it always has; three and four only once they are separated in Loxone Config.
  */
 export function AwaitingRow({ serial }: { serial: string }) {
+  const t = useT();
   return (
     <section className="cx-cfg-dev">
       <DeviceHead name="AudioServer" extension={false} serial={serial} rooms={null} />
@@ -230,7 +235,7 @@ export function AwaitingRow({ serial }: { serial: string }) {
         <span className="cx-cfg-await" key={index} data-maybe={index >= 2 || undefined} aria-hidden="true">
           <i style={{ '--vt-out': `cx-out-${index}` } as CSSProperties} />
           <span className="cx-home-room-name mono">
-            <span>output {index + 1}</span>
+            <span>{t('arrival.output', { n: index + 1 })}</span>
           </span>
         </span>
       ))}
@@ -240,33 +245,21 @@ export function AwaitingRow({ serial }: { serial: string }) {
 
 /** What to do in Loxone Config to pair the server, the serial to pick said in its step. */
 export function PairSteps({ serial }: { serial: string }) {
+  const t = useT();
+  const pair = <em>{t('arrival.steps.pairDevice')}</em>;
   return (
     <ol className="cx-first-steps">
       <li>
-        <span>
-          <em>Audio</em> in the periphery tree, then <em>Audioserver Search</em> in the menu bar.
-        </span>
+        <span>{t.rich('arrival.steps.search', { audio: <em>{t('arrival.steps.audio')}</em>, search: <em>{t('arrival.steps.audioserverSearch')}</em> })}</span>
       </li>
       <li>
-        <span>
-          {serial ? (
-            <>
-              Pick <em>{serialWords(serial)}</em>, give it a name and a room, and add it with <em>Pair Device</em>.
-            </>
-          ) : (
-            <>
-              Pick this server, give it a name and a room, and add it with <em>Pair Device</em>.
-            </>
-          )}
-        </span>
+        <span>{serial ? t.rich('arrival.steps.pickSerial', { serial: <em>{serialWords(serial)}</em>, pair }) : t.rich('arrival.steps.pickServer', { pair })}</span>
       </li>
       <li>
-        <span>
-          <em>Separate Stereo Output</em> on both outputs: four rooms instead of two, each in stereo.
-        </span>
+        <span>{t.rich('arrival.steps.separate', { separate: <em>{t('arrival.steps.separateStereo')}</em> })}</span>
       </li>
       <li>
-        <span>Save the program in the Miniserver. It pairs once that has restarted.</span>
+        <span>{t('arrival.steps.save')}</span>
       </li>
     </ol>
   );
@@ -274,11 +267,12 @@ export function PairSteps({ serial }: { serial: string }) {
 
 /** The steps under the AudioServer's row in configure, and after a while why it may not come. */
 export function WaitSteps({ serial, slow }: { serial: string; slow: boolean }) {
+  const t = useT();
   return (
     <section className="cx-cfg-dev cx-cfg-wait">
       <div className="cx-cfg-wait-steps">
         <PairSteps serial={serial} />
-        {slow && <p className="cx-first-foot">Not in the search? Loxone Config only finds servers on the Miniserver&rsquo;s own network.</p>}
+        {slow && <p className="cx-first-foot">{t('arrival.notFound')}</p>}
       </div>
     </section>
   );

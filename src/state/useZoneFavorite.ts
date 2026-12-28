@@ -16,6 +16,7 @@
  * are the same state, so they cannot disagree about whether something is saved.
  */
 import { useCallback } from 'react';
+import { t } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 import { useZoneCollection } from '@/state/useZoneCollection';
 import type { ApiFavorite, ApiFavorites, ApiZoneState } from '@/api/types';
@@ -52,7 +53,7 @@ export function useZoneFavorite(zone: ApiZoneState | null): ZoneFavorite {
     if (zoneId === null || !sourceId) {
       return;
     }
-    const name = zone?.track?.title || zone?.source?.name || 'Favourite';
+    const name = zone?.track?.title || zone?.source?.name || t('useZoneFavorite.fallbackName');
     const promise = saved
       ? api.removeFavorite(zoneId, saved.id)
       : api.addFavorite(zoneId, sourceId, name);

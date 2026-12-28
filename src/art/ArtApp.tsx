@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApi, useServer } from '@/state/ServerContext';
+import { locale, useT } from '@/i18n';
 import { useSelectedZone } from '@/state/useSelectedZone';
 import { useFirstRun } from '@/state/FirstRunContext';
 import { useSession } from '@/state/SessionContext';
@@ -125,6 +126,7 @@ type Sheet = null | 'rooms' | 'queue' | 'more';
 
 export function ArtApp() {
   const api = useApi();
+  const t = useT();
   const { zones: serverZones, status, synced, content } = useServer();
   const local = useLocalPlayback();
 
@@ -486,7 +488,7 @@ export function ArtApp() {
     void api
       .handoff(payload.zoneId, target.zoneId)
       .then(() => select(target.zoneId))
-      .catch(() => setDropSaid('that room would not take it'));
+      .catch(() => setDropSaid(t('artApp.dropRefused')));
   });
 
   /* A refusal is worth one sentence and then silence. */
@@ -851,7 +853,7 @@ export function ArtApp() {
                         room: item.room,
                         service: item.service
                           ? (services.find((service) => service.id === item.service || item.service.startsWith(`${service.id}@`))?.name ?? '')
-                          : 'Library',
+                          : t('artApp.library'),
                         play: () => zone && void api.play(zone.id, item.source),
                       }))}
                       roomless={roomless}
@@ -886,7 +888,7 @@ export function ArtApp() {
                           ? () => {
                               const who = musicOf(zone, zones);
                               if (!who) return;
-                              const name = window.prompt('Name this moment', who.track?.title || who.source?.name || '');
+                              const name = window.prompt(t('artApp.nameMoment'), who.track?.title || who.source?.name || '');
                               if (name?.trim()) save(who, zones, name.trim());
                             }
                           : undefined
@@ -1126,7 +1128,7 @@ export function ArtApp() {
       {idle && rest === 'record' && nextUp && (
         <span className="cx-idle-next" aria-hidden="true">
           {nextUp.cover && <i className="cx-idle-next-cov" style={{ backgroundImage: nextUp.cover }} />}
-          <i className="cx-idle-next-lbl mono">up next</i>
+          <i className="cx-idle-next-lbl mono">{t('artApp.upNext')}</i>
           <i className="cx-idle-next-txt">{nextUp.title}</i>
         </span>
       )}
@@ -1151,7 +1153,7 @@ export function ArtApp() {
           </span>
           {!firstRun && !roomless && (
             <button type="button" className="cx-room-btn mono" onClick={() => setSheet('rooms')}>
-              {cur.name || 'rooms'}
+              {cur.name || t('artApp.rooms')}
               {cur.grouped && <i className="cx-top-room-plus"> +{cur.groupExtra}</i>}
               <ChevronGlyph size={13} />
             </button>
@@ -1246,7 +1248,7 @@ export function ArtApp() {
       {phone && !firstRun && (
         <nav className="cx-bnav">
           <NavTab
-            label="home"
+            label={t('artApp.nav.home')}
             on={view.kind === 'home' && !playerOpen}
             onClick={() => {
               setPlayerOpen(false);
@@ -1256,7 +1258,7 @@ export function ArtApp() {
             <HomeGlyph size={19} />
           </NavTab>
           <NavTab
-            label="music"
+            label={t('artApp.nav.music')}
             on={view.kind === 'browse' && !playerOpen}
             onClick={() => {
               setPlayerOpen(false);
@@ -1270,7 +1272,7 @@ export function ArtApp() {
            * either: the room's name at the top of every screen opens the same sheet, and two doors to
            * one place made the rooms look like two things. Three: where you start, what there is, the rest.
            */}
-          <NavTab label="more" on={sheet === 'more'} onClick={() => setSheet('more')}>
+          <NavTab label={t('artApp.nav.more')} on={sheet === 'more'} onClick={() => setSheet('more')}>
             <MoreGlyph size={19} />
           </NavTab>
         </nav>
@@ -1281,7 +1283,7 @@ export function ArtApp() {
         <div
           className="cx-roompop cx-youpop"
           role="dialog"
-          aria-label="Signed in"
+          aria-label={t('artApp.signedIn')}
           data-leaving={youPopOut.leaving || undefined}
           style={{ right: popRight }}
         >
@@ -1294,7 +1296,7 @@ export function ArtApp() {
         <div
           className="cx-roompop"
           role="dialog"
-          aria-label="Rooms"
+          aria-label={t('artApp.roomsTitle')}
           data-leaving={roomsPopOut.leaving || undefined}
           style={{ right: popRight }}
         >
@@ -1312,7 +1314,7 @@ export function ArtApp() {
       {/* --- sheets --- */}
       <Sheet
         open={phone && sheet === 'rooms'}
-        title="Rooms"
+        title={t('artApp.roomsTitle')}
         onClose={() => setSheet(null)}
         headless
       >
@@ -1333,7 +1335,7 @@ export function ArtApp() {
       {/* The room's sheet: its head names the room, and says one thing about the list that is up. */}
       <Sheet
         open={sheet === 'queue'}
-        title={cur.name || 'This room'}
+        title={cur.name || t('artApp.thisRoom')}
         onClose={() => setSheet(null)}
         steady
         aside={
@@ -1342,7 +1344,7 @@ export function ArtApp() {
           ) : roomTabNow === 'earlier' ? (
             <EarlierAside held={earlier.held} onClear={earlier.clear} onUndo={earlier.undo} />
           ) : roomTabNow === 'next' && upNextTotal > 0 ? (
-            <span className="cx-sheet-tab-static mono">{upNextTotal} to come</span>
+            <span className="cx-sheet-tab-static mono">{t('artApp.toCome', { count: upNextTotal })}</span>
           ) : undefined
         }
       >
@@ -1365,7 +1367,7 @@ export function ArtApp() {
         )}
       </Sheet>
 
-      <Sheet open={sheet === 'more'} title="Player" onClose={() => setSheet(null)}>
+      <Sheet open={sheet === 'more'} title={t('artApp.more.title')} onClose={() => setSheet(null)}>
         <div className="cx-more">
           {/*
            * Shuffle and repeat, on the one screen where they had nowhere else to be.
@@ -1382,10 +1384,10 @@ export function ArtApp() {
                 className="cx-more-row"
                 onClick={() => void api.setShuffle(music.id, !cur.shuffle)}
               >
-                <span className="cx-more-name">Shuffle</span>
-                <span className="cx-more-sub mono">play the queue out of order</span>
+                <span className="cx-more-name">{t('artApp.more.shuffle')}</span>
+                <span className="cx-more-sub mono">{t('artApp.more.shuffleSub')}</span>
                 <span className="cx-more-state mono" data-on={cur.shuffle || undefined}>
-                  {cur.shuffle ? 'on' : 'off'}
+                  {cur.shuffle ? t('artApp.more.on') : t('artApp.more.off')}
                 </span>
               </button>
               <button
@@ -1393,18 +1395,18 @@ export function ArtApp() {
                 className="cx-more-row"
                 onClick={() => void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
               >
-                <span className="cx-more-name">Repeat</span>
-                <span className="cx-more-sub mono">start again at the end</span>
+                <span className="cx-more-name">{t('artApp.more.repeat')}</span>
+                <span className="cx-more-sub mono">{t('artApp.more.repeatSub')}</span>
                 <span className="cx-more-state mono" data-on={cur.repeat || undefined}>
-                  {cur.repeat ? 'on' : 'off'}
+                  {cur.repeat ? t('artApp.more.on') : t('artApp.more.off')}
                 </span>
               </button>
             </>
           )}
 
           <button type="button" className="cx-more-row" onClick={() => { setSheet(null); openBrowse({ tab: 'inputs' }); }}>
-            <span className="cx-more-name">Inputs</span>
-            <span className="cx-more-sub mono">line-in, turntable, anything wired</span>
+            <span className="cx-more-name">{t('artApp.more.inputs')}</span>
+            <span className="cx-more-sub mono">{t('artApp.more.inputsSub')}</span>
             <span className="cx-more-go">
               <ForwardGlyph size={15} />
             </span>
@@ -1428,8 +1430,8 @@ export function ArtApp() {
                 openSignal();
               }}
             >
-              <span className="cx-more-name">Signal</span>
-              <span className="cx-more-sub mono">what happened to the audio on its way here</span>
+              <span className="cx-more-name">{t('artApp.more.signal')}</span>
+              <span className="cx-more-sub mono">{t('artApp.more.signalSub')}</span>
               <span className="cx-more-go">
                 <ForwardGlyph size={15} />
               </span>
@@ -1446,8 +1448,8 @@ export function ArtApp() {
                 setView({ kind: 'server' });
               }}
             >
-              <span className="cx-more-name">Server</span>
-              <span className="cx-more-sub mono">access, accounts, this Sonn</span>
+              <span className="cx-more-name">{t('artApp.more.server')}</span>
+              <span className="cx-more-sub mono">{t('artApp.more.serverSub')}</span>
               <span className="cx-more-go">
                 <ForwardGlyph size={15} />
               </span>
@@ -1456,12 +1458,12 @@ export function ArtApp() {
           {/* Leaving, under the name it leaves as: the desk's `YouPanel`, as one row. */}
           {session && (
             <button type="button" className="cx-more-row" onClick={session.signOut}>
-              <span className="cx-more-name">Sign out</span>
-              <span className="cx-more-sub mono">signed in as {session.username}</span>
+              <span className="cx-more-name">{t('artApp.more.signOut')}</span>
+              <span className="cx-more-sub mono">{t('artApp.more.signedInAs', { name: session.username })}</span>
             </button>
           )}
           <p className="cx-more-foot mono">
-            {zones.length} room{zones.length === 1 ? '' : 's'} · {status === 'open' ? 'connected' : 'reconnecting'}
+            {status === 'open' ? t('artApp.more.footConnected', { count: zones.length }) : t('artApp.more.footReconnecting', { count: zones.length })}
           </p>
         </div>
       </Sheet>
@@ -1615,12 +1617,13 @@ function Welcome({
     open: () => void;
   }>;
 }) {
+  const t = useT();
   return (
     <div className="cx-welcome">
       {/* The day, above the greeting, in the eyebrow's voice: a home screen is also the thing on the
           wall you glance at in the morning. */}
       <span className="cx-welcome-date mono">{todayLabel()}</span>
-      <h1 className="disp cx-welcome-greet">{greetingText}.</h1>
+      <h1 className="disp cx-welcome-greet">{t('artApp.welcome.greeting', { greeting: greetingText })}</h1>
 
       {/*
        * The house, first: every room on a line of its own. A room with a record shows its sleeve, the
@@ -1629,7 +1632,7 @@ function Welcome({
        */}
       {house.length > 1 && (
         <section className="cx-hsec">
-          <HomeSec label="the house" right={`${playing} of ${rooms} playing`} />
+          <HomeSec label={t('artApp.welcome.house')} right={t('artApp.welcome.playingOf', { playing, count: rooms })} />
           <div className="cx-hrooms">
             {house.map((room) => (
               <button
@@ -1645,7 +1648,7 @@ function Welcome({
                 </span>
                 <span className="cx-hroom-txt">
                   <span className="cx-hroom-name mono">{room.name}</span>
-                  <span className="cx-hroom-track">{room.title || (room.off ? 'off' : 'quiet')}</span>
+                  <span className="cx-hroom-track">{room.title || (room.off ? t('artApp.welcome.off') : t('artApp.welcome.quiet'))}</span>
                 </span>
                 {room.playing && <Bars />}
                 {room.pct !== null && (
@@ -1660,7 +1663,7 @@ function Welcome({
       )}
 
       {/* What came into the house lately, under the house: the house's too, and nobody's room. */}
-      <Shelf label="added lately" items={added} all={onAllAdded} />
+      <Shelf label={t('artApp.welcome.addedLately')} items={added} all={onAllAdded} />
 
       {/* The ways in, as words. */}
       <div className="cx-welcome-shortcuts mono">
@@ -1670,13 +1673,13 @@ function Welcome({
           </button>
         ))}
         <button type="button" onClick={onInputs}>
-          inputs
+          {t('artApp.welcome.inputs')}
         </button>
       </div>
 
       {/* Nothing of one room here: what a room keeps and what it played are in that room's sheet
           (`RoomSheet`). A scene is the house's — it brings its own rooms and volumes with it. */}
-      <Shelf label="set the scene" items={scenes} />
+      <Shelf label={t('artApp.welcome.setScene')} items={scenes} />
 
       {/* Once, quietly, at the foot of the screen the app opens onto — under the music, never over
           it. See `InstallHint`. */}
@@ -1696,12 +1699,13 @@ function Shelf({
   /** The rest of it, where there is more than the shelf holds. */
   all?: () => void;
 }) {
+  const t = useT();
   if (items.length === 0) {
     return null;
   }
   return (
     <section className="cx-hsec">
-      <HomeSec label={label} {...(all ? { right: 'all ›', onRight: all } : {})} />
+      <HomeSec label={label} {...(all ? { right: t('artApp.welcome.all'), onRight: all } : {})} />
       <div className="cx-pick">
         {items.map((item) => (
           <button type="button" className="cx-pick-item" key={item.key} onClick={item.play}>
@@ -1736,5 +1740,5 @@ function HomeSec({ label, right, onRight }: { label: string; right?: string; onR
 
 /** `Thursday 10 September` — the day, the way it is said, not the way it is stored. */
 function todayLabel(now = new Date()): string {
-  return now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }

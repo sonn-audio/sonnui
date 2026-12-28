@@ -9,6 +9,7 @@
  * that ended and what Tidal sends (in the account). Told in words, never in a colour.
  */
 import type { ApiClient, Condition, StoredService, TidalQuality, YtMusicStatus } from '@/api/client';
+import { t } from '@/i18n';
 
 /**
  * What is wrong: in a few words for a row, and in a sentence for the page that mends it.
@@ -39,7 +40,7 @@ export async function readHealth(api: ApiClient, accounts: StoredService[]): Pro
   };
 }
 
-const SENT: Record<TidalQuality, string> = { LOW: '96 kbps', HIGH: '320 kbps', LOSSLESS: 'CD quality', HI_RES_LOSSLESS: 'hi-res' };
+const sent = (quality: TidalQuality): string => t(`health.quality.${quality}`);
 const RANK: TidalQuality[] = ['LOW', 'HIGH', 'LOSSLESS', 'HI_RES_LOSSLESS'];
 
 /** What is wrong with an account, or null when nothing the server knows of is. */
@@ -48,18 +49,17 @@ export function troubleOf(account: StoredService, health: Health): Trouble | nul
   if (account.provider === 'ytmusic' && (cookie?.state === 'expired' || cookie?.state === 'invalid')) {
     return {
       signIn: true,
-      line: 'sign in again: the cookie ran out',
-      say:
-        cookie.state === 'invalid' && cookie.message ? cookie.message : 'YouTube no longer accepts this cookie. Paste a new one, copied from a private window that you then close without signing out.',
+      line: t('health.cookieRanOut'),
+      say: cookie.state === 'invalid' && cookie.message ? cookie.message : t('health.cookieRefused'),
     };
   }
-  if (account.provider === 'tidal' && account.tidal?.refreshError) return { signIn: true, line: 'sign in again', say: 'Tidal ended the session. Sign in again.' };
-  if (health.refused.has(account.id)) return { signIn: true, line: 'sign in again', say: 'The service no longer accepts this account. Sign in again.' };
+  if (account.provider === 'tidal' && account.tidal?.refreshError) return { signIn: true, line: t('health.signInAgain'), say: t('health.tidalEnded') };
+  if (health.refused.has(account.id)) return { signIn: true, line: t('health.signInAgain'), say: t('health.accountRefused') };
   if (account.provider === 'tidal') {
     const asked = account.tidalQuality ?? 'LOSSLESS';
-    const sent = account.tidal?.deliveredQuality;
-    if (sent && RANK.indexOf(sent) < RANK.indexOf(asked)) {
-      return { signIn: false, line: `plays at ${SENT[sent]}, not ${SENT[asked]}`, say: `Tidal sends this account ${SENT[sent]}: its plan goes no higher than that.` };
+    const delivered = account.tidal?.deliveredQuality;
+    if (delivered && RANK.indexOf(delivered) < RANK.indexOf(asked)) {
+      return { signIn: false, line: t('health.playsAt', { sent: sent(delivered), asked: sent(asked) }), say: t('health.tidalSends', { sent: sent(delivered) }) };
     }
   }
   return null;

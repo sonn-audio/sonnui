@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiRecentItem } from '@/api/types';
 import { useApi } from '@/state/ServerContext';
+import { useT } from '@/i18n';
 
 /** How long a cleared history can be taken back. */
 const UNDO_MS = 6000;
@@ -81,16 +82,17 @@ export function useClearEarlier(
  * moment after, take that back. Shared by the room's sheet and the list under the record.
  */
 export function EarlierAside({ held, onClear, onUndo }: { held: boolean; onClear: () => void; onUndo: () => void }) {
+  const t = useT();
   return held ? (
     <span className="cx-kept-said mono" role="status">
-      <span className="cx-kept-said-what">earlier cleared</span>
+      <span className="cx-kept-said-what">{t('useClearEarlier.cleared')}</span>
       <button type="button" className="cx-qsec-act mono" onClick={onUndo}>
-        undo
+        {t('useClearEarlier.undo')}
       </button>
     </span>
   ) : (
     <button type="button" className="cx-qsec-act mono" onClick={onClear}>
-      clear
+      {t('useClearEarlier.clear')}
     </button>
   );
 }

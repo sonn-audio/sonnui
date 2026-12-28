@@ -1,2 +1,13 @@
 /** The English texts of player; one JSON file per screen. */
-export default {};
+import artApp from './player/artApp.json';
+import channels from './player/channels.json';
+import house from './player/house.json';
+import rail from './player/rail.json';
+import shell from './player/shell.json';
+import stage from './player/stage.json';
+import useClearEarlier from './player/useClearEarlier.json';
+import useCur from './player/useCur.json';
+import vu from './player/vu.json';
+import wall from './player/wall.json';
+
+export default { artApp, channels, house, rail, shell, stage, useClearEarlier, useCur, vu, wall };

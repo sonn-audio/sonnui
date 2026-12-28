@@ -7,6 +7,7 @@
  * `ApiStreamFormat` — rather than as components.
  */
 import type { ApiStreamFormat } from '@/api/types';
+import { t } from '@/i18n';
 
 /** Codecs that carry every bit of the source. Used only to label, never to hide anything. */
 const LOSSLESS = new Set(['pcm', 'flac', 'alac', 'wav', 'aiff', 'dsd']);
@@ -56,9 +57,9 @@ export function describeFormat(format: ApiStreamFormat): string {
     parts.push(`${format.bitDepth}-bit`);
   }
   if (format.channels === 1) {
-    parts.push('mono');
+    parts.push(t('streamFormat.mono'));
   } else if (format.channels > 2) {
-    parts.push(`${format.channels} channels`);
+    parts.push(t('streamFormat.channels', { count: format.channels }));
   }
   return parts.join(' · ');
 }

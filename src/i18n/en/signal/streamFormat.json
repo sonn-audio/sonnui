@@ -1,0 +1,4 @@
+{
+  "mono": "mono",
+  "channels": { "one": "{count} channel", "other": "{count} channels" }
+}

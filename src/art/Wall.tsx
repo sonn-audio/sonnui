@@ -5,6 +5,7 @@
  * At rest the house is a gallery — see `Gallery`.
  */
 import { useApi } from '@/state/ServerContext';
+import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { mainTitle } from '@/lib/title';
@@ -38,6 +39,7 @@ export function Gallery({
   onLeave: () => void;
 }) {
   const api = useApi();
+  const t = useT();
   return (
     <div
       className="cx-gallery"
@@ -80,7 +82,7 @@ export function Gallery({
                 {music.track?.artist && <span className="cx-gal-artist">{music.track.artist}</span>}
               </>
             ) : (
-              <span className="cx-gal-artist">{off ? 'off' : 'quiet'}</span>
+              <span className="cx-gal-artist">{off ? t('wall.off') : t('wall.quiet')}</span>
             )}
             {pct !== null && (
               <span className="cx-gal-prog" aria-hidden="true">

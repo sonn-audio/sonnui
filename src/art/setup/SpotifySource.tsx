@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SoloistStatus } from '@/api/client';
 import { Btn, Group, Input, Item, Lead, Note, OutBtn, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Toggle, brand, refused } from '@/art/setup/parts';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 const DASHBOARD_URL = 'https://developer.spotify.com/dashboard';
@@ -48,6 +49,7 @@ function masked(id: string): string {
 
 /** Copies a value, and says so for a moment. */
 function Copy({ text }: { text: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return undefined;
@@ -62,13 +64,14 @@ function Copy({ text }: { text: string }) {
         setCopied(true);
       }}
     >
-      {copied ? 'Copied' : 'Copy'}
+      {t(copied ? 'spotifySource.copied' : 'spotifySource.copy')}
     </Btn>
   );
 }
 
 export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const api = useApi();
+  const t = useT();
   const [page, setPage] = useState<Page>('main');
   const [clientId, setClientId] = useState('');
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -169,10 +172,10 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
     !read || !status
       ? null
       : appDone && playerDone && anyPlays
-        ? { text: 'Plays in your rooms', ok: true }
+        ? { text: t('spotifySource.playsInRooms'), ok: true }
         : left > 0
-          ? { text: `Not set up yet · ${left} ${left === 1 ? 'step' : 'steps'} to go`, ok: false }
-          : { text: 'Not playing yet · sign an account in', ok: false };
+          ? { text: t('spotifySource.notSetUp', { count: left }), ok: false }
+          : { text: t('spotifySource.notPlaying'), ok: false };
 
   /* Signing in runs the player, so without a key or a program it cannot be offered. */
   const blocked = !status ? null : !hasKey ? 'no-key' : !present ? 'no-program' : null;
@@ -200,7 +203,7 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
           return;
         }
       }
-      setSaid('Spotify did not come back. Add the account again.');
+      setSaid(t('spotifySource.noReturn'));
     } catch (err) {
       tab?.close();
       setSaid(refused(err));
@@ -232,43 +235,43 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
 
   const main = (
     <>
-      <Group label="setup">
+      <Group label={t('spotifySource.setup')}>
         <Item
           lead={<Lead done={appDone} n={1} />}
-          name="Spotify app"
-          desc="The app accounts sign in through"
-          value={appDone ? `Client ID ${masked(clientId)}` : 'Not set'}
+          name={t('spotifySource.spotifyApp')}
+          desc={t('spotifySource.appDesc')}
+          value={appDone ? t('spotifySource.clientIdValue', { id: masked(clientId) }) : t('spotifySource.notSet')}
           onOpen={() => go('app')}
         />
         <Item
           lead={<Lead done={playerDone} n={2} />}
-          name="Player"
-          desc="Spotify Soloist, which every room plays through"
-          value={!status ? '' : !hasKey ? 'No key' : !present ? 'No program' : expired ? 'Expired' : `${version} · ${days ?? 0} days`}
+          name={t('spotifySource.player')}
+          desc={t('spotifySource.playerDesc')}
+          value={!status ? '' : !hasKey ? t('spotifySource.noKey') : !present ? t('spotifySource.noProgram') : expired ? t('spotifySource.expired') : t('spotifySource.versionDays', { version, count: days ?? 0 })}
           onOpen={() => go('player')}
         />
       </Group>
-      {expiringSoon && !selfUpdating && <Note text="The player stops working soon: download a newer build and upload it under Player." alert />}
+      {expiringSoon && !selfUpdating && <Note text={t('spotifySource.expiringSoon')} alert />}
 
-      <Group label="accounts">
+      <Group label={t('spotifySource.accounts')}>
         {accounts.map((account) => {
           const at = byId.get(account.id);
           const waiting = signingIn === account.id;
           const ready = at?.paired === true;
           const failed = at?.pairing?.state === 'failed';
           const desc = waiting
-            ? `Waiting — pick “${at?.pairing?.deviceName ?? 'this server'}” in Spotify's device list on your phone`
+            ? t('spotifySource.waitingPick', { device: at?.pairing?.deviceName ?? t('spotifySource.thisServer') })
             : failed
               ? at?.pairing?.error === 'wrong_account'
-                ? `Signed in as ${at.pairing.username ?? ''}, a different account. Sign in again from the right one.`
-                : 'Nobody picked it in time. Try again.'
+                ? t('spotifySource.wrongAccount', { name: at.pairing.username ?? '' })
+                : t('spotifySource.notPicked')
               : blocked === 'no-key'
-                ? 'Cannot play until the player has its key'
+                ? t('spotifySource.needsKey')
                 : blocked === 'no-program'
-                  ? 'Cannot play until the player has its program'
+                  ? t('spotifySource.needsProgram')
                   : ready
-                    ? 'Can play in your rooms'
-                    : 'Can browse, not play yet — sign in once from your Spotify app';
+                    ? t('spotifySource.canPlay')
+                    : t('spotifySource.canBrowse');
           return (
             <Item
               key={account.id}
@@ -278,7 +281,7 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
                 <>
                   {waiting ? (
                     <Btn busy={busy === `sign:${account.id}`} onClick={() => void run(`sign:${account.id}`, () => api.soloistSignIn(account.id, true))}>
-                      Stop waiting
+                      {t('spotifySource.stopWaiting')}
                     </Btn>
                   ) : (
                     <Btn
@@ -287,7 +290,7 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
                       disabled={blocked !== null || signingIn !== null}
                       onClick={() => void run(`sign:${account.id}`, () => api.soloistSignIn(account.id))}
                     >
-                      {ready ? 'Sign in again' : 'Sign in to play'}
+                      {t(ready ? 'spotifySource.signInAgain' : 'spotifySource.signInToPlay')}
                     </Btn>
                   )}
                   <Btn
@@ -300,7 +303,7 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
                       })
                     }
                   >
-                    Remove
+                    {t('spotifySource.remove')}
                   </Btn>
                 </>
               }
@@ -310,24 +313,24 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
         <Item
           name={
             <button type="button" className="cx-sx-add" onClick={() => void addAccount()} disabled={!appDone || adding}>
-              + Add an account
+              {t('spotifySource.addAccount')}
             </button>
           }
-          desc={adding ? 'Sign in in the tab that opened, then come back here.' : appDone ? (accounts.length === 0 ? 'Each account then signs in once to play' : undefined) : 'Set up the Spotify app first'}
+          desc={adding ? t('spotifySource.inTab') : appDone ? (accounts.length === 0 ? t('spotifySource.eachSignsIn') : undefined) : t('spotifySource.appFirst')}
         />
       </Group>
 
       {status && (
-        <Group label="playback">
+        <Group label={t('spotifySource.playback')}>
           <Item
-            name="Lossless"
-            desc="Off plays Very high, 320 kbps. From the next track."
+            name={t('spotifySource.lossless')}
+            desc={t('spotifySource.losslessDesc')}
             control={<Toggle on={status.lossless !== false} busy={busy === 'lossless'} onChange={(next) => void run('lossless', () => api.soloistSettings({ lossless: next }))} />}
           />
           {status.takeOver !== undefined && (
             <Item
-              name="Take over Spotify playing elsewhere"
-              desc={status.takeOver ? 'A room takes the account from a phone or speaker' : 'A room waits while the account plays elsewhere'}
+              name={t('spotifySource.takeOver')}
+              desc={t(status.takeOver ? 'spotifySource.takeOverOn' : 'spotifySource.takeOverOff')}
               control={<Toggle on={status.takeOver} busy={busy === 'takeOver'} onChange={(next) => void run('takeOver', () => api.soloistSettings({ takeOver: next }))} />}
             />
           )}
@@ -335,31 +338,37 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
       )}
 
       {status && (selfUpdating || builds.length > 0) && (
-        <Group label="updates">
+        <Group label={t('spotifySource.updates')}>
           {selfUpdating && status.autoUpdate !== undefined && (
             <Item
-              name="New versions automatically"
-              desc={autoUpdate ? 'Put to use as soon as Spotify publishes one' : 'A new one waits here until you pick it'}
+              name={t('spotifySource.autoNew')}
+              desc={t(autoUpdate ? 'spotifySource.autoOn' : 'spotifySource.autoOff')}
               control={<Toggle on={autoUpdate} busy={busy === 'auto'} onChange={(next) => void run('auto', () => api.soloistSettings({ autoUpdate: next }))} />}
             />
           )}
           {newer && (
             <Item
-              name={`Version ${newer} is available`}
+              name={t('spotifySource.versionAvailable', { version: newer })}
               control={
                 <Btn go busy={busy === `use:${newer}`} onClick={() => void run(`use:${newer}`, () => api.useSoloistVersion(newer))}>
-                  Use it
+                  {t('spotifySource.useIt')}
                 </Btn>
               }
             />
           )}
-          {builds.length > 0 && <Item name="Versions" value={`${active?.version ?? version} in use${builds.length > 1 ? ` · ${builds.length - 1} kept` : ''}`} onOpen={() => go('versions')} />}
+          {builds.length > 0 && (
+            <Item
+              name={t('spotifySource.versions')}
+              value={builds.length > 1 ? t('spotifySource.inUseKept', { version: active?.version ?? version, kept: builds.length - 1 }) : t('spotifySource.inUse', { version: active?.version ?? version })}
+              onOpen={() => go('versions')}
+            />
+          )}
         </Group>
       )}
       {pinnedExpiring && (
         <Note
           alert
-          text={`${active?.version ?? version} expires ${pinnedDays === 1 ? 'tomorrow' : `in ${pinnedDays} days`} and can't be renewed. Then the newest version is put to use and automatic updates go back on.`}
+          text={pinnedDays === 1 ? t('spotifySource.pinnedTomorrow', { version: active?.version ?? version }) : t('spotifySource.pinnedIn', { version: active?.version ?? version, count: pinnedDays })}
         />
       )}
     </>
@@ -369,23 +378,23 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
     <SubPage
       back={() => go('main')}
       backTo="Spotify"
-      title="Spotify app"
-      lead="Spotify wants an app of your own. Create one in the dashboard with the details below, then paste its Client ID here. No client secret needed."
+      title={t('spotifySource.spotifyApp')}
+      lead={t('spotifySource.appLead')}
     >
       {appDone && (
-        <Group label="in use">
-          <Item name="Client ID" value={<span className="cx-sx-mono">{masked(clientId)}</span>} />
+        <Group label={t('spotifySource.inUseGroup')}>
+          <Item name={t('spotifySource.clientId')} value={<span className="cx-sx-mono">{masked(clientId)}</span>} />
         </Group>
       )}
-      <Group label="1 · create the app">
-        <Item name="Spotify dashboard" desc="developer.spotify.com" control={<OutBtn href={DASHBOARD_URL}>Open</OutBtn>} />
-        <Item name="App name" desc={<span className="cx-sx-mono">sonn-core</span>} control={<Copy text="sonn-core" />} />
-        <Item name="Redirect URI" desc={<span className="cx-sx-mono">{REDIRECT_URI}</span>} control={<Copy text={REDIRECT_URI} />} />
-        <Item name="APIs" desc="Web API and Web Playback SDK" />
+      <Group label={t('spotifySource.createApp')}>
+        <Item name={t('spotifySource.dashboard')} desc="developer.spotify.com" control={<OutBtn href={DASHBOARD_URL}>{t('spotifySource.open')}</OutBtn>} />
+        <Item name={t('spotifySource.appName')} desc={<span className="cx-sx-mono">sonn-core</span>} control={<Copy text="sonn-core" />} />
+        <Item name={t('spotifySource.redirectUri')} desc={<span className="cx-sx-mono">{REDIRECT_URI}</span>} control={<Copy text={REDIRECT_URI} />} />
+        <Item name={t('spotifySource.apis')} desc={t('spotifySource.apisDesc')} />
       </Group>
-      <Group label={`2 · paste its client id`}>
-        <Item name={appDone ? 'New Client ID' : 'Client ID'} desc="32 characters, under the app's name in the dashboard">
-          <Input value={typedId} onChange={setTypedId} placeholder="e.g. 26faeb2006ba44ed89ac34f9344670e2" onEnter={() => void saveClientId()} />
+      <Group label={t('spotifySource.pasteId')}>
+        <Item name={t(appDone ? 'spotifySource.newClientId' : 'spotifySource.clientId')} desc={t('spotifySource.clientIdDesc')}>
+          <Input value={typedId} onChange={setTypedId} placeholder={t('spotifySource.clientIdPlaceholder')} onEnter={() => void saveClientId()} />
         </Item>
       </Group>
     </SubPage>
@@ -396,62 +405,66 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
     <SubPage
       back={() => go('main')}
       backTo="Spotify"
-      title="Player"
-      lead="Spotify Soloist is Spotify's own player for systems without a screen, and every room plays through it. Spotify lets nobody ship its key or program, so both are yours to provide."
+      title={t('spotifySource.player')}
+      lead={t('spotifySource.playerLead')}
     >
-      <Group label="your key">
+      <Group label={t('spotifySource.yourKey')}>
         {keySaved ? (
-          <Item name="Soloist API key" desc="Saved" control={<Btn onClick={() => setKeying(true)}>Replace</Btn>} />
+          <Item name={t('spotifySource.apiKey')} desc={t('spotifySource.saved')} control={<Btn onClick={() => setKeying(true)}>{t('spotifySource.replace')}</Btn>} />
         ) : (
           <>
-            <Item name="Create a key" desc="In the Spotify dashboard, with your Premium account" control={<OutBtn href={KEY_URL}>Open</OutBtn>} />
+            <Item name={t('spotifySource.createKey')} desc={t('spotifySource.createKeyDesc')} control={<OutBtn href={KEY_URL}>{t('spotifySource.open')}</OutBtn>} />
             <Item
-              name="Soloist API key"
-              desc="Paste it here"
+              name={t('spotifySource.apiKey')}
+              desc={t('spotifySource.pasteIt')}
               control={
                 <>
                   {hasKey && (
                     <Btn quiet onClick={() => setKeying(false)}>
-                      Cancel
+                      {t('spotifySource.cancel')}
                     </Btn>
                   )}
                   <Btn go busy={busy === 'key'} disabled={!apiKey.trim()} onClick={() => void saveKey()}>
-                    Save
+                    {t('spotifySource.save')}
                   </Btn>
                 </>
               }
             >
-              <Input value={apiKey} onChange={setApiKey} placeholder="Soloist API key" secret onEnter={() => void saveKey()} />
+              <Input value={apiKey} onChange={setApiKey} placeholder={t('spotifySource.apiKey')} secret onEnter={() => void saveKey()} />
             </Item>
           </>
         )}
       </Group>
-      <Group label="the program">
+      <Group label={t('spotifySource.theProgram')}>
         <Item
-          name="Soloist program"
+          name={t('spotifySource.program')}
           desc={
             present
-              ? `${version}, built for ${status?.hostArch ?? '?'}${selfUpdating ? '' : expired ? ' · stopped working' : typeof days === 'number' ? ` · ${days} days left` : ''}`
-              : selfUpdating
-                ? 'Being fetched from Spotify, a moment the first time'
-                : 'Not installed yet'
+              ? selfUpdating
+                ? t('spotifySource.builtFor', { version, arch: status?.hostArch ?? '?' })
+                : expired
+                  ? t('spotifySource.builtForStopped', { version, arch: status?.hostArch ?? '?' })
+                  : typeof days === 'number'
+                    ? t('spotifySource.builtForDays', { version, arch: status?.hostArch ?? '?', count: days })
+                    : t('spotifySource.builtFor', { version, arch: status?.hostArch ?? '?' })
+              : t(selfUpdating ? 'spotifySource.fetching' : 'spotifySource.notInstalled')
           }
           control={
             <Btn go={!present && !selfUpdating} busy={busy === 'program'} onClick={() => file.current?.click()}>
-              {selfUpdating ? 'Upload one instead' : present ? 'Replace' : 'Upload'}
+              {t(selfUpdating ? 'spotifySource.uploadInstead' : present ? 'spotifySource.replace' : 'spotifySource.upload')}
             </Btn>
           }
         />
         {selfUpdating ? (
           <Item
-            name="Kept up to date"
-            desc={`This server looks daily and installs a new build when Spotify publishes one.${status?.build?.checkedAt ? ` Last looked ${when(status.build.checkedAt)}.` : ''}`}
+            name={t('spotifySource.keptUpToDate')}
+            desc={status?.build?.checkedAt ? t('spotifySource.looksDailyLast', { when: when(status.build.checkedAt) }) : t('spotifySource.looksDaily')}
           />
         ) : (
           <Item
-            name="Uploaded by hand"
-            desc={`Spotify publishes no build for ${status?.hostArch ?? 'this machine'}. Upload the .tar.gz as downloaded, or the unpacked soloist file; a build works for 90 days.`}
-            control={<OutBtn href={DOWNLOAD_URL}>Download</OutBtn>}
+            name={t('spotifySource.byHand')}
+            desc={t('spotifySource.byHandDesc', { arch: status?.hostArch ?? t('spotifySource.thisMachine') })}
+            control={<OutBtn href={DOWNLOAD_URL}>{t('spotifySource.download')}</OutBtn>}
           />
         )}
       </Group>
@@ -473,16 +486,16 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
     <SubPage
       back={() => go('main')}
       backTo="Spotify"
-      title="Versions"
-      lead="The version in use, the last one that played and the two newest others are kept. Spotify only publishes its latest, so an older one can't be renewed and stops when it expires."
+      title={t('spotifySource.versions')}
+      lead={t('spotifySource.versionsLead')}
     >
       <Group>
         {builds.map((build) => {
           const gone = typeof build.expiresInDays === 'number' && build.expiresInDays < 0;
           const desc = [
-            build.active ? 'In use' : null,
-            typeof build.expiresInDays === 'number' ? (gone ? 'Expired' : build.expiresInDays === 0 ? 'Expires today' : `${build.expiresInDays} days left`) : null,
-            build.playedAt ? `played ${when(build.playedAt)}` : null,
+            build.active ? t('spotifySource.inUseWord') : null,
+            typeof build.expiresInDays === 'number' ? (gone ? t('spotifySource.expired') : build.expiresInDays === 0 ? t('spotifySource.expiresToday') : t('spotifySource.daysLeft', { count: build.expiresInDays })) : null,
+            build.playedAt ? t('spotifySource.played', { when: when(build.playedAt) }) : null,
           ]
             .filter(Boolean)
             .join(' · ');
@@ -495,7 +508,7 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
               control={
                 build.active || gone ? undefined : (
                   <Btn busy={busy === `use:${build.version}`} onClick={() => void run(`use:${build.version}`, () => api.useSoloistVersion(build.version))}>
-                    Use
+                    {t('spotifySource.use')}
                   </Btn>
                 )
               }
@@ -503,7 +516,7 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
           );
         })}
       </Group>
-      <Note text="Picking a version switches automatic updates off." />
+      <Note text={t('spotifySource.pickSwitchesOff')} />
     </SubPage>
   );
 
@@ -518,9 +531,9 @@ export function SpotifyPanel({ open, onClose }: { open: boolean; onClose: () => 
       foot={
         page === 'app' ? (
           <>
-            <Btn onClick={() => go('main')}>Cancel</Btn>
+            <Btn onClick={() => go('main')}>{t('spotifySource.cancel')}</Btn>
             <Btn go busy={busy === 'clientId'} disabled={!typedId.trim()} onClick={() => void saveClientId()}>
-              Save
+              {t('spotifySource.save')}
             </Btn>
           </>
         ) : undefined

@@ -18,6 +18,7 @@ import { PowerPage, powerSummary } from '@/art/setup/Power';
 import { BluetoothPage } from '@/art/setup/Bluetooth';
 import { RemotesPage } from '@/art/setup/Remotes';
 import { DevicePage } from '@/art/setup/Device';
+import { useT } from '@/i18n';
 
 export type SetupPage = 'bluetooth' | 'power' | 'remotes' | 'device';
 
@@ -25,7 +26,6 @@ export type SetupPage = 'bluetooth' | 'power' | 'remotes' | 'device';
 export type RoomTab = 'speaker' | 'inputs' | 'sound' | 'control';
 
 const TABS: RoomTab[] = ['speaker', 'inputs', 'sound', 'control'];
-const TAB_NAMES: Record<RoomTab, string> = { speaker: 'Speaker', inputs: 'Inputs', sound: 'Sound', control: 'Control' };
 
 /** What every page of the setup is given: the room as it is set up, and the way to change it. */
 export type SetupProps = {
@@ -47,6 +47,7 @@ const DEVICES_MS = 5000;
 export function RoomSetup({ zone }: { zone: ApiZoneState }) {
   const [tab, setTabNow] = useState<RoomTab>('speaker');
   const api = useApi();
+  const t = useT();
   const [config, setConfig] = useState<RoomsConfig | null>(null);
   const [devices, setDevices] = useState<SonnDevice[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
@@ -57,9 +58,9 @@ export function RoomSetup({ zone }: { zone: ApiZoneState }) {
       setConfig(await api.roomsConfig());
       setFailed(null);
     } catch (err) {
-      setFailed(err instanceof Error ? err.message : 'The setup could not be read.');
+      setFailed(err instanceof Error ? err.message : t('roomSetup.unreadable'));
     }
-  }, [api]);
+  }, [api, t]);
   const reloadDevices = useCallback(async (): Promise<void> => {
     setDevices(await api.sonnClients().catch(() => []));
   }, [api]);
@@ -77,7 +78,7 @@ export function RoomSetup({ zone }: { zone: ApiZoneState }) {
    * has to fade in where it stands. */
   const room = config?.zones?.find((entry) => entry.id === zone.id);
   if (!config || !room) {
-    return <p className="cx-set-say cx-set-wait">{failed ? failed : 'Reading how this room is set up…'}</p>;
+    return <p className="cx-set-say cx-set-wait">{failed ? failed : t('roomSetup.reading')}</p>;
   }
 
   const save = async (patch: Partial<RoomConfig>): Promise<void> => {
@@ -97,10 +98,10 @@ export function RoomSetup({ zone }: { zone: ApiZoneState }) {
     );
   return (
     <>
-      <nav className="cx-room-tabs" aria-label={`${room.name}: its setup`}>
+      <nav className="cx-room-tabs" aria-label={t('roomSetup.tabsLabel', { room: room.name })}>
         {TABS.map((word) => (
           <button type="button" key={word} className="cx-room-tab" data-on={tab === word || undefined} aria-current={tab === word || undefined} onClick={() => setTabNow(word)}>
-            {TAB_NAMES[word]}
+            {t(`roomSetup.tabs.${word}`)}
           </button>
         ))}
       </nav>
@@ -114,6 +115,7 @@ export function RoomSetup({ zone }: { zone: ApiZoneState }) {
 function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open: (page: SetupPage) => void }) {
   const { config, room, save, open, part } = props;
   const api = useApi();
+  const t = useT();
   const { busy, said, run } = useChange();
   const [soloist, setSoloist] = useState(false);
   const [controllers, setControllers] = useState<{ id: string; label: string }[]>([]);
@@ -141,7 +143,7 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
   const controller = room.state?.controller ?? 'internal';
   const controllerOptions: Option<string>[] = (controllers.length ? controllers : [{ id: 'internal', label: 'Internal' }]).map((entry) => ({
     value: entry.id,
-    label: entry.id === 'internal' ? 'Sonn itself' : entry.label,
+    label: entry.id === 'internal' ? t('roomSetup.sonnItself') : entry.label,
     disabled: controllerRefused(entry.id, output),
   }));
 
@@ -153,10 +155,10 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
     <div className="cx-set">
       {part === 'inputs' && (
         <>
-      <Row name="AirPlay" note="from iPhone, Mac and Apple TV" on={inputs.airplay?.enabled === true} act={<Toggle on={inputs.airplay?.enabled === true} busy={busy === 'airplay'} onChange={(next) => void setInput('airplay', next)} />} />
+      <Row name="AirPlay" note={t('roomSetup.airplayNote')} on={inputs.airplay?.enabled === true} act={<Toggle on={inputs.airplay?.enabled === true} busy={busy === 'airplay'} onChange={(next) => void setInput('airplay', next)} />} />
       <Row
         name="Spotify Connect"
-        note={soloist ? 'always, while Soloist plays Spotify' : spotifyAccounts === 0 ? 'add a Spotify account under Music first' : 'from the Spotify app'}
+        note={soloist ? t('roomSetup.spotifySoloist') : spotifyAccounts === 0 ? t('roomSetup.spotifyNoAccount') : t('roomSetup.spotifyNote')}
         on={soloist || inputs.spotify?.enabled === true}
         act={
           <Toggle
@@ -167,8 +169,8 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
           />
         }
       />
-      <Row name="DLNA" note="from DLNA apps and controllers" on={inputs.dlna?.enabled === true} act={<Toggle on={inputs.dlna?.enabled === true} busy={busy === 'dlna'} onChange={(next) => void setInput('dlna', next)} />} />
-      <Row name="Bluetooth" note={bluetooth?.enabled ? 'on' : 'a phone pairs with the speaker'} on={bluetooth?.enabled === true} act={<Act onClick={() => open('bluetooth')}>{bluetooth?.enabled ? 'Open' : 'Set up'}</Act>} />
+      <Row name="DLNA" note={t('roomSetup.dlnaNote')} on={inputs.dlna?.enabled === true} act={<Toggle on={inputs.dlna?.enabled === true} busy={busy === 'dlna'} onChange={(next) => void setInput('dlna', next)} />} />
+      <Row name="Bluetooth" note={bluetooth?.enabled ? t('roomSetup.bluetoothOn') : t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} act={<Act onClick={() => open('bluetooth')}>{bluetooth?.enabled ? t('roomSetup.open') : t('roomSetup.setUp')}</Act>} />
       <Said text={said && ['airplay', 'spotify', 'dlna'].includes(said.what) ? said.text : null} />
         </>
       )}
@@ -176,21 +178,21 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
       {part === 'sound' && (
         <>
       <ChoiceRow
-        name="Equalizer"
+        name={t('roomSetup.equalizer')}
         value={eq}
         busy={busy === 'eq'}
-        lead="Where the equalizer set in the Loxone app is applied. Off keeps the bands without using them."
+        lead={t('roomSetup.equalizerLead')}
         options={[
-          { value: 'off', label: 'off' },
-          { value: 'builtin', label: 'built in' },
+          { value: 'off', label: t('roomSetup.equalizerOff') },
+          { value: 'builtin', label: t('roomSetup.equalizerBuiltIn') },
           { value: 'squeezelite-mr', label: 'Squeezelite Multi-Room' },
         ]}
         onPick={(provider) => void run('eq', () => save({ equalizer: { ...(room.equalizer ?? {}), provider } }))}
       />
       {eq === 'squeezelite-mr' && (
         <Field
-          name="Callback address"
-          note="of the Squeezelite Multi-Room plugin"
+          name={t('roomSetup.callback')}
+          note={t('roomSetup.callbackNote')}
           value={room.equalizer?.callbackUrl ?? ''}
           placeholder="http://loxberry/plugins/…"
           wide
@@ -198,8 +200,8 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
         />
       )}
       <Row
-        name="Volume back on pause"
-        note="to where the room starts"
+        name={t('roomSetup.resetVolume')}
+        note={t('roomSetup.resetVolumeNote')}
         on={room.playback?.resetVolumeOnPause === true}
         act={<Toggle on={room.playback?.resetVolumeOnPause === true} busy={busy === 'pause'} onChange={(next) => void run('pause', () => save({ playback: { ...(room.playback ?? {}), resetVolumeOnPause: next } }))} />}
       />
@@ -211,15 +213,15 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
       {part === 'control' && (
         <>
       <ChoiceRow
-        name="Kept by"
+        name={t('roomSetup.keptBy')}
         value={controller}
         busy={busy === 'controller'}
-        lead="Who knows what this room plays: Sonn itself, or the system its speaker belongs to, which then also tells Sonn what was played there."
+        lead={t('roomSetup.keptByLead')}
         options={controllerOptions}
         onPick={(next) => void run('controller', () => save({ state: { ...(room.state ?? {}), controller: next } }))}
       />
-      <Row name="Power" note={powerSummary(room, config)} on={Boolean(room.powerManager)} act={<Act onClick={() => open('power')}>Open</Act>} />
-      <Row name="Remotes" note={remote?.enabled ? `Beoremote ${remoteModels}` : 'none'} on={remote?.enabled === true} act={<Act onClick={() => open('remotes')}>Open</Act>} />
+      <Row name={t('roomSetup.power')} note={powerSummary(room, config)} on={Boolean(room.powerManager)} act={<Act onClick={() => open('power')}>{t('roomSetup.open')}</Act>} />
+      <Row name={t('roomSetup.remotes')} note={remote?.enabled ? `Beoremote ${remoteModels}` : t('roomSetup.none')} on={remote?.enabled === true} act={<Act onClick={() => open('remotes')}>{t('roomSetup.open')}</Act>} />
       <Said text={said?.what === 'controller' ? said.text : null} />
 
       {!loxone && <RemoveRoom room={room} />}
@@ -230,32 +232,35 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
 }
 
 /** The volumes a Loxone room keeps: set in the Loxone app, on the room, and only read here. */
+type VolumeWord = 'max' | 'default' | 'volstep' | 'bell' | 'buzzer' | 'tts' | 'alarm' | 'fire';
+
 function Volumes({ volumes }: { volumes: NonNullable<RoomConfig['volumes']> }) {
+  const t = useT();
   /* How the room plays, then how loud what the house says in it is: each a figure with its word. */
-  const groups: [string, number | undefined][][] = [
+  const groups: [VolumeWord, number | undefined][][] = [
     [
       ['max', volumes.maxVolume],
-      ['starts at', volumes.default],
-      ['step', volumes.volstep],
+      ['default', volumes.default],
+      ['volstep', volumes.volstep],
     ],
     [
       ['bell', volumes.bell],
       ['buzzer', volumes.buzzer],
-      ['speech', volumes.tts],
+      ['tts', volumes.tts],
       ['alarm', volumes.alarm],
       ['fire', volumes.fire],
     ],
   ];
   return (
-    <Row name="Volumes" note="set in the Loxone app, on the room">
+    <Row name={t('roomSetup.volumes')} note={t('roomSetup.volumesNote')}>
       <div className="cx-set-vols">
         {groups.map((group, index) => (
           <dl key={index}>
             {group
-              .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+              .filter((entry): entry is [VolumeWord, number] => typeof entry[1] === 'number')
               .map(([word, value]) => (
                 <div key={word}>
-                  <dt>{word}</dt>
+                  <dt>{t(`roomSetup.volume.${word}`)}</dt>
                   <dd>{value}</dd>
                 </div>
               ))}
@@ -269,20 +274,21 @@ function Volumes({ volumes }: { volumes: NonNullable<RoomConfig['volumes']> }) {
 /** Removing a room, asked once more on the row itself. Only for rooms made here, not Loxone's. */
 function RemoveRoom({ room }: { room: RoomConfig }) {
   const api = useApi();
+  const t = useT();
   const [asking, setAsking] = useState(false);
   const { busy, said, run } = useChange();
   return (
     <div className="cx-set-end">
       {asking ? (
         <span className="cx-set-more">
-          <span className="cx-set-ask">Remove {room.name}, with its queue and favourites?</span>
+          <span className="cx-set-ask">{t('roomSetup.removeAsk', { room: room.name })}</span>
           <Act onClick={() => void run('remove', () => api.removeRoom(room.id))} busy={busy === 'remove'}>
-            Remove
+            {t('roomSetup.remove')}
           </Act>
-          <Act onClick={() => setAsking(false)}>keep it</Act>
+          <Act onClick={() => setAsking(false)}>{t('roomSetup.keepIt')}</Act>
         </span>
       ) : (
-        <Act onClick={() => setAsking(true)}>Remove this room</Act>
+        <Act onClick={() => setAsking(true)}>{t('roomSetup.removeRoom')}</Act>
       )}
       <Said text={said?.text} />
     </div>

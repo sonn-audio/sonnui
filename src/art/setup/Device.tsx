@@ -13,6 +13,7 @@ import { Act, Acts, Field, Lbl, PageHead, Row, Said, useChange } from '@/art/set
 import type { SetupProps } from '@/art/setup/RoomSetup';
 import { controllerFor, deviceLabel, deviceOfPlayer, outputOf, roomsOfDevice, sendspinClientOf } from '@/art/setup/room';
 import { useApi } from '@/state/ServerContext';
+import { t as translate, useT } from '@/i18n';
 
 /** The log is asked for on one poll of the device and comes on a later one: read it again until then. */
 const LOG_WAIT_MS = 1500;
@@ -30,7 +31,7 @@ function upFor(seconds: number | undefined): string | null {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.round(minutes / 60);
   if (hours < 48) return `${hours} h`;
-  return `${Math.round(hours / 24)} days`;
+  return translate('device.days', { count: Math.round(hours / 24) });
 }
 
 /** Most systems name their architecture already; only added when it is not. */
@@ -42,11 +43,12 @@ function systemOf(device: SonnDevice): string | null {
 
 export function DevicePage(props: SetupProps & { back: () => void }) {
   const { room, devices, back } = props;
+  const t = useT();
   const device = deviceOfPlayer(devices, sendspinClientOf(outputOf(room)));
   if (!device) {
     return (
       <div className="cx-set">
-        <PageHead title="Sonn Client" back={back} lead={`${room.name} plays through no Sonn Client now.`} />
+        <PageHead title="Sonn Client" back={back} lead={t('device.none', { room: room.name })} />
       </div>
     );
   }
@@ -56,24 +58,25 @@ export function DevicePage(props: SetupProps & { back: () => void }) {
 function Device(props: SetupProps & { back: () => void; device: SonnDevice }) {
   const { device, room, back, reloadDevices } = props;
   const api = useApi();
+  const t = useT();
   const { said, run } = useChange();
   const registration = device.registration;
   const software = device.status?.components ?? registration?.components ?? [];
-  const facts: Array<[string, string | null | undefined]> = [
-    ['Model', registration?.model ?? device.config?.model],
-    ['System', systemOf(device)],
-    ['Address', [registration?.ip, registration?.mac].filter(Boolean).join(' · ') || null],
-    ['Version', device.status?.version ?? registration?.version ?? device.config?.version],
-    ['Up for', device.online ? upFor(device.status?.uptime_s) : null],
-    ['Last heard', when(device.statusReceivedAt) ?? (device.online ? null : 'never')],
+  const facts: Array<['model' | 'system' | 'address' | 'version' | 'upFor' | 'lastHeard', string | null | undefined]> = [
+    ['model', registration?.model ?? device.config?.model],
+    ['system', systemOf(device)],
+    ['address', [registration?.ip, registration?.mac].filter(Boolean).join(' · ') || null],
+    ['version', device.status?.version ?? registration?.version ?? device.config?.version],
+    ['upFor', device.online ? upFor(device.status?.uptime_s) : null],
+    ['lastHeard', when(device.statusReceivedAt) ?? (device.online ? null : t('device.never'))],
   ];
 
   return (
     <div className="cx-set">
-      <PageHead title={deviceLabel(device)} back={back} backTo={room.name} lead="The Sonn Client itself: its name, what it says about itself, and its log." />
+      <PageHead title={deviceLabel(device)} back={back} backTo={room.name} lead={t('device.lead')} />
       <Field
-        name="Name"
-        note="as the screens show it; empty for the name the box gives itself"
+        name={t('device.name')}
+        note={t('device.nameNote')}
         value={device.config?.name ?? ''}
         placeholder={registration?.hostname ?? ''}
         onSave={(name) => void run('name', async () => {
@@ -82,12 +85,12 @@ function Device(props: SetupProps & { back: () => void; device: SonnDevice }) {
         })}
       />
       <Said text={said?.text} />
-      <Lbl>{device.online ? 'online' : 'offline'}</Lbl>
-      {facts.map(([name, value]) => (value ? <Row key={name} name={name} note={value} on /> : null))}
+      <Lbl>{device.online ? t('device.online') : t('device.offline')}</Lbl>
+      {facts.map(([fact, value]) => (value ? <Row key={fact} name={t(`device.facts.${fact}`)} note={value} on /> : null))}
       <IdRow id={device.deviceId} />
       {software.length > 0 && (
         <>
-          <Lbl>software</Lbl>
+          <Lbl>{t('device.software')}</Lbl>
           {software.map((part) => (
             <Row key={part.name} name={part.name ?? '—'} note={[part.version, part.state].filter(Boolean).join(' · ')} on={part.state === 'running' || part.state === 'installed'} />
           ))}
@@ -100,14 +103,15 @@ function Device(props: SetupProps & { back: () => void; device: SonnDevice }) {
 }
 
 function IdRow({ id }: { id: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <Row
-      name="Device id"
+      name={t('device.id')}
       note={id}
       on
       act={
-        <Act onClick={() => void copy(id).then((ok) => setCopied(ok))}>{copied ? 'Copied' : 'Copy'}</Act>
+        <Act onClick={() => void copy(id).then((ok) => setCopied(ok))}>{copied ? t('device.copied') : t('device.copy')}</Act>
       }
     />
   );
@@ -120,6 +124,7 @@ function IdRow({ id }: { id: string }) {
  */
 function Log({ device }: { device: SonnDevice }) {
   const api = useApi();
+  const t = useT();
   const [log, setLog] = useState<SonnLog | null>(null);
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -154,7 +159,7 @@ function Log({ device }: { device: SonnDevice }) {
           return;
         }
       }
-      setSaid(device.online ? 'The Sonn Client did not send its log. Try again in a moment.' : 'The Sonn Client is offline, so it cannot send its log.');
+      setSaid(device.online ? t('device.logNotSent') : t('device.logOffline'));
     } catch (err) {
       setSaid(refused(err));
     } finally {
@@ -165,16 +170,16 @@ function Log({ device }: { device: SonnDevice }) {
   const lines = log?.lines ?? [];
   return (
     <>
-      <Lbl>log</Lbl>
+      <Lbl>{t('device.log')}</Lbl>
       <Row
-        name="Its log"
-        note={log?.receivedAt ? `taken ${when(log.receivedAt)}` : 'not asked for yet'}
+        name={t('device.itsLog')}
+        note={log?.receivedAt ? t('device.taken', { when: String(when(log.receivedAt)) }) : t('device.notAsked')}
         on
         act={
           <Acts>
-            {lines.length > 0 && <Act onClick={() => void copy(lines.join('\n')).then((ok) => setCopied(ok))}>{copied ? 'Copied' : 'Copy'}</Act>}
+            {lines.length > 0 && <Act onClick={() => void copy(lines.join('\n')).then((ok) => setCopied(ok))}>{copied ? t('device.copied') : t('device.copy')}</Act>}
             <Act onClick={() => void ask()} busy={asking}>
-              {log?.receivedAt ? 'Again' : 'Ask for it'}
+              {log?.receivedAt ? t('device.again') : t('device.askForIt')}
             </Act>
           </Acts>
         }
@@ -194,6 +199,7 @@ function Log({ device }: { device: SonnDevice }) {
 function Forget(props: SetupProps & { back: () => void; device: SonnDevice }) {
   const { device, room, config, save, reload, reloadDevices, back } = props;
   const api = useApi();
+  const t = useT();
   const [asking, setAsking] = useState(false);
   const [going, setGoing] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -209,31 +215,31 @@ function Forget(props: SetupProps & { back: () => void; device: SonnDevice }) {
       await reload();
       back();
     } catch (err) {
-      setSaid(err instanceof ApiError && err.code === 'device-in-use' ? 'It still plays along in another room or feeds a line-in. Take it off there first.' : refused(err));
+      setSaid(err instanceof ApiError && err.code === 'device-in-use' ? t('device.inUse') : refused(err));
       setGoing(false);
     }
   };
 
   return (
     <>
-      <Lbl>forget</Lbl>
+      <Lbl>{t('device.forgetLabel')}</Lbl>
       <Row
-        name="Forget this Sonn Client"
-        note={asking ? `${room.name} is left without a speaker; the box comes back as new when it reports in again` : 'the server lets it go'}
+        name={t('device.forgetName')}
+        note={asking ? t('device.forgetAsk', { room: room.name }) : t('device.forgetNote')}
         act={
           asking ? (
             <Acts>
               <Act onClick={() => void forget()} busy={going} disabled={others.length > 0}>
-                Forget
+                {t('device.forget')}
               </Act>
-              <Act onClick={() => setAsking(false)}>keep</Act>
+              <Act onClick={() => setAsking(false)}>{t('device.keep')}</Act>
             </Acts>
           ) : (
-            <Act onClick={() => setAsking(true)}>Forget</Act>
+            <Act onClick={() => setAsking(true)}>{t('device.forget')}</Act>
           )
         }
       >
-        {others.length > 0 && asking ? <Said text={`It also plays ${others.map((other) => other.name).join(', ')}. Take it off there first.`} /> : said ? <Said text={said} /> : null}
+        {others.length > 0 && asking ? <Said text={t('device.alsoPlays', { rooms: others.map((other) => other.name).join(', ') })} /> : said ? <Said text={said} /> : null}
       </Row>
     </>
   );

@@ -1,0 +1,8 @@
+{
+  "label": "{room}: setup",
+  "room": "Room",
+  "sub": "Room #{id} · changes apply as you make them",
+  "bellSent": "Bell sent",
+  "noBell": "No bell",
+  "ring": "Ring the bell"
+}

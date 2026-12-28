@@ -1,0 +1,10 @@
+{
+  "cookieRanOut": "sign in again: the cookie ran out",
+  "cookieRefused": "YouTube no longer accepts this cookie. Paste a new one, copied from a private window that you then close without signing out.",
+  "signInAgain": "sign in again",
+  "tidalEnded": "Tidal ended the session. Sign in again.",
+  "accountRefused": "The service no longer accepts this account. Sign in again.",
+  "playsAt": "plays at {sent}, not {asked}",
+  "tidalSends": "Tidal sends this account {sent}: its plan goes no higher than that.",
+  "quality": { "LOW": "96 kbps", "HIGH": "320 kbps", "LOSSLESS": "CD quality", "HI_RES_LOSSLESS": "hi-res" }
+}

@@ -34,20 +34,21 @@ import { swap } from '@/art/movement';
 import { SourcesSetup, flies, sourceMark } from '@/art/setup/SourcesSetup';
 import type { CatalogueSort, CatalogueState } from '@/art/useCatalogue';
 import { useApi } from '@/state/ServerContext';
+import { locale, useT } from '@/i18n';
 
 /** A count, set the way the house sets figures: thin spaces, not commas. */
 /**
  * The orders a list of records goes through, one press each: by title, by artist, newest first.
- * The word is the order it is in now, as `a – z` always was.
+ * The word is the order it is in now, as `a – z` always was (`catalogue.sort.*`).
  */
-const SORTS: Record<CatalogueSort, { word: string; title: string; next: CatalogueSort }> = {
-  name: { word: 'a – z', title: 'In order of title. Press for order of artist.', next: 'artist' },
-  artist: { word: 'by artist', title: 'In order of artist. Press for newest first.', next: 'added' },
-  added: { word: 'newest', title: 'Newest in the house first. Press for order of title.', next: 'name' },
+const SORTS: Record<CatalogueSort, { next: CatalogueSort }> = {
+  name: { next: 'artist' },
+  artist: { next: 'added' },
+  added: { next: 'name' },
 };
 
 function figure(value: number): string {
-  return value.toLocaleString('en-GB').replace(/,/g, ' ');
+  return value.toLocaleString(locale()).replace(/,/g, ' ');
 }
 
 /**
@@ -74,9 +75,10 @@ function side<T>(row: T[], open: T, to: T): 1 | -1 {
  * is the heading and the others stand beside it as the other things it could be.
  */
 export function CatalogueKinds({ cat }: { cat: CatalogueState }) {
+  const t = useT();
   return (
-    <nav className="cx-kinds" aria-label="Music">
-      {cat.tabs.map(({ tab, name }) => {
+    <nav className="cx-kinds" aria-label={t('catalogue.music')}>
+      {cat.tabs.map(({ tab }) => {
         const count = cat.count(tab);
         return (
           <button
@@ -87,7 +89,7 @@ export function CatalogueKinds({ cat }: { cat: CatalogueState }) {
             aria-current={cat.tab === tab ? 'page' : undefined}
             onClick={() => cat.tab !== tab && swap(() => cat.setTab(tab), 'inner', side(cat.tabs.map((entry) => entry.tab), cat.tab, tab))}
           >
-            <span className="cx-kind-name disp">{name}</span>
+            <span className="cx-kind-name disp">{t(`catalogue.tabs.${tab}`)}</span>
             <span className="cx-kind-fig">{count === null ? '\u00a0' : figure(count)}</span>
           </button>
         );
@@ -134,6 +136,7 @@ export function Catalogue({
   onConfigure?: ((on: boolean) => void) | undefined;
 }) {
   const api = useApi();
+  const t = useT();
   const [known, setKnown] = useState<Ins | undefined>(undefined);
   /* The artist pointed at, whose face stands under its letter. */
   const [face, setFace] = useState<ContentItem | null>(null);
@@ -328,11 +331,11 @@ export function Catalogue({
               <i className="cx-narrow-add-mark" aria-hidden="true">
                 <PlusGlyph size={8} />
               </i>
-              add a source
+              {t('catalogue.addSource')}
             </span>
           </div>
           <button type="button" className="cx-narrow-done" onClick={() => configure(false)}>
-            done
+            {t('catalogue.done')}
           </button>
         </div>
         <SourcesSetup known={known} />
@@ -345,10 +348,10 @@ export function Catalogue({
       {listing && (cat.holders.length > 0 || cat.setSort || configure) && (
         <div className="cx-narrow mono">
           <div className="cx-narrow-sources">
-            {cat.holders.length === 0 && bare && <span>no sources yet</span>}
+            {cat.holders.length === 0 && bare && <span>{t('catalogue.noSources')}</span>}
             {cat.holders.length > 1 && (
               <button type="button" data-on={!cat.source || undefined} onClick={() => cat.source && swap(() => cat.setSource(null), 'inner', -1)}>
-                all sources
+                {t('catalogue.allSources')}
               </button>
             )}
             {cat.holders.map((holder) =>
@@ -383,19 +386,19 @@ export function Catalogue({
                   className="cx-narrow-cfg cx-narrow-add"
                   style={flies('cfg')}
                   onClick={() => configure(true)}
-                  title="Add a source, or set one up"
+                  title={t('catalogue.addSourceTitle')}
                 >
                   <i className="cx-narrow-add-mark" aria-hidden="true">
                     <PlusGlyph size={8} />
                   </i>
-                  add a source
+                  {t('catalogue.addSource')}
                 </button>
               </>
             )}
           </div>
           {door && (
             <button type="button" className="cx-narrow-door" onClick={() => onOpenService(door)}>
-              open {door.name}
+              {t('catalogue.open', { name: door.name })}
               <ForwardGlyph size={11} />
             </button>
           )}
@@ -403,10 +406,10 @@ export function Catalogue({
             <button
               type="button"
               className="cx-narrow-sort"
-              title={SORTS[cat.sort].title}
+              title={t(`catalogue.sort.${cat.sort}.title`)}
               onClick={() => swap(() => cat.setSort?.(SORTS[cat.sort].next), 'inner')}
             >
-              {SORTS[cat.sort].word}
+              {t(`catalogue.sort.${cat.sort}.word`)}
             </button>
           )}
         </div>
@@ -427,16 +430,16 @@ export function Catalogue({
           onOpenFolder={(shelf) => shelf.folder && onOpenFolder(shelf.folder, shelf.name)}
         />
       ) : cat.summary === null ? (
-        <p className="cx-browse-empty mono">this server keeps no catalogue yet</p>
+        <p className="cx-browse-empty mono">{t('catalogue.noCatalogue')}</p>
       ) : cat.loading ? null : cat.items.length === 0 ? (
         <p className="cx-browse-empty mono">
-          {cat.summary?.state === 'building' ? 'reading what the house has…' : 'nothing of this kind yet'}
+          {cat.summary?.state === 'building' ? t('catalogue.reading') : t('catalogue.nothingOfKind')}
           {/* With no source to have it in, the one thing to do is add one: an admin's way there. */}
           {cat.summary?.state !== 'building' && bare && configure && (
             <>
               {' · '}
               <button type="button" className="cx-browse-empty-go" onClick={() => configure(true)}>
-                add a source
+                {t('catalogue.addSource')}
               </button>
             </>
           )}
@@ -475,14 +478,14 @@ export function Catalogue({
 
       {listing && more && (
         <div className="cx-browse-more" ref={foot}>
-          {cat.paging && <span className="mono">more…</span>}
+          {cat.paging && <span className="mono">{t('catalogue.more')}</span>}
         </div>
       )}
 
       {/* A service that did not answer leaves a hole shaped like music that is not there, so it is named. */}
       {listing && unanswered.length > 0 && (
         <div className="cx-search-notes">
-          <p className="cx-search-note mono">{unanswered.join(', ')} did not answer · showing what was read before</p>
+          <p className="cx-search-note mono">{t('catalogue.notAnswered', { services: unanswered.join(', ') })}</p>
         </div>
       )}
     </>

@@ -34,6 +34,7 @@
  * "Welcome," comes up before the name. It is read, and then it all goes home.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useT } from '@/i18n';
 
 /** The sleeve's own curve and time (`coverMorph`): this is the same gesture. */
 const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
@@ -123,6 +124,7 @@ export function Intro({
   loxone?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const t = useT();
   const gone = useRef(onGone);
   gone.current = onGone;
 
@@ -335,14 +337,14 @@ export function Intro({
           sign-in. */}
       {who && (
         <div className="intro-you-row" data-part="welcome" role="status" ref={welcomeRow}>
-          <span className="intro-you-hello">{asking ? 'Welcome,' : 'Welcome back,'}</span>
+          <span className="intro-you-hello">{t(asking ? 'intro.welcome' : 'intro.welcomeBack')}</span>
           <span className="intro-you">{who}</span>
         </div>
       )}
       {/* A new server: welcomed to Sonn before anything is asked of it. */}
       {!who && fresh && (
         <div className="intro-you-row" data-part="welcome" role="status">
-          <span className="intro-you-hello">Welcome to</span>
+          <span className="intro-you-hello">{t('intro.welcomeTo')}</span>
           <span className="intro-you">Sonn</span>
         </div>
       )}
@@ -350,7 +352,7 @@ export function Intro({
       {/* Only a wait that has become one says so. */}
       {waited && !asking && (
         <div className="intro-wait" data-part="wait" role="status">
-          connecting
+          {t('intro.connecting')}
         </div>
       )}
     </div>
@@ -380,6 +382,7 @@ function Door({
   setBusy: (busy: boolean) => void;
   loxone: boolean;
 }) {
+  const t = useT();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [said, setSaid] = useState<string | null>(null);
@@ -415,14 +418,14 @@ function Door({
    * takes a Loxone user, any other the account made here. The line under it is for what the server
    * says back.
    */
-  const who = loxone ? 'Loxone user' : 'name';
+  const who = t(loxone ? 'intro.loxoneUserPlaceholder' : 'intro.namePlaceholder');
   return (
-    <form className="intro-door" onSubmit={submit} aria-label="Sign in">
+    <form className="intro-door" onSubmit={submit} aria-label={t('intro.signIn')}>
       <div className="intro-field">
         <input
           className="intro-input"
           name="username"
-          aria-label={loxone ? 'Loxone user' : 'Name'}
+          aria-label={t(loxone ? 'intro.loxoneUser' : 'intro.name')}
           placeholder={who}
           autoComplete="username"
           autoCapitalize="none"
@@ -440,8 +443,8 @@ function Door({
           className="intro-input"
           name="password"
           type="password"
-          aria-label="Password"
-          placeholder="password"
+          aria-label={t('intro.password')}
+          placeholder={t('intro.passwordPlaceholder')}
           autoComplete="current-password"
           disabled={busy}
           value={password}
@@ -449,7 +452,7 @@ function Door({
         />
         {/* At the end of the last line, where the hand already is: grey until there is something to
             send, then the white of every first action in the player. */}
-        <button className="intro-go" type="submit" disabled={!ready} aria-label="Sign in">
+        <button className="intro-go" type="submit" disabled={!ready} aria-label={t('intro.signIn')}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>

@@ -12,10 +12,12 @@ import { refused } from '@/art/FirstMusic';
 import { RadioGlyph } from '@/art/glyphs';
 import { Group, SettingsPanel } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, Toggle, useChange } from '@/art/setup/parts';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const api = useApi();
+  const t = useT();
   const [radio, setRadio] = useState<RadioConfig | null>(null);
   const [stations, setStations] = useState<OwnStation[] | null>(null);
   const { busy, said, run } = useChange();
@@ -53,11 +55,11 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
       }
       const answer = await api.checkTuneIn(username);
       if (!answer.valid) {
-        setTuneIn(answer.message || answer.error || `TuneIn knows no presets for ${username}.`);
+        setTuneIn(answer.message || answer.error || t('radioPanel.tuneInNone', { username }));
         return;
       }
       await api.saveRadio({ tuneInUsername: username });
-      setTuneIn(`${answer.presetCount ?? 0} preset${answer.presetCount === 1 ? '' : 's'} from TuneIn.`);
+      setTuneIn(t('radioPanel.presets', { count: answer.presetCount ?? 0 }));
       await read();
     });
 
@@ -68,17 +70,17 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
     });
 
   return (
-    <SettingsPanel open={open} onClose={onClose} label="Radio" mark={<RadioGlyph size={22} />} title="Radio" sub="stations in every room, nothing to sign in to">
-      <Group label="Comes with it">
-        <Row name="Radio Paradise" note="listener-supported, no ads" on={paradise} act={<Toggle on={paradise} busy={busy === 'radioParadise'} onChange={(next) => void toggle('radioParadise', next)} title="Radio Paradise" />} />
-        <Row name="SomaFM" note="some thirty channels from San Francisco" on={soma} act={<Toggle on={soma} busy={busy === 'somaFm'} onChange={(next) => void toggle('somaFm', next)} title="SomaFM" />} />
+    <SettingsPanel open={open} onClose={onClose} label={t('radioPanel.radio')} mark={<RadioGlyph size={22} />} title={t('radioPanel.radio')} sub={t('radioPanel.sub')}>
+      <Group label={t('radioPanel.comesWith')}>
+        <Row name="Radio Paradise" note={t('radioPanel.paradiseNote')} on={paradise} act={<Toggle on={paradise} busy={busy === 'radioParadise'} onChange={(next) => void toggle('radioParadise', next)} title="Radio Paradise" />} />
+        <Row name="SomaFM" note={t('radioPanel.somaNote')} on={soma} act={<Toggle on={soma} busy={busy === 'somaFm'} onChange={(next) => void toggle('somaFm', next)} title="SomaFM" />} />
       </Group>
       <Group label="TuneIn">
-        <Field name="Account" note="your presets in TuneIn, as stations here; empty for none" value={user} placeholder="your TuneIn username" onSave={(value) => void saveTuneIn(value)} />
+        <Field name={t('radioPanel.account')} note={t('radioPanel.accountNote')} value={user} placeholder={t('radioPanel.accountPlaceholder')} onSave={(value) => void saveTuneIn(value)} />
         {tuneIn && <p className="cx-set-say">{tuneIn}</p>}
       </Group>
-      <Group label="Your own stations">
-        {stations?.length === 0 && <Row name="None yet" note="find one below, or add one by its address" />}
+      <Group label={t('radioPanel.ownStations')}>
+        {stations?.length === 0 && <Row name={t('radioPanel.noneYet')} note={t('radioPanel.noneYetNote')} />}
         {stations?.map((station) => (
           <Row
             key={station.id}
@@ -87,7 +89,7 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
             on
             act={
               <Act onClick={() => void remove(station)} busy={busy === station.id} disabled={busy !== null}>
-                Remove
+                {t('radioPanel.remove')}
               </Act>
             }
           />
@@ -102,6 +104,7 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
 /** A station found by name in the index, or given by hand: heard first, then added. */
 function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: OwnStation[]; open: boolean }) {
   const api = useApi();
+  const t = useT();
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<StationHit[] | null>(null);
   const [looking, setLooking] = useState(false);
@@ -131,7 +134,7 @@ function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: O
     try {
       const found = await api.findStations(query.trim());
       setHits(found);
-      if (found.length === 0) setSaid(`No station called “${query.trim()}” in the index.`);
+      if (found.length === 0) setSaid(t('radioPanel.noStation', { query: query.trim() }));
     } catch (err) {
       setSaid(refused(err));
     } finally {
@@ -145,7 +148,7 @@ function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: O
     const next = new Audio(api.stationPreview(stream));
     next.onerror = () => {
       setPlaying(null);
-      setSaid('That station does not play right now.');
+      setSaid(t('radioPanel.doesNotPlay'));
     };
     audio.current = next;
     setPlaying(stream);
@@ -173,12 +176,12 @@ function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: O
 
   const have = new Set(known.map((station) => station.source?.stationId ?? station.stream));
   return (
-    <Group label="Add a station">
-      <Row name="Find by name" note="in the station index, the most listened to first">
+    <Group label={t('radioPanel.addStation')}>
+      <Row name={t('radioPanel.findByName')} note={t('radioPanel.findNote')}>
         <form className="cx-sx-inline" onSubmit={(event) => void look(event)}>
-          <input className="cx-sx-input" data-short aria-label="Station name" placeholder="NPO Radio 2" value={query} onChange={(event) => setQuery(event.target.value)} spellCheck={false} />
+          <input className="cx-sx-input" data-short aria-label={t('radioPanel.stationName')} placeholder="NPO Radio 2" value={query} onChange={(event) => setQuery(event.target.value)} spellCheck={false} />
           <button className="cx-sx-btn" type="submit" disabled={!query.trim() || looking}>
-            {looking ? 'Looking' : 'Find'}
+            {t(looking ? 'radioPanel.looking' : 'radioPanel.find')}
           </button>
         </form>
       </Row>
@@ -192,16 +195,16 @@ function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: O
             on={there}
             act={
               <Acts>
-                <Act onClick={() => hear(hit.stream)}>{playing === hit.stream ? 'Stop' : 'Hear'}</Act>
+                <Act onClick={() => hear(hit.stream)}>{t(playing === hit.stream ? 'radioPanel.stop' : 'radioPanel.hear')}</Act>
                 {there ? (
-                  <Act onClick={() => undefined} disabled>Added</Act>
+                  <Act onClick={() => undefined} disabled>{t('radioPanel.added')}</Act>
                 ) : (
                   <Act
                     onClick={() => void add(hit.id, { name: hit.name, stream: hit.stream, ...(hit.coverurl ? { coverurl: hit.coverurl } : {}), source: { provider: 'radiobrowser', stationId: hit.id } })}
                     busy={adding === hit.id}
                     disabled={adding !== null}
                   >
-                    Add
+                    {t('radioPanel.add')}
                   </Act>
                 )}
               </Acts>
@@ -209,7 +212,7 @@ function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: O
           />
         );
       })}
-      <Row name="By its address" note="a stream the index does not have" act={<Act onClick={() => setByHand((was) => !was)} expanded={byHand}>{byHand ? 'Close' : 'Add'}</Act>}>
+      <Row name={t('radioPanel.byAddress')} note={t('radioPanel.byAddressNote')} act={<Act onClick={() => setByHand((was) => !was)} expanded={byHand}>{t(byHand ? 'radioPanel.close' : 'radioPanel.add')}</Act>}>
         {byHand && (
           <form
             className="cx-sx-form"
@@ -218,10 +221,10 @@ function Find({ onAdded, known, open }: { onAdded: () => Promise<void>; known: O
               if (name.trim() && /^https?:\/\//i.test(stream.trim())) void add('hand', { name: name.trim(), stream: stream.trim() });
             }}
           >
-            <input className="cx-sx-input" data-short aria-label="Name" placeholder="its name" value={name} onChange={(event) => setName(event.target.value)} />
-            <input className="cx-sx-input" data-short aria-label="Stream address" placeholder="https://…" value={stream} onChange={(event) => setStream(event.target.value)} spellCheck={false} autoCapitalize="none" />
+            <input className="cx-sx-input" data-short aria-label={t('radioPanel.name')} placeholder={t('radioPanel.namePlaceholder')} value={name} onChange={(event) => setName(event.target.value)} />
+            <input className="cx-sx-input" data-short aria-label={t('radioPanel.streamAddress')} placeholder="https://…" value={stream} onChange={(event) => setStream(event.target.value)} spellCheck={false} autoCapitalize="none" />
             <button className="cx-sx-btn" type="submit" disabled={!name.trim() || !/^https?:\/\//i.test(stream.trim()) || adding !== null}>
-              {adding === 'hand' ? 'Adding' : 'Add station'}
+              {t(adding === 'hand' ? 'radioPanel.adding' : 'radioPanel.addStationButton')}
             </button>
           </form>
         )}

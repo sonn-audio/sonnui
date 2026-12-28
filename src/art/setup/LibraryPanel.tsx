@@ -14,6 +14,7 @@ import { FolderGlyph } from '@/art/glyphs';
 import { Btn, Group, Item, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Holdings, ShareForm, Upload } from '@/art/setup/LibraryParts';
 import { Act, Acts, Row } from '@/art/setup/parts';
+import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 const READING_MS = 3000;
@@ -25,21 +26,23 @@ type Counts = Pick<LibraryStatus, 'trackCount' | 'albumCount' | 'artistCount'>;
 export function holds(counts: Counts | null | undefined): string | null {
   const tracks = counts?.trackCount ?? 0;
   if (tracks <= 0) return null;
-  const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
-  return [plural(tracks, 'track'), plural(counts?.albumCount ?? 0, 'album'), plural(counts?.artistCount ?? 0, 'artist')].join(' · ');
+  return [t('libraryPanel.tracks', { count: tracks }), t('libraryPanel.albums', { count: counts?.albumCount ?? 0 }), t('libraryPanel.artists', { count: counts?.artistCount ?? 0 })].join(' · ');
 }
 
-function moment(at: number | null | undefined): string | null {
-  if (!at) return null;
+/** When the library was last read through, as the panel's state says it. */
+function readThrough(at: number): string {
   const minutes = Math.round((Date.now() - at) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t('libraryPanel.readJustNow');
+  if (minutes < 60) return t('libraryPanel.readMinAgo', { minutes });
   const date = new Date(at);
-  return date.toDateString() === new Date().toDateString() ? `at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : date.toLocaleDateString();
+  return date.toDateString() === new Date().toDateString()
+    ? t('libraryPanel.readAt', { time: date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+    : t('libraryPanel.readOn', { date: date.toLocaleDateString() });
 }
 
 export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const api = useApi();
+  const t = useT();
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [shares, setShares] = useState<LibraryShare[] | null>(null);
   const [counts, setCounts] = useState<Record<string, Counts>>({});
@@ -97,14 +100,14 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
     status === null
       ? null
       : reading
-        ? { text: 'Reading your music…', ok: false }
+        ? { text: t('libraryPanel.reading'), ok: false }
         : away.size > 0
-          ? { text: away.size === 1 ? 'A share cannot be reached' : `${away.size} shares cannot be reached`, ok: false }
-          : { text: status.lastScanAt ? `Read through ${moment(status.lastScanAt)}` : 'In your music', ok: true };
+          ? { text: t('libraryPanel.unreachable', { count: away.size }), ok: false }
+          : { text: status.lastScanAt ? readThrough(status.lastScanAt) : t('libraryPanel.inYourMusic'), ok: true };
   /* The folder's own: the whole library less what the shares hold. */
   const sharesHold = Object.values(counts).reduce((sum, entry) => sum + (entry.trackCount ?? 0), 0);
   const own = status ? { trackCount: Math.max(0, (status.trackCount ?? 0) - sharesHold), albumCount: null, artistCount: null } : null;
-  const ownWords = shares && shares.length > 0 ? (own?.trackCount ? `${own.trackCount} track${own.trackCount === 1 ? '' : 's'}` : null) : holds(status);
+  const ownWords = shares && shares.length > 0 ? (own?.trackCount ? t('libraryPanel.tracks', { count: own.trackCount }) : null) : holds(status);
   const opened = page && page !== 'local' ? (shares?.find((share) => share.id === page) ?? null) : null;
   const whereOf = (share: LibraryShare): string => `//${share.server}/${share.folder.replace(/^\//, '')}`;
   /* After a change, the counts and what the pages list. */
@@ -117,35 +120,35 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
     <SettingsPanel
       open={open}
       onClose={onClose}
-      label="Library"
+      label={t('libraryPanel.library')}
       mark={<FolderGlyph size={22} />}
-      title="Library"
+      title={t('libraryPanel.library')}
       state={state}
       acts={
         <Btn quiet onClick={() => void act('rescan', () => api.rescanLibrary())} busy={busy === 'rescan' || reading} disabled={busy !== null || reading}>
-          Rescan
+          {t('libraryPanel.rescan')}
         </Btn>
       }
     >
       <div className="cx-sx-turn" key={page ?? 'list'}>
         {page === 'local' ? (
-          <SubPage back={() => setPage(null)} backTo="Library" title="This server's folder" lead="Music kept on this server itself. It also opens over the network drive, under Server.">
+          <SubPage back={() => setPage(null)} backTo={t('libraryPanel.library')} title={t('libraryPanel.folder')} lead={t('libraryPanel.folderLead')}>
             <Upload done={changed} />
             <Holdings storageId="local" stamp={stamp} changed={changed} />
           </SubPage>
         ) : opened ? (
           <SubPage
             back={() => setPage(null)}
-            backTo="Library"
+            backTo={t('libraryPanel.library')}
             title={opened.name || whereOf(opened)}
-            lead={away.has(opened.id) ? `It cannot be reached now: ${away.get(opened.id) || 'the server gives no reason'}.` : whereOf(opened)}
+            lead={away.has(opened.id) ? t('libraryPanel.unreachableNow', { reason: away.get(opened.id) || t('libraryPanel.noReason') }) : whereOf(opened)}
           >
             <ShareForm share={opened} saved={changed} />
             <Holdings storageId={opened.id} stamp={stamp} changed={changed} />
-            <Group label="Remove">
+            <Group label={t('libraryPanel.remove')}>
               <Row
-                name="Take it out of the library"
-                note={asking === opened.id ? 'Its music leaves the library; the share itself and its files are not touched.' : 'the share stays as it is on the network'}
+                name={t('libraryPanel.takeOut')}
+                note={t(asking === opened.id ? 'libraryPanel.takeOutAsking' : 'libraryPanel.takeOutNote')}
                 act={
                   asking === opened.id ? (
                     <Acts>
@@ -159,12 +162,12 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
                         }
                         busy={busy === opened.id}
                       >
-                        Remove
+                        {t('libraryPanel.remove')}
                       </Act>
-                      <Act onClick={() => setAsking(null)}>keep</Act>
+                      <Act onClick={() => setAsking(null)}>{t('libraryPanel.keep')}</Act>
                     </Acts>
                   ) : (
-                    <Act onClick={() => setAsking(opened.id)}>Remove</Act>
+                    <Act onClick={() => setAsking(opened.id)}>{t('libraryPanel.remove')}</Act>
                   )
                 }
               />
@@ -173,21 +176,21 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
           </SubPage>
         ) : (
           <>
-            <span className="cx-sx-lbl">In your library</span>
-            <Item name="This server's folder" desc={ownWords ?? 'Empty. Open it to put music in.'} onOpen={() => setPage('local')} />
+            <span className="cx-sx-lbl">{t('libraryPanel.inLibrary')}</span>
+            <Item name={t('libraryPanel.folder')} desc={ownWords ?? t('libraryPanel.folderEmpty')} onOpen={() => setPage('local')} />
             {shares?.map((share) => {
               const gone = away.has(share.id);
-              const words = gone ? `Cannot be reached · ${away.get(share.id) || whereOf(share)}` : (holds(counts[share.id]) ?? (reading ? 'Being read' : 'Not read yet: press Rescan'));
+              const words = gone ? t('libraryPanel.cannotReach', { why: away.get(share.id) || whereOf(share) }) : (holds(counts[share.id]) ?? t(reading ? 'libraryPanel.beingRead' : 'libraryPanel.notReadYet'));
               return <Item key={share.id} name={share.name || whereOf(share)} desc={words} onOpen={() => setPage(share.id)} />;
             })}
             <Note text={said} alert />
-            {added && <Note text={`${added} is in your library. It is read in the background.`} />}
-            <span className="cx-sx-lbl">A share on your network</span>
+            {added && <Note text={t('libraryPanel.shareAdded', { share: added })} />}
+            <span className="cx-sx-lbl">{t('libraryPanel.shareOnNetwork')}</span>
             {adding ? (
-              <Item name="Where it is" desc="A folder shared on your network, like //nas/music. Its music joins your library.">
+              <Item name={t('libraryPanel.whereItIs')} desc={t('libraryPanel.whereItIsDesc')}>
                 <SignIn
                   id="share"
-                  name="Network share"
+                  name={t('libraryPanel.networkShare')}
                   onIn={(as) => {
                     setAdded(as);
                     setAdding(false);
@@ -196,7 +199,7 @@ export function LibraryPanel({ open, onClose }: { open: boolean; onClose: () => 
                 />
               </Item>
             ) : (
-              <Item name={shares?.length ? 'Another share' : 'Add a share'} desc="A folder on a NAS or a computer, like //nas/music." control={<Btn onClick={() => setAdding(true)}>Add</Btn>} />
+              <Item name={t(shares?.length ? 'libraryPanel.anotherShare' : 'libraryPanel.addShare')} desc={t('libraryPanel.shareDesc')} control={<Btn onClick={() => setAdding(true)}>{t('libraryPanel.add')}</Btn>} />
             )}
           </>
         )}

@@ -28,6 +28,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { useT } from '@/i18n';
 import { spectrumPosition, spectrumGeometry } from '@/state/useAnalysis';
 
 /** ISO band centres, low first — the order the API sends and expects. */
@@ -50,6 +51,7 @@ const BAND_POSITIONS = BAND_HZ.map((hz) => {
 
 export function EqOverlay({ zoneId }: { zoneId: number }) {
   const api = useApi();
+  const t = useT();
   const [bands, setBands] = useState<number[] | null>(null);
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export function EqOverlay({ zoneId }: { zoneId: number }) {
             className="text-button eq-flat"
             onClick={() => commit(bands.map(() => 0))}
           >
-            Flat
+            {t('eqOverlay.flat')}
           </button>
         )}
       </div>
@@ -157,7 +159,7 @@ export function EqOverlay({ zoneId }: { zoneId: number }) {
               {offScale && (
                 <span
                   className="eq-handle-note"
-                  title={`The analyser starts at ${spectrumGeometry().fMin} Hz, so this band sits off the left of the scale`}
+                  title={t('eqOverlay.offScale', { hz: spectrumGeometry().fMin })}
                 >
                   *
                 </span>

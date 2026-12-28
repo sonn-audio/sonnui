@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { Row, useRowDrag, type Landing } from '@/art/Rail';
 import type { ApiFavorite } from '@/api/types';
+import { useT } from '@/i18n';
 
 /** How long a row that was taken away can still be put back. */
 const UNDO_MS = 6000;
@@ -150,10 +151,11 @@ export function useKept(
 
 /** The list: every favourite a row, to play, to take away, to carry somewhere else in the order. */
 export function KeptList({ kept, onPlay }: { kept: Kept; onPlay: (item: ApiFavorite) => void }) {
+  const t = useT();
   const { shown, leaving, held, remove, dragId, landing, grip } = kept;
   if (shown.length === 0) {
     return held ? null : (
-      <p className="cx-kept-none">Nothing kept in this room yet. The heart beside what is playing keeps it.</p>
+      <p className="cx-kept-none">{t('kept.none')}</p>
     );
   }
   return (
@@ -168,7 +170,7 @@ export function KeptList({ kept, onPlay }: { kept: Kept; onPlay: (item: ApiFavor
           sub={[item.artist, item.album].filter((part) => part && part !== item.name).join(' — ')}
           onPlay={() => onPlay(item)}
           onRemove={() => remove(item)}
-          removeLabel={`Remove ${item.name} from favourites`}
+          removeLabel={t('kept.remove', { name: item.name })}
           leaving={leaving === item.id}
           qid={String(item.id)}
           onGrip={shown.length > 1 ? grip(String(item.id)) : undefined}
@@ -182,16 +184,17 @@ export function KeptList({ kept, onPlay }: { kept: Kept; onPlay: (item: ApiFavor
 
 /** The sheet's head, right of the rule: how many are kept, or what was just taken away and the way back. */
 export function KeptAside({ kept }: { kept: Kept }) {
+  const t = useT();
   const { shown, held, undo } = kept;
   if (held) {
     return (
       <span className="cx-kept-said mono" role="status" key={held.id}>
-        <span className="cx-kept-said-what">removed “{held.name}”</span>
+        <span className="cx-kept-said-what">{t('kept.removed', { name: held.name })}</span>
         <button type="button" className="cx-qsec-act mono" onClick={undo}>
-          undo
+          {t('kept.undo')}
         </button>
       </span>
     );
   }
-  return shown.length > 0 ? <span className="cx-sheet-tab-static mono">{shown.length} kept</span> : null;
+  return shown.length > 0 ? <span className="cx-sheet-tab-static mono">{t('kept.count', { count: shown.length })}</span> : null;
 }

@@ -19,6 +19,7 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApi, useServer } from '@/state/ServerContext';
+import { useT } from '@/i18n';
 import { useSession, type Session } from '@/state/SessionContext';
 import { useZoneFavorite } from '@/state/useZoneFavorite';
 import { Mark } from '@/components/Mark';
@@ -86,6 +87,7 @@ export function TopLine({
   /** To the question at the head of Music, or away from it (`ArtApp`'s `findOrLeave`). */
   onFind?: () => void;
 }) {
+  const t = useT();
   const { status } = useServer();
   const session = useSession();
   /* Which of the two words is on, counted from the left. */
@@ -115,7 +117,8 @@ export function TopLine({
     const watch = new ResizeObserver(measure);
     watch.observe(row);
     return () => watch.disconnect();
-  }, [at]);
+    /* `t`: in another language the words are another width, so they are measured again. */
+  }, [at, t]);
 
   return (
     <header className="cx-top">
@@ -127,10 +130,10 @@ export function TopLine({
           <Mark className="cx-top-mark" />
           <span className="cx-top-word disp">Sonn</span>
           {/* Out of touch with the house: a dot, as the old bar had. */}
-          {status !== 'open' && <span className="cx-stale" title="Not in touch with the house right now" />}
+          {status !== 'open' && <span className="cx-stale" title={t('shell.stale')} />}
         </span>
 
-        <nav className="cx-top-nav" aria-label="Player" ref={nav}>
+        <nav className="cx-top-nav" aria-label={t('shell.nav')} ref={nav}>
           <button
             type="button"
             className="cx-top-place"
@@ -138,14 +141,14 @@ export function TopLine({
             onClick={onHouse}
             disabled={setup}
           >
-            Home
+            {t('shell.home')}
           </button>
           <button type="button" className="cx-top-place" data-on={view === 'browse' || undefined} onClick={() => onBrowse()} disabled={setup}>
-            Music
+            {t('shell.music')}
           </button>
           {session?.admin && (
             <button type="button" className="cx-top-place" data-on={view === 'server' || undefined} onClick={onServer} disabled={setup}>
-              Server
+              {t('shell.server')}
             </button>
           )}
           {/* One stretch for the places, so it moves to the place you went instead of going out under
@@ -171,8 +174,8 @@ export function TopLine({
             className="cx-top-find"
             data-on={finding || undefined}
             aria-pressed={finding}
-            aria-label="Search everything"
-            title="Search everything"
+            aria-label={t('shell.searchEverything')}
+            title={t('shell.searchEverything')}
             onClick={onFind}
           >
             <SearchGlyph size={15} />
@@ -205,7 +208,7 @@ export function TopLine({
             data-rooms-door
             data-on={roomsOpen || undefined}
             aria-expanded={roomsOpen}
-            aria-label={`Room: ${cur.name || 'none'}. Choose rooms`}
+            aria-label={cur.name ? t('shell.roomNamed', { name: cur.name }) : t('shell.roomNone')}
             onClick={onRooms}
           >
             <span
@@ -223,7 +226,7 @@ export function TopLine({
               <span className="cx-top-still" />
             </span>
             <span className="cx-top-room-name">
-              {cur.name || 'rooms'}
+              {cur.name || t('shell.rooms')}
               {cur.grouped && <i className="cx-top-room-plus"> +{cur.groupExtra}</i>}
             </span>
             <ChevronGlyph size={11} className="cx-top-room-chev" />
@@ -253,7 +256,7 @@ export function TopLine({
           data-alone={setup || !rooms || undefined}
           data-on={(session && youOpen) || undefined}
           aria-expanded={session ? youOpen : undefined}
-          aria-label={session ? `Signed in as ${session.username}` : 'Nobody signed in'}
+          aria-label={session ? t('shell.signedInAs', { name: session.username }) : t('shell.nobodySignedIn')}
           disabled={!session}
           onClick={onYou}
         >
@@ -275,18 +278,19 @@ export function TopLine({
  * theirs. The player then starts again at the door (`Root`).
  */
 export function YouPanel({ session }: { session: Session }) {
+  const t = useT();
   return (
     <>
       <div className="cx-you-head">
         <Initial name={session.username} big />
         <span className="cx-you-id">
           <span className="cx-you-name">{session.username}</span>
-          <span className="cx-you-role">{session.admin ? 'manages this house' : 'listens here'}</span>
+          <span className="cx-you-role">{session.admin ? t('shell.you.manages') : t('shell.you.listens')}</span>
         </span>
       </div>
       <button type="button" className="cx-you-row" onClick={session.signOut}>
-        Sign out
-        <i className="mono">this browser</i>
+        {t('shell.you.signOut')}
+        <i className="mono">{t('shell.you.thisBrowser')}</i>
       </button>
     </>
   );
@@ -311,6 +315,7 @@ function Initial({ name, big = false, drawn = false }: { name: string; big?: boo
 
 /** The heart, bound to the music — the same rule the stage's `Favourite` follows. */
 function BarFavourite({ cur }: { cur: Cur }) {
+  const t = useT();
   const { available, saved, toggle } = useZoneFavorite(cur.music);
   if (!available) {
     return null;
@@ -320,7 +325,7 @@ function BarFavourite({ cur }: { cur: Cur }) {
       type="button"
       className="cx-pbar-fav"
       data-on={saved ? '' : undefined}
-      aria-label={saved ? 'Remove from favourites' : 'Add to favourites'}
+      aria-label={saved ? t('shell.favourite.remove') : t('shell.favourite.add')}
       onClick={toggle}
     >
       <HeartGlyph size={16} filled={Boolean(saved)} />
@@ -350,6 +355,7 @@ export function PlayerBar({
   onHouse?: (() => void) | undefined;
 }) {
   const api = useApi();
+  const t = useT();
   const music = cur.music;
   const artKey = artKeyOf(music?.track);
 
@@ -361,7 +367,7 @@ export function PlayerBar({
             type="button"
             className="cx-pbar-cov"
             onClick={onPlayer}
-            aria-label={playerOpen ? 'Close now playing' : 'Now playing'}
+            aria-label={playerOpen ? t('shell.bar.closeNowPlaying') : t('shell.bar.nowPlaying')}
             aria-pressed={playerOpen}
           >
             <Crossfade
@@ -385,9 +391,9 @@ export function PlayerBar({
           </button>
         ) : (
           <div className="cx-pbar-meta">
-            <span className="cx-pbar-title">{cur.name || 'No room'}</span>
+            <span className="cx-pbar-title">{cur.name || t('shell.bar.noRoom')}</span>
             <button type="button" className="cx-pbar-sub cx-pbar-link" onClick={onBrowse}>
-              nothing playing · browse music
+              {t('shell.bar.nothingPlaying')}
             </button>
           </div>
         )}
@@ -406,7 +412,7 @@ export function PlayerBar({
           <div className="cx-pbar-tl mono">
             <span className="cx-pbar-live">
               <i aria-hidden="true" />
-              live
+              {t('shell.bar.live')}
             </span>
           </div>
         ) : (
@@ -418,12 +424,12 @@ export function PlayerBar({
         {cur.zone && <VolumeRow cur={cur} className="cx-vol cx-pbar-vol" />}
         {/* The room's sheet: what follows, what was, what it keeps. A room always has the last. */}
         {cur.zone && (
-          <button type="button" className="cx-pbar-ic" onClick={onQueue} aria-label="This room: queue and favourites" title="Queue and favourites">
+          <button type="button" className="cx-pbar-ic" onClick={onQueue} aria-label={t('shell.bar.roomSheet')} title={t('shell.bar.roomSheetTitle')}>
             <QueueGlyph size={17} />
           </button>
         )}
         {onHouse && (
-          <button type="button" className="cx-pbar-ic" onClick={onHouse} aria-label="The house, full screen" title="Every room, full screen">
+          <button type="button" className="cx-pbar-ic" onClick={onHouse} aria-label={t('shell.bar.house')} title={t('shell.bar.houseTitle')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
               <rect x="4" y="4" width="7" height="7" rx="1.5" />
               <rect x="13" y="4" width="7" height="7" rx="1.5" />
@@ -433,7 +439,7 @@ export function PlayerBar({
           </button>
         )}
         {cur.hasTrack && (
-          <button type="button" className="cx-pbar-ic" onClick={onCanvas} aria-label="Full screen" title="The record, full screen">
+          <button type="button" className="cx-pbar-ic" onClick={onCanvas} aria-label={t('shell.bar.fullScreen')} title={t('shell.bar.fullScreenTitle')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
             </svg>

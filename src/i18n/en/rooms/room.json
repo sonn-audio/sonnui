@@ -1,0 +1,9 @@
+{
+  "overCast": "{protocol} over Cast",
+  "refused": {
+    "bluos": "A BluOS speaker is always kept by BluOS.",
+    "address": "Needs a speaker at an address first.",
+    "musicAssistant": "Needs a Music Assistant player as the speaker.",
+    "bluosSpeaker": "Needs a BluOS speaker."
+  }
+}

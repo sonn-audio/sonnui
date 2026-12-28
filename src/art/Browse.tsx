@@ -67,6 +67,7 @@ import { mainTitle, splitTitle } from '@/lib/title';
 import type { ContentAbout, ContentItem, ContentListing, ContentSection, ContentService, ContentSource } from '@/api/content';
 import type { ApiInput, ApiZoneState } from '@/api/types';
 import type { Cur } from '@/art/useCur';
+import { t, useT } from '@/i18n';
 
 /** A screen you touch has no `/` to press; the hint is for a keyboard. */
 const HAS_KEYS = !window.matchMedia('(hover: none)').matches;
@@ -81,17 +82,12 @@ const PAGE = 120;
  * courtesy, not a mapping: anything missing falls through to the server's own word for it, which is
  * better than a lookup that swallows what it does not recognise.
  */
-const PLURAL: Record<string, string> = {
-  track: 'songs',
-  album: 'albums',
-  artist: 'artists',
-  playlist: 'playlists',
-  radio: 'stations',
-  show: 'shows',
-  episode: 'episodes',
-  category: 'categories',
-  folder: 'folders',
-};
+const PLURAL = ['track', 'album', 'artist', 'playlist', 'radio', 'show', 'episode', 'category', 'folder'] as const;
+
+function pluralOf(kind: string): string {
+  const known = PLURAL.find((entry) => entry === kind);
+  return known ? t(`browse.kinds.${known}`) : kind;
+}
 
 export type BrowseNode = {
   id?: string;
@@ -190,6 +186,7 @@ function aboutOf(content: ContentSource, id: string): Promise<ContentAbout | nul
 const ABOUT_CLAMP = 280;
 
 function About({ about }: { about: ContentAbout }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const text = about.description?.trim() ?? '';
   if (!text) {
@@ -204,7 +201,7 @@ function About({ about }: { about: ContentAbout }) {
       <span className="cx-about-foot mono">
         {long && (
           <button type="button" onClick={() => setOpen((value) => !value)}>
-            {open ? 'less' : 'more'}
+            {open ? t('browse.about.less') : t('browse.about.more')}
           </button>
         )}
         {about.source?.name && <i className="cx-about-src">{about.source.name}</i>}
@@ -265,6 +262,7 @@ export function Billboard({
   onOpen: () => void;
   onPlay: () => void;
 }) {
+  const t = useT();
   const open = item.browsable ? onOpen : onPlay;
   return (
     <section className="cx-bill">
@@ -281,7 +279,7 @@ export function Billboard({
 
       <span className="cx-bill-meta">
         <span className="mono cx-bill-kicker">
-          today
+          {t('browse.billboard.today')}
           {from && <i className="cx-bill-from">{from}</i>}
         </span>
         <button type="button" className="disp cx-bill-title" onClick={open}>
@@ -291,13 +289,13 @@ export function Billboard({
 
         <span className="cx-bill-actions">
           {item.playable && (
-            <button type="button" className="cx-play-btn" aria-label="Play" title="Play" onClick={onPlay}>
+            <button type="button" className="cx-play-btn" aria-label={t('browse.play')} title={t('browse.play')} onClick={onPlay}>
               <PlayGlyph size={16} />
             </button>
           )}
           {item.browsable && (
             <button type="button" className="mono cx-bill-open" onClick={onOpen}>
-              open
+              {t('browse.billboard.open')}
             </button>
           )}
         </span>
@@ -385,6 +383,7 @@ export function Tile({
   onOpen: () => void;
   onPlay: () => void;
 }) {
+  const t = useT();
   const [hovered, setHovered] = useState(false);
   const landing = useCoverAnchor();
   const menu = useItemMenu();
@@ -459,7 +458,7 @@ export function Tile({
             className="cx-tile-chip"
             role="button"
             tabIndex={-1}
-            title={`Play ${item.name}`}
+            title={t('browse.playItem', { name: item.name })}
             onClick={(event) => {
               // The cover opens, the chip plays. Without this the chip would do both.
               event.stopPropagation();
@@ -475,7 +474,7 @@ export function Tile({
         /* Under the sleeve, not on it: the sleeve is the record's, and the only colour here. */
         <span className="cx-tile-sub" data-marked>
           <span className="cx-tile-by">{sub}</span>
-          <span className="cx-svc mono" aria-label={`In ${marks}`}>
+          <span className="cx-svc mono" aria-label={t('browse.heldIn', { services: marks })}>
             {marks}
           </span>
         </span>
@@ -556,29 +555,30 @@ function Empty({
   /** An admin's way to the account, in the service's own panel; none for anyone else. */
   onMend?: (() => void) | undefined;
 }) {
+  const t = useT();
   if (refused) {
-    const who = refused.service ? serviceName(refused.service) : 'The service';
+    const who = refused.service ? serviceName(refused.service) : t('browse.empty.theService');
     const why =
       refused.reason === 'auth'
-        ? `${who} no longer accepts this account's key. ${onMend ? 'Sign it in again.' : 'Whoever set up the music signs it in again.'}`
+        ? t(onMend ? 'browse.empty.authAdmin' : 'browse.empty.auth', { who })
         : refused.reason === 'denied'
-          ? `${who} let this account in but refused the request. ${onMend ? 'Look at the account.' : 'Whoever set up the music can look at the account.'}`
+          ? t(onMend ? 'browse.empty.deniedAdmin' : 'browse.empty.denied', { who })
           : refused.reason === 'rate-limited'
-            ? `${who} is asking for a pause. Try again in a moment.`
+            ? t('browse.empty.rateLimited', { who })
             : refused.reason === 'unreachable'
-              ? `${who} could not be reached.`
-              : `${who} answered with an error.`;
+              ? t('browse.empty.unreachable', { who })
+              : t('browse.empty.error', { who });
     return (
       <div className="cx-empty" data-refused>
-        <p className="disp cx-empty-head">{who} did not answer.</p>
+        <p className="disp cx-empty-head">{t('browse.empty.didNotAnswer', { who })}</p>
         <p className="cx-empty-note">{why}</p>
         <div className="cx-empty-acts">
           <button type="button" className="cx-empty-act mono" onClick={onRetry}>
-            try again
+            {t('browse.empty.tryAgain')}
           </button>
           {onMend && (refused.reason === 'auth' || refused.reason === 'denied') && (
             <button type="button" className="cx-empty-act mono" onClick={onMend}>
-              {refused.reason === 'auth' ? 'sign in again' : 'the account'}
+              {refused.reason === 'auth' ? t('browse.empty.signInAgain') : t('browse.empty.theAccount')}
               <ForwardGlyph size={12} />
             </button>
           )}
@@ -589,15 +589,15 @@ function Empty({
   if (query) {
     return (
       <div className="cx-empty">
-        <p className="disp cx-empty-head">Nothing for “{query}”.</p>
-        <p className="cx-empty-note">Try fewer words, or another spelling.</p>
+        <p className="disp cx-empty-head">{t('browse.empty.nothingFor', { query })}</p>
+        <p className="cx-empty-note">{t('browse.empty.tryFewer')}</p>
       </div>
     );
   }
   return (
     <div className="cx-empty">
-      <p className="disp cx-empty-head">{name ? `Nothing in ${name} yet.` : 'Nothing here yet.'}</p>
-      <p className="cx-empty-note">What goes in here will show up on this page.</p>
+      <p className="disp cx-empty-head">{name ? t('browse.empty.nothingIn', { name }) : t('browse.empty.nothingHere')}</p>
+      <p className="cx-empty-note">{t('browse.empty.showsUp')}</p>
     </div>
   );
 }
@@ -723,6 +723,7 @@ export function TrackRow({
   over?: Landing | undefined;
   onPlay: () => void;
 }) {
+  const t = useT();
   const menu = useItemMenu();
   const more = useRef<HTMLButtonElement>(null);
   const sameArtist =
@@ -780,7 +781,7 @@ export function TrackRow({
           className="cx-tact"
           ref={more}
           aria-haspopup="menu"
-          title="Play next, queue, put on a list"
+          title={t('browse.rowMenu')}
           onClick={(event) => menu.open(item, event.currentTarget, place)}
         >
           <QueueGlyph size={15} />
@@ -788,7 +789,7 @@ export function TrackRow({
       )}
       <span className="cx-tdur mono">{item.duration ? formatTime(item.duration) : null}</span>
       {onGrip && (
-        <span className="cx-qgrip" onPointerDown={onGrip} role="presentation" title="Drag to reorder">
+        <span className="cx-qgrip" onPointerDown={onGrip} role="presentation" title={t('browse.dragToReorder')}>
           <GripGlyph size={16} />
         </span>
       )}
@@ -815,10 +816,11 @@ function Actions({
   onOpenRooms?: (() => void) | undefined;
 }) {
   const api = useApi();
+  const t = useT();
   const menu = useItemMenu();
   return (
     <div className="cx-browse-actions">
-      <button type="button" className="cx-play-btn" aria-label="Play" title="Play" onClick={() => onPlay(container)}>
+      <button type="button" className="cx-play-btn" aria-label={t('browse.play')} title={t('browse.play')} onClick={() => onPlay(container)}>
         <PlayGlyph size={16} />
       </button>
       {/* The other two are the bar's figures, bare and without words: quieter than the one that
@@ -828,8 +830,8 @@ function Actions({
           type="button"
           className="cx-shuffle-btn"
           data-round
-          aria-label="Shuffle"
-          title="Shuffle"
+          aria-label={t('browse.shuffle')}
+          title={t('browse.shuffle')}
           onClick={() => {
             // Shuffle-play is two calls, in this order: the mode has to be on *before* the queue is
             // built, or the first track is the first track.
@@ -846,10 +848,10 @@ function Actions({
           className="cx-shuffle-btn"
           data-round
           aria-haspopup="menu"
-          aria-label="Play next, queue, put on a list"
+          aria-label={t('browse.rowMenu')}
           data-on={menu.openFor === container.id || undefined}
           onClick={(event) => menu.open(container, event.currentTarget)}
-          title="Play next, queue, put on a list"
+          title={t('browse.rowMenu')}
         >
           <QueueGlyph size={16} />
         </button>
@@ -858,11 +860,14 @@ function Actions({
           press play in and then go looking for the music. */}
       {zone && onOpenRooms && (
         <span className="cx-browse-room mono">
-          play in
-          <button type="button" className="cx-wire mono" data-rooms-door onClick={onOpenRooms}>
-            {zone.name}
-            <ForwardGlyph size={11} />
-          </button>
+          {t.rich('browse.playIn', {
+            room: (
+              <button type="button" className="cx-wire mono" data-rooms-door onClick={onOpenRooms}>
+                {zone.name}
+                <ForwardGlyph size={11} />
+              </button>
+            ),
+          })}
         </span>
       )}
     </div>
@@ -914,6 +919,7 @@ export function Browse({
   search?: { asked: boolean; onEnd: (back: boolean) => void } | undefined;
 }) {
   const api = useApi();
+  const t = useT();
   const { content } = useServer();
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
@@ -1130,7 +1136,7 @@ export function Browse({
             Object.entries(found.items)
               .map(([kind, items]) => ({
                 id: kind,
-                name: PLURAL[kind] ?? kind,
+                name: kind,
                 items: (items ?? []).filter(Boolean),
               }))
               .filter((section) => section.items.length > 0),
@@ -1373,7 +1379,8 @@ export function Browse({
   // Search comes back in buckets and is rendered as shelves, so it takes the sections slot and leaves
   // the flat one empty — the two are never both populated.
   const items = query ? [] : (listing?.items ?? []);
-  const sections = query ? results : (listing?.sections ?? []);
+  /* A search's buckets are named by their kind, in the reader's words, as they are drawn. */
+  const sections = query ? results.map((section) => ({ ...section, name: pluralOf(section.id) })) : (listing?.sections ?? []);
 
   /*
    * A table of contents, not a wall of empty squares.
@@ -1419,7 +1426,7 @@ export function Browse({
   const beside = query ? sections.filter(listed) : [];
   const primary = query ? sections.filter((section) => !listed(section)) : sections;
 
-  const title = query ? 'Results' : (here.label ?? container?.name ?? 'Music');
+  const title = query ? t('browse.results') : (here.label ?? container?.name ?? t('browse.music'));
 
   /*
    * An object, as opposed to a shelf.
@@ -1546,16 +1553,16 @@ export function Browse({
     const seconds = items.reduce((total, item) => total + (item.duration ?? 0), 0);
     const kept = detail.service;
     const parts = [
-      ...(shape ? [shape.toLowerCase() === 'ep' ? 'EP' : 'single'] : detail.kind === 'album' || detail.kind === 'playlist' ? [detail.kind] : []),
+      ...(shape ? [shape.toLowerCase() === 'ep' ? t('browse.run.ep') : t('browse.run.single')] : detail.kind === 'album' ? [t('browse.run.album')] : detail.kind === 'playlist' ? [t('browse.run.playlist')] : []),
       ...(named?.tags ?? []),
       ...(kept ? [services.find((service) => service.id === kept || kept.startsWith(`${service.id}@`))?.name ?? kept] : []),
       /* While it waits it says what it is and where it is kept; the count comes with the tracks. */
-      ...(items.length > 0 ? [`${items.length} track${items.length === 1 ? '' : 's'}`] : []),
+      ...(items.length > 0 ? [t('browse.run.tracks', { count: items.length })] : []),
     ];
     if (seconds > 0) {
       const hours = Math.floor(seconds / 3600);
       const minutes = Math.round((seconds % 3600) / 60);
-      parts.push(hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`);
+      parts.push(hours > 0 ? t('browse.run.hoursMinutes', { hours, minutes }) : t('browse.run.minutes', { minutes }));
     }
     return parts.join(' · ');
   })();
@@ -1582,12 +1589,12 @@ export function Browse({
       >
         {asking ? (
           <span className="mono cx-browse-back" data-what>
-            search · everything
+            {t('browse.searchEverything')}
           </span>
         ) : (
           <button type="button" className="mono cx-browse-back" onClick={back}>
             <BackGlyph size={13} />
-            back
+            {t('browse.back')}
           </button>
         )}
 
@@ -1603,8 +1610,8 @@ export function Browse({
               className="disp cx-ask-input"
               type="search"
               value={typed}
-              placeholder="What do you want to hear?"
-              aria-label="Search everything"
+              placeholder={t('browse.askPlaceholder')}
+              aria-label={t('browse.searchLabel')}
               autoComplete="off"
               spellCheck={false}
               onChange={(event) => ask(event.target.value)}
@@ -1654,7 +1661,7 @@ export function Browse({
                 text={hero.artist}
                 item={heroArtist}
                 onOpen={open}
-                title={`Everything by ${hero.artist}`}
+                title={t('browse.everythingBy', { artist: hero.artist })}
               />
             )}
 
@@ -1679,7 +1686,7 @@ export function Browse({
                     ref={field}
                     type="search"
                     value={typed}
-                    placeholder="Search everything"
+                    placeholder={t('browse.searchPlaceholder')}
                     onChange={(event) => ask(event.target.value)}
                     // The key the field itself names. Most engines clear a search field on it by
                     // themselves and one does not, and the word beside the field is a promise.
@@ -1721,8 +1728,8 @@ export function Browse({
            * contents page and its spreads, not a list with pictures in some of the rows.
            */}
           {doors && !atRoot && (
-            <nav className="cx-toc" aria-label="Contents">
-              <span className="cx-toc-lbl mono">contents</span>
+            <nav className="cx-toc" aria-label={t('browse.contentsLabel')}>
+              <span className="cx-toc-lbl mono">{t('browse.contents')}</span>
               {items.map((item) => {
                 const inside = peeks[item.id] ?? [];
                 return (
@@ -1836,7 +1843,7 @@ export function Browse({
                       })
                     }
                   >
-                    {opened.has(section.id) ? 'fewer' : `all ${foldEditions(section.items).length}`}
+                    {opened.has(section.id) ? t('browse.fewer') : t('browse.all', { count: foldEditions(section.items).length })}
                     <ForwardGlyph size={12} />
                   </button>
                 )}
@@ -1860,7 +1867,7 @@ export function Browse({
                           index={index}
                           thumb
                           badge={mixed ? group.lead.service : undefined}
-                          note={group.others.length > 0 ? `${group.others.length + 1} versions` : undefined}
+                          note={group.others.length > 0 ? t('browse.versions', { count: group.others.length + 1 }) : undefined}
                           noteOpen={editions.has(group.lead.id)}
                           onNote={() =>
                             setEditions((prev) => {
@@ -1924,22 +1931,24 @@ export function Browse({
             <div className="cx-search-notes">
               {failed.length > 0 && (
                 <p className="cx-search-note mono">
-                  {failed
-                    .map((id) => services.find((service) => service.id === id)?.name ?? id)
-                    .join(', ')}{' '}
-                  did not answer this time
+                  {t('browse.notAnswered', {
+                    services: failed.map((id) => services.find((service) => service.id === id)?.name ?? id).join(', '),
+                  })}
                 </p>
               )}
               {radioService && (
                 <p className="cx-search-note mono">
-                  radio has no search of its own ·{' '}
-                  <button
-                    type="button"
-                    className="cx-search-note-go mono"
-                    onClick={() => enter({ id: radioService.rootId, label: radioService.name })}
-                  >
-                    open radio
-                  </button>
+                  {t.rich('browse.radioNoSearch', {
+                    open: (
+                      <button
+                        type="button"
+                        className="cx-search-note-go mono"
+                        onClick={() => enter({ id: radioService.rootId, label: radioService.name })}
+                      >
+                        {t('browse.openRadio')}
+                      </button>
+                    ),
+                  })}
                 </p>
               )}
             </div>
@@ -1984,7 +1993,7 @@ export function Browse({
                     <button type="button" className="cx-doorshelf-head" onClick={() => open(item)}>
                       <span className="cx-doorshelf-name disp">{item.name}</span>
                       <span className="cx-doorshelf-go mono">
-                        all <ForwardGlyph size={13} />
+                        {t('browse.allShelf')} <ForwardGlyph size={13} />
                       </span>
                     </button>
                     <div className="cx-shelf-row">
@@ -2060,7 +2069,7 @@ export function Browse({
           */}
           {more && (
             <div className="cx-browse-more" ref={sentinel}>
-              {paging && <span className="mono">more…</span>}
+              {paging && <span className="mono">{t('browse.more')}</span>}
             </div>
           )}
 
@@ -2072,7 +2081,7 @@ export function Browse({
           {!query && about && about.similar.length > 0 && (
             <section className="cx-shelf cx-similar">
               <div className="cx-sec-head">
-                <span className="cx-sec-lbl mono">beside this</span>
+                <span className="cx-sec-lbl mono">{t('browse.besideThis')}</span>
                 <span className="cx-sec-rule" />
               </div>
               <div className="cx-shelf-row">
@@ -2199,6 +2208,7 @@ export function Sources({
   onSetUp?: (() => void) | undefined;
 }) {
   const api = useApi();
+  const t = useT();
 
   /* Which rooms are on which input, so a jack that is already playing somewhere says so. */
   const onInput = new Map<string, string[]>();
@@ -2217,14 +2227,11 @@ export function Sources({
         {inputs.length === 0 ? (
           /* An empty room, not an empty page: say what would appear here and where it is set up. */
           <div className="cx-inputs-empty">
-            <p className="cx-browse-empty mono">nothing wired in yet</p>
-            <p className="cx-inputs-empty-txt">
-              A turntable, a line-in, a phone over Bluetooth — wire something into a room and it appears here,
-              ready to play in any of them.
-            </p>
+            <p className="cx-browse-empty mono">{t('browse.sources.nothingWired')}</p>
+            <p className="cx-inputs-empty-txt">{t('browse.sources.wireSomething')}</p>
             {onSetUp && (
               <button type="button" className="cx-inputs-empty-go mono" onClick={onSetUp}>
-                set one up
+                {t('browse.sources.setOneUp')}
               </button>
             )}
           </div>
@@ -2253,13 +2260,14 @@ export function Sources({
                     {/* In the words of the person standing next to the turntable, not the person who
                         wrote the driver: `transport works` names a category of API call. */}
                     <span className="cx-input-sub mono">
-                      {input.controllable ? 'pause and skip work' : 'plays whenever it is on'}
-                      {rooms.length > 0 && ` · now in ${rooms.join(', ')}`}
+                      {rooms.length > 0
+                        ? t(input.controllable ? 'browse.sources.controllableNowIn' : 'browse.sources.uncontrollableNowIn', { rooms: rooms.join(', ') })
+                        : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')}
                     </span>
                   </span>
                   {zone && (
                     <span className="cx-input-go mono">
-                      play in {zone.name}
+                      {t('browse.sources.playIn', { room: zone.name })}
                       <ForwardGlyph size={12} />
                     </span>
                   )}
@@ -2272,7 +2280,7 @@ export function Sources({
         {receiving.length > 0 && (
           <section className="cx-receivers">
             <div className="cx-hsec-head">
-              <span className="cx-hsec-lbl mono">arriving on their own</span>
+              <span className="cx-hsec-lbl mono">{t('browse.sources.arriving')}</span>
               <span className="cx-hsec-rule" aria-hidden="true" />
             </div>
             <div className="cx-inputs">
@@ -2287,15 +2295,13 @@ export function Sources({
                       <i className="cx-input-via"> · {candidate.source?.name || candidate.source?.kind}</i>
                     </span>
                     <span className="cx-input-sub mono">
-                      {candidate.track?.title ? `${candidate.track.title}${candidate.track.artist ? ` — ${candidate.track.artist}` : ''}` : candidate.state}
+                      {candidate.track?.title ? `${candidate.track.title}${candidate.track.artist ? ` — ${candidate.track.artist}` : ''}` : t(`browse.sources.state.${candidate.state}`)}
                     </span>
                   </span>
                 </div>
               ))}
             </div>
-            <p className="cx-inputs-note">
-              Receivers are set up per room in admin and appear here while something plays into them.
-            </p>
+            <p className="cx-inputs-note">{t('browse.sources.receiversNote')}</p>
           </section>
         )}
     </>
@@ -2311,6 +2317,7 @@ export function Sources({
  */
 export function MiniBar({ cur, onOpen }: { cur: Cur; onOpen: () => void }) {
   const api = useApi();
+  const t = useT();
   const music = cur.music;
   /* The bar is on screen through every track change while you are reading the catalogue, so it
      dissolves like everything else that carries a record. */
@@ -2355,7 +2362,7 @@ export function MiniBar({ cur, onOpen }: { cur: Cur; onOpen: () => void }) {
       <button
         type="button"
         className="cx-mini-play"
-        aria-label={cur.isPlaying ? 'Pause' : 'Play'}
+        aria-label={cur.isPlaying ? t('browse.pause') : t('browse.play')}
         onClick={() => void (cur.isPlaying ? api.pause(music.id) : api.play(music.id))}
       >
         {cur.isPlaying ? <PauseGlyph size={15} /> : <PlayGlyph size={15} />}

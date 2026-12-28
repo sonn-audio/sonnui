@@ -1,0 +1,6 @@
+{
+  "spectrum": "Spectrum",
+  "geometry": { "one": "{count} band · {low} Hz – {high} · L above, R below", "other": "{count} bands · {low} Hz – {high} · L above, R below" },
+  "eqTitle": "Adjust the equalizer on this display",
+  "eq": "EQ"
+}

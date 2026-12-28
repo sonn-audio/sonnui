@@ -5,6 +5,7 @@
  * protocol, which controller an output brings or drops, and which Sonn Client plays a room.
  */
 import type { FoundSpeaker, RoomConfig, RoomOutput, SonnDevice } from '@/api/client';
+import { t } from '@/i18n';
 
 /** The port of a BluOS player's API, unless the player announces another. */
 const BLUOS_DEFAULT_PORT = 11000;
@@ -107,15 +108,18 @@ export const PROTOCOL_WORDS: Record<string, string> = {
   bluos: 'BluOS',
   squeezelite: 'Squeezelite',
   snapcast: 'Snapcast',
-  'snapcast-cast': 'Snapcast over Cast',
   airplay: 'AirPlay',
   googleCast: 'Cast',
   dlna: 'DLNA',
   musicassistant: 'Music Assistant',
-  'sendspin-cast': 'Sendspin over Cast',
 };
 
+/** The protocols that play over Cast, and the one they carry. */
+const OVER_CAST: Record<string, string> = { 'snapcast-cast': 'snapcast', 'sendspin-cast': 'sendspin' };
+
 export function protocolWord(id: string): string {
+  const carried = OVER_CAST[id];
+  if (carried) return t('room.overCast', { protocol: PROTOCOL_WORDS[carried] ?? carried });
   return PROTOCOL_WORDS[id] ?? id;
 }
 
@@ -194,10 +198,10 @@ export function controllerFor(output: RoomOutput | null, current: string): strin
 /** Why a controller cannot keep this room now, or undefined when it can. */
 export function controllerRefused(controller: string, output: RoomOutput | null): string | undefined {
   const id = output?.id ?? '';
-  if (id === 'bluos' && controller !== 'bluos') return 'A BluOS speaker is always kept by BluOS.';
-  if ((controller === 'beolink' || controller === 'sonos') && !hostOf(output)) return 'Needs a speaker at an address first.';
-  if (controller === 'musicassistant' && id !== 'musicassistant') return 'Needs a Music Assistant player as the speaker.';
-  if (controller === 'bluos' && id !== 'bluos') return 'Needs a BluOS speaker.';
+  if (id === 'bluos' && controller !== 'bluos') return t('room.refused.bluos');
+  if ((controller === 'beolink' || controller === 'sonos') && !hostOf(output)) return t('room.refused.address');
+  if (controller === 'musicassistant' && id !== 'musicassistant') return t('room.refused.musicAssistant');
+  if (controller === 'bluos' && id !== 'bluos') return t('room.refused.bluosSpeaker');
   return undefined;
 }
 

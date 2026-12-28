@@ -21,6 +21,7 @@ import { Btn } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, SetupRow, Toggle, brand, numberOf, useChange } from '@/art/setup/parts';
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
 import { UpdatesDialog, updatesWord, useUpdates } from '@/art/Updates';
+import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
 
@@ -29,16 +30,8 @@ const LOG_HOUR_MS = 60 * 60_000;
 
 /** A way in that is on, as its row says it: what to give an app, or what a television lists. */
 function wayLine(state: NonNullable<AccessWays[Way]>): string {
-  return 'url' in state ? state.url.replace(/^https?:\/\//, '') : `listed as ${state.name ?? 'Sonn'}`;
+  return 'url' in state ? state.url.replace(/^https?:\/\//, '') : t('server.ways.listedAs', { name: state.name ?? 'Sonn' });
 }
-
-/** A way in that is off: what it would be for. */
-const WAY_FOR: Record<Way, string> = {
-  dlna: 'for TVs and receivers',
-  subsonic: 'for music apps',
-  jellyfin: 'for Finamp and Jellyfin apps',
-  webdav: 'your music folder as a drive',
-};
 
 const WAY_MARK: Record<Way, ReactNode> = {
   dlna: <ScreenGlyph size={22} />,
@@ -48,12 +41,18 @@ const WAY_MARK: Record<Way, ReactNode> = {
 };
 
 /** How long it has run, in the largest unit that says it. */
-function upFor(seconds: number): string {
+function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: number } {
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `up ${minutes} min`;
+  if (minutes < 60) return { unit: 'minutes', count: minutes };
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `up ${hours} hour${hours === 1 ? '' : 's'}`;
-  return `up ${Math.floor(hours / 24)} days`;
+  if (hours < 48) return { unit: 'hours', count: hours };
+  return { unit: 'days', count: Math.floor(hours / 24) };
+}
+
+/** How long it has run, as the head says it. */
+function upFor(seconds: number): string {
+  const { unit, count } = upSpan(seconds);
+  return t(`server.up.${unit}`, { count });
 }
 
 /** A word at a row's right that says how a thing stands, and does nothing. */
@@ -73,6 +72,7 @@ function Head({ word, act }: { word: string; act?: ReactNode }) {
 
 export function ServerPlace() {
   const api = useApi();
+  const t = useT();
   const [info, setInfo] = useState<ServerInfo | null>(null);
   const [config, setConfig] = useState<RoomsConfig | null>(null);
 
@@ -102,8 +102,8 @@ export function ServerPlace() {
     <div className="cx-home cx-server">
       <header className="cx-home-head">
         <div className="cx-home-head-words">
-          <span className="cx-home-lbl mono">Server{where ? ` · ${where}` : ''}</span>
-          <h1 className="cx-home-greet" title="Its name, in apps and on the network">
+          <span className="cx-home-lbl mono">{where ? t('server.labelWhere', { where }) : t('server.label')}</span>
+          <h1 className="cx-home-greet" title={t('server.nameTitle')}>
             {info?.name ? `${info.name}.` : '\u00a0'}
           </h1>
         </div>
@@ -122,6 +122,7 @@ export function ServerPlace() {
 /** The ways apps and devices reach Sonn, each switched where it stands; why not, in its row's line. */
 function WaysIn() {
   const api = useApi();
+  const t = useT();
   const [ways, setWays] = useState<AccessWays | null>(null);
   const [busy, setBusy] = useState<Way | null>(null);
   const [said, setSaid] = useState<{ way: Way; text: string } | null>(null);
@@ -175,13 +176,13 @@ function WaysIn() {
   const offered = WAYS.filter(({ way }) => !ways || ways[way]);
   return (
     <section className="cx-home-sec cx-setup-sec">
-      <Head word="access" />
+      <Head word={t('server.ways.head')} />
       <ol className="cx-setup-list">
         {offered.map(({ way, name }) => {
           const state = ways?.[way] ?? undefined;
           const on = state?.on === true;
-          const line = said?.way === way ? said.text : on && state ? wayLine(state) : WAY_FOR[way];
-          const toggle = <Toggle on={on} onChange={(next) => void flip(way, next)} busy={busy === way} disabled={!state || (busy !== null && busy !== way)} title={`${name}: ${on ? 'turn off' : 'turn on'}`} />;
+          const line = said?.way === way ? said.text : on && state ? wayLine(state) : t(`server.ways.for.${way}`);
+          const toggle = <Toggle on={on} onChange={(next) => void flip(way, next)} busy={busy === way} disabled={!state || (busy !== null && busy !== way)} title={t(on ? 'server.turnOff' : 'server.turnOn', { name })} />;
           return <SetupRow key={way} mark={WAY_MARK[way]} name={name} line={line} on={on} act={toggle} />;
         })}
         {mqtt && (
@@ -191,8 +192,8 @@ function WaysIn() {
             line={mqttSaid ?? mqttWord(mqtt)}
             on={mqtt.enabled}
             onClick={() => setMqttOpen(true)}
-            title="Set up MQTT"
-            act={<Toggle on={mqtt.enabled} onChange={(next) => void flipMqtt(next)} busy={mqttBusy} title={`MQTT: ${mqtt.enabled ? 'turn off' : 'turn on'}`} />}
+            title={t('server.ways.setUpMqtt')}
+            act={<Toggle on={mqtt.enabled} onChange={(next) => void flipMqtt(next)} busy={mqttBusy} title={t(mqtt.enabled ? 'server.turnOff' : 'server.turnOn', { name: 'MQTT' })} />}
           />
         )}
       </ol>
@@ -205,6 +206,7 @@ function WaysIn() {
 
 function Accounts({ loxone }: { loxone: boolean }) {
   const api = useApi();
+  const t = useT();
   const session = useSession();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -245,10 +247,10 @@ function Accounts({ loxone }: { loxone: boolean }) {
   return (
     <section className="cx-home-sec cx-setup-sec" aria-busy={accounts === null || undefined}>
       <Head
-        word="accounts"
+        word={t('server.accounts.head')}
         act={
           <button type="button" className="cx-home-lbl mono" data-act onClick={() => setAdding((was) => !was)} aria-expanded={adding}>
-            {adding ? 'cancel' : 'add'}
+            {t(adding ? 'server.accounts.cancel' : 'server.accounts.add')}
           </button>
         }
       />
@@ -256,13 +258,13 @@ function Accounts({ loxone }: { loxone: boolean }) {
         <div className="cx-set-under">
           <AddSomeone busy={busy === '+'} add={(username, password) => change('+', () => api.saveAccount({ username, password, admin: false }))} />
           <Said text={said?.who === '+' ? said.text : null} />
-          <p className="cx-set-say">An admin changes what is here; the others listen, here and in the apps.</p>
+          <p className="cx-set-say">{t('server.accounts.adminNote')}</p>
         </div>
       )}
       {(accounts ?? []).map((account) => {
         const you = account.username === me;
         const opened = open === account.username;
-        const role = [account.admin ? 'admin' : 'listens', account.source === 'loxone' ? 'from Loxone' : null, you ? 'you' : null].filter(Boolean).join(' · ');
+        const role = [t(account.admin ? 'server.accounts.admin' : 'server.accounts.listens'), account.source === 'loxone' ? t('server.accounts.fromLoxone') : null, you ? t('server.accounts.you') : null].filter(Boolean).join(' · ');
         return (
           <Row
             key={account.username}
@@ -279,15 +281,15 @@ function Accounts({ loxone }: { loxone: boolean }) {
             act={
               <Acts>
                 <Act onClick={() => setOpen(opened ? null : account.username)} disabled={busy !== null} busy={busy === account.username} expanded={opened}>
-                  {opened ? 'Cancel' : 'Password'}
+                  {t(opened ? 'server.accounts.cancelPassword' : 'server.accounts.password')}
                 </Act>
                 {!you && (
                   <>
                     <Act onClick={() => void change(account.username, () => api.saveAccount({ username: account.username, admin: !account.admin }))} disabled={busy !== null}>
-                      {account.admin ? 'Listens only' : 'Make admin'}
+                      {t(account.admin ? 'server.accounts.listensOnly' : 'server.accounts.makeAdmin')}
                     </Act>
                     <Act onClick={() => void change(account.username, () => api.removeAccount(account.username))} disabled={busy !== null}>
-                      Remove
+                      {t('server.accounts.remove')}
                     </Act>
                   </>
                 )}
@@ -299,7 +301,7 @@ function Accounts({ loxone }: { loxone: boolean }) {
           </Row>
         );
       })}
-      {loxone && <Row name="Loxone users" note="they sign in as themselves" on act={<Word>On</Word>} />}
+      {loxone && <Row name={t('server.accounts.loxoneUsers')} note={t('server.accounts.loxoneUsersNote')} on act={<Word>{t('server.on')}</Word>} />}
       <Said text={said?.who === '' ? said.text : null} />
     </section>
   );
@@ -308,10 +310,10 @@ function Accounts({ loxone }: { loxone: boolean }) {
 // --- the server itself -------------------------------------------------------
 
 /** Where the server runs, in a word: a container, a working copy and its branch, or installed. */
-function runsAs(info: ServerInfo | null): string | null {
+function runsAs(info: ServerInfo | null, installed: string = t('server.self.installed')): string | null {
   if (!info) return null;
   if (info.containerized) return 'Docker';
-  return info.gitBranch ? `git ${info.gitBranch}` : 'installed';
+  return info.gitBranch ? `git ${info.gitBranch}` : installed;
 }
 
 function ThisServer({
@@ -326,6 +328,7 @@ function ThisServer({
   readConfig: () => Promise<void>;
 }) {
   const api = useApi();
+  const t = useT();
   const session = useSession();
   const updates = useUpdates(info);
   const [updating, setUpdating] = useState(false);
@@ -376,18 +379,18 @@ function ThisServer({
       try {
         config = JSON.parse(await chosen.text());
       } catch {
-        setRestored(`${chosen.name} is not a configuration Sonn exported.`);
+        setRestored(t('server.backup.notExported', { file: chosen.name }));
         return;
       }
       if (!config || typeof config !== 'object' || Array.isArray(config)) {
-        setRestored(`${chosen.name} is not a configuration Sonn exported.`);
+        setRestored(t('server.backup.notExported', { file: chosen.name }));
         return;
       }
       const { dropped } = await api.importConfig(config as Record<string, unknown>);
       setRestored(
         dropped.length === 0
-          ? `Restored from ${chosen.name}.`
-          : `Restored from ${chosen.name}. ${dropped.join(', ')} did not come along: another server sealed ${dropped.length === 1 ? 'that password' : 'those passwords'}. Add ${dropped.length === 1 ? 'it' : 'them'} again under accounts.`,
+          ? t('server.backup.restored', { file: chosen.name })
+          : t('server.backup.restoredDropped', { file: chosen.name, names: dropped.join(', '), count: dropped.length }),
       );
     } catch (err) {
       setRestored(refused(err));
@@ -401,16 +404,18 @@ function ThisServer({
   const loxone = !info
     ? undefined
     : info.paired
-      ? `paired${info.miniserverIp ? ` with ${info.miniserverIp}` : ''} · ${info.zones ?? 0} room${info.zones === 1 ? '' : 's'}`
+      ? info.miniserverIp
+        ? t('server.self.loxonePairedWith', { ip: info.miniserverIp, count: info.zones ?? 0 })
+        : t('server.self.loxonePaired', { count: info.zones ?? 0 })
       : info.loxoneEnabled
-        ? 'waiting for a Miniserver to pair'
-        : 'not used';
+        ? t('server.self.loxoneWaiting')
+        : t('server.self.loxoneNotUsed');
 
   return (
     <section className="cx-home-sec cx-setup-sec">
-      <Head word="this sonn" />
+      <Head word={t('server.self.head')} />
       <Row
-        name="Version"
+        name={t('server.self.version')}
         note={version}
         on
         act={
@@ -423,33 +428,33 @@ function ThisServer({
       <LanguageRow />
       <Engine config={config} readConfig={readConfig} />
       <Row
-        name="Alerts"
-        note={config ? `announcements speak ${config.content?.tts?.provider?.type === 'internal' || !config.content?.tts?.provider ? 'in the built-in voice' : `through ${voiceWord(config.content?.tts)}`} · the sounds of alarms` : undefined}
+        name={t('server.self.alerts')}
+        note={config ? (config.content?.tts?.provider?.type === 'internal' || !config.content?.tts?.provider ? t('server.self.alertsBuiltIn') : t('server.self.alertsThrough', { voice: voiceWord(config.content?.tts) })) : undefined}
         on
         act={
           <Act onClick={() => setAlerting(true)} expanded={alerting} disabled={!config}>
-            Open
+            {t('server.open')}
           </Act>
         }
       />
       <AlertsDialog open={alerting} onClose={() => setAlerting(false)} tts={config?.content?.tts} saved={readConfig} />
-      <Row name="Loxone" note={loxone} on={info?.paired === true} act={<Word>{info?.paired ? 'On' : info?.loxoneEnabled ? 'Waiting' : 'Off'}</Word>} />
+      <Row name="Loxone" note={loxone} on={info?.paired === true} act={<Word>{t(info?.paired ? 'server.on' : info?.loxoneEnabled ? 'server.self.waiting' : 'server.off')}</Word>} />
       <Row
-        name="Log"
-        note={problems === null ? undefined : problems === 0 ? 'nothing went wrong in the last hour' : `${problems} warning${problems === 1 ? '' : 's'} in the last hour`}
+        name={t('server.self.log')}
+        note={problems === null ? undefined : problems === 0 ? t('server.self.logFine') : t('server.self.logWarnings', { count: problems })}
         on
-        act={<Act onClick={() => setLogging(true)}>Open</Act>}
+        act={<Act onClick={() => setLogging(true)}>{t('server.open')}</Act>}
       />
       <LogPanel open={logging} onClose={() => setLogging(false)} />
       <Row
-        name="Backup"
-        note="rooms, services and accounts in one file"
+        name={t('server.backup.name')}
+        note={t('server.backup.note')}
         on
         act={
           <Acts>
-            <Act onClick={() => void backup()}>Export</Act>
+            <Act onClick={() => void backup()}>{t('server.backup.export')}</Act>
             <Act onClick={() => file.current?.click()} busy={restoring}>
-              Restore
+              {t('server.backup.restore')}
             </Act>
           </Acts>
         }
@@ -465,12 +470,12 @@ function ThisServer({
       <Diagnostics info={info} config={config} />
       {session?.clearServer && (
         <Row
-          name="Clear this server"
-          note="start over, new"
+          name={t('server.clear.name')}
+          note={t('server.clear.note')}
           on={clearing}
           act={
             <Act onClick={() => setClearing((now) => !now)} expanded={clearing}>
-              {clearing ? 'Keep it' : 'Clear'}
+              {t(clearing ? 'server.clear.keep' : 'server.clear.clear')}
             </Act>
           }
         >
@@ -490,6 +495,7 @@ function ThisServer({
  */
 function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig: () => Promise<void> }) {
   const api = useApi();
+  const t = useT();
   const { busy, said, run } = useChange();
   const [open, setOpen] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -503,7 +509,7 @@ function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig
   const saveFade = async (text: string): Promise<void> => {
     const seconds = text === '' ? 0 : numberOf(text);
     if (seconds === undefined || seconds < 0 || seconds > 20) {
-      setWrong('A fade is 0 to 20 seconds.');
+      setWrong(t('server.engine.fadeRange'));
       return;
     }
     setWrong(null);
@@ -512,32 +518,32 @@ function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig
 
   const note = !config
     ? undefined
-    : [fade > 0 ? `fades ${fade} s` : gapless ? 'gapless' : 'a short gap between tracks', mixed ? 'mixed groups' : null].filter(Boolean).join(' · ');
+    : [fade > 0 ? t('server.engine.fades', { seconds: fade }) : t(gapless ? 'server.engine.gapless' : 'server.engine.shortGap'), mixed ? t('server.engine.mixed') : null].filter(Boolean).join(' · ');
   return (
     <Row
-      name="Engine"
+      name={t('server.engine.name')}
       note={note}
       on
       act={
         <Act onClick={() => setOpen((was) => !was)} disabled={!config} expanded={open}>
-          {open ? 'Done' : 'Change'}
+          {t(open ? 'server.engine.done' : 'server.engine.change')}
         </Act>
       }
     >
       {open && (
         <>
-          <Field name="Fade" type="number" value={String(fade)} placeholder="0" note="seconds one track fades into the next; 0 is none" onSave={saveFade} />
+          <Field name={t('server.engine.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.engine.fadeNote')} onSave={saveFade} />
           <Row
-            name="Gapless"
-            note={fade > 0 ? 'the fade takes its place while one is set' : 'one track runs into the next where the music allows'}
+            name={t('server.engine.gaplessName')}
+            note={t(fade > 0 ? 'server.engine.gaplessFade' : 'server.engine.gaplessNote')}
             on={gapless}
-            act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={`Gapless: ${gapless ? 'turn off' : 'turn on'}`} />}
+            act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.engine.gaplessName') })} />}
           />
           <Row
-            name="Mixed groups"
-            note="rooms on different speaker systems may play in one group; a group keeps to one system where it can"
+            name={t('server.engine.mixedName')}
+            note={t('server.engine.mixedNote')}
             on={mixed}
-            act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={`Mixed groups: ${mixed ? 'turn off' : 'turn on'}`} />}
+            act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={t(mixed ? 'server.turnOff' : 'server.turnOn', { name: t('server.engine.mixedName') })} />}
           />
           <Said text={wrong ?? said?.text} />
         </>
@@ -549,6 +555,7 @@ function Engine({ config, readConfig }: { config: RoomsConfig | null; readConfig
 /** Starting the engine again: asked under the row first, since what plays stops for a moment. */
 function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
   const api = useApi();
+  const t = useT();
   const { busy, said, run } = useChange();
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
@@ -562,12 +569,12 @@ function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
   };
   return (
     <Row
-      name="Restart"
-      note={done ? 'restarted' : 'the engine starts again'}
+      name={t('server.restart.name')}
+      note={t(done ? 'server.restart.restarted' : 'server.restart.note')}
       on
       act={
         <Act onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
-          {asking ? 'Keep running' : 'Restart'}
+          {t(asking ? 'server.restart.keep' : 'server.restart.restart')}
         </Act>
       }
     >
@@ -575,9 +582,9 @@ function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
         <>
           {asking && (
             <div className="cx-sx-ask">
-              <p className="cx-set-say">{busy ? 'Restarting. This takes a few seconds.' : 'What plays stops for a few seconds, and every room comes back as it is set up.'}</p>
+              <p className="cx-set-say">{t(busy ? 'server.restart.restarting' : 'server.restart.ask')}</p>
               <Btn go onClick={() => void go()} busy={busy === 'restart'}>
-                Restart now
+                {t('server.restart.now')}
               </Btn>
             </div>
           )}
@@ -588,7 +595,13 @@ function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
   );
 }
 
-/** What to send with a bug report: versions, where it runs and who it is, as text. */
+/** How long it has run, for a bug report: in English, as the rest of the report. */
+function uptimeOf(seconds: number): string {
+  const { unit, count } = upSpan(seconds);
+  return unit === 'minutes' ? `${count} min` : unit === 'hours' ? `${count} hour${count === 1 ? '' : 's'}` : `${count} days`;
+}
+
+/** What to send with a bug report: versions, where it runs and who it is, as text; in English, for whoever reads the report. */
 function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): string {
   const audioserver = config?.system?.audioserver;
   const host = info?.host;
@@ -599,8 +612,8 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
     ['sonn ui', info?.sonnUi?.installed ?? __APP_VERSION__],
     ['admin ui', info?.adminUi?.installed],
     ['speakers', info?.sonnClient?.installed],
-    ['runs as', runsAs(info)],
-    ['uptime', info?.uptime !== undefined ? upFor(info.uptime).replace(/^up /, '') : null],
+    ['runs as', runsAs(info, 'installed')],
+    ['uptime', info?.uptime !== undefined ? uptimeOf(info.uptime) : null],
     ['system', host ? [host.platform, host.arch, host.release].filter(Boolean).join(' ') + (host.node ? ` · node ${host.node}` : '') : null],
     ['host', [host?.hostname, audioserver?.ip].filter(Boolean).join(' · ')],
     ['serial', info?.serial ?? audioserver?.macId],
@@ -618,6 +631,7 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
 }
 
 function Diagnostics({ info, config }: { info: ServerInfo | null; config: RoomsConfig | null }) {
+  const t = useT();
   const [copied, setCopied] = useState<boolean | null>(null);
   const take = async (): Promise<void> => {
     setCopied(await copy(diagnostics(info, config)));
@@ -625,16 +639,16 @@ function Diagnostics({ info, config }: { info: ServerInfo | null; config: RoomsC
   };
   return (
     <Row
-      name="Diagnostics"
-      note="versions and where it runs, as text for a bug report"
+      name={t('server.diagnostics.name')}
+      note={t('server.diagnostics.note')}
       on
       act={
         <Act onClick={() => void take()} disabled={!info}>
-          {copied ? 'Copied' : 'Copy'}
+          {t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}
         </Act>
       }
     >
-      {copied === false ? <Said text="The browser did not let it be copied." /> : null}
+      {copied === false ? <Said text={t('server.diagnostics.notCopied')} /> : null}
     </Row>
   );
 }
@@ -645,6 +659,7 @@ function Diagnostics({ info, config }: { info: ServerInfo | null; config: RoomsC
  * what it does. Cleared, the player starts again at a new server's welcome (`Root`).
  */
 function Clear({ clear }: { clear: (password: string) => Promise<string | null> }) {
+  const t = useT();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -666,16 +681,16 @@ function Clear({ clear }: { clear: (password: string) => Promise<string | null> 
       {busy ? (
         <span className="cx-first-say cx-first-wait" role="status">
           <i aria-hidden="true" />
-          Clearing. The server starts again new.
+          {t('server.clear.clearing')}
         </span>
       ) : (
-        <span className="cx-set-say">Rooms, services, accounts and any pairing with Loxone go. There is no undo.</span>
+        <span className="cx-set-say">{t('server.clear.what')}</span>
       )}
       <input
         className="cx-sx-input"
         type="password"
-        aria-label="Your password, to clear"
-        placeholder="your password"
+        aria-label={t('server.clear.passwordLabel')}
+        placeholder={t('server.clear.passwordPlaceholder')}
         autoComplete="current-password"
         autoFocus
         value={password}
@@ -683,7 +698,7 @@ function Clear({ clear }: { clear: (password: string) => Promise<string | null> 
         onChange={(event) => setPassword(event.target.value)}
       />
       <button className="cx-sx-btn" data-go type="submit" disabled={!password || busy}>
-        Clear
+        {t('server.clear.clear')}
       </button>
       <Said text={said} />
     </form>
@@ -691,6 +706,7 @@ function Clear({ clear }: { clear: (password: string) => Promise<string | null> 
 }
 
 function NewPassword({ busy, save }: { busy: boolean; save: (password: string) => void }) {
+  const t = useT();
   const [password, setPassword] = useState('');
   return (
     <form
@@ -703,8 +719,8 @@ function NewPassword({ busy, save }: { busy: boolean; save: (password: string) =
       <input
         className="cx-sx-input"
         type="password"
-        aria-label="The new password"
-        placeholder="new password"
+        aria-label={t('server.accounts.newPassword')}
+        placeholder={t('server.accounts.newPasswordPlaceholder')}
         autoComplete="new-password"
         autoFocus
         value={password}
@@ -712,13 +728,14 @@ function NewPassword({ busy, save }: { busy: boolean; save: (password: string) =
         onChange={(event) => setPassword(event.target.value)}
       />
       <button className="cx-sx-btn" data-go type="submit" disabled={!password || busy}>
-        Save
+        {t('server.accounts.save')}
       </button>
     </form>
   );
 }
 
 function AddSomeone({ busy, add }: { busy: boolean; add: (username: string, password: string) => Promise<boolean> }) {
+  const t = useT();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const ready = username.trim() !== '' && password !== '' && !busy;
@@ -737,8 +754,8 @@ function AddSomeone({ busy, add }: { busy: boolean; add: (username: string, pass
     >
       <input
         className="cx-sx-input"
-        aria-label="Name"
-        placeholder="name"
+        aria-label={t('server.accounts.name')}
+        placeholder={t('server.accounts.namePlaceholder')}
         autoComplete="off"
         spellCheck={false}
         autoCapitalize="none"
@@ -750,15 +767,15 @@ function AddSomeone({ busy, add }: { busy: boolean; add: (username: string, pass
       <input
         className="cx-sx-input"
         type="password"
-        aria-label="Password"
-        placeholder="password"
+        aria-label={t('server.accounts.passwordLabel')}
+        placeholder={t('server.accounts.passwordPlaceholder')}
         autoComplete="new-password"
         value={password}
         disabled={busy}
         onChange={(event) => setPassword(event.target.value)}
       />
       <button className="cx-sx-btn" data-go type="submit" disabled={!ready}>
-        {busy ? 'Adding' : 'Add'}
+        {t(busy ? 'server.accounts.adding' : 'server.accounts.addButton')}
       </button>
     </form>
   );

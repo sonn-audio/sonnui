@@ -1,0 +1,52 @@
+{
+  "back": "player",
+  "head": "Signal · {room}",
+  "headWithSource": "Signal · {room} · {source}",
+  "idle": "Idle",
+  "idleNote": "nothing is on the line in this room",
+  "thePath": "The path",
+  "decodedIn": "Decoded in",
+  "handedOff": "Handed off",
+  "reading": {
+    "integrated": "Integrated",
+    "range": "Range",
+    "truePeak": "True peak",
+    "correlation": "Correlation",
+    "momentary": "Momentary",
+    "shortTerm": "Short-term",
+    "samplePeak": "Sample peak",
+    "clips": "Clips",
+    "root": "Root",
+    "crestFactor": "Crest factor",
+    "dcOffset": "DC offset",
+    "balance": "Balance"
+  },
+  "stereo": {
+    "nearMono": "near mono",
+    "wide": "wide",
+    "veryWide": "very wide",
+    "outOfPhase": "out of phase"
+  },
+  "tile": {
+    "loudness": "Loudness",
+    "loudnessAside": "EBU R128 · last 90 s",
+    "stereo": "Stereo field",
+    "stereoAside": "goniometer",
+    "scope": "Scope",
+    "scopeAside": "43 ms window",
+    "peak": "Peak",
+    "peakAside": "hold {seconds} s",
+    "onTheWire": "On the wire",
+    "machine": "The machine"
+  },
+  "machine": {
+    "up": "Up",
+    "uptime": "{days}d {clock}",
+    "rooms": "Rooms",
+    "server": "Server",
+    "status": { "degraded": "degraded", "unhealthy": "unhealthy" },
+    "stream": "Stream",
+    "connected": "connected",
+    "reconnecting": "reconnecting"
+  }
+}

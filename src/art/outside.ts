@@ -8,6 +8,7 @@
  * line that says where the sound comes from.
  */
 import type { ApiZoneState } from '@/api/types';
+import { t } from '@/i18n';
 
 /** The systems the server names, as their makers write them. An open set: an unknown one gets no name. */
 const SYSTEMS: Record<string, string> = {
@@ -27,5 +28,5 @@ export function outsideLine(zone: ApiZoneState | null | undefined): string | nul
     return null;
   }
   const system = SYSTEMS[zone?.source?.system ?? ''];
-  return system ? `on the speaker itself · ${system}` : 'on the speaker itself';
+  return system ? t('outside.lineWith', { system }) : t('outside.line');
 }

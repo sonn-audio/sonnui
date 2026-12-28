@@ -1,0 +1,14 @@
+{
+  "playlist": "Playlist",
+  "artist": "Artist",
+  "single": "single",
+  "ep": "EP",
+  "play": "Play",
+  "open": "open ›",
+  "alsoTodayLabel": "Also today",
+  "alsoToday": "also today",
+  "openItem": "Open {name}",
+  "playItem": "Play {name}",
+  "shelves": "Shelves",
+  "all": "all ›"
+}

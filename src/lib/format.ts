@@ -1,4 +1,5 @@
 /** Small display helpers. No API knowledge beyond what the contract already states. */
+import { t } from '@/i18n';
 
 /**
  * Seconds as `m:ss`, or `h:mm:ss` past an hour.
@@ -43,7 +44,7 @@ export function entryTitleOf(entry: {
     entry.title.trim() ||
     entry.artist?.trim() ||
     entry.album?.trim() ||
-    (entry.duration ? 'Untitled' : 'Live stream')
+    (entry.duration ? t('format.untitled') : t('format.liveStream'))
   );
 }
 

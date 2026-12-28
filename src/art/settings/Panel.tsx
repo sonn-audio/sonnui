@@ -18,6 +18,7 @@ import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '@/art/glyphs';
 import { SHEET_OUT_MS, useLeaving } from '@/art/movement';
+import { useT } from '@/i18n';
 
 /** Where the desk keeps the panel's column; null on a phone. */
 export const SideHost = createContext<HTMLElement | null>(null);
@@ -50,6 +51,7 @@ export function SettingsPanel({
   children: ReactNode;
 }) {
   const host = useContext(SideHost);
+  const t = useT();
   const { shown, leaving } = useLeaving(open, SHEET_OUT_MS);
 
   useEffect(() => {
@@ -81,7 +83,7 @@ export function SettingsPanel({
           {sub !== undefined && state === undefined && <span className="cx-sx-state">{sub}</span>}
         </div>
         {acts && <span className="cx-sx-head-acts">{acts}</span>}
-        <button type="button" className="cx-sx-x" onClick={onClose} aria-label="Close">
+        <button type="button" className="cx-sx-x" onClick={onClose} aria-label={t('panel.close')}>
           <CloseGlyph size={18} />
         </button>
       </header>
@@ -89,7 +91,7 @@ export function SettingsPanel({
       <footer className="cx-sx-foot">
         {foot ?? (
           <Btn go onClick={onClose}>
-            Done
+            {t('panel.done')}
           </Btn>
         )}
       </footer>
@@ -127,8 +129,9 @@ export function Group({ label, children }: { label?: string; children: ReactNode
 
 /** Before a row's name: a step done (ticked) or still to do (its number). */
 export function Lead({ done, n }: { done: boolean; n?: number }) {
+  const t = useT();
   return (
-    <span className="cx-sx-lead-ic" data-done={done || undefined} aria-label={done ? 'done' : 'to do'}>
+    <span className="cx-sx-lead-ic" data-done={done || undefined} aria-label={t(done ? 'panel.stepDone' : 'panel.stepToDo')}>
       {done ? (
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12.5l4.5 4.5L19 7.5" />

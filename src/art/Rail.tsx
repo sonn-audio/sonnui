@@ -13,6 +13,7 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { useT } from '@/i18n';
 import { itemCoverCss } from '@/art/cover';
 import { Bars, CloseGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph } from '@/art/glyphs';
 import { Timeline } from '@/art/Stage';
@@ -40,7 +41,7 @@ export function Row({
   past,
   onPlay,
   onRemove,
-  removeLabel = 'Remove from queue',
+  removeLabel,
   leaving = false,
   qid,
   onGrip,
@@ -68,6 +69,7 @@ export function Row({
   /** Another row is being held over this one: it will land on this side of it. */
   over?: Landing | undefined;
 }) {
+  const t = useT();
   const inner = (
     <>
       <span className="cx-qmark">
@@ -101,12 +103,12 @@ export function Row({
       </button>
       {meta && <span className="cx-qdur mono">{meta}</span>}
       {onRemove && (
-        <button type="button" className="cx-qrm" onClick={onRemove} aria-label={removeLabel}>
+        <button type="button" className="cx-qrm" onClick={onRemove} aria-label={removeLabel ?? t('rail.removeFromQueue')}>
           <CloseGlyph size={13} />
         </button>
       )}
       {onGrip && (
-        <span className="cx-qgrip" onPointerDown={onGrip} role="presentation" title="Drag to reorder">
+        <span className="cx-qgrip" onPointerDown={onGrip} role="presentation" title={t('rail.dragToReorder')}>
           <GripGlyph size={16} />
         </span>
       )}
@@ -228,8 +230,6 @@ export function roomTabFor(cur: Cur): RoomTab {
   return cur.hasTrack && !cur.isLive ? 'next' : 'kept';
 }
 
-const TAB_NAMES: Record<RoomTab, string> = { next: 'up next', earlier: 'earlier', kept: 'favourites' };
-
 /**
  * The three words over the list, and the one lit stretch under the word that is on.
  *
@@ -248,6 +248,7 @@ function Tabs({
   /** What can be done to the list that is showing, at the far end of the line. */
   children?: React.ReactNode;
 }) {
+  const t = useT();
   const row = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<{ x: number; w: number } | null>(null);
   const index = tabs.indexOf(at);
@@ -268,7 +269,8 @@ function Tabs({
     const watch = new ResizeObserver(measure);
     watch.observe(line);
     return () => watch.disconnect();
-  }, [index, tabs.length]);
+    /* `t`: in another language the words are another width, so they are measured again. */
+  }, [index, tabs.length, t]);
 
   return (
     <div className="cx-qtabs" role="tablist" ref={row}>
@@ -282,7 +284,7 @@ function Tabs({
           data-on={tab === at || undefined}
           onClick={() => onTab(tab)}
         >
-          {TAB_NAMES[tab]}
+          {t(`rail.tabs.${tab}`)}
         </button>
       ))}
       <span className="cx-qtabs-acts">{children}</span>
@@ -334,6 +336,7 @@ export function RoomSheet({
   onBrowse: () => void;
 }) {
   const api = useApi();
+  const t = useT();
   const at = queue.currentIndex ?? -1;
   const ahead = at >= 0 ? queue.items.slice(at + 1) : queue.items;
   const numbered = oneRecord(queue.items);
@@ -367,11 +370,11 @@ export function RoomSheet({
         <div className="cx-qnow">
           <span className="cx-qnow-cov" style={{ backgroundImage: zoneSleeveCss(api, cur.music, 160) }} />
           <span className="cx-qnow-txt">
-            <span className="cx-qnow-lbl mono">now playing</span>
+            <span className="cx-qnow-lbl mono">{t('rail.nowPlaying')}</span>
             <span className="cx-qnow-title">{mainTitle(cur.title)}</span>
             {cur.artist && <span className="cx-qnow-sub">{cur.artist}</span>}
           </span>
-          <button type="button" className="cx-qnow-ring" aria-label={cur.isPlaying ? 'Pause' : 'Play'} onClick={toggle}>
+          <button type="button" className="cx-qnow-ring" aria-label={cur.isPlaying ? t('rail.pause') : t('rail.play')} onClick={toggle}>
             {cur.isPlaying ? <PauseGlyph size={18} /> : <PlayGlyph size={19} />}
           </button>
           {cur.showBar && (
@@ -391,10 +394,10 @@ export function RoomSheet({
               data-on={cur.shuffle || undefined}
               onClick={() => void api.setShuffle(zone.id, !cur.shuffle)}
             >
-              shuffle
+              {t('rail.shuffle')}
             </button>
             <button type="button" className="cx-qsec-act mono" onClick={() => void api.queueClear(zone.id)}>
-              clear
+              {t('rail.clear')}
             </button>
           </>
         )}
@@ -430,7 +433,7 @@ export function RoomSheet({
       ) : (
         <button type="button" className="cx-qadd mono" onClick={onBrowse}>
           <PlusGlyph size={14} />
-          {queue.items.length > 0 ? 'nothing after this one — add from music' : 'add from music'}
+          {queue.items.length > 0 ? t('rail.nothingAfterAdd') : t('rail.addFromMusic')}
         </button>
       )}
 
@@ -444,10 +447,10 @@ export function RoomSheet({
           className="cx-qsec cx-qthen"
           onClick={() => void api.setAutoplay(lead.id, !lead.autoplay)}
         >
-          <span className="cx-qsec-lbl mono">then · more like this</span>
+          <span className="cx-qsec-lbl mono">{t('rail.thenMoreLikeThis')}</span>
           <span className="cx-qsec-rule" aria-hidden="true" />
           <span className="cx-qsec-act mono" data-on={lead.autoplay || undefined}>
-            {lead.autoplay ? 'on' : 'off'}
+            {lead.autoplay ? t('rail.on') : t('rail.off')}
           </span>
         </button>
       )}
@@ -455,9 +458,9 @@ export function RoomSheet({
       {at > 0 && (
         <details className="cx-qplayed">
           <summary className="cx-qsec cx-qsec-toggle">
-            <span className="cx-qsec-lbl mono">played · {at}</span>
+            <span className="cx-qsec-lbl mono">{t('rail.played', { count: at })}</span>
             <span className="cx-qsec-rule" aria-hidden="true" />
-            <span className="cx-qsec-act mono">show</span>
+            <span className="cx-qsec-act mono">{t('rail.show')}</span>
           </summary>
           <div className="cx-rail-sec">
             {queue.items.slice(0, at).map((item, index) => (

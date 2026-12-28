@@ -26,14 +26,15 @@ import { useServer } from '@/state/ServerContext';
 /** The words along the top: what the services put forward, the five kinds, and what is wired in. */
 export type CatalogueTab = 'discover' | CatalogueKind | 'inputs';
 
-export const CATALOGUE_TABS: ReadonlyArray<{ tab: CatalogueTab; name: string }> = [
-  { tab: 'discover', name: 'Discover' },
-  { tab: 'album', name: 'Albums' },
-  { tab: 'artist', name: 'Artists' },
-  { tab: 'playlist', name: 'Playlists' },
-  { tab: 'track', name: 'Songs' },
-  { tab: 'radio', name: 'Stations' },
-  { tab: 'inputs', name: 'Inputs' },
+/** In their order along the top; each one's word is `catalogue.tabs.<tab>`. */
+export const CATALOGUE_TABS: ReadonlyArray<{ tab: CatalogueTab }> = [
+  { tab: 'discover' },
+  { tab: 'album' },
+  { tab: 'artist' },
+  { tab: 'playlist' },
+  { tab: 'track' },
+  { tab: 'radio' },
+  { tab: 'inputs' },
 ];
 
 /** By title, by artist, or newest first — by when it came into the house. */
@@ -90,7 +91,7 @@ export type CatalogueState = {
   tab: CatalogueTab;
   setTab: (tab: CatalogueTab) => void;
   /** The words to draw along the top: every tab, less Discover in a house with nothing to put forward. */
-  tabs: ReadonlyArray<{ tab: CatalogueTab; name: string }>;
+  tabs: ReadonlyArray<{ tab: CatalogueTab }>;
   /** The discover page, under the source in effect. */
   discover: {
     shelves: DiscoverShelf[];

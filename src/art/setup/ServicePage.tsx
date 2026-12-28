@@ -12,16 +12,13 @@ import { SignIn, type Source } from '@/art/FirstMusic';
 import { Group } from '@/art/settings/Panel';
 import { Act, Acts, ChoiceRow, Field, Row, Said, useChange } from '@/art/setup/parts';
 import type { Trouble } from '@/art/setup/health';
+import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
-const QUALITIES: { value: TidalQuality; label: string; said: string }[] = [
-  { value: 'LOW', label: 'Low, 96 kbps', said: '96 kbps' },
-  { value: 'HIGH', label: 'High, 320 kbps', said: '320 kbps' },
-  { value: 'LOSSLESS', label: 'Lossless, CD quality', said: 'CD quality' },
-  { value: 'HI_RES_LOSSLESS', label: 'Hi-res, up to 24-bit 192 kHz', said: 'hi-res' },
-];
+/* Each in words under `servicePage.qualities`, and in short under `health.quality`. */
+const QUALITIES: TidalQuality[] = ['LOW', 'HIGH', 'LOSSLESS', 'HI_RES_LOSSLESS'];
 
-const TIERS = { unlimited: 'Music Unlimited', prime: 'Prime Music', free: 'free' } as const;
+const TIERS = { unlimited: 'Music Unlimited', prime: 'Prime Music' } as const;
 
 /** Signed in elsewhere and waited for: a sign-in again replaces who the account is. */
 const ELSEWHERE: Partial<Record<Source, true>> = { applemusic: true, tidal: true, amazonmusic: true };
@@ -46,6 +43,7 @@ export function ServicePage({
   gone: () => void;
 }) {
   const api = useApi();
+  const t = useT();
   const { busy, said, run } = useChange();
   const [signing, setSigning] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
@@ -75,60 +73,64 @@ export function ServicePage({
 
   const asked = stored.tidalQuality ?? 'LOSSLESS';
   const delivered = stored.tidal?.deliveredQuality;
-  const rank = (quality: TidalQuality): number => QUALITIES.findIndex((option) => option.value === quality);
-  const less = delivered && rank(delivered) < rank(asked) ? QUALITIES[rank(delivered)]?.said : null;
+  const rank = (quality: TidalQuality): number => QUALITIES.indexOf(quality);
+  const less = delivered && rank(delivered) < rank(asked) ? t(`health.quality.${delivered}`) : null;
+  const qualities = QUALITIES.map((value) => ({ value, label: t(`servicePage.qualities.${value}`) }));
   const elsewhere = ELSEWHERE[source] === true;
   const server = SERVERS[source] === true;
 
   return (
     <>
       <Group>
-        <Field name="Name" note="as the rooms and the apps show it" value={stored.label} prose onSave={(label) => void (label && change('label', { label }))} />
+        <Field name={t('servicePage.name')} note={t('servicePage.nameNote')} value={stored.label} prose onSave={(label) => void (label && change('label', { label }))} />
         {said?.what === 'label' && <Said text={said.text} />}
-        {tidal && <Row name="Signed in as" note={stored.tidal ? stored.tidal.userName || 'a Tidal account' : 'nobody: sign in below'} />}
+        {tidal && <Row name={t('servicePage.signedInAs')} note={stored.tidal ? stored.tidal.userName || t('servicePage.tidalAccount') : t('servicePage.nobody')} />}
         {source === 'amazonmusic' && stored.amazonMusic && (
           <Row
-            name="Signed in as"
-            note={[stored.amazonMusic.accountName, stored.amazonMusic.country, stored.amazonMusic.tier ? TIERS[stored.amazonMusic.tier] : null].filter(Boolean).join(' · ') || 'an Amazon account'}
+            name={t('servicePage.signedInAs')}
+            note={
+              [stored.amazonMusic.accountName, stored.amazonMusic.country, stored.amazonMusic.tier ? (stored.amazonMusic.tier === 'free' ? t('servicePage.tierFree') : TIERS[stored.amazonMusic.tier]) : null].filter(Boolean).join(' · ') ||
+              t('servicePage.amazonAccount')
+            }
           />
         )}
         {trouble?.signIn && <Said text={trouble.say} />}
       </Group>
 
       {tidal && (
-        <Group label="Sound">
+        <Group label={t('servicePage.sound')}>
           <ChoiceRow
-            name="Quality"
-            options={QUALITIES}
+            name={t('servicePage.quality')}
+            options={qualities}
             value={asked}
             busy={busy === 'quality'}
             onPick={(tidalQuality) => void change('quality', { tidalQuality })}
-            lead="What the rooms ask Tidal for. Tidal sends less when the account's plan does not go as high."
+            lead={t('servicePage.qualityLead')}
           />
-          {less && <Said text={`Tidal sends this account ${less}: its plan goes no higher.`} />}
+          {less && <Said text={t('servicePage.sendsLess', { quality: less })} />}
           {said?.what === 'quality' && <Said text={said.text} />}
         </Group>
       )}
 
       {tidal && ownClient && (
-        <Group label="Your own Tidal client">
+        <Group label={t('servicePage.ownClient')}>
           <Field
-            name="Client ID"
-            note="from developer.tidal.com, as this server brings none"
+            name={t('servicePage.clientId')}
+            note={t('servicePage.clientIdNote')}
             value={stored.tidalClientId ?? ''}
             wide
             onSave={(tidalClientId) => void change('client', { tidalClientId })}
           />
-          <Field name="Client secret" value={stored.tidalClientSecret ?? ''} type="password" wide onSave={(tidalClientSecret) => void change('client', { tidalClientSecret })} />
+          <Field name={t('servicePage.clientSecret')} value={stored.tidalClientSecret ?? ''} type="password" wide onSave={(tidalClientSecret) => void change('client', { tidalClientSecret })} />
           {said?.what === 'client' && <Said text={said.text} />}
         </Group>
       )}
 
-      <Group label={elsewhere ? 'Sign in' : server ? 'Where it is' : 'How it signs in'}>
+      <Group label={t(elsewhere ? 'servicePage.signIn' : server ? 'servicePage.whereItIs' : 'servicePage.howItSignsIn')}>
         {tidal && stored.tidal && (
           <Row
-            name="Sign out"
-            note="Tidal ends the session at once; the account stays, to sign in again"
+            name={t('servicePage.signOut')}
+            note={t('servicePage.signOutNote')}
             act={
               <Act
                 onClick={() =>
@@ -140,15 +142,15 @@ export function ServicePage({
                 }
                 busy={busy === 'signout'}
               >
-                Sign out
+                {t('servicePage.signOut')}
               </Act>
             }
           />
         )}
         {elsewhere && !signing ? (
           <Row
-            name={tidal && !stored.tidal ? 'Sign in' : 'Sign in again'}
-            note={tidal && !stored.tidal ? asks : 'as the same account when it has run out, or as someone else'}
+            name={t(tidal && !stored.tidal ? 'servicePage.signIn' : 'servicePage.signInAgain')}
+            note={tidal && !stored.tidal ? asks : t('servicePage.signInAgainNote')}
             act={
               <Act
                 onClick={() => {
@@ -156,12 +158,12 @@ export function ServicePage({
                   setSigning(true);
                 }}
               >
-                Sign in
+                {t('servicePage.signIn')}
               </Act>
             }
           />
         ) : (
-          <Row name={elsewhere ? 'Sign in again' : server ? 'The server' : 'What it signs in with'} note={asks}>
+          <Row name={t(elsewhere ? 'servicePage.signInAgain' : server ? 'servicePage.theServer' : 'servicePage.whatItSignsInWith')} note={asks}>
             <SignIn
               key={JSON.stringify(stored)}
               id={source}
@@ -169,7 +171,7 @@ export function ServicePage({
               keep={stored}
               onIn={(as) => {
                 setSigning(false);
-                setSaved(as === 'in' ? 'Saved.' : `Signed in as ${as}.`);
+                setSaved(as === 'in' ? t('servicePage.saved') : t('servicePage.signedInAsDot', { name: as }));
                 void reload();
               }}
             />
@@ -183,10 +185,10 @@ export function ServicePage({
         )}
       </Group>
 
-      <Group label="Remove">
+      <Group label={t('servicePage.remove')}>
         <Row
-          name={`Remove ${stored.label}`}
-          note={asking ? 'its music leaves every room' : 'the account leaves this server'}
+          name={t('servicePage.removeName', { name: stored.label })}
+          note={t(asking ? 'servicePage.removeAsking' : 'servicePage.removeNote')}
           act={
             asking ? (
               <Acts>
@@ -200,12 +202,12 @@ export function ServicePage({
                   }
                   busy={busy === 'remove'}
                 >
-                  Remove
+                  {t('servicePage.remove')}
                 </Act>
-                <Act onClick={() => setAsking(false)}>keep</Act>
+                <Act onClick={() => setAsking(false)}>{t('servicePage.keep')}</Act>
               </Acts>
             ) : (
-              <Act onClick={() => setAsking(true)}>Remove</Act>
+              <Act onClick={() => setAsking(true)}>{t('servicePage.remove')}</Act>
             )
           }
         >

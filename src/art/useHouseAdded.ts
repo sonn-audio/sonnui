@@ -11,6 +11,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { CatalogueItem } from '@/api/content';
+import { locale, t } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
 
 /** As many as the list of what the house played holds. */
@@ -66,15 +67,15 @@ export function addedWhen(iso: string, now = new Date()): string {
   const day = (date: Date): number => Math.floor(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 864e5);
   const ago = day(now) - day(then);
   if (ago <= 0) {
-    return 'today';
+    return t('houseAdded.today');
   }
   if (ago === 1) {
-    return 'yesterday';
+    return t('houseAdded.yesterday');
   }
   if (ago < 7) {
-    return then.toLocaleDateString('en-GB', { weekday: 'long' });
+    return then.toLocaleDateString(locale(), { weekday: 'long' });
   }
-  return then.toLocaleDateString('en-GB', {
+  return then.toLocaleDateString(locale(), {
     day: 'numeric',
     month: 'short',
     ...(then.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),

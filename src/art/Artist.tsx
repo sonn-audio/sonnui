@@ -26,6 +26,7 @@ import { useServer } from '@/state/ServerContext';
 import { Tile, TrackRow } from '@/art/Browse';
 import { ForwardGlyph } from '@/art/glyphs';
 import type { ContentItem } from '@/api/content';
+import { t, useT } from '@/i18n';
 
 /** How many of the ranked songs stand on the page before it offers the rest. */
 const TOP = 8;
@@ -111,10 +112,10 @@ export function useArtistRecords(
 export function artistLine(records: number, songs: number): string {
   const parts: string[] = [];
   if (records > 0) {
-    parts.push(`${records} record${records === 1 ? '' : 's'}`);
+    parts.push(t('artist.records', { count: records }));
   }
   if (songs > 0) {
-    parts.push(`${songs} song${songs === 1 ? '' : 's'}`);
+    parts.push(t('artist.songs', { count: songs }));
   }
   return parts.join(' · ');
 }
@@ -148,6 +149,7 @@ export function ArtistWork({
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
 }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const shown = useMemo(() => (all ? songs : songs.slice(0, TOP)), [all, songs]);
 
@@ -164,7 +166,7 @@ export function ArtistWork({
          */
         <section className="cx-artist-sec">
           <div className="cx-sec-head">
-            <span className="cx-sec-lbl mono">records</span>
+            <span className="cx-sec-lbl mono">{t('artist.recordsHead')}</span>
             <span className="cx-sec-rule" />
           </div>
           <div className="cx-grid">
@@ -186,13 +188,13 @@ export function ArtistWork({
       {songs.length > 0 && (
         <section className="cx-artist-sec">
           <div className="cx-sec-head">
-            <span className="cx-sec-lbl mono">most played</span>
+            <span className="cx-sec-lbl mono">{t('artist.mostPlayed')}</span>
             <span className="cx-sec-rule" />
             {songs.length > TOP && (
               /* The rest, when they are wanted. Sixty rows under a shelf of sleeves is a discography
                  pretending to be a page; eight is a top of the charts, which is what these are. */
               <button type="button" className="cx-sec-more mono" onClick={() => setAll(!all)}>
-                {all ? 'fewer' : `all ${songs.length}`}
+                {all ? t('artist.fewer') : t('artist.all', { count: songs.length })}
                 <ForwardGlyph size={12} />
               </button>
             )}

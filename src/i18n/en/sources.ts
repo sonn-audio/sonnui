@@ -1,2 +1,16 @@
 /** The English texts of sources; one JSON file per screen. */
-export default {};
+import bluetooth from './sources/bluetooth.json';
+import firstMusic from './sources/firstMusic.json';
+import health from './sources/health.json';
+import libraryPanel from './sources/libraryPanel.json';
+import libraryParts from './sources/libraryParts.json';
+import lineInPanel from './sources/lineInPanel.json';
+import setupParts from './sources/parts.json';
+import radioPanel from './sources/radioPanel.json';
+import servicePage from './sources/servicePage.json';
+import sourcePanel from './sources/sourcePanel.json';
+import sourcesSetup from './sources/sourcesSetup.json';
+import spotifySource from './sources/spotifySource.json';
+import youTubeHealth from './sources/youTubeHealth.json';
+
+export default { bluetooth, firstMusic, health, libraryPanel, libraryParts, lineInPanel, setupParts, radioPanel, servicePage, sourcePanel, sourcesSetup, spotifySource, youTubeHealth };

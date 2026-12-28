@@ -1,0 +1,13 @@
+{
+  "welcome": "Welcome,",
+  "welcomeBack": "Welcome back,",
+  "welcomeTo": "Welcome to",
+  "connecting": "connecting",
+  "signIn": "Sign in",
+  "loxoneUser": "Loxone user",
+  "loxoneUserPlaceholder": "Loxone user",
+  "name": "Name",
+  "namePlaceholder": "name",
+  "password": "Password",
+  "passwordPlaceholder": "password"
+}

@@ -19,6 +19,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { t as translate, useT } from '@/i18n';
 import { ApiError } from '@/api/client';
 import { DELAY_MAX_MS, DELAY_NUDGE_MS, useOutputDelay } from '@/state/useOutputDelay';
 import { sceneable, useScenes } from '@/state/useScenes';
@@ -38,16 +39,22 @@ const SETTLE_MS = 700;
 const ARMED_MS = 3200;
 
 /** What the house says when it will not move a room, in terms of the equipment. */
-const REFUSED: Record<string, string> = {
-  'protocol-mismatch': 'these speakers can’t stay in step with that room',
-  'fixed-group': 'a fixed group — only Loxone Config changes it',
-  'speaker-group': 'grouped in the speakers’ own app — change it there',
-  'leads-group': 'the music started there — split up the group instead',
-  'nothing-playing': 'nothing plays there',
-  'zone-not-found': 'that room is not there any more',
-  'target-not-found': 'that room is not there any more',
-  'group-not-found': 'that group is gone',
+const REFUSED: Record<string, 'mismatch' | 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'nothingPlaying' | 'roomGone' | 'groupGone'> = {
+  'protocol-mismatch': 'mismatch',
+  'fixed-group': 'fixedGroup',
+  'speaker-group': 'speakerGroup',
+  'leads-group': 'leadsGroup',
+  'nothing-playing': 'nothingPlaying',
+  'zone-not-found': 'roomGone',
+  'target-not-found': 'roomGone',
+  'group-not-found': 'groupGone',
 };
+
+/** The house's refusal in words, or undefined for a reason it does not know. */
+function refusal(code: string): string | undefined {
+  const key = REFUSED[code];
+  return key ? translate(`channels.refused.${key}`) : undefined;
+}
 
 // --- the level -----------------------------------------------------------------
 
@@ -66,16 +73,17 @@ function Level({ pct, active, onPointerDown }: { pct: string; active: boolean; o
 /** What a music is called on this sheet: the record, else the source, else that nothing is on. */
 function titleOf(music: ApiZoneState): string {
   const title = music.track?.title ? mainTitle(music.track.title) : '';
-  return title || music.source?.name || (music.powerState.power === 'off' ? 'Off' : 'Nothing playing');
+  return title || music.source?.name || (music.powerState.power === 'off' ? translate('channels.off') : translate('channels.nothingPlaying'));
 }
 
 function Music({ channel, small, word }: { channel: Channel; small?: boolean; word?: React.ReactNode }) {
   const api = useApi();
+  const t = useT();
   const music = channel.music;
   const cover = channel.hasTrack ? zoneSleeveCss(api, music, small ? 120 : 160) : undefined;
   const off = music.powerState.power === 'off';
-  const rooms = channel.members.length > 1 ? `${channel.members.length} rooms` : '';
-  const sub = [music.track?.artist, outsideLine(music), channel.hasTrack && !channel.playing ? 'paused' : '', rooms]
+  const rooms = channel.members.length > 1 ? t('channels.rooms', { count: channel.members.length }) : '';
+  const sub = [music.track?.artist, outsideLine(music), channel.hasTrack && !channel.playing ? t('channels.paused') : '', rooms]
     .filter(Boolean)
     .join(' · ');
   return (
@@ -123,13 +131,14 @@ function Room({
   armed: boolean;
   onSelect: () => void;
 }) {
+  const t = useT();
   const control = useVolumeControl(zone);
   const off = zone.powerState.power === 'off';
   return (
     <div className="cx-rk-room" data-here={here || undefined} data-level={level || undefined} data-armed={armed || undefined}>
-      <button type="button" className="cx-rk-room-name" onClick={onSelect} title={here ? zone.name : `Go to ${zone.name}`}>
+      <button type="button" className="cx-rk-room-name" onClick={onSelect} title={here ? zone.name : t('channels.goTo', { room: zone.name })}>
         <span className="cx-rk-room-txt">{zone.name}</span>
-        {!level && off && <span className="cx-rk-off">off</span>}
+        {!level && off && <span className="cx-rk-off">{t('channels.roomOff')}</span>}
         {word?.then && <span className="cx-rk-then">{word.then}</span>}
       </button>
       {level && (
@@ -140,7 +149,7 @@ function Room({
       )}
       {word ? (
         <button type="button" className="cx-rk-act mono" data-pending={pending || undefined} disabled={pending} onClick={word.onPress}>
-          {armed ? 'sure?' : word.label}
+          {armed ? t('channels.sure') : word.label}
         </button>
       ) : (
         <span />
@@ -158,6 +167,7 @@ function Room({
  */
 function Together({ group, count }: { group: ApiGroup; count: number }) {
   const api = useApi();
+  const t = useT();
   const [dragging, setDragging] = useState<number | null>(null);
   const [active, setActive] = useState(false);
   const settle = useRef<ReturnType<typeof setTimeout>>();
@@ -184,7 +194,7 @@ function Together({ group, count }: { group: ApiGroup; count: number }) {
 
   return (
     <div className="cx-rk-room cx-rk-all" data-level>
-      <span className="cx-rk-all-lbl mono">{count === 2 ? 'both' : count === 3 ? 'all three' : `all ${count}`}</span>
+      <span className="cx-rk-all-lbl mono">{count === 2 ? t('channels.both') : count === 3 ? t('channels.allThree') : t('channels.allN', { count })}</span>
       <Level pct={`${value}%`} active={active} onPointerDown={onPointerDown} />
       <span className="cx-rk-val">{value}</span>
       <span />
@@ -195,6 +205,7 @@ function Together({ group, count }: { group: ApiGroup; count: number }) {
 // --- alignment ------------------------------------------------------------------
 
 function AlignRow({ zone }: { zone: ApiZoneState }) {
+  const t = useT();
   const { delayMs, settable, failed, drag, commit } = useOutputDelay(zone);
   return (
     <li className="cx-align-row">
@@ -204,7 +215,7 @@ function AlignRow({ zone }: { zone: ApiZoneState }) {
           type="button"
           className="cx-align-step mono"
           disabled={!settable || delayMs <= 0}
-          aria-label={`${DELAY_NUDGE_MS} ms less — ${zone.name} plays later`}
+          aria-label={t('channels.align.less', { ms: DELAY_NUDGE_MS, room: zone.name })}
           onClick={() => commit(delayMs - DELAY_NUDGE_MS)}
         >
           −
@@ -221,20 +232,20 @@ function AlignRow({ zone }: { zone: ApiZoneState }) {
           onChange={(event) => drag(Number(event.target.value))}
           onPointerUp={(event) => commit(Number((event.target as HTMLInputElement).value))}
           onKeyUp={(event) => commit(Number((event.target as HTMLInputElement).value))}
-          aria-label={`Delay for ${zone.name}, milliseconds`}
+          aria-label={t('channels.align.delayFor', { room: zone.name })}
         />
         <button
           type="button"
           className="cx-align-step mono"
           disabled={!settable || delayMs >= DELAY_MAX_MS}
-          aria-label={`${DELAY_NUDGE_MS} ms more — ${zone.name} plays earlier`}
+          aria-label={t('channels.align.more', { ms: DELAY_NUDGE_MS, room: zone.name })}
           onClick={() => commit(delayMs + DELAY_NUDGE_MS)}
         >
           +
         </button>
-        <span className="cx-align-value mono">{settable ? `${delayMs} ms` : 'no clock'}</span>
+        <span className="cx-align-value mono">{settable ? `${delayMs} ms` : t('channels.align.noClock')}</span>
       </span>
-      {failed && <span className="cx-align-warn mono">that delay could not be applied</span>}
+      {failed && <span className="cx-align-warn mono">{t('channels.align.failed')}</span>}
     </li>
   );
 }
@@ -259,6 +270,7 @@ export function RoomsSheet({
   onSelect: (zoneId: number) => void;
 }) {
   const api = useApi();
+  const t = useT();
   const selected = zones.find((zone) => zone.id === selectedId) ?? null;
   const [notes, setNotes] = useState<string[]>([]);
   const { scenes, save, recall, forget } = useScenes();
@@ -305,11 +317,11 @@ export function RoomsSheet({
 
   const nameOf = (id: number): string => zones.find((zone) => zone.id === id)?.name ?? String(id);
   const said = (result: ApiGroupResult): void => {
-    setNotes(result.rejected.map((entry) => `${nameOf(entry.id)}: ${REFUSED[entry.reason] ?? 'it would not come'}`));
+    setNotes(result.rejected.map((entry) => t('channels.note', { room: nameOf(entry.id), reason: refusal(entry.reason) ?? t('channels.wouldNotCome') })));
   };
   const refused = (id: number, error: unknown): void => {
     const code = error instanceof ApiError ? error.code : '';
-    setNotes([`${nameOf(id)}: ${REFUSED[code] ?? 'that did not work'}`]);
+    setNotes([t('channels.note', { room: nameOf(id), reason: refusal(code) ?? t('channels.didNotWork') })]);
   };
 
   /** Run one change to the house for room `id`, holding its word until the house has answered. */
@@ -389,7 +401,7 @@ export function RoomsSheet({
     setArmed(null);
     for (const zone of awake) {
       void (zone.id === localId ? api.pause(zone.id) : api.setPower(zone.id, 'off')).catch(() =>
-        setNotes(['That did not work — a room may have gone.']),
+        setNotes([t('channels.everythingFailed')]),
       );
     }
   };
@@ -400,7 +412,7 @@ export function RoomsSheet({
       return;
     }
     const suggestion = music.track?.title || music.source?.name || '';
-    const name = window.prompt('Name this moment', suggestion);
+    const name = window.prompt(t('channels.nameMoment'), suggestion);
     if (!name?.trim()) {
       return;
     }
@@ -421,11 +433,14 @@ export function RoomsSheet({
     }
     const key = `bring-${zone.id}`;
     const stops = from.hasTrack && from.playing ? titleOf(from.music) : '';
-    const then = stops
-      ? `${from.members.length > 1 ? 'leaves' : 'stops'} ${stops}${mineTitle ? `, plays ${mineTitle}` : ''}`
-      : undefined;
+    const leaves = from.members.length > 1;
+    const then = !stops
+      ? undefined
+      : mineTitle
+        ? t(leaves ? 'channels.then.leavesPlays' : 'channels.then.stopsPlays', { stops, plays: mineTitle })
+        : t(leaves ? 'channels.then.leaves' : 'channels.then.stops', { stops });
     return {
-      label: 'bring here',
+      label: t('channels.bringHere'),
       then,
       onPress: () => {
         /* In the hand there is no hover to read the consequence by, so the first press says it. */
@@ -449,16 +464,16 @@ export function RoomsSheet({
   if (group && group.kind === 'sonn') {
     headWord = (
       <button type="button" className="cx-rk-word mono" onClick={() => move(selected?.id ?? -1, () => api.splitGroup(group.id))}>
-        split up
+        {t('channels.splitUp')}
       </button>
     );
   } else if (group) {
-    headWord = <span className="cx-rk-word mono" data-quiet>{group.kind === 'fixed' ? 'fixed in loxone' : 'grouped in the speakers’ app'}</span>;
+    headWord = <span className="cx-rk-word mono" data-quiet>{group.kind === 'fixed' ? t('channels.fixedInLoxone') : t('channels.speakersApp')}</span>;
   } else if (selected && selected.id !== localId) {
     headWord = (
       <button type="button" className="cx-rk-word mono" onClick={power}>
         <PowerGlyph size={12} />
-        {selected.powerState.power === 'off' ? 'turn on' : 'turn off'}
+        {selected.powerState.power === 'off' ? t('channels.turnOn') : t('channels.turnOff')}
       </button>
     );
   }
@@ -468,7 +483,7 @@ export function RoomsSheet({
       {mine && selected && (
         <>
           <div className="cx-rk-head">
-            <span className="cx-sec-lbl mono">this music</span>
+            <span className="cx-sec-lbl mono">{t('channels.thisMusic')}</span>
             <span className="cx-sec-rule" />
             {headWord}
           </div>
@@ -480,7 +495,7 @@ export function RoomsSheet({
               const here = zone.id === selected.id;
               const word: Word | null =
                 group && movable(mine)
-                  ? { label: here ? 'leave' : 'take out', onPress: () => leave(zone) }
+                  ? { label: here ? t('channels.leave') : t('channels.takeOut'), onPress: () => leave(zone) }
                   : null;
               return (
                 <Room
@@ -502,7 +517,7 @@ export function RoomsSheet({
       {elsewhere.length > 0 && (
         <>
           <div className="cx-rk-head">
-            <span className="cx-sec-lbl mono">{mine ? 'elsewhere' : 'playing'}</span>
+            <span className="cx-sec-lbl mono">{mine ? t('channels.elsewhere') : t('channels.playing')}</span>
             <span className="cx-sec-rule" />
           </div>
           {elsewhere.map((channel) => {
@@ -524,9 +539,9 @@ export function RoomsSheet({
                         className="cx-rk-act mono"
                         data-pending={(selected && pending.has(selected.id)) || undefined}
                         onClick={() => join(channel)}
-                        title={`Play ${titleOf(channel.music)} in ${selected?.name ?? 'this room'} too`}
+                        title={selected ? t('channels.joinTitle', { title: titleOf(channel.music), room: selected.name }) : t('channels.joinTitleHere', { title: titleOf(channel.music) })}
                       >
-                        join
+                        {t('channels.join')}
                       </button>
                     ) : undefined
                   }
@@ -554,7 +569,7 @@ export function RoomsSheet({
       {quiet.length > 0 && (
         <>
           <div className="cx-rk-head">
-            <span className="cx-sec-lbl mono">quiet</span>
+            <span className="cx-sec-lbl mono">{t('channels.quiet')}</span>
             <span className="cx-sec-rule" />
           </div>
           <div className="cx-rk-rooms" data-quiet>
@@ -578,14 +593,14 @@ export function RoomsSheet({
         <div className="cx-rk-foot">
           {awake.length > 0 ? (
             <button type="button" className="cx-rk-word mono" data-armed={armed === 'everything' || undefined} onClick={everythingOff}>
-              {armed === 'everything' ? 'press again — the whole house off' : 'everything off'}
+              {armed === 'everything' ? t('channels.pressAgain') : t('channels.everythingOff')}
             </button>
           ) : (
             <span />
           )}
           {sceneable(music) && armed !== 'everything' && (
             <button type="button" className="cx-rk-word mono" onClick={saveScene}>
-              save this moment
+              {t('channels.saveMoment')}
             </button>
           )}
         </div>
@@ -610,10 +625,10 @@ export function RoomsSheet({
           {mine && mine.members.length > 1 && (
             <div>
               <div className="cx-hsec-head cx-desk-head">
-                <span className="cx-hsec-lbl mono">line them up</span>
+                <span className="cx-hsec-lbl mono">{t('channels.align.title')}</span>
                 <span className="cx-hsec-rule" />
                 <button type="button" className="cx-hsec-right mono cx-desk-toggle" onClick={() => setAlignOpen((open) => !open)}>
-                  {alignOpen ? 'hide' : 'show'}
+                  {alignOpen ? t('channels.hide') : t('channels.show')}
                 </button>
               </div>
               {alignOpen && (
@@ -624,7 +639,7 @@ export function RoomsSheet({
                     ))}
                   </ul>
                   <p className="cx-align-note">
-                    Stand where the rooms are equally far away, then raise the one that sounds late.
+                    {t('channels.align.note')}
                   </p>
                 </>
               )}
@@ -634,7 +649,7 @@ export function RoomsSheet({
           {scenes.length > 0 && (
             <div>
               <div className="cx-hsec-head cx-desk-head">
-                <span className="cx-hsec-lbl mono">scenes</span>
+                <span className="cx-hsec-lbl mono">{t('channels.scenes')}</span>
                 <span className="cx-hsec-rule" />
               </div>
               <div className="cx-desk-scenes">
@@ -646,9 +661,9 @@ export function RoomsSheet({
                         type="button"
                         className="cx-desk-scene-hit"
                         onClick={() =>
-                          void recall(scene).catch(() => setNotes(['That scene did not start — a room in it may have gone.']))
+                          void recall(scene).catch(() => setNotes([t('channels.sceneFailed')]))
                         }
-                        title={`Play ${scene.name}`}
+                        title={t('channels.playScene', { name: scene.name })}
                       >
                         <span className="cx-desk-scene-art" style={{ backgroundImage: cover }} data-empty={!cover || undefined}>
                           {!cover && <EmptyArtGlyph size={13} />}
@@ -661,7 +676,7 @@ export function RoomsSheet({
                         </span>
                       </button>
                       <button type="button" className="cx-desk-word mono" onClick={() => forget(scene.id)}>
-                        forget
+                        {t('channels.forget')}
                       </button>
                     </div>
                   );

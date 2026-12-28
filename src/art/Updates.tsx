@@ -18,6 +18,7 @@ import { LoudspeakerGlyph, MonitorGlyph, PackageGlyph } from '@/art/glyphs';
 import { Btn, Item, Lead, Note, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Said, Toggle } from '@/art/setup/parts';
 import { Mark } from '@/components/Mark';
+import { t, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
 /** How many versions of the core the list shows before it is asked for all. */
@@ -138,19 +139,19 @@ export type Updates = ReturnType<typeof useUpdates>;
 
 /** What the Version row says: how many updates there are, once looked. */
 export function updatesWord(updates: Updates): string {
-  if (!updates.found) return updates.checking ? 'looking' : 'updates';
+  if (!updates.found) return t(updates.checking ? 'updates.looking' : 'updates.updates');
   const { count } = updates.stand;
-  return count === 0 ? 'up to date' : `${count} update${count === 1 ? '' : 's'}`;
+  return count === 0 ? t('updates.upToDateWord') : t('updates.count', { count });
 }
 
 function ago(iso: string | null): string {
   if (!iso) return '';
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(minutes) || minutes < 1) return 'checked just now';
-  if (minutes < 60) return `checked ${minutes} min ago`;
+  if (!Number.isFinite(minutes) || minutes < 1) return t('updates.checked.justNow');
+  if (minutes < 60) return t('updates.checked.minutes', { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `checked ${hours} hour${hours === 1 ? '' : 's'} ago`;
-  return `checked ${Math.round(hours / 24)} days ago`;
+  if (hours < 48) return t('updates.checked.hours', { count: hours });
+  return t('updates.checked.days', { count: Math.round(hours / 24) });
 }
 
 const v = (version: string | null | undefined): string => (version ? `v${version.replace(/^v/i, '')}` : '—');
@@ -175,6 +176,7 @@ export function UpdatesDialog({
   readInfo: () => Promise<ServerInfo | null>;
 }) {
   const api = useApi();
+  const t = useT();
   const { stand, found } = updates;
   const supervised = info?.restartSupervised === true;
   /* The part whose update is being asked about, under its row; and the one being done. */
@@ -194,7 +196,7 @@ export function UpdatesDialog({
     const look = async (): Promise<void> => {
       if (!live) return;
       if (Date.now() - started > RESTART_WAIT_MS) {
-        setDone((was) => ({ ...was, core: { text: 'The server is taking long to come back. Reload this page once it is.', reload: true } }));
+        setDone((was) => ({ ...was, core: { text: t('updates.takingLong'), reload: true } }));
         setRestarting(null);
         return;
       }
@@ -214,7 +216,7 @@ export function UpdatesDialog({
       live = false;
       window.clearTimeout(first);
     };
-  }, [restarting, api, info?.version]);
+  }, [restarting, api, info?.version, t]);
 
   const run = async (part: string, does: () => Promise<Done>): Promise<void> => {
     setBusy(part);
@@ -236,9 +238,9 @@ export function UpdatesDialog({
       const result = await api.updateCore(release ?? undefined);
       if (result.willRestart) {
         setRestarting(result.release ?? release ?? 'new');
-        return { text: 'Installed. The server is restarting; this page comes back on the new version.' };
+        return { text: t('updates.installedRestarting') };
       }
-      return { text: 'Installed. Restart the Sonn service to load it.' };
+      return { text: t('updates.installedRestart') };
     });
 
   const updateComponent = (name: string, version: string): Promise<void> =>
@@ -247,28 +249,28 @@ export function UpdatesDialog({
       const now = v(result.installed ?? version);
       if (result.willRestart) {
         setRestarting(name);
-        return { text: `${name} is now ${now}. The server is restarting to load it.` };
+        return { text: t('updates.componentRestarting', { name, version: now }) };
       }
-      return { text: result.restartRequired === false ? `${name} is now ${now}.` : `${name} is now ${now}. Restart the Sonn service to load it.` };
+      return { text: t(result.restartRequired === false ? 'updates.componentNow' : 'updates.componentRestart', { name, version: now }) };
     });
 
-  const restartWords = supervised ? 'Sonn restarts into it, and the music stops for a moment.' : 'Restart the Sonn service afterwards to load it.';
+  const restartWords = t(supervised ? 'updates.restartSupervised' : 'updates.restartManual');
   const pending = restarting !== null;
   const ask = (part: string): void => {
     setSaid(null);
     setAsking((was) => (was === part ? null : part));
   };
   /* The word at a part's right: what it waits for, what can be done, or what was. */
-  const offer = (part: string, label = 'Update'): ReactNode =>
+  const offer = (part: string, label = t('updates.update')): ReactNode =>
     done[part]?.reload ? (
       <Btn go onClick={() => window.location.reload()}>
-        Reload
+        {t('updates.reload')}
       </Btn>
     ) : done[part] ? (
-      <Word>Done</Word>
+      <Word>{t('updates.done')}</Word>
     ) : asking === part ? (
       <Btn quiet onClick={() => ask(part)} disabled={busy === part}>
-        Cancel
+        {t('updates.cancel')}
       </Btn>
     ) : (
       <Btn onClick={() => ask(part)} busy={busy === part} disabled={(busy !== null && busy !== part) || pending}>
@@ -279,28 +281,28 @@ export function UpdatesDialog({
   const behindComponents = stand.components.filter((c) => c.behind).length;
   const installedComponents = stand.components.filter((c) => c.installed).length;
   const headline = !found
-    ? { text: updates.failed ? 'The release feed did not answer' : 'Looking for updates', ok: false }
+    ? { text: t(updates.failed ? 'updates.feedSilent' : 'updates.lookingHead'), ok: false }
     : stand.count === 0
-      ? { text: `Everything is up to date · ${ago(updates.checkedAt)}`, ok: true }
-      : { text: `${stand.count} update${stand.count === 1 ? '' : 's'} · ${ago(updates.checkedAt)}`, ok: false };
+      ? { text: t('updates.allUpToDate', { ago: ago(updates.checkedAt) }), ok: true }
+      : { text: t('updates.countAgo', { count: stand.count, ago: ago(updates.checkedAt) }), ok: false };
 
   return (
     <SettingsPanel
       open={open}
       onClose={onClose}
-      label="Updates"
+      label={t('updates.title')}
       mark={<Mark />}
-      title="Updates"
+      title={t('updates.title')}
       state={headline}
       acts={
         <Btn quiet onClick={() => void updates.check(true)} busy={updates.checking}>
-          Check now
+          {t('updates.checkNow')}
         </Btn>
       }
     >
       <div className="cx-sx-turn" key={page}>
         {page === 'versions' ? (
-          <SubPage back={() => setPage('main')} backTo="Updates" title="Server versions" lead="Any published version can be installed, newer or older. An older one may not understand settings a newer one saved.">
+          <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={t('updates.versionsTitle')} lead={t('updates.versionsLead')}>
             <OtherVersions
               running={stand.core}
               channel={stand.channel}
@@ -316,13 +318,13 @@ export function UpdatesDialog({
             <Said text={said?.part === 'core' ? said.text : null} />
           </SubPage>
         ) : page === 'components' ? (
-          <SubPage back={() => setPage('main')} backTo="Updates" title="Components" lead="Add-ons the server runs on, each updated on its own.">
+          <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={t('updates.componentsTitle')} lead={t('updates.componentsLead')}>
             {stand.components.map((c) => {
               const part = `component:${c.name}`;
               return (
                 <Item key={c.name} name={c.name} desc={<Version now={v(c.installed)} next={c.behind && !done[part] ? v(c.latest) : null} />} control={c.behind || done[part] ? offer(part) : null}>
                   {asking === part && c.latest && (
-                    <Ask text={`This installs ${c.name} ${v(c.latest)} on the server. ${restartWords}`} go="Update" busy={busy === part} onGo={() => void updateComponent(c.name, c.latest as string)} />
+                    <Ask text={t('updates.installsComponent', { name: c.name, version: v(c.latest), restart: restartWords })} go={t('updates.update')} busy={busy === part} onGo={() => void updateComponent(c.name, c.latest as string)} />
                   )}
                   {done[part] && <p className="cx-set-say">{done[part].text}</p>}
                   <Said text={said?.part === part ? said.text : null} />
@@ -332,43 +334,43 @@ export function UpdatesDialog({
           </SubPage>
         ) : (
           <>
-            <span className="cx-sx-lbl">This server</span>
+            <span className="cx-sx-lbl">{t('updates.thisServer')}</span>
             <Item
               lead={<Icon><Mark className="cx-upd-sonn" /></Icon>}
-              name="Server core"
+              name={t('updates.serverCore')}
               desc={<Version now={v(stand.core)} nowNotes={notesOf(REPOS.core, stand.core)} channel={stand.channel} next={stand.coreBehind && !done.core ? v(stand.coreTarget) : null} nextNotes={notesOf(REPOS.core, stand.coreTarget)} />}
-              control={stand.coreBehind || done.core ? offer('core') : updates.found && stand.coreTarget ? <Word>Up to date</Word> : null}
+              control={stand.coreBehind || done.core ? offer('core') : updates.found && stand.coreTarget ? <Word>{t('updates.upToDate')}</Word> : null}
             >
-              {info?.coreUpdateFailed && <p className="cx-set-say">{`${v(info.coreUpdateFailed)} was installed but did not start, so the server runs ${v(stand.core)} again.`}</p>}
-              {asking === 'core' && <Ask text={`This installs ${v(stand.coreTarget)}. ${restartWords}`} go="Update" busy={busy === 'core'} onGo={() => void updateCore(stand.coreTarget)} />}
+              {info?.coreUpdateFailed && <p className="cx-set-say">{t('updates.coreFailed', { failed: v(info.coreUpdateFailed), running: v(stand.core) })}</p>}
+              {asking === 'core' && <Ask text={t('updates.installs', { version: v(stand.coreTarget), restart: restartWords })} go={t('updates.update')} busy={busy === 'core'} onGo={() => void updateCore(stand.coreTarget)} />}
               {done.core && <p className="cx-set-say">{done.core.text}</p>}
               {restarting && <Waiting />}
               <Said text={said?.part === 'core' ? said.text : null} />
             </Item>
-            <Item name="Other versions" desc="Install any published version, newer or older" onOpen={pending ? undefined : () => setPage('versions')} />
+            <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={pending ? undefined : () => setPage('versions')} />
 
-            <span className="cx-sx-lbl">Its parts</span>
+            <span className="cx-sx-lbl">{t('updates.itsParts')}</span>
             <Item
               lead={<Icon><MonitorGlyph size={18} /></Icon>}
               name="Sonn UI"
               desc={<Version now={v(info?.sonnUi?.installed)} nowNotes={notesOf(REPOS.sonnUi, info?.sonnUi?.installed)} next={stand.sonnUi.behind && !done.sonnUi ? v(stand.sonnUi.latest) : null} nextNotes={notesOf(REPOS.sonnUi, stand.sonnUi.latest)} />}
               control={
                 stand.sonnUi.needs ? (
-                  <Word title={`A newer one needs server ${stand.sonnUi.needs} or later. Update the core first.`}>{`Needs server ${stand.sonnUi.needs}`}</Word>
+                  <Word title={t('updates.needsTitle', { version: stand.sonnUi.needs })}>{t('updates.needs', { version: stand.sonnUi.needs })}</Word>
                 ) : stand.sonnUi.behind || done.sonnUi ? (
                   offer('sonnUi')
                 ) : updates.found && info?.sonnUi?.installed ? (
-                  <Word>Up to date</Word>
+                  <Word>{t('updates.upToDate')}</Word>
                 ) : null
               }
             >
               <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />
               {asking === 'sonnUi' && (
                 <Ask
-                  text={`This puts Sonn UI ${v(stand.sonnUi.latest)} on the server. Reload this page afterwards to use it.`}
-                  go="Update"
+                  text={t('updates.sonnUiAsk', { version: v(stand.sonnUi.latest) })}
+                  go={t('updates.update')}
                   busy={busy === 'sonnUi'}
-                  onGo={() => void run('sonnUi', async () => (await api.updateSonnUi(v(stand.sonnUi.latest)), { text: 'The new Sonn UI is served. Reload to use it.', reload: true }))}
+                  onGo={() => void run('sonnUi', async () => (await api.updateSonnUi(v(stand.sonnUi.latest)), { text: t('updates.sonnUiDone'), reload: true }))}
                 />
               )}
               {done.sonnUi && <p className="cx-set-say">{done.sonnUi.text}</p>}
@@ -377,14 +379,14 @@ export function UpdatesDialog({
             {stand.speakers && (
               <Item
                 lead={<Icon><LoudspeakerGlyph size={18} /></Icon>}
-                name="Speakers · Sonn Client"
+                name={t('updates.speakers')}
                 desc={<Version now={v(stand.speakers)} nowNotes={notesOf(REPOS.speakers, stand.speakers)} next={stand.speakersBehind ? v(stand.speakersTarget) : null} nextNotes={notesOf(REPOS.speakers, stand.speakersTarget)} />}
-                control={stand.speakersBehind ? done.speakers ? <Word>Updating once idle</Word> : offer('speakers', 'Update all') : updates.found && stand.speakersTarget ? <Word>Up to date</Word> : null}
+                control={stand.speakersBehind ? done.speakers ? <Word>{t('updates.updatingIdle')}</Word> : offer('speakers', t('updates.updateAll')) : updates.found && stand.speakersTarget ? <Word>{t('updates.upToDate')}</Word> : null}
               >
                 {asking === 'speakers' && stand.speakersTarget && (
                   <Ask
-                    text={`Each speaker takes Sonn Client ${v(stand.speakersTarget)} when it is not playing.`}
-                    go="Update speakers"
+                    text={t('updates.speakersAsk', { version: v(stand.speakersTarget) })}
+                    go={t('updates.updateSpeakers')}
                     busy={busy === 'speakers'}
                     onGo={() => void run('speakers', async () => (await api.setSpeakersVersion(stand.speakersTarget as string), { text: '' }))}
                   />
@@ -394,12 +396,12 @@ export function UpdatesDialog({
             )}
             <Item
               lead={<Icon><PackageGlyph size={18} /></Icon>}
-              name="Components"
-              desc="Add-ons the server runs on"
-              value={behindComponents > 0 ? `${behindComponents} update${behindComponents === 1 ? '' : 's'}` : installedComponents > 0 ? `${installedComponents} package${installedComponents === 1 ? '' : 's'}` : 'None'}
+              name={t('updates.componentsTitle')}
+              desc={t('updates.componentsDesc')}
+              value={behindComponents > 0 ? t('updates.count', { count: behindComponents }) : installedComponents > 0 ? t('updates.packages', { count: installedComponents }) : t('updates.none')}
               onOpen={stand.components.length > 0 ? () => setPage('components') : undefined}
             />
-            <Note text={supervised ? 'The server restarts itself after an update of the core.' : 'After an update of the core, restart the Sonn service.'} />
+            <Note text={t(supervised ? 'updates.noteSupervised' : 'updates.noteManual')} />
           </>
         )}
       </div>
@@ -447,9 +449,10 @@ function Version({
 
 /** A version that links to what changed in it, when it is a release. */
 function Notes({ href, children }: { href: string | null; children: ReactNode }) {
+  const t = useT();
   if (!href) return <>{children}</>;
   return (
-    <a className="cx-upd-notes" href={href} target="_blank" rel="noreferrer" title="What changed in this version">
+    <a className="cx-upd-notes" href={href} target="_blank" rel="noreferrer" title={t('updates.notesTitle')}>
       {children}
     </a>
   );
@@ -466,9 +469,10 @@ function Word({ children, title }: { children: ReactNode; title?: string }) {
 
 /** The question before an update: what it does, and the yes. */
 function Ask({ text, go, busy, onGo }: { text: string; go: string; busy: boolean; onGo: () => void }) {
+  const t = useT();
   return (
     <div className="cx-sx-ask">
-      <p className="cx-set-say">{busy ? 'Updating. This takes a moment.' : text}</p>
+      <p className="cx-set-say">{busy ? t('updates.updating') : text}</p>
       <Btn go onClick={onGo} busy={busy}>
         {go}
       </Btn>
@@ -478,19 +482,21 @@ function Ask({ text, go, busy, onGo }: { text: string; go: string; busy: boolean
 
 /** A web app that does not suit this core, either way round. */
 function Fit({ installed, wants, minCore, core, name }: { installed: string | null; wants: string | null; minCore: string | null; core: string; name: string }) {
+  const t = useT();
   const tooOld = Boolean(installed && wants && compareVersions(installed, wants) < 0);
   const ahead = Boolean(minCore && core && compareVersions(core, minCore) < 0);
-  if (tooOld) return <p className="cx-set-say">{`This server works best with ${name} ${v(wants)} or later. Update to get everything it offers.`}</p>;
-  if (ahead) return <p className="cx-set-say">{`Built for server ${v(minCore)} or later, so parts of it may not work until the core is updated.`}</p>;
+  if (tooOld) return <p className="cx-set-say">{t('updates.fitTooOld', { name, version: v(wants) })}</p>;
+  if (ahead) return <p className="cx-set-say">{t('updates.fitAhead', { version: v(minCore) })}</p>;
   return null;
 }
 
 /** The server restarting: a breathing dot while it is away. */
 function Waiting() {
+  const t = useT();
   return (
     <span className="cx-first-say cx-first-wait" role="status">
       <i aria-hidden="true" />
-      Waiting for the server to come back.
+      {t('updates.waiting')}
     </span>
   );
 }
@@ -520,6 +526,7 @@ function OtherVersions({
   pending: boolean;
 }) {
   const api = useApi();
+  const t = useT();
   const [list, setList] = useState<CoreVersions | null>(null);
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
@@ -547,22 +554,22 @@ function OtherVersions({
   return (
     <>
       <Item
-        name="Dev builds"
-        desc="Builds of every change, for testing a fix when asked to. Not for every day."
-        control={<Toggle on={showDev} onChange={chooseDev} title={showDev ? 'Hide dev builds' : 'Show dev builds'} />}
+        name={t('updates.devBuilds')}
+        desc={t('updates.devBuildsDesc')}
+        control={<Toggle on={showDev} onChange={chooseDev} title={t(showDev ? 'updates.hideDev' : 'updates.showDev')} />}
       />
-      <span className="cx-sx-lbl">Published</span>
+      <span className="cx-sx-lbl">{t('updates.published')}</span>
       {failed ? (
         <p className="cx-set-say">
-          The list of versions could not be loaded.{' '}
+          {t('updates.listFailed')}{' '}
           <Btn quiet onClick={load}>
-            Try again
+            {t('updates.tryAgain')}
           </Btn>
         </p>
       ) : !list ? (
         <span className="cx-first-say cx-first-wait" role="status">
           <i aria-hidden="true" />
-          Loading the versions.
+          {t('updates.loadingVersions')}
         </span>
       ) : (
         shown.map((entry) => {
@@ -570,16 +577,16 @@ function OtherVersions({
           const back = isStepBack(entry, runningNow, listed);
           const risk = lessSteady(entry.channel, channel ?? list.channel);
           const when = entry.publishedAt ? new Date(entry.publishedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : null;
-          const meta = [entry.channel, when, entry.version === list.base ? 'built in' : null].filter(Boolean).join(' · ');
+          const meta = [entry.channel, when, entry.version === list.base ? t('updates.builtIn') : null].filter(Boolean).join(' · ');
           const warn =
             risk === 'dev'
-              ? `${v(entry.version)} is a dev build: rebuilt on every change, and it can break at any time. Install one only when asked to test a fix. `
+              ? t('updates.warnDev', { version: v(entry.version) })
               : risk === 'beta'
-                ? `${v(entry.version)} is a beta, for trying what is new. For every day we recommend stable. `
+                ? t('updates.warnBeta', { version: v(entry.version) })
                 : '';
           const what = back
-            ? `${v(entry.version)} is older than the running ${v(runningNow)}. Settings the newer one saved may not be understood. ${restartWords}`
-            : `This installs ${v(entry.version)}. ${restartWords}`;
+            ? t('updates.older', { version: v(entry.version), running: v(runningNow), restart: restartWords })
+            : t('updates.installs', { version: v(entry.version), restart: restartWords });
           const opened = asking === entry.version;
           return (
             <Item
@@ -589,19 +596,19 @@ function OtherVersions({
               desc={meta}
               control={
                 isRunning ? (
-                  <Word>Running</Word>
+                  <Word>{t('updates.running')}</Word>
                 ) : opened ? (
                   <Btn quiet onClick={() => setAsking(null)}>
-                    Cancel
+                    {t('updates.cancel')}
                   </Btn>
                 ) : (
                   <Btn onClick={() => setAsking(entry.version)} disabled={busy || pending}>
-                    {back ? 'Go back' : 'Install'}
+                    {t(back ? 'updates.goBack' : 'updates.install')}
                   </Btn>
                 )
               }
             >
-              {opened && <Ask text={warn + what} go={back ? 'Go back' : 'Install'} busy={busy} onGo={() => void install(entry.version)} />}
+              {opened && <Ask text={warn ? `${warn} ${what}` : what} go={t(back ? 'updates.goBack' : 'updates.install')} busy={busy} onGo={() => void install(entry.version)} />}
             </Item>
           );
         })
@@ -609,7 +616,7 @@ function OtherVersions({
       {list && !all && listed.length > VERSIONS_SHOWN && (
         <div className="cx-set-more">
           <Btn quiet onClick={() => setAll(true)}>
-            Show all {listed.length} versions
+            {t('updates.showAll', { count: listed.length })}
           </Btn>
         </div>
       )}
