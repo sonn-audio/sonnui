@@ -5,7 +5,7 @@ import health from './sources/health.json';
 import libraryPanel from './sources/libraryPanel.json';
 import libraryParts from './sources/libraryParts.json';
 import lineInPanel from './sources/lineInPanel.json';
-import setupParts from './sources/parts.json';
+import setupParts from './sources/setupParts.json';
 import radioPanel from './sources/radioPanel.json';
 import servicePage from './sources/servicePage.json';
 import sourcePanel from './sources/sourcePanel.json';

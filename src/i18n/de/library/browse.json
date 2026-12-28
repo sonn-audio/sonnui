@@ -1,0 +1,99 @@
+{
+  "kinds": {
+    "track": "",
+    "album": "",
+    "artist": "",
+    "playlist": "",
+    "radio": "",
+    "show": "",
+    "episode": "",
+    "category": "",
+    "folder": ""
+  },
+  "about": {
+    "less": "",
+    "more": ""
+  },
+  "play": "",
+  "playItem": "",
+  "pause": "",
+  "shuffle": "",
+  "billboard": {
+    "today": "",
+    "open": ""
+  },
+  "heldIn": "",
+  "empty": {
+    "theService": "",
+    "didNotAnswer": "",
+    "auth": "",
+    "authAdmin": "",
+    "denied": "",
+    "deniedAdmin": "",
+    "rateLimited": "",
+    "unreachable": "",
+    "error": "",
+    "tryAgain": "",
+    "signInAgain": "",
+    "theAccount": "",
+    "nothingFor": "",
+    "tryFewer": "",
+    "nothingIn": "",
+    "nothingHere": "",
+    "showsUp": ""
+  },
+  "rowMenu": "",
+  "dragToReorder": "",
+  "playIn": "",
+  "results": "",
+  "music": "",
+  "run": {
+    "ep": "",
+    "single": "",
+    "album": "",
+    "playlist": "",
+    "tracks": {
+      "one": "",
+      "other": ""
+    },
+    "hoursMinutes": "",
+    "minutes": ""
+  },
+  "searchEverything": "",
+  "back": "",
+  "askPlaceholder": "",
+  "searchLabel": "",
+  "searchPlaceholder": "",
+  "everythingBy": "",
+  "contentsLabel": "",
+  "contents": "",
+  "fewer": "",
+  "all": "",
+  "versions": {
+    "one": "",
+    "other": ""
+  },
+  "notAnswered": "",
+  "radioNoSearch": "",
+  "openRadio": "",
+  "allShelf": "",
+  "more": "",
+  "besideThis": "",
+  "sources": {
+    "nothingWired": "",
+    "wireSomething": "",
+    "setOneUp": "",
+    "controllable": "",
+    "controllableNowIn": "",
+    "uncontrollable": "",
+    "uncontrollableNowIn": "",
+    "playIn": "",
+    "arriving": "",
+    "state": {
+      "playing": "",
+      "paused": "",
+      "stopped": ""
+    },
+    "receiversNote": ""
+  }
+}

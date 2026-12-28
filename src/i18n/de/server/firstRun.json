@@ -1,0 +1,73 @@
+{
+  "path": {
+    "rooms": "",
+    "loxone": "",
+    "apps": "",
+    "restored": ""
+  },
+  "stepOf": "",
+  "back": "",
+  "form": {
+    "name": "",
+    "namePlaceholder": "",
+    "password": "",
+    "passwordPlaceholder": "",
+    "hide": "",
+    "show": "",
+    "make": ""
+  },
+  "pairing": {
+    "awaiting": "",
+    "noRooms": "",
+    "received": {
+      "one": "",
+      "other": ""
+    },
+    "completed": "",
+    "notInSearch": ""
+  },
+  "addInLoxone": "",
+  "welcome": {
+    "label": "",
+    "title": "",
+    "lead": "",
+    "setUp": "",
+    "setUpSay": "",
+    "setUpNext": "",
+    "restoreFoot": "",
+    "restoringFoot": "",
+    "restore": "",
+    "restoring": ""
+  },
+  "use": {
+    "label": "",
+    "title": "",
+    "multiroom": "",
+    "multiroomSay": "",
+    "multiroomNext": "",
+    "server": "",
+    "serverSay": "",
+    "nextAccount": "",
+    "foot": ""
+  },
+  "from": {
+    "title": "",
+    "managed": "",
+    "managedSay": "",
+    "loxone": "",
+    "loxoneSay": "",
+    "loxoneNext": ""
+  },
+  "account": {
+    "title": "",
+    "sealed": {
+      "one": "",
+      "other": ""
+    },
+    "noAccount": "",
+    "nameRuleRestored": "",
+    "nameRule": "",
+    "thenRooms": "",
+    "thenApps": ""
+  }
+}

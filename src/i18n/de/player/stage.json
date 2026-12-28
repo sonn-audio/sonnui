@@ -1,0 +1,55 @@
+{
+  "greeting": {
+    "night": "",
+    "morning": "",
+    "afternoon": "",
+    "evening": ""
+  },
+  "transport": {
+    "shuffle": "",
+    "previous": "",
+    "play": "",
+    "pause": "",
+    "next": "",
+    "repeat": ""
+  },
+  "showRemaining": "",
+  "showLength": "",
+  "live": "",
+  "wire": {
+    "title": "",
+    "bitPerfect": "",
+    "signal": ""
+  },
+  "favourite": {
+    "remove": "",
+    "add": ""
+  },
+  "foot": {
+    "next": "",
+    "nextCount": "",
+    "radio": "",
+    "earlier": "",
+    "kept": "",
+    "all": "",
+    "edit": "",
+    "empty": ""
+  },
+  "last": {
+    "playAgainTitle": "",
+    "here": "",
+    "playAgain": ""
+  },
+  "everythingBy": "",
+  "open": "",
+  "browseMusic": "",
+  "rooms": "",
+  "elsewhere": {
+    "playing": "",
+    "listen": ""
+  },
+  "playEntry": "",
+  "playEntryBy": "",
+  "closePlayer": "",
+  "roomSheet": ""
+}

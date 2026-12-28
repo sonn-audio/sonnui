@@ -1,0 +1,14 @@
+{
+  "refused": {
+    "credentials": "",
+    "miniserverUnreachable": "",
+    "miniserverNotConfigured": "",
+    "network": "",
+    "username": "",
+    "password": "",
+    "alreadySetUp": "",
+    "config": "",
+    "failed": "",
+    "notYourPassword": ""
+  }
+}

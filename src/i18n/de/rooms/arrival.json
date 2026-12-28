@@ -1,0 +1,28 @@
+{
+  "rooms": {
+    "one": "",
+    "other": ""
+  },
+  "received": {
+    "one": "",
+    "other": ""
+  },
+  "extension": "",
+  "serial": "",
+  "awaiting": "",
+  "noRooms": "",
+  "free": "",
+  "output": "",
+  "steps": {
+    "search": "",
+    "audio": "",
+    "audioserverSearch": "",
+    "pickSerial": "",
+    "pickServer": "",
+    "pairDevice": "",
+    "separate": "",
+    "separateStereo": "",
+    "save": ""
+  },
+  "notFound": ""
+}

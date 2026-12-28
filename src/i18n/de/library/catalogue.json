@@ -1,0 +1,37 @@
+{
+  "tabs": {
+    "discover": "",
+    "album": "",
+    "artist": "",
+    "playlist": "",
+    "track": "",
+    "radio": "",
+    "inputs": ""
+  },
+  "sort": {
+    "name": {
+      "word": "",
+      "title": ""
+    },
+    "artist": {
+      "word": "",
+      "title": ""
+    },
+    "added": {
+      "word": "",
+      "title": ""
+    }
+  },
+  "music": "",
+  "addSource": "",
+  "addSourceTitle": "",
+  "done": "",
+  "noSources": "",
+  "allSources": "",
+  "open": "",
+  "noCatalogue": "",
+  "reading": "",
+  "nothingOfKind": "",
+  "more": "",
+  "notAnswered": ""
+}

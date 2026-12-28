@@ -1,0 +1,36 @@
+{
+  "stale": "",
+  "nav": "",
+  "home": "",
+  "music": "",
+  "server": "",
+  "searchEverything": "",
+  "roomNamed": "",
+  "roomNone": "",
+  "rooms": "",
+  "signedInAs": "",
+  "nobodySignedIn": "",
+  "you": {
+    "manages": "",
+    "listens": "",
+    "signOut": "",
+    "thisBrowser": ""
+  },
+  "favourite": {
+    "remove": "",
+    "add": ""
+  },
+  "bar": {
+    "closeNowPlaying": "",
+    "nowPlaying": "",
+    "noRoom": "",
+    "nothingPlaying": "",
+    "live": "",
+    "roomSheet": "",
+    "roomSheetTitle": "",
+    "house": "",
+    "houseTitle": "",
+    "fullScreen": "",
+    "fullScreenTitle": ""
+  }
+}

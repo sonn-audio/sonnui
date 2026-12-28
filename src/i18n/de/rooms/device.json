@@ -1,0 +1,41 @@
+{
+  "days": {
+    "one": "",
+    "other": ""
+  },
+  "none": "",
+  "never": "",
+  "facts": {
+    "model": "",
+    "system": "",
+    "address": "",
+    "version": "",
+    "upFor": "",
+    "lastHeard": ""
+  },
+  "lead": "",
+  "name": "",
+  "nameNote": "",
+  "online": "",
+  "offline": "",
+  "software": "",
+  "id": "",
+  "copied": "",
+  "copy": "",
+  "logNotSent": "",
+  "logOffline": "",
+  "log": "",
+  "itsLog": "",
+  "taken": "",
+  "notAsked": "",
+  "again": "",
+  "askForIt": "",
+  "inUse": "",
+  "forgetLabel": "",
+  "forgetName": "",
+  "forgetAsk": "",
+  "forgetNote": "",
+  "forget": "",
+  "keep": "",
+  "alsoPlays": ""
+}

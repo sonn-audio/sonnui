@@ -1,0 +1,113 @@
+{
+  "modes": {
+    "none": {
+      "label": "",
+      "say": "",
+      "use": ""
+    },
+    "manual": {
+      "label": "",
+      "say": "",
+      "use": ""
+    },
+    "loxone": {
+      "label": "",
+      "say": "",
+      "use": ""
+    }
+  },
+  "extensionName": "",
+  "noSpeaker": "",
+  "notConnected": "",
+  "dayAndTime": "",
+  "outcomes": {
+    "applied": "",
+    "unchanged": "",
+    "rejected": ""
+  },
+  "facts": {
+    "connected": "",
+    "since": "",
+    "no": "",
+    "lastConfig": "",
+    "outcome": "",
+    "configChanged": "",
+    "apps": ""
+  },
+  "serial": "",
+  "failed": "",
+  "setUpRoom": "",
+  "maxExtensions": "",
+  "maxRooms": "",
+  "ask": {
+    "cancel": "",
+    "manualTitle": "",
+    "offTitle": "",
+    "manualText": "",
+    "offText": "",
+    "switch": "",
+    "connectTitle": "",
+    "connectText": {
+      "one": "",
+      "other": ""
+    },
+    "connect": "",
+    "addTitle": "",
+    "addText": "",
+    "addPlaceholder": "",
+    "creating": "",
+    "create": "",
+    "removeTitle": "",
+    "removeText": "",
+    "removeExtension": ""
+  },
+  "remove": "",
+  "connectedSupplies": "",
+  "connectedWaiting": "",
+  "label": "",
+  "head": {
+    "waiting": "",
+    "none": "",
+    "received": {
+      "one": "",
+      "other": ""
+    },
+    "noneFromMiniserver": "",
+    "noneHere": "",
+    "fromMiniserver": {
+      "one": "",
+      "other": ""
+    },
+    "here": {
+      "one": "",
+      "other": ""
+    }
+  },
+  "lead": {
+    "none": "",
+    "rooms": ""
+  },
+  "currentMode": "",
+  "changeMode": "",
+  "done": "",
+  "question": "",
+  "questionLabel": "",
+  "inUse": "",
+  "useThis": "",
+  "modalLabel": "",
+  "newcomers": {
+    "one": "",
+    "other": ""
+  },
+  "newcomersHint": "",
+  "newcomersLabel": "",
+  "offline": "",
+  "playsNoRoom": "",
+  "addExtension": "",
+  "elsewhere": "",
+  "empty": {
+    "title": "",
+    "sub": ""
+  },
+  "addRoom": ""
+}

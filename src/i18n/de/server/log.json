@@ -1,0 +1,31 @@
+{
+  "title": "",
+  "lines": {
+    "one": "",
+    "other": ""
+  },
+  "following": "",
+  "paused": "",
+  "notReceiving": "",
+  "copy": "",
+  "copied": "",
+  "download": "",
+  "find": "",
+  "which": "",
+  "levels": {
+    "error": "",
+    "warn": "",
+    "info": "",
+    "debug": "",
+    "spam": ""
+  },
+  "theLog": "",
+  "unreadable": "",
+  "reading": "",
+  "noMatch": "",
+  "empty": "",
+  "newest": "",
+  "levelError": "",
+  "levelWarn": "",
+  "newestLine": ""
+}

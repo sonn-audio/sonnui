@@ -1,0 +1,41 @@
+{
+  "sourceFor": {
+    "spotify": "",
+    "applemusic": "",
+    "tidal": "",
+    "amazonmusic": "",
+    "ytmusic": "",
+    "youtube": "",
+    "deezer": "",
+    "soundcloud": "",
+    "share": "",
+    "jellyfin": "",
+    "subsonic": "",
+    "musicassistant": ""
+  },
+  "networkShare": "",
+  "signInAgain": "",
+  "shareUnreachable": "",
+  "scanUnfinished": "",
+  "shares": {
+    "one": "",
+    "other": ""
+  },
+  "yourMusicFolder": "",
+  "ownStations": "",
+  "signedIn": "",
+  "act": {
+    "signIn": "",
+    "add": ""
+  },
+  "configured": "",
+  "available": "",
+  "library": "",
+  "openLibrary": "",
+  "radio": "",
+  "radioMore": "",
+  "openRadio": "",
+  "lineIn": "",
+  "openLineIns": "",
+  "lineInFor": ""
+}

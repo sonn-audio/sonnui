@@ -12,7 +12,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "i18n": "node tools/i18n.mjs"
   },
   "dependencies": {
     "@sendspin/sendspin-js": "^6.1.0",

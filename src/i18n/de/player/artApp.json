@@ -1,0 +1,58 @@
+{
+  "dropRefused": "",
+  "library": "",
+  "nameMoment": "",
+  "upNext": "",
+  "rooms": "",
+  "nav": {
+    "home": "",
+    "music": "",
+    "more": ""
+  },
+  "signedIn": "",
+  "roomsTitle": "",
+  "thisRoom": "",
+  "toCome": {
+    "one": "",
+    "other": ""
+  },
+  "more": {
+    "title": "",
+    "on": "",
+    "off": "",
+    "shuffle": "",
+    "shuffleSub": "",
+    "repeat": "",
+    "repeatSub": "",
+    "inputs": "",
+    "inputsSub": "",
+    "signal": "",
+    "signalSub": "",
+    "server": "",
+    "serverSub": "",
+    "signOut": "",
+    "signedInAs": "",
+    "footConnected": {
+      "one": "",
+      "other": ""
+    },
+    "footReconnecting": {
+      "one": "",
+      "other": ""
+    }
+  },
+  "welcome": {
+    "greeting": "",
+    "house": "",
+    "playingOf": {
+      "one": "",
+      "other": ""
+    },
+    "off": "",
+    "quiet": "",
+    "addedLately": "",
+    "inputs": "",
+    "setScene": "",
+    "all": ""
+  }
+}

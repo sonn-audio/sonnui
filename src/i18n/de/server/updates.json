@@ -1,0 +1,99 @@
+{
+  "title": "",
+  "looking": "",
+  "updates": "",
+  "upToDateWord": "",
+  "count": {
+    "one": "",
+    "other": ""
+  },
+  "checked": {
+    "justNow": "",
+    "minutes": {
+      "one": "",
+      "other": ""
+    },
+    "hours": {
+      "one": "",
+      "other": ""
+    },
+    "days": {
+      "one": "",
+      "other": ""
+    }
+  },
+  "takingLong": "",
+  "installedRestarting": "",
+  "installedRestart": "",
+  "componentRestarting": "",
+  "componentNow": "",
+  "componentRestart": "",
+  "restartSupervised": "",
+  "restartManual": "",
+  "update": "",
+  "reload": "",
+  "done": "",
+  "cancel": "",
+  "feedSilent": "",
+  "lookingHead": "",
+  "allUpToDate": "",
+  "countAgo": {
+    "one": "",
+    "other": ""
+  },
+  "checkNow": "",
+  "versionsTitle": "",
+  "versionsLead": "",
+  "componentsTitle": "",
+  "componentsLead": "",
+  "installsComponent": "",
+  "thisServer": "",
+  "serverCore": "",
+  "upToDate": "",
+  "coreFailed": "",
+  "installs": "",
+  "otherVersions": "",
+  "otherVersionsDesc": "",
+  "itsParts": "",
+  "needsTitle": "",
+  "needs": "",
+  "sonnUiAsk": "",
+  "sonnUiDone": "",
+  "speakers": "",
+  "updatingIdle": "",
+  "updateAll": "",
+  "speakersAsk": "",
+  "updateSpeakers": "",
+  "componentsDesc": "",
+  "packages": {
+    "one": "",
+    "other": ""
+  },
+  "none": "",
+  "noteSupervised": "",
+  "noteManual": "",
+  "notesTitle": "",
+  "updating": "",
+  "fitTooOld": "",
+  "fitAhead": "",
+  "waiting": "",
+  "devBuilds": "",
+  "devBuildsDesc": "",
+  "hideDev": "",
+  "showDev": "",
+  "published": "",
+  "listFailed": "",
+  "tryAgain": "",
+  "loadingVersions": "",
+  "builtIn": "",
+  "warnDev": "",
+  "warnBeta": "",
+  "older": "",
+  "running": "",
+  "goBack": "",
+  "install": "",
+  "showAll": {
+    "one": "",
+    "other": ""
+  }
+}

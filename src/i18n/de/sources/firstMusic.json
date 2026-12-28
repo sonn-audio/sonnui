@@ -1,0 +1,118 @@
+{
+  "refused": {
+    "notAnswering": "",
+    "rightsRanOut": "",
+    "didNotWork": ""
+  },
+  "ways": {
+    "dlna": {
+      "say": ""
+    },
+    "subsonic": {
+      "say": ""
+    },
+    "jellyfin": {
+      "say": ""
+    },
+    "webdav": {
+      "name": "",
+      "say": ""
+    }
+  },
+  "shareName": "",
+  "trying": "",
+  "save": "",
+  "saving": "",
+  "add": "",
+  "adding": "",
+  "signIn": "",
+  "copy": "",
+  "copied": "",
+  "cancel": "",
+  "spotify": {
+    "noReturn": "",
+    "inTab": "",
+    "waiting": "",
+    "signIn": ""
+  },
+  "apple": {
+    "popupBlocked": "",
+    "inWindow": "",
+    "waiting": "",
+    "tokenSay": "",
+    "tokenLabel": "",
+    "signInInstead": "",
+    "signIn": "",
+    "pasteInstead": ""
+  },
+  "tidal": {
+    "notAccepted": "",
+    "enterAt": "",
+    "adding": "",
+    "waiting": "",
+    "asking": "",
+    "ask": ""
+  },
+  "amazon": {
+    "emptyPage": "",
+    "addressLabel": "",
+    "store": "",
+    "signIn": ""
+  },
+  "server": {
+    "shareFormat": "",
+    "share": "",
+    "address": "",
+    "name": "",
+    "nameIfAsked": "",
+    "namePlaceholder": "",
+    "password": "",
+    "passwordIfChanged": "",
+    "passwordPlaceholder": ""
+  },
+  "token": {
+    "ytmusic": {
+      "label": "",
+      "steps": {
+        "open": "",
+        "devTools": "",
+        "copy": "",
+        "close": ""
+      }
+    },
+    "youtube": {
+      "label": "",
+      "placeholder": ""
+    },
+    "deezer": {
+      "label": "",
+      "placeholder": ""
+    },
+    "soundcloud": {
+      "label": "",
+      "placeholder": "",
+      "steps": {
+        "signIn": "",
+        "devTools": "",
+        "copy": ""
+      }
+    },
+    "potSay": "",
+    "potLabel": "",
+    "potPlaceholder": ""
+  },
+  "assistant": {
+    "address": "",
+    "token": "",
+    "tokenPlaceholder": "",
+    "how": "",
+    "modes": {
+      "source": "",
+      "sink": ""
+    },
+    "says": {
+      "source": "",
+      "sink": ""
+    }
+  }
+}

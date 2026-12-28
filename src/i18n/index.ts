@@ -3,7 +3,8 @@
  *
  * Every text lives in a language file under `en/`, by the part of the app it belongs to, and is
  * asked for by its key: `t('log.title')`. The English files are the whole set; another language
- * may leave keys out, and those read in English until they are written.
+ * has the same files with the same keys (`npm run i18n` keeps them so), and a key it leaves empty
+ * reads in English until it is written.
  *
  * - A value is a string, with `{name}` for what is filled in: `t('mqtt.connectedTo', { host })`.
  * - A value that depends on a count is an object of plural forms, picked by the language's rules:
@@ -104,11 +105,13 @@ function find(messages: Deep<Messages>, key: string): string | Partial<Plural> |
 function text(lang: Language, key: string, count: number | undefined): string {
   for (const messages of lang === 'en' ? [MESSAGES.en] : [MESSAGES[lang], MESSAGES.en]) {
     const found = find(messages, key);
-    if (typeof found === 'string') return found;
-    if (found) {
+    /* Empty is not written yet (`tools/i18n.mjs` leaves every key to write so): the next language says it. */
+    if (typeof found === 'string') {
+      if (found) return found;
+    } else if (found) {
       const form = count === undefined ? 'other' : (new Intl.PluralRules(lang).select(count) as keyof Plural);
-      const picked = found[form] ?? found.other;
-      if (picked !== undefined) return picked;
+      const picked = found[form] || found.other;
+      if (picked) return picked;
     }
   }
   if (import.meta.env.DEV) console.warn(`[i18n] no text for ${key}`);

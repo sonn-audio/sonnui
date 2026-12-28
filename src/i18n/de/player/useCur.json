@@ -1,0 +1,21 @@
+{
+  "idleTitle": "",
+  "tally": {
+    "playing": {
+      "one": "",
+      "other": ""
+    },
+    "paused": {
+      "one": "",
+      "other": ""
+    },
+    "quiet": {
+      "one": "",
+      "other": ""
+    },
+    "off": {
+      "one": "",
+      "other": ""
+    }
+  }
+}

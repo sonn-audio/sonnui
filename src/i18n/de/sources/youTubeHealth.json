@@ -1,0 +1,22 @@
+{
+  "cookie": {
+    "ok": "",
+    "expired": "",
+    "invalid": "",
+    "missing": "",
+    "unknown": ""
+  },
+  "potOk": "",
+  "potNoAnswer": "",
+  "potNoAnswerWhy": "",
+  "noPot": "",
+  "whatItPlaysWith": "",
+  "check": "",
+  "plugin": "",
+  "pluginDesc": "",
+  "install": "",
+  "notInstalled": "",
+  "updateAvailable": "",
+  "newest": "",
+  "update": ""
+}

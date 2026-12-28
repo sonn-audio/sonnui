@@ -1,0 +1,49 @@
+{
+  "tracks": {
+    "one": "",
+    "other": ""
+  },
+  "albums": {
+    "one": "",
+    "other": ""
+  },
+  "artists": {
+    "one": "",
+    "other": ""
+  },
+  "readJustNow": "",
+  "readMinAgo": "",
+  "readAt": "",
+  "readOn": "",
+  "reading": "",
+  "unreachable": {
+    "one": "",
+    "other": ""
+  },
+  "inYourMusic": "",
+  "library": "",
+  "rescan": "",
+  "folder": "",
+  "folderLead": "",
+  "unreachableNow": "",
+  "noReason": "",
+  "remove": "",
+  "takeOut": "",
+  "takeOutAsking": "",
+  "takeOutNote": "",
+  "keep": "",
+  "inLibrary": "",
+  "folderEmpty": "",
+  "cannotReach": "",
+  "beingRead": "",
+  "notReadYet": "",
+  "shareAdded": "",
+  "shareOnNetwork": "",
+  "whereItIs": "",
+  "whereItIsDesc": "",
+  "networkShare": "",
+  "anotherShare": "",
+  "addShare": "",
+  "shareDesc": "",
+  "add": ""
+}

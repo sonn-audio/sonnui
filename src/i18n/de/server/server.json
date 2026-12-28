@@ -1,0 +1,142 @@
+{
+  "label": "",
+  "labelWhere": "",
+  "nameTitle": "",
+  "up": {
+    "minutes": {
+      "one": "",
+      "other": ""
+    },
+    "hours": {
+      "one": "",
+      "other": ""
+    },
+    "days": {
+      "one": "",
+      "other": ""
+    }
+  },
+  "turnOff": "",
+  "turnOn": "",
+  "on": "",
+  "off": "",
+  "open": "",
+  "ways": {
+    "head": "",
+    "listedAs": "",
+    "for": {
+      "dlna": "",
+      "subsonic": "",
+      "jellyfin": "",
+      "webdav": ""
+    },
+    "setUpMqtt": ""
+  },
+  "accounts": {
+    "head": "",
+    "cancel": "",
+    "add": "",
+    "adminNote": "",
+    "admin": "",
+    "listens": "",
+    "fromLoxone": "",
+    "you": "",
+    "cancelPassword": "",
+    "password": "",
+    "listensOnly": "",
+    "makeAdmin": "",
+    "remove": "",
+    "loxoneUsers": "",
+    "loxoneUsersNote": "",
+    "newPassword": "",
+    "newPasswordPlaceholder": "",
+    "save": "",
+    "name": "",
+    "namePlaceholder": "",
+    "passwordLabel": "",
+    "passwordPlaceholder": "",
+    "adding": "",
+    "addButton": ""
+  },
+  "self": {
+    "head": "",
+    "installed": "",
+    "version": "",
+    "alerts": "",
+    "alertsBuiltIn": "",
+    "alertsThrough": "",
+    "loxonePairedWith": {
+      "one": "",
+      "other": ""
+    },
+    "loxonePaired": {
+      "one": "",
+      "other": ""
+    },
+    "loxoneWaiting": "",
+    "loxoneNotUsed": "",
+    "waiting": "",
+    "log": "",
+    "logFine": "",
+    "logWarnings": {
+      "one": "",
+      "other": ""
+    }
+  },
+  "backup": {
+    "name": "",
+    "note": "",
+    "export": "",
+    "restore": "",
+    "notExported": "",
+    "restored": "",
+    "restoredDropped": {
+      "one": "",
+      "other": ""
+    }
+  },
+  "clear": {
+    "name": "",
+    "note": "",
+    "keep": "",
+    "clear": "",
+    "clearing": "",
+    "what": "",
+    "passwordLabel": "",
+    "passwordPlaceholder": ""
+  },
+  "engine": {
+    "name": "",
+    "fadeRange": "",
+    "fades": "",
+    "gapless": "",
+    "shortGap": "",
+    "mixed": "",
+    "done": "",
+    "change": "",
+    "fade": "",
+    "fadeNote": "",
+    "gaplessName": "",
+    "gaplessFade": "",
+    "gaplessNote": "",
+    "mixedName": "",
+    "mixedNote": ""
+  },
+  "restart": {
+    "name": "",
+    "restarted": "",
+    "note": "",
+    "keep": "",
+    "restart": "",
+    "restarting": "",
+    "ask": "",
+    "now": ""
+  },
+  "diagnostics": {
+    "name": "",
+    "note": "",
+    "copied": "",
+    "copy": "",
+    "notCopied": ""
+  }
+}
