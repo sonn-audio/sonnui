@@ -1667,8 +1667,8 @@ export function Browse({
 
             {hero.playable && <Actions container={hero} zone={zone} onPlay={play} onOpenRooms={onOpenRooms} />}
           </header>
-        ) : (
-          <div className="cx-browse-head" data-aside={(configuring && atRoot && !query) || undefined}>
+        ) : configuring && atRoot && !query ? null /* The sources' setup has a head of its own: see `Catalogue`. */ : (
+          <div className="cx-browse-head">
             <div className="cx-browse-title-row">
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}

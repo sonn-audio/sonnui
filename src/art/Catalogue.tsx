@@ -324,20 +324,26 @@ export function Catalogue({
   if (configuring && configure) {
     return (
       <>
-        <div className="cx-narrow mono">
-          <div className="cx-narrow-sources">
-            {/* The way in, lit: the line it stood in has become its heading. */}
-            <span className="cx-narrow-cfg cx-narrow-add" data-on style={flies('cfg')}>
-              <i className="cx-narrow-add-mark" aria-hidden="true">
-                <PlusGlyph size={8} />
-              </i>
-              {t('catalogue.addSource')}
-            </span>
+        {/* Headed as the rooms' setup is, in the place of Music's own head: the way in, lit, over its name. */}
+        <header className="cx-home-head cx-setup-head">
+          <div className="cx-home-head-words">
+            <div className="cx-narrow mono">
+              <span className="cx-narrow-cfg cx-narrow-add" data-on style={flies('cfg')}>
+                <i className="cx-narrow-add-mark" aria-hidden="true">
+                  <PlusGlyph size={8} />
+                </i>
+                {t('catalogue.addSource')}
+              </span>
+            </div>
+            <h1 className="cx-home-greet">{t('catalogue.sourcesHead')}</h1>
+            <p className="cx-cfg-lead">{t('catalogue.sourcesLead')}</p>
           </div>
-          <button type="button" className="cx-narrow-done" onClick={() => configure(false)}>
-            {t('catalogue.done')}
-          </button>
-        </div>
+          <span className="cx-cfg-side">
+            <button type="button" className="cx-home-lbl mono cx-cfg-done" onClick={() => configure(false)}>
+              {t('catalogue.done')}
+            </button>
+          </span>
+        </header>
         <SourcesSetup known={known} />
       </>
     );

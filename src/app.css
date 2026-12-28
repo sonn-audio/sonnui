@@ -4030,7 +4030,7 @@ html[data-swap='arrive']::view-transition-new(cx-out-3) {
 }
 
 .cx-setup-cfg > .cx-setup-sec:first-child {
-  margin-top: 8px;
+  margin-top: 34px;
 }
 
 .cx-setup-signin {
@@ -4070,6 +4070,15 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-setup-switched > .cx-first-act[aria-checked='true'],
 .cx-setup-switched > .cx-first-act[data-on] {
   color: var(--t2);
+}
+
+/* The word that brings a source in: what its row is there for, so silver and not dim. */
+.cx-root .cx-setup-cfg .cx-setup-switched > button.cx-first-act {
+  color: var(--t3);
+}
+
+.cx-root .cx-setup-cfg .cx-setup-switched > button.cx-first-act:hover {
+  color: var(--t1);
 }
 
 /*
@@ -7910,8 +7919,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t3);
 }
 
-.cx-root .cx-narrow-cfg[data-on],
-.cx-root .cx-narrow-done {
+.cx-root .cx-narrow-cfg[data-on] {
   color: var(--t1);
 }
 
@@ -7999,19 +8007,23 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-/* While the sources are set up in the catalogue's place, the head steps back: nothing in it to press. */
-.cx-browse-head {
-  transition: opacity var(--m-sheet) var(--m-ease);
+/* The sources' setup, headed as the rooms' is: on the height of Home's head, the way in over its name. */
+.cx-setup-head {
+  padding-top: 26px;
 }
 
-.cx-browse-head[data-aside] {
-  opacity: 0.3;
-  pointer-events: none;
+.cx-root .cx-setup-head .cx-narrow {
+  min-height: 0;
+}
+
+.cx-setup-head .cx-narrow-add {
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Where no line of sources stands under the head — the inputs, a house with nothing read yet —
    the page keeps the air that line would have been. */
-.cx-browse-inner[data-root] > .cx-browse-body > :first-child:not(.cx-narrow) {
+.cx-browse-inner[data-root] > .cx-browse-body > :first-child:not(.cx-narrow, .cx-setup-head) {
   margin-top: 30px;
 }
 

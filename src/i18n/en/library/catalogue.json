@@ -17,6 +17,8 @@
   "addSource": "add a source",
   "addSourceTitle": "Add a source, or set one up",
   "done": "done",
+  "sourcesHead": "Where your music comes from.",
+  "sourcesLead": "Open a source to change it, or bring in another.",
   "noSources": "no sources yet",
   "allSources": "all sources",
   "open": "open {name}",
