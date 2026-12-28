@@ -4,12 +4,15 @@
  * The rooms themselves are listed on Home and in the room sheet, so the wall carries nothing but the page.
  * At rest the house is a gallery — see `Gallery`.
  */
+import { useRef } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
+import { groupPlace, RoomCover, stretchOf, useSliding } from '@/art/houseRow';
+import { outsideLine } from '@/art/outside';
 import { mainTitle } from '@/lib/title';
-import type { HouseRoom } from '@/art/useCur';
+import { isLit, type HouseRoom } from '@/art/useCur';
 
 export function Wall({ children }: { children: React.ReactNode }) {
   return (
@@ -23,9 +26,10 @@ export function Wall({ children }: { children: React.ReactNode }) {
  * The house at rest: every room the same width, each showing what is on in it.
  *
  * This is the gallery — the picture a panel in a hallway shows when nobody is touching it, where the
- * useful question is not *what is this* but *what is the house doing*. A room with a record shows its
- * sleeve whole with the name and the record under it and a hairline of how far along it is; a quiet
- * room shows its name on the dark. Pressing a room stands you in it and wakes the screen.
+ * useful question is not *what is this* but *what is the house doing*. It reads as Home's row does:
+ * what sounds is lit, a paused room is dimmed, a quiet one shows its name on the dark, and rooms that
+ * play together stand over one record and one line. Pressing a room stands you in it and wakes the
+ * screen.
  */
 export function Gallery({
   rooms,
@@ -40,55 +44,58 @@ export function Gallery({
 }) {
   const api = useApi();
   const t = useT();
+  const row = useRef<HTMLDivElement>(null);
+  useSliding(row, rooms);
   return (
     <div
       className="cx-gallery"
+      ref={row}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('button') === null) {
           onLeave();
         }
       }}
     >
-      {rooms.map((channel) => {
+      {rooms.map((channel, index) => {
         const { music, room } = channel;
-        const cover = zoneSleeveCss(api, music, 640);
-        const playing = channel.playing && channel.hasTrack;
+        const lit = isLit(channel);
         const off = room.powerState?.power === 'off';
-        const pct = channel.hasTrack && music.duration > 0 ? Math.min(100, (music.position / music.duration) * 100) : null;
+        const { before, together, pct } = stretchOf(rooms, index, rooms.length);
         return (
           <button
             type="button"
             className="cx-gal-room"
             key={room.id}
+            data-room={room.id}
+            data-group={groupPlace(lit, before, together)}
             data-current={room.id === currentId || undefined}
-            data-quiet={!channel.hasTrack || undefined}
-            data-on={playing || undefined}
+            data-quiet={!lit || undefined}
+            data-on={(lit && channel.playing) || undefined}
             onClick={() => {
               onSelect(room.id);
               onLeave();
             }}
+            style={{ '--together': together, '--before': before } as React.CSSProperties}
           >
-            <span className="cx-gal-cov" style={cover && channel.hasTrack ? { backgroundImage: cover } : undefined} aria-hidden="true">
-              {!channel.hasTrack && (off ? <PowerGlyph size={22} /> : <SpeakerGlyph size={22} />)}
-            </span>
-            <span className="cx-gal-name mono">
-              {playing && <i className="cx-house-lit" aria-hidden="true" />}
-              {room.name}
-              {channel.members.length > 1 && <i className="cx-house-plus"> +{channel.members.length - 1}</i>}
-            </span>
-            {channel.hasTrack ? (
+            {lit ? (
+              <RoomCover channel={channel} cover={zoneSleeveCss(api, music, 640)} className="cx-gal-cov" />
+            ) : (
+              <span className="cx-gal-cov" aria-hidden="true">
+                {off ? <PowerGlyph size={22} /> : <SpeakerGlyph size={22} />}
+              </span>
+            )}
+            <span className="cx-gal-name mono">{room.name}</span>
+            {lit && before > 0 ? null : lit ? (
               <>
                 <span className="cx-gal-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>
-                {music.track?.artist && <span className="cx-gal-artist">{music.track.artist}</span>}
+                <span className="cx-gal-artist">{[music.track?.artist, outsideLine(music)].filter(Boolean).join(' · ')}</span>
               </>
             ) : (
               <span className="cx-gal-artist">{off ? t('wall.off') : t('wall.quiet')}</span>
             )}
-            {pct !== null && (
-              <span className="cx-gal-prog" aria-hidden="true">
-                <i style={{ width: `${pct}%` }} />
-              </span>
-            )}
+            <span className="cx-gal-prog" aria-hidden="true">
+              {pct !== null && <i style={{ width: `${pct}%` }} />}
+            </span>
           </button>
         );
       })}

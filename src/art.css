@@ -312,18 +312,6 @@
   min-height: 0;
 }
 
-.cx-house-plus {
-  font-style: normal;
-  color: var(--t7);
-}
-
-.cx-house-lit {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--g);
-}
-
 /*
  * Resting on the house: every room the same width, each showing what is playing in it.
  *
@@ -5147,10 +5135,14 @@
 /* --- the gallery: the house at rest --- */
 
 .cx-gallery {
-  display: flex;
-  align-items: center;
+  --gap: clamp(24px, 3vw, 56px);
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, min(520px, calc(78vh - 120px)));
+  align-content: center;
   justify-content: center;
-  gap: clamp(24px, 3vw, 56px);
+  gap: var(--gap);
   flex: 1;
   min-height: 0;
   padding: 6vh clamp(40px, 5vw, 96px);
@@ -5159,10 +5151,8 @@
 
 .cx-gal-room {
   display: flex;
-  flex: 1 1 0;
   flex-direction: column;
   gap: 12px;
-  max-width: min(520px, calc(78vh - 120px));
   min-width: 0;
   text-align: left;
 }
@@ -5190,13 +5180,17 @@
 }
 
 .cx-gal-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  overflow: hidden;
   margin-top: 10px;
   font-size: 10px;
   letter-spacing: 0.24em;
   color: var(--t5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-gal-room[data-on] .cx-gal-name {
+  color: var(--t1);
 }
 
 .cx-gal-title {
@@ -5204,14 +5198,18 @@
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.025em;
-  line-height: 1.1;
+  line-height: 1.25;
   color: var(--t1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cx-gal-room[data-quiet] .cx-gal-title,
+.cx-gal-room:not([data-on]) .cx-gal-title {
+  color: var(--t4);
+}
+
 .cx-gal-artist {
+  margin-bottom: 6px;
   overflow: hidden;
   font-size: 13px;
   color: var(--t6);
@@ -5222,7 +5220,7 @@
 .cx-gal-prog {
   display: block;
   height: 1px;
-  margin-top: 6px;
+  margin-top: auto;
   overflow: hidden;
   background: rgb(255 255 255 / 8%);
 }
@@ -5230,8 +5228,12 @@
 .cx-gal-prog i {
   display: block;
   height: 100%;
-  background: var(--g);
+  background: var(--t2);
   transition: width 0.92s linear;
+}
+
+.cx-gal-room:not([data-on]) .cx-gal-prog i {
+  background: var(--t6);
 }
 
 @media (min-width: 1280px) {

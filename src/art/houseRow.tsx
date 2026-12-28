@@ -1,0 +1,84 @@
+/**
+ * What a row of the house's rooms does wherever it stands: on Home (`House`) and at rest
+ * (`Gallery`). Rooms that play together stand side by side as one pane, over what they have in common,
+ * and a room that changes places slides there.
+ */
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { isOutside } from '@/art/outside';
+import { isLit, type HouseRoom } from '@/art/useCur';
+
+/** How long a room takes to its place beside the ones it joined. */
+const SLIDE_MS = 640;
+
+/** Rooms (`[data-room]` in `row`) that changed places slide there: a group comes together, and comes apart, in sight. */
+export function useSliding(row: RefObject<HTMLElement>, rooms: HouseRoom[]): void {
+  const places = useRef({ order: '', at: new Map<string, { x: number; y: number }>() });
+  const order = rooms.map(({ room }) => room.id).join();
+  useLayoutEffect(() => {
+    const before = places.current;
+    const at = new Map<string, { x: number; y: number }>();
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const room of row.current?.querySelectorAll<HTMLElement>('[data-room]') ?? []) {
+      const id = room.dataset.room ?? '';
+      const now = { x: room.offsetLeft, y: room.offsetTop };
+      const was = before.at.get(id);
+      at.set(id, now);
+      if (was && before.order !== order && !calm && (was.x !== now.x || was.y !== now.y)) {
+        room.animate([{ translate: `${was.x - now.x}px ${was.y - now.y}px` }, { translate: '0 0' }], {
+          duration: SLIDE_MS,
+          easing: getComputedStyle(room).getPropertyValue('--m-ease') || 'ease',
+        });
+      }
+    }
+    places.current = { order, at };
+  });
+}
+
+/**
+ * A room's group as far as it stands on the room's own line, with `across` rooms to a line: how many
+ * stand before it, how many they are together, and how full its stretch of their one progress line
+ * is (0–100, null when there is nothing to measure).
+ */
+export function stretchOf(rooms: HouseRoom[], index: number, across: number): { before: number; together: number; pct: number | null } {
+  const channel = rooms[index];
+  if (!channel) {
+    return { before: 0, together: 1, pct: null };
+  }
+  const line = Math.floor(index / across);
+  const along = (step: 1 | -1): number => {
+    let n = 0;
+    for (let i = index + step; rooms[i]?.key === channel.key && Math.floor(i / across) === line; i += step) n += 1;
+    return n;
+  };
+  const before = along(-1);
+  const together = before + 1 + along(1);
+  const { position, duration } = channel.music;
+  const pct = isLit(channel) && duration > 0 ? Math.min(100, Math.max(0, (position / duration) * together - before) * 100) : null;
+  return { before, together, pct };
+}
+
+/** Where a room stands in its group's one pane, for the corners and the line; undefined for a room by itself. */
+export function groupPlace(lit: boolean, before: number, together: number): 'first' | 'mid' | 'last' | undefined {
+  if (!lit || together < 2) {
+    return undefined;
+  }
+  return before === 0 ? 'first' : before + 1 < together ? 'mid' : 'last';
+}
+
+/**
+ * A room's sleeve. A source that has none, a television on the speaker's own input, wears its name,
+ * set as large as the sleeve takes its longest word.
+ */
+export function RoomCover({ channel, cover, className }: { channel: HouseRoom; cover: string | undefined; className: string }) {
+  const { music, room } = channel;
+  if (!isLit(channel) || !isOutside(music) || music.track?.coverUrl) {
+    return <span className={className} style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />;
+  }
+  const name = music.track?.title || music.source?.name || room.name;
+  const longest = Math.max(...name.split(/\s+/).map((word) => word.length), 1);
+  return (
+    <span className={`${className} cx-home-room-own`} aria-hidden="true">
+      <span style={{ fontSize: `${Math.min(27, 160 / longest)}cqi` }}>{name}</span>
+    </span>
+  );
+}
