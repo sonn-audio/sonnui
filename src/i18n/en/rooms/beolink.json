@@ -1,0 +1,9 @@
+{
+  "lead": "Bang & Olufsen products take {room} along with what they play, and their app plays to it and controls it.",
+  "on": "on",
+  "off": "off",
+  "shownAs": "In the Bang & Olufsen app",
+  "shownAsLead": "A Beoconnect Core also shows a CD changer with its discs. One room can be it, and changing this makes the room another product: add the room again in the app.",
+  "elsewhere": "{room} is it already",
+  "refused": "Not a Beoconnect Core now: port 80 or 9339 is in use on this server. The room is a BeoSound Core until those are free and you choose it again."
+}

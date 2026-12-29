@@ -1,5 +1,6 @@
 /** The English texts of rooms; one JSON file per screen. */
 import arrival from './rooms/arrival.json';
+import beolink from './rooms/beolink.json';
 import configure from './rooms/configure.json';
 import device from './rooms/device.json';
 import power from './rooms/power.json';
@@ -9,4 +10,4 @@ import roomDialog from './rooms/roomDialog.json';
 import roomSetup from './rooms/roomSetup.json';
 import speaker from './rooms/speaker.json';
 
-export default { arrival, configure, device, power, remotes, room, roomDialog, roomSetup, speaker };
+export default { arrival, beolink, configure, device, power, remotes, room, roomDialog, roomSetup, speaker };
