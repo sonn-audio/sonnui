@@ -2077,7 +2077,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 /*
  * A CD changer at rest (`Changer.tsx`): its discs over the width of the window where the sleeve hung,
- * under them the words, and at their right the meter, which stands as wide as it does under a sleeve.
+ * under them the words, and at their right the meter, past the longest title.
  */
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-stage-inner {
   flex-direction: column;
@@ -2088,7 +2088,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-stage-art {
   /* In a low window the row ends before the clock, which stands beside it there. */
-  width: min(100%, 145vh);
+  width: min(100%, 128vh);
   aspect-ratio: auto;
   margin-bottom: clamp(16px, 4vh, 48px);
 }
@@ -2113,7 +2113,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-smeter {
   top: calc(100% + clamp(76px, 14vh, 140px));
   left: auto;
-  width: 34%;
+  width: 24%;
 }
 
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-title {
@@ -2126,37 +2126,63 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: none;
 }
 
-.cx-chg {
-  --pad: 18px;
-  --gap: 14px;
-  /* What stands under the machine: the numbers. */
-  --feet: 34px;
-  --inset: calc(100% / var(--discs) * 0.09);
+/* The machine's drawing (`Machine`): silver lines, and the carriage the one thing that is filled. */
+.cx-chg-machine {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--discs), minmax(0, 1fr));
-  /* The room beside the outer discs falls outside, so they stand on the edge of the words below. */
-  margin-inline: -1.55%;
+  aspect-ratio: var(--wide) / var(--high);
 }
 
-/* The machine: the discs lie between two rules, as wide as the row they make. */
-.cx-chg::before {
+.cx-chg svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cx-chg-frame,
+.cx-chg-ribs {
+  fill: none;
+  stroke: rgb(255 255 255 / 30%);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.cx-chg-ribs {
+  stroke: rgb(255 255 255 / 20%);
+}
+
+.cx-chg-strip {
+  fill: #3d3f43;
+}
+
+.cx-root .cx-chg-disc {
+  position: absolute;
+  top: calc(14% / var(--high) * 100);
+  left: calc((var(--n) * 100 - 48) / var(--wide) * 100%);
+  width: calc(96% / var(--wide) * 100);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 34%);
+  opacity: 1;
+  transition: box-shadow 200ms var(--m-ease);
+}
+
+.cx-root .cx-chg-disc::before {
   content: '';
   position: absolute;
-  inset: 0 var(--inset) var(--feet);
-  border-block: 1px solid rgb(255 255 255 / 13%);
+  inset: 45%;
+  border-radius: 50%;
+  background: #a4a7ac;
 }
 
-.cx-chg-place {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: var(--pad);
+.cx-root .cx-chg-disc:disabled {
+  cursor: default;
 }
 
 /* The disc that plays is what the sleeve became (`restTurn`); the others come up away from it. */
-.cx-chg-place:not([data-start]) {
+.cx-chg:not(.cx-chg-line) .cx-chg-disc:not([data-start]) {
   animation: cx-chg-in 520ms var(--m-ease) calc(200ms + var(--off) * 70ms) backwards;
 }
 
@@ -2166,33 +2192,14 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   }
 }
 
-/* A disc: dark, with the light a disc catches, which stays where it is as the light in a room does. */
-.cx-root .cx-chg-disc {
-  position: relative;
-  width: 82%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: conic-gradient(from 24deg, #232529, #585b62 7%, #2a2c30 17%, #1b1c1f 42%, #43464c 52%, #232529 63%, #1a1b1e 90%, #232529);
-  opacity: 1;
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 9%),
-    0 24px 40px -22px #000;
-}
-
-/* Another disc under the hand, or asked for and not yet named by the machine. */
-.cx-chg-place[data-asked] .cx-chg-no {
-  color: var(--t1);
+/* Asked for, and not yet named by the machine; or under the hand. */
+.cx-root .cx-chg-disc[data-asked] {
+  box-shadow: inset 0 0 0 1.5px #f7f8fa;
 }
 
 @media (hover: hover) {
-  .cx-chg-place:not([data-here]):hover .cx-chg-no {
-    color: var(--t1);
-  }
-
-  .cx-root .cx-chg-place:not([data-here]) .cx-chg-disc:hover,
-  .cx-root .cx-chg-line .cx-chg-place:not([data-here]):hover .cx-chg-disc {
-    filter: brightness(1.35);
-    opacity: 1;
+  .cx-root .cx-chg-disc:not([aria-current]):hover {
+    box-shadow: inset 0 0 0 1.5px #f7f8fa;
   }
 }
 
@@ -2203,7 +2210,6 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   border-radius: 50%;
   background-position: center;
   background-size: cover;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
   opacity: 0;
   transition: opacity 420ms var(--m-ease);
 }
@@ -2213,176 +2219,102 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   transition: opacity 900ms var(--m-ease) 180ms;
 }
 
-/* Its middle: the clear ring and the hole. */
-.cx-chg-hub {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, #070708 0 11%, #a9acb1 12% 14.5%, rgb(52 54 58 / 92%) 15.5% 27%, rgb(14 15 17 / 92%) 28% 32%, transparent 33%);
+/* The carriage: bright while it holds a disc that plays, dim when it has let go. */
+.cx-chg-carriage {
+  fill: #6d7075;
+  transform: translateX(calc(var(--at) * 100px));
+  transition:
+    transform var(--slide) cubic-bezier(0.5, 0.02, 0.2, 1),
+    fill 420ms var(--m-ease);
 }
 
-.cx-chg-no {
+.cx-chg[data-holds] .cx-chg-carriage {
+  fill: #a4a7ac;
+}
+
+.cx-chg[data-holds][data-playing] .cx-chg-carriage {
+  fill: #bfc2c7;
+}
+
+.cx-chg-line[data-holds][data-playing] .cx-chg-carriage {
+  fill: #dfe1e4;
+}
+
+.cx-chg-tick {
+  stroke: #0b0b0c;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.cx-chg-nos {
   display: flex;
-  gap: 12px;
-  align-items: baseline;
-  height: 20px;
-  margin-top: calc(var(--pad) + var(--gap));
+  margin-top: 14px;
+  padding: 0 calc(50% / var(--wide) * 100);
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 20px;
   white-space: nowrap;
   color: var(--t6);
+}
+
+.cx-chg-nos span {
+  display: flex;
+  flex: 1 1 0;
+  gap: 12px;
+  justify-content: center;
+  min-width: 0;
   transition: color 420ms var(--m-ease);
 }
 
-.cx-chg-place[data-here] .cx-chg-no {
+.cx-chg-nos span[data-lit] {
   color: var(--t1);
 }
 
-.cx-chg-no i {
+.cx-chg-nos i {
   font-style: normal;
   color: var(--t4);
   animation: cx-chg-in 420ms var(--m-ease);
 }
 
 /*
- * The carriage: a silver arm from rule to rule across the disc, with the clamp at its middle. It is
- * bright while it holds a disc; it dims and its clamp comes up before it goes.
- */
-.cx-chg-way {
-  position: absolute;
-  inset: 0 0 var(--feet);
-  pointer-events: none;
-}
-
-.cx-chg-carriage {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(100% / var(--discs));
-  transform: translateX(calc(var(--at) * 100%));
-  transition: transform var(--slide) cubic-bezier(0.5, 0.02, 0.2, 1);
-}
-
-.cx-chg-carriage > i {
-  --arm: 4px;
-  --clamp: 20px;
-  position: absolute;
-  inset: 0;
-  opacity: 0.55;
-  transition: opacity 420ms var(--m-ease);
-}
-
-.cx-chg-carriage > i::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - var(--arm) / 2);
-  width: var(--arm);
-  background: linear-gradient(90deg, #5b5d61, #eceef0, #5b5d61);
-  box-shadow: 0 0 10px rgb(0 0 0 / 55%);
-}
-
-/* The clamp. */
-.cx-chg-carriage > i::after {
-  content: '';
-  position: absolute;
-  top: calc(50% - var(--clamp) * 0.7);
-  left: calc(50% - var(--clamp) / 2);
-  width: var(--clamp);
-  height: calc(var(--clamp) * 1.4);
-  border-radius: calc(var(--clamp) / 6);
-  background: linear-gradient(90deg, #8d9095, #d9dbde 45%, #9b9ea3);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 50%);
-  transform: translateY(-70%);
-  transition: transform 420ms var(--m-ease);
-}
-
-.cx-chg[data-holds] .cx-chg-carriage > i {
-  opacity: 0.75;
-}
-
-.cx-chg[data-holds][data-playing] .cx-chg-carriage > i {
-  opacity: 1;
-}
-
-.cx-chg[data-holds] .cx-chg-carriage > i::after {
-  transform: none;
-}
-
-/*
- * Under the sleeve on the playing page: small, the outer discs on the sleeve's own edges. It hangs in
- * the room below the sleeve, so nothing on the page moves for it, and a window without that room
- * goes without.
+ * Under the sleeve on the playing page. It hangs in the room below the sleeve, so nothing on the page
+ * moves for it: as wide as the sleeve where the window is high enough, smaller where it is not, and
+ * absent where there is no room or the words stand there.
  */
 .cx-chg-line {
-  --disc: 48px;
-  --pad: 11px;
-  --gap: 9px;
-  --feet: 23px;
-  --inset: calc((100% / var(--discs) - var(--disc)) / 2);
-  --place: calc((100% - var(--disc)) / (var(--discs) - 1));
   position: absolute;
   top: calc(100% + 24px);
-  left: calc((var(--disc) - var(--place)) / 2);
-  width: calc(var(--place) * var(--discs));
-  margin: 0;
+  right: 0;
+  left: 0;
+  margin-inline: auto;
   animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
 }
 
-/* The one that plays is no button, but not dimmed for it. */
-.cx-root .cx-chg-line .cx-chg-place:disabled {
-  opacity: 1;
-  cursor: default;
-}
-
-.cx-root .cx-chg-line .cx-chg-disc {
-  width: var(--disc);
-  opacity: 0.62;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 9%);
-  transition:
-    opacity 420ms var(--m-ease),
-    filter 200ms var(--m-ease);
-}
-
-.cx-root .cx-chg-line .cx-chg-place[data-asked] .cx-chg-disc,
-.cx-root .cx-chg-line[data-holds] .cx-chg-place[data-here] .cx-chg-disc {
-  opacity: 1;
-}
-
-.cx-chg-line .cx-chg-no {
-  height: 14px;
+.cx-chg-line .cx-chg-nos {
+  margin-top: 8px;
   font-size: 11px;
   line-height: 14px;
 }
 
-.cx-chg-line .cx-chg-carriage > i {
-  --arm: 2px;
-  --clamp: 10px;
-}
-
-/* A low window: closer to the sleeve, and without the numbers. */
-@media (max-height: 859px) {
+@media (max-height: 945px) {
   .cx-chg-line {
-    --disc: 32px;
-    --pad: 6px;
-    --feet: 0px;
-    top: calc(100% + 12px);
+    top: calc(100% + 16px);
+    width: 60%;
   }
 
-  .cx-chg-line .cx-chg-no {
+  .cx-chg-line .cx-chg-nos {
     display: none;
   }
+}
 
-  .cx-chg-line .cx-chg-place {
-    padding-bottom: 6px;
+@media (max-height: 799px) {
+  .cx-chg-line {
+    top: calc(100% + 11px);
+    width: 46%;
   }
 }
 
-/* No room under the sleeve, or the words stand there. */
-@media (max-height: 659px), (max-width: 979px) {
+@media (max-height: 679px), (max-width: 979px) {
   .cx-chg-line {
     display: none;
   }
@@ -2393,7 +2325,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
     transition: none;
   }
 
-  .cx-chg-place:not([data-start]) {
+  .cx-chg .cx-chg-disc,
+  .cx-chg-line {
     animation: none;
   }
 }
