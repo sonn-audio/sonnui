@@ -1,14 +1,13 @@
 /**
- * A CD changer, full screen: its discs in a row, and the carriage that stands over the one it plays.
+ * A CD changer beside the sleeve: a BeoSound 9000 on its stand, drawn as on paper.
  *
- * A machine that shows its discs, a BeoSound 9000, is looked at for one thing: the carriage letting
- * go of a disc, sliding along the others and taking the next. So on a line-in that is such a changer
- * the row takes the sleeve's place at rest, and the record's sleeve is printed on the disc that plays.
+ * A machine that shows its discs is looked at for one thing: the carriage letting go of a disc,
+ * sliding along the others and taking the next. So on a line-in that is such a changer it stands
+ * beside the record, on the playing page and at rest, and pressing a disc sends it there.
  *
  * It follows the machine and never plays ahead of it. The machine names the disc it goes to before
- * there is a track: then the carriage opens and goes there, and it closes, and the disc shows its
- * print, once the machine names a track. Between two changes nothing here moves; that is the meter's,
- * which reads the music.
+ * there is a track: then the carriage dims and goes there, and it lights again once the machine
+ * names a track. Between two changes nothing here moves.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ApiChanger } from '@/api/types';
@@ -78,118 +77,67 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
   return [asked, ask];
 }
 
-/** The drawing's own measure: a place is 100 wide, half a place is left at either end. */
-const PLACE = 100;
-const HIGH = 180;
-/** The ribs of the panel along the machine, from its strip down. */
-const RIBS = [149, 156, 163, 170, 177];
-
-/**
- * The machine as it is drawn on paper, lying down: the frame with the discs in it, the ribbed panel
- * along its foot, and the carriage, which reaches from the panel's strip round a disc.
+/*
+ * The drawing's own measure: the discs lie 100 apart. Everything else is taken from the machine: the
+ * ribbed panel, its strip over the edge of the frame, the discs right of the middle, the stand.
  */
-function Machine({
-  changer,
-  playing,
-  onDisc,
-  cover,
-  onToggle,
-  anchor,
-  line,
-}: {
-  changer: ApiChanger;
-  playing: boolean;
-  /** Asks the machine for another disc. */
-  onDisc: (disc: number) => Promise<void>;
-  /** The sleeve of what plays, as css, printed on the disc that plays; none while nothing is recognized. */
-  cover?: string | undefined;
-  /** What pressing the disc that plays does; without it that disc is no button. */
-  onToggle?: () => void;
-  anchor?: (element: HTMLElement | null) => void;
-  line?: boolean;
-}) {
+const FIRST = 113;
+const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
+
+export function Changer({ changer, playing, onDisc }: { changer: ApiChanger; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
-  /* The discs come in from the one it stood over when the screen opened, once. */
-  const start = useRef(at ?? 1).current;
   const holds = !moving && at !== null && at === changer.disc && changer.track !== null;
-  /* The print goes with the light, so the last one is kept until it has faded. */
-  const print = useRef<string | undefined>(undefined);
-  if (holds && cover) print.current = cover;
 
-  const wide = PLACE * (changer.discs + 1);
-  const numbers = Array.from({ length: changer.discs }, (_, index) => index + 1);
+  const frame = FIRST * 2 + 100 * (changer.discs - 1);
+  const panel = frame - 46;
+  const middle = frame / 2;
+  const foot = frame + 317;
+  const rib = (x: number): string => `M${x} 50V${middle - 1.5}M${x} ${middle + 1.5}V${panel}`;
+  const box = `-6 0 253 ${foot}`;
   return (
     <div
-      className={line ? 'cx-chg cx-chg-line' : 'cx-chg'}
+      className="cx-chg"
       data-holds={holds || undefined}
       data-playing={playing || undefined}
-      style={{ '--wide': wide, '--high': HIGH, '--at': at ?? 1, '--slide': `${ms}ms` } as CSSProperties}
+      style={{ '--high': foot, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
     >
-      <div className="cx-chg-machine">
-        <svg viewBox={`0 0 ${wide} ${HIGH}`} aria-hidden="true">
-          <rect className="cx-chg-frame" width={wide} height={142} />
-          <rect className="cx-chg-strip" x={48} y={126} width={wide - 96} height={16} />
-          <path className="cx-chg-ribs" d={RIBS.map((y) => `M48 ${y}H${wide / 2 - 1}M${wide / 2 + 1} ${y}H${wide - 48}`).join('')} />
+      <svg viewBox={box} aria-hidden="true">
+        <path className="cx-chg-ribs" d={RIBS.map(rib).join('')} />
+        <path className="cx-chg-ribs" data-wide d={rib(34)} />
+        <path className="cx-chg-frame" d={`M68 0H245V${frame}H68ZM100 ${frame}V${foot - 12}M140 ${frame}V${foot - 12}`} />
+        <rect className="cx-chg-strip" x={70} y={50} width={20} height={panel - 50} />
+        <rect className="cx-chg-foot" x={-6} y={foot - 12} width={253} height={12} rx={4} />
+      </svg>
+      {Array.from({ length: changer.discs }, (_, index) => {
+        const number = index + 1;
+        const here = number === at;
+        const label = t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number });
+        return (
+          <button
+            type="button"
+            className="cx-chg-disc"
+            key={number}
+            data-asked={number === asked || undefined}
+            style={{ top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
+            aria-current={here || undefined}
+            aria-label={label}
+            title={label}
+            /* Pausing stays the sleeve's. */
+            disabled={here}
+            onClick={() => ask(number)}
+          />
+        );
+      })}
+      {at !== null && (
+        <svg viewBox={box} aria-hidden="true">
+          <g className="cx-chg-carriage">
+            <path fillRule="evenodd" d={`M92 ${FIRST - 53}H168A53 53 0 0 1 168 ${FIRST + 53}H92ZM128 ${FIRST}A40 40 0 0 0 208 ${FIRST}A40 40 0 0 0 128 ${FIRST}Z`} />
+            <path className="cx-chg-tick" d={`M92 ${FIRST}H128`} />
+          </g>
         </svg>
-        {numbers.map((number) => {
-          const here = number === at;
-          return (
-            <button
-              type="button"
-              className="cx-chg-disc"
-              key={number}
-              ref={number === (at ?? 1) ? anchor : undefined}
-              data-start={number === start || undefined}
-              data-asked={number === asked || undefined}
-              style={{ '--n': number, '--off': Math.abs(number - start) } as CSSProperties}
-              aria-current={here || undefined}
-              aria-label={here ? (onToggle ? t(playing ? 'stage.transport.pause' : 'stage.transport.play') : t('stage.changer.disc', { disc: number })) : t('stage.changer.play', { disc: number })}
-              disabled={here && !onToggle}
-              onClick={here ? onToggle : () => ask(number)}
-            >
-              {!line && <span className="cx-chg-print" data-on={(here && holds && Boolean(cover)) || undefined} style={{ backgroundImage: here ? print.current : undefined }} />}
-            </button>
-          );
-        })}
-        {at !== null && (
-          <svg className="cx-chg-over" viewBox={`0 0 ${wide} ${HIGH}`} aria-hidden="true">
-            <g className="cx-chg-carriage">
-              <path fillRule="evenodd" d="M-54 127V62A54 54 0 0 1 54 62V127ZM-43 62A43 43 0 0 0 43 62A43 43 0 0 0 -43 62Z" />
-              <path className="cx-chg-tick" d="M0 105V127" />
-            </g>
-          </svg>
-        )}
-      </div>
-      <div className="cx-chg-nos" aria-hidden="true">
-        {numbers.map((number) => (
-          <span key={number} data-lit={number === at || number === asked || undefined}>
-            {number}
-            {!line && number === at && holds && <i>{t('stage.changer.track', { track: changer.track ?? 0 })}</i>}
-          </span>
-        ))}
-      </div>
+      )}
     </div>
   );
-}
-
-/** At rest, in the sleeve's place. The disc that plays is what the sleeve becomes on the way in, and is again on the way out. */
-export function Changer(props: {
-  changer: ApiChanger;
-  cover: string | undefined;
-  playing: boolean;
-  onToggle: () => void;
-  onDisc: (disc: number) => Promise<void>;
-  anchor: (element: HTMLElement | null) => void;
-}) {
-  return <Machine {...props} />;
-}
-
-/**
- * The same machine small, under the sleeve on the playing page. The sleeve above it is the print, so
- * its discs carry none, and pausing stays the sleeve's.
- */
-export function ChangerLine(props: { changer: ApiChanger; playing: boolean; onDisc: (disc: number) => Promise<void> }) {
-  return <Machine {...props} line />;
 }

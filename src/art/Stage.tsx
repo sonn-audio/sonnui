@@ -30,7 +30,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { Changer, ChangerLine } from '@/art/Changer';
+import { Changer } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -559,9 +559,8 @@ export function Stage({
   /* The sleeve, its meter and the words are carried into the rest and out of it. See `useRestTurn`. */
   const turn = useRestTurn(resting);
   const meter = useLingering(resting && cur.hasTrack, METER_OUT_MS);
-  /* A line-in that is a CD changer shows its discs: at rest in place of the sleeve, else small under it. See `Changer`. */
-  const machine = cur.hasTrack ? music?.source?.changer : undefined;
-  const changer = resting && spread ? machine : undefined;
+  /* A line-in that is a CD changer has the machine standing beside the sleeve. See `Changer`. */
+  const changer = cur.hasTrack ? music?.source?.changer : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -700,9 +699,6 @@ export function Stage({
 
           {cur.hasTrack ? (
             <>
-              {changer ? (
-                <Changer changer={changer} cover={music?.track?.coverUrl ? zoneSleeveCss(api, music) : undefined} playing={cur.isPlaying} onToggle={toggle} onDisc={toDisc} anchor={landed} />
-              ) : (
               <button
                 type="button"
                 className="cx-cover"
@@ -757,9 +753,7 @@ export function Stage({
                   </span>
                 </span>
               </button>
-              )}
-              {/* Beside the rest of the player the sleeve stays, and the machine is a line of small discs under it. */}
-              {machine && !resting && <ChangerLine changer={machine} playing={cur.isPlaying} onDisc={toDisc} />}
+              {changer && <Changer changer={changer} playing={cur.isPlaying} onDisc={toDisc} />}
               {/*
                * The mark's meter, under the sleeve: only at rest.
                *
@@ -774,8 +768,7 @@ export function Stage({
                   active={resting && cur.isPlaying && !cur.outside}
                   rate={cur.zone.output?.capabilities?.visualizer?.rateMax ?? 30}
                   leaving={meter.leaving}
-                  /* It hangs from the sleeve; under a row of discs it stands by itself. */
-                  anchor={changer ? null : turn.meter}
+                  anchor={turn.meter}
                 />
               )}
             </>
