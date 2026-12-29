@@ -48,3 +48,18 @@ export function RecordRows({ records }: { records: ApiRecord[] }) {
     </ol>
   );
 }
+
+/** The grooves that are seen past the sleeve, with room where two songs part. */
+const GROOVES = [72, 74, 76, 78, 82, 84, 86, 88, 92, 94];
+
+/** The record itself, a little way out of its sleeve: hairlines, and nothing that moves. */
+export function RecordEdge() {
+  return (
+    <svg className="cx-record-edge" viewBox="-100 -100 200 200" aria-hidden="true">
+      {GROOVES.map((radius) => (
+        <circle key={radius} r={radius} />
+      ))}
+      <circle data-edge r={98} />
+    </svg>
+  );
+}

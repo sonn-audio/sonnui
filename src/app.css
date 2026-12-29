@@ -2251,51 +2251,41 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   vector-effect: non-scaling-stroke;
 }
 
-/*
- * A turntable (`Turntable.tsx`), in the changer's lines and on the same floor: the foot of the sleeve.
- */
-.cx-wheel {
-  --stand: var(--cx-cover-size);
-  flex: none;
-  width: calc(var(--stand) / 212.4 * 116);
-  height: var(--stand);
-  pointer-events: none;
-  animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
-}
-
-.cx-root[data-idle] .cx-wheel {
-  --stand: min(58vh, 34vw);
-  margin-top: calc(var(--smeter-h) + var(--smeter-gap));
-}
-
-.cx-wheel-label {
-  fill: #4a4c51;
-  transition: fill 420ms var(--m-ease);
-}
-
-.cx-wheel[data-playing] .cx-wheel-label {
-  fill: #a4a7ac;
-}
-
 @media (min-width: 1200px) {
-  .cx-root[data-shell]:not([data-idle]) .cx-stage:is([data-changer], [data-turntable]) .cx-stage-meta {
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-meta {
     width: min(520px, 24.5vw + max(0px, (100vw - 1280px) * 0.28));
   }
 }
 
-@media (max-width: 1199px) {
-  .cx-wheel {
-    display: none;
-  }
+/* The record of a turntable, as high as its sleeve and an eighth of it out at the right (`RecordEdge`). */
+.cx-root .cx-record-edge {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(255 255 255 / 15%);
+  stroke-width: 1px;
+  pointer-events: none;
+  animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
+}
+
+.cx-record-edge circle {
+  vector-effect: non-scaling-stroke;
+}
+
+.cx-record-edge [data-edge] {
+  stroke: rgb(255 255 255 / 36%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cx-wheel {
+  .cx-root .cx-record-edge {
     animation: none;
   }
 }
 
-/* The machine stands there itself, and is named over the title. */
+/* The source is named over the title. */
 .cx-root .cx-stage:is([data-changer], [data-turntable]) .cx-outside-line {
   display: none;
 }

@@ -31,8 +31,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordRows, useRecords } from '@/art/Records';
-import { Turntable } from '@/art/Turntable';
+import { RecordEdge, RecordRows, useRecords } from '@/art/Records';
 import { Changer, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -735,6 +734,7 @@ export function Stage({
 
           {cur.hasTrack ? (
             <>
+              {turntable && <RecordEdge />}
               <button
                 type="button"
                 className="cx-cover"
@@ -1092,7 +1092,6 @@ export function Stage({
           </div>
         </div>
         {changer && <Changer changer={changer} discs={discs} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
-        {turntable && <Turntable playing={cur.isPlaying} />}
       </div>
     </div>
   );
