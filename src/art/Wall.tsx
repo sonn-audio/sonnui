@@ -8,7 +8,7 @@ import { useRef } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
-import { groupPlace, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { mainTitle } from '@/lib/title';
 import { isLit, type HouseRoom } from '@/art/useCur';
 
@@ -74,7 +74,7 @@ export function Gallery({
               onSelect(room.id);
               onLeave();
             }}
-            style={{ '--together': together, '--before': before, '--art': music.track?.coverUrl ? cover : undefined } as React.CSSProperties}
+            style={{ '--together': together, '--before': before, '--art': cover, '--light': lightOf(music) } as React.CSSProperties}
           >
             {lit ? (
               <RoomCover channel={channel} cover={cover} className="cx-gal-cov" />

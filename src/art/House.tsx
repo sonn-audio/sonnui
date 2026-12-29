@@ -30,7 +30,7 @@ import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
-import { groupPlace, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { greeting } from '@/art/Stage';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
@@ -205,13 +205,13 @@ export function House({
   useSliding(row, orderOf(rooms));
 
   /* The light in the house is what plays in it: the room you stand in if it plays, else the first
-     that does. Nothing playing, no light. */
+     that does. Nothing playing, no light, and none from a sleeve without colour. */
   const playing = roomless
     ? undefined
     : (rooms.find((channel) => channel.room.id === currentId && channel.playing && isLit(channel)) ??
       rooms.find((channel) => channel.playing && isLit(channel)));
   const glow = playing ? zoneSleeveCss(api, playing.music, 640) : undefined;
-  useLight(playing && glow ? { key: `${playing.music.id}|${artKeyOf(playing.music.track)}`, cover: glow } : null);
+  useLight(playing && glow && lightOf(playing.music) > 0.3 ? { key: `${playing.music.id}|${artKeyOf(playing.music.track)}`, cover: glow } : null);
   return (
     <div className="cx-home" data-lately={shown !== null || undefined}>
       <header className="cx-home-head">
@@ -273,7 +273,7 @@ export function House({
               onClick={() => (lit ? onOpen(room.id) : onSelect(room.id))}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
-              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--art': music.track?.coverUrl ? cover : undefined, '--together': together, '--before': before } as React.CSSProperties}
+              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--art': cover, '--light': lightOf(music), '--together': together, '--before': before } as React.CSSProperties}
             >
               <RoomCover channel={channel} cover={cover} className="cx-home-room-cov" />
               <RoomName channel={channel} last={before + 1 === together} className="cx-home-room-name" />

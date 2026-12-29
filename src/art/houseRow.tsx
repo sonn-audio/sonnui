@@ -4,6 +4,7 @@
  * and a room that changes places slides there.
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import type { ApiZoneState } from '@/api/types';
 import { useT } from '@/i18n';
 import { From } from '@/art/From';
 import { isOutside } from '@/art/outside';
@@ -11,6 +12,27 @@ import { isLit, type HouseRoom } from '@/art/useCur';
 
 /** How long a room takes to its place beside the ones it joined. */
 const SLIDE_MS = 640;
+
+/** From this much colour on, of 1, a sleeve lights the wall in full. */
+const FULL_COLOUR = 0.35;
+
+/**
+ * How much light a room's sleeve throws, 0–1: as much as it has colour. One in black and white has
+ * none to give, and lit as bright as the others it laid a grey mist over the page. A picture whose
+ * colours the server does not know counts as coloured.
+ */
+export function lightOf({ track }: ApiZoneState): number {
+  if (!track?.coverUrl) {
+    return 0;
+  }
+  if (!track.colors) {
+    return 1;
+  }
+  const colour = Math.max(
+    ...[track.colors.primary, track.colors.accent].map((rgb) => (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb, 1)),
+  );
+  return Math.min(1, colour / FULL_COLOUR);
+}
 
 /** The order of a row of rooms, for `useSliding`. */
 export const orderOf = (rooms: HouseRoom[]): string => rooms.map(({ room }) => room.id).join();

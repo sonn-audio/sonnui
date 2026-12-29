@@ -3188,7 +3188,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 :is(.cx-home-house, .cx-gallery) > button[data-on]::before {
-  opacity: 0.5;
+  opacity: calc(0.5 * var(--light, 1));
 }
 
 .cx-home[data-fit='lines'] .cx-home-room::before {
@@ -3301,6 +3301,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   aspect-ratio: auto;
   border-radius: 0;
   transform: none;
+  /* Its shadow falls under it, not on the sleeves it touches. */
+  clip-path: inset(-1px -1px -60px);
 }
 
 /* The room you hold: its edge is drawn over its neighbours, all the way round. */
