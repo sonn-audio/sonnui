@@ -278,6 +278,14 @@ function LineInForm({
   const changed = editing.isNew || JSON.stringify(draft) !== JSON.stringify(editing.entry);
   const wrong = !draft.name.trim() ? t('lineInPanel.needsName') : kind === 'sendspin' && !source.clientId ? t('lineInPanel.chooseSource') : null;
 
+  /* What counts as silence, for an input whose sound is measured. */
+  const silence = (
+    <>
+      <Field name={t('lineInPanel.soundFrom')} type="number" note={t('lineInPanel.soundFromNote')} value={String(source.vad_threshold_db ?? -45)} onSave={(value) => setSource({ vad_threshold_db: value === '' ? undefined : Number(value) })} />
+      <Field name={t('lineInPanel.silenceAfter')} type="number" note={t('lineInPanel.silenceNote')} value={String(source.vad_hold_ms ?? 2000)} onSave={(value) => setSource({ vad_hold_ms: value === '' ? undefined : Number(value) })} />
+    </>
+  );
+
   /* What is kept: the fields of its kind only, so a kind left behind leaves nothing of itself. */
   const kept = (): LineIn => {
     if (kind === 'beolink') return { ...draft, name: draft.name.trim() };
@@ -371,6 +379,8 @@ function LineInForm({
         )}
       </Group>
 
+      {kind === 'beolink' && !source.sourceType?.includes('RADIO') && <Group label={t('lineInPanel.whereFrom')}>{silence}</Group>}
+
       {kind === 'sendspin' && (
         <Group label={t('lineInPanel.whereFrom')}>
           <ChoiceRow
@@ -407,8 +417,7 @@ function LineInForm({
             onPick={(value) => set({ autoPlayZoneId: value ? Number(value) : undefined })}
             lead={t('lineInPanel.startsLead')}
           />
-          <Field name={t('lineInPanel.soundFrom')} type="number" note={t('lineInPanel.soundFromNote')} value={String(source.vad_threshold_db ?? -45)} onSave={(value) => setSource({ vad_threshold_db: value === '' ? undefined : Number(value) })} />
-          <Field name={t('lineInPanel.silenceAfter')} type="number" note={t('lineInPanel.silenceNote')} value={String(source.vad_hold_ms ?? 2000)} onSave={(value) => setSource({ vad_hold_ms: value === '' ? undefined : Number(value) })} />
+          {silence}
         </Group>
       )}
 

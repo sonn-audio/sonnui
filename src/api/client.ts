@@ -1766,6 +1766,7 @@ export type LineIn = {
     product?: string | undefined;
     source?: string | undefined;
     sourceName?: string | undefined;
+    sourceType?: string | undefined;
   } & Record<string, unknown>;
 };
 
