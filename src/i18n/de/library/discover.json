@@ -1,10 +1,16 @@
 {
+  "playlist": "",
+  "artist": "",
   "single": "",
   "ep": "",
   "play": "",
+  "open": "",
+  "alsoTodayLabel": "",
+  "alsoToday": "",
+  "openItem": "",
+  "playItem": "",
   "shelves": "",
-  "back": "",
-  "on": "",
   "all": "",
-  "next": ""
+  "back": "",
+  "on": ""
 }

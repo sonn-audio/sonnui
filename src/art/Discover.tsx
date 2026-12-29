@@ -7,40 +7,63 @@
  * records it sets beside the ones already played — and each kept it behind its own door, to be
  * found by narrowing the collection to that service first.
  *
- * So it stands here once, across services, in front of the kinds, and on one screen as Home is. Two
- * things and no more: one record put forward, two sleeves tall, and one shelf beside it, eight
- * sleeves at a time. The shelf's name opens the names of all of them where its sleeves are, and the
- * next one is a press away at the end of the line. The server reads the fronts and makes one page
- * of them — which shelves there are, in what order, what two services share — so nothing is
- * composed here but which record stands large (`todaysPick`).
+ * So it stands here once, across services, in front of the kinds, and on one screen as Home is:
+ * one record large, four more beside it as a list, and under them the shelves as the services
+ * name them, as words on a line with the one chosen as a row of sleeves. The server reads the
+ * fronts and makes one page of them — which shelves there are, in what order, what two services
+ * share — so nothing is composed here but which records stand at the top (`todaysPicks`).
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ContentItem, DiscoverShelf } from '@/api/content';
 import { DAY, Tile, Waiting } from '@/art/Browse';
 import { itemCoverCss } from '@/art/cover';
-import { BackGlyph, ChevronGlyph, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
+import { PlayGlyph } from '@/art/glyphs';
 import { useItemMenu } from '@/art/ItemMenu';
 import { Motion } from '@/art/Motion';
-import { useLight } from '@/art/PaneLight';
 import { sourceMark } from '@/art/setup/SourcesSetup';
-import { splitTitle } from '@/lib/title';
 import { captureCoverFrom } from '@/shell/coverMorph';
 import { t, useT } from '@/i18n';
 
 type Pick = { item: ContentItem; shelf: DiscoverShelf };
 
-/** The most sleeves a shelf shows here: two rows of eight; the rest is behind its `all`. */
-const ROW = 16;
+/** How many stand at the top: one large and four beside it. */
+const PICKS = 5;
 
-/** What fits beside the record without turning: four over four. */
-const WHOLE = 8;
+/** The most sleeves the chosen shelf shows; as many as fit the row are drawn, the rest is behind its `all`. */
+const ROW = 12;
 
-/** The record put forward today: the same all day, another tomorrow. */
-export function todaysPick(shelves: DiscoverShelf[], day: number): Pick | null {
+/**
+ * What stands at the top today: five things from five shelves.
+ *
+ * Each from another shelf, so the shelf it comes from says why it is there. The second comes from
+ * another service where the page holds one, so the top is not all one front; no artist stands in it
+ * twice. The walk is by the day, in steps of seven so the five are not neighbours on one shelf: the
+ * same all day, others tomorrow.
+ */
+export function todaysPicks(shelves: DiscoverShelf[], day: number): Pick[] {
   const pool = shelves.flatMap((shelf) =>
     shelf.items.filter((item) => item.coverUrl).map((item) => ({ item, shelf })),
   );
-  return pool.length > 0 ? pool[day % pool.length]! : null;
+  if (pool.length === 0) {
+    return [];
+  }
+  const walk = pool.map((_, step) => pool[(day + step * 7) % pool.length]!);
+  const picks: Pick[] = [];
+  for (let at = 0; at < PICKS; at += 1) {
+    const shelvesUsed = new Set(picks.map((pick) => pick.shelf.id));
+    const services = new Set(picks.map((pick) => pick.item.service));
+    const artists = new Set(picks.map((pick) => pick.item.artist?.trim().toLowerCase()).filter(Boolean));
+    const fits = (pick: Pick): boolean =>
+      !shelvesUsed.has(pick.shelf.id) &&
+      !picks.some((taken) => taken.item.id === pick.item.id) &&
+      !(pick.item.artist && artists.has(pick.item.artist.trim().toLowerCase()));
+    const elsewhere = (pick: Pick): boolean => !services.has(pick.item.service);
+    const found = (at === 1 ? walk.find((pick) => fits(pick) && elsewhere(pick)) : undefined) ?? walk.find(fits);
+    if (found) {
+      picks.push(found);
+    }
+  }
+  return picks;
 }
 
 /** A single's or an EP's name without the word a service adds to it, which the line under says. */
@@ -49,9 +72,10 @@ function nameOf(item: ContentItem): { name: string; form: 'ep' | 'single' | null
   return found ? { name: found[1]!, form: found[2] === 'EP' ? 'ep' : 'single' } : { name: item.name, form: null };
 }
 
-/** Who made it. That a list is a list needs no saying: its sleeve and its name do. */
+/** Who made it, or what it is when nobody is named. */
 function whoOf(item: ContentItem, form: 'ep' | 'single' | null = null): string {
-  return [item.artist, form && t(`discover.${form}`)].filter(Boolean).join(' · ');
+  const who = item.artist || (item.kind === 'playlist' ? t('discover.playlist') : item.kind === 'artist' ? t('discover.artist') : '');
+  return [who, form && t(`discover.${form}`)].filter(Boolean).join(' · ');
 }
 
 /** The services a thing is from, as their marks, where the page holds more than one. */
@@ -77,18 +101,13 @@ function opener(item: ContentItem, onOpen: (item: ContentItem) => void, onPlay: 
   };
 }
 
-/** The one put forward: the shelf it is from over it, its sleeve, and under that its name with play at the end. */
+/** The one put forward: its sleeve large, the shelf it is from over its name, and the two things to do. */
 function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onOpen: (item: ContentItem) => void; onPlay: (item: ContentItem) => void }) {
   const t = useT();
   const menu = useItemMenu();
   const { item, shelf } = pick;
   const open = opener(item, onOpen, onPlay);
   const { name, form } = nameOf(item);
-  /* The name is the poster; which edition of it this is goes on the line under it. */
-  const { main, tags } = splitTitle(name);
-  const who = [whoOf(item, form), ...tags].filter(Boolean).join(' · ');
-  const art = itemCoverCss(item.coverUrl);
-  useLight(art ? { key: `discover|${item.id}`, cover: art } : null);
   const cover = (): HTMLElement | null => document.querySelector<HTMLElement>('.cx-disc-lead-cov');
   return (
     <div
@@ -100,39 +119,90 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
         }
       }}
     >
-      <span className="cx-home-lbl mono cx-disc-why">
-        <span>{shelf.name}</span>
-        {marks && <Marks services={[item.service]} />}
-      </span>
       <button
         type="button"
         className="cx-disc-lead-cov"
-        style={{ backgroundImage: art }}
+        style={{ backgroundImage: itemCoverCss(item.coverUrl) }}
         data-person={item.kind === 'artist' || undefined}
         aria-label={item.name}
         onClick={(event) => open(event.currentTarget)}
       >
         <Motion src={item.animatedCoverUrl} />
       </button>
-      <span className="cx-disc-lead-foot">
-        <span className="cx-disc-lead-txt">
-          <button type="button" className="disp cx-disc-lead-name" title={item.name} onClick={() => open(cover())}>
-            {main}
-          </button>
-          {who && <span className="cx-disc-lead-who">{who}</span>}
+      <span className="cx-disc-lead-txt">
+        <span className="cx-home-lbl mono cx-disc-why">
+          {shelf.name}
+          {marks && <Marks services={[item.service]} />}
         </span>
-        {/* The record page's play, the bar's ring: one figure for play wherever a record is put forward. */}
-        {item.playable && (
-          <button type="button" className="cx-play-btn" aria-label={t('discover.play')} title={t('discover.play')} onClick={() => onPlay(item)}>
-            <PlayGlyph size={16} />
-          </button>
-        )}
+        <button type="button" className="disp cx-disc-lead-name" onClick={() => open(cover())}>
+          {name}
+        </button>
+        <span className="cx-disc-lead-who">{whoOf(item, form)}</span>
+        <span className="cx-disc-lead-acts">
+          {/* The record page's play, the bar's ring: one figure for play wherever a record is put forward. */}
+          {item.playable && (
+            <button type="button" className="cx-play-btn" aria-label={t('discover.play')} title={t('discover.play')} onClick={() => onPlay(item)}>
+              <PlayGlyph size={16} />
+            </button>
+          )}
+          {item.browsable && (
+            <button type="button" className="cx-first-act" onClick={() => open(cover())}>
+              {t('discover.open')}
+            </button>
+          )}
+        </span>
       </span>
     </div>
   );
 }
 
-/** The shelf open beside the record, remembered as a reader leaves it. */
+/** The others put forward, as Home lists what was played: sleeve, name, who, and at the right why. */
+function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolean; onOpen: (item: ContentItem) => void; onPlay: (item: ContentItem) => void }) {
+  const t = useT();
+  const menu = useItemMenu();
+  return (
+    <section className="cx-disc-others" aria-label={t('discover.alsoTodayLabel')}>
+      <div className="cx-home-sec-head">
+        <span className="cx-home-lbl mono">{t('discover.alsoToday')}</span>
+      </div>
+      <ol className="cx-disc-list">
+        {picks.map(({ item, shelf }) => {
+          const open = opener(item, onOpen, onPlay);
+          const { name, form } = nameOf(item);
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="cx-upnext-item"
+                title={item.browsable ? t('discover.openItem', { name: item.name }) : t('discover.playItem', { name: item.name })}
+                onClick={(event) => open(event.currentTarget.querySelector<HTMLElement>('.cx-upnext-art'))}
+                onContextMenu={(event) => {
+                  if (menu && item.playable) {
+                    event.preventDefault();
+                    menu.open(item, { x: event.clientX, y: event.clientY });
+                  }
+                }}
+              >
+                <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(item.coverUrl) }} aria-hidden="true" />
+                <span className="cx-upnext-txt">
+                  <span className="cx-upnext-title">{name}</span>
+                  <i className="cx-upnext-artist">{whoOf(item, form)}</i>
+                </span>
+                {/* Why, where Home's lists say the room: in the same small capitals. */}
+                <span className="cx-disc-from mono">
+                  <span>{shelf.name}</span>
+                  {marks && <Marks services={[item.service]} />}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** The shelf open under the top, remembered as a reader leaves it. */
 const SHELF_KEY = 'sonn.player.discoverShelf';
 
 function heldShelf(): string | null {
@@ -144,13 +214,13 @@ function heldShelf(): string | null {
 }
 
 /**
- * One shelf at a time, under its own name. The name opens all of them, in the place of the sleeves,
- * and choosing one puts its sleeves back there; the word at the end of the line is the shelf after it.
+ * The shelves: their names as words on one line, which runs on sideways when there are more than
+ * fit, and the one chosen as a row of sleeves under it. Choosing another turns the row where it
+ * is, as Home's two lists do; the rest of a shelf is behind its `all`.
  */
 function Shelves({
   shelves,
   marks,
-  lead,
   returning,
   onOpen,
   onPlay,
@@ -158,8 +228,6 @@ function Shelves({
 }: {
   shelves: DiscoverShelf[];
   marks: boolean;
-  /** The record already standing large, which its own shelf does not show twice. */
-  lead: string | null;
   returning: string | null;
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
@@ -167,125 +235,62 @@ function Shelves({
 }) {
   const t = useT();
   const [held, setHeld] = useState<string | null>(heldShelf);
-  const [all, setAll] = useState(false);
+  /* The lit stretch under the open word, as Home's lists have it: one, moving to the word chosen. */
+  const words = useRef<HTMLSpanElement>(null);
+  const [lit, setLit] = useState<{ x: number; w: number } | null>(null);
   /* The record just come back from opens its own shelf, so its sleeve has a place to land. */
   const back = returning ? shelves.find((shelf) => shelf.items.slice(0, ROW).some((item) => item.id === returning)) : undefined;
-  /* Unasked, the first that fills its two rows. */
-  const shelf = back ?? shelves.find((one) => one.id === held) ?? shelves.find((one) => one.items.length > WHOLE) ?? shelves[0];
+  const shelf = back ?? shelves.find((one) => one.id === held) ?? shelves[0];
+  useLayoutEffect(() => {
+    const on = words.current?.querySelector<HTMLElement>('.cx-disc-word[data-on]');
+    setLit(on ? { x: on.offsetLeft, w: on.offsetWidth } : null);
+  }, [shelf?.id, shelves.length]);
   if (!shelf) {
     return null;
   }
   const pick = (id: string): void => {
     setHeld(id);
-    setAll(false);
     try {
       localStorage.setItem(SHELF_KEY, id);
     } catch {
       /* Not remembered, then; it still turns. */
     }
   };
-  const next = shelves.length > 1 ? shelves[(shelves.indexOf(shelf) + 1) % shelves.length]! : null;
-  const items = shelf.items.filter((item) => item.id !== lead || item.id === returning).slice(0, ROW);
   return (
-    <section className="cx-disc-shelf" aria-label={shelf.name}>
-      <div className="cx-disc-shelf-head">
-        <button type="button" className="disp cx-disc-shelf-name" aria-expanded={all} title={t('discover.shelves')} disabled={!next} onClick={() => setAll(!all)}>
-          <span>{shelf.name}</span>
-          {next && <ChevronGlyph size={16} />}
-        </button>
+    <section className="cx-disc-shelves">
+      <div className="cx-disc-shelves-head">
+        {/* The shelves' names in Home's small capitals, as its lists are chosen; whose the open one
+            is said once, at the right, not before every name. */}
+        <span className="cx-disc-words" role="tablist" aria-label={t('discover.shelves')} ref={words}>
+          {shelves.map((one) => (
+            <button type="button" role="tab" key={one.id} className="cx-home-lbl mono cx-disc-word" data-on={one.id === shelf.id || undefined} aria-selected={one.id === shelf.id} onClick={() => pick(one.id)}>
+              {one.name}
+            </button>
+          ))}
+          {lit && <i className="cx-home-lately-lit" aria-hidden="true" style={{ '--x': `${lit.x}px`, '--w': `${lit.w}px` } as React.CSSProperties} />}
+        </span>
         {marks && <Marks services={shelf.services} />}
         {shelf.folder && (
           <button type="button" className="cx-home-lbl mono" data-act onClick={() => onOpenFolder(shelf)}>
             {t('discover.all')}
           </button>
         )}
-        {next && (
-          <button type="button" className="cx-disc-next" aria-label={t('discover.next', { name: next.name })} onClick={() => pick(next.id)}>
-            <span>{next.name}</span>
-            <ForwardGlyph size={14} />
-          </button>
-        )}
       </div>
-      {all ? (
-        <div className="cx-disc-index" role="group" aria-label={t('discover.shelves')}>
-          {shelves.map((one) => (
-            <button type="button" key={one.id} className="disp" title={one.name} aria-current={one.id === shelf.id || undefined} onClick={() => pick(one.id)}>
-              {one.name}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <Row key={shelf.id} whole={items.length <= WHOLE}>
-          {items.map((item, index) => (
-            <Tile
-              key={item.id}
-              item={shown(item)}
-              index={index}
-              anchor={item.id === returning}
-              // Only the record two services both put here: see `marksOf` in `Catalogue`.
-              badge={item.versions ? [...new Set(item.versions.map((version) => version.service))] : undefined}
-              onOpen={() => onOpen(item)}
-              onPlay={() => onPlay(item)}
-            />
-          ))}
-        </Row>
-      )}
+      <div className="cx-disc-row" key={shelf.id} role="tabpanel">
+        {shelf.items.slice(0, ROW).map((item, index) => (
+          <Tile
+            key={item.id}
+            item={item}
+            index={index}
+            anchor={item.id === returning}
+            // Only the record two services both put here: see `marksOf` in `Catalogue`.
+            badge={item.versions ? [...new Set(item.versions.map((version) => version.service))] : undefined}
+            onOpen={() => onOpen(item)}
+            onPlay={() => onPlay(item)}
+          />
+        ))}
+      </div>
     </section>
-  );
-}
-
-/** A thing as its tile says it: a single's or an EP's form with who made it, not in its name. */
-function shown(item: ContentItem): ContentItem {
-  const { name, form } = nameOf(item);
-  return form ? { ...item, name, artist: whoOf(item, form) } : item;
-}
-
-/**
- * The sleeves in two rows, and for a mouse, which cannot swipe, a turn of it at either end: there while
- * the pointer is on the row and there is something that way.
- */
-function Row({ whole, children }: { whole: boolean; children: ReactNode }) {
-  const t = useT();
-  const row = useRef<HTMLDivElement>(null);
-  const [ends, setEnds] = useState({ back: false, on: false });
-  const look = (): void => {
-    const box = row.current;
-    if (box) {
-      const back = box.scrollLeft > 4;
-      const on = box.scrollLeft < box.scrollWidth - box.clientWidth - 4;
-      setEnds((was) => (was.back === back && was.on === on ? was : { back, on }));
-    }
-  };
-  useLayoutEffect(() => {
-    look();
-    const watch = new ResizeObserver(look);
-    if (row.current) {
-      watch.observe(row.current);
-    }
-    return () => watch.disconnect();
-  }, []);
-  /* A row of whole sleeves further, less the edge of the next one that stood in the margin. */
-  const turn = (way: 1 | -1): void => {
-    const box = row.current;
-    const first = box?.firstElementChild as HTMLElement | null;
-    const second = first && ([...box!.children] as HTMLElement[]).find((one) => one.offsetLeft > first.offsetLeft);
-    if (box && first && second) {
-      const step = second.offsetLeft - first.offsetLeft;
-      box.scrollBy({ left: way * Math.max(1, Math.floor(box.clientWidth / step)) * step, behavior: 'smooth' });
-    }
-  };
-  return (
-    <div className="cx-disc-rowbox">
-      <div className="cx-disc-row" ref={row} data-whole={whole || undefined} onScroll={look}>
-        {children}
-      </div>
-      <button type="button" className="cx-disc-turn" data-way="back" disabled={!ends.back} aria-label={t('discover.back')} onClick={() => turn(-1)}>
-        <BackGlyph size={20} />
-      </button>
-      <button type="button" className="cx-disc-turn" data-way="on" disabled={!ends.on} aria-label={t('discover.on')} onClick={() => turn(1)}>
-        <ForwardGlyph size={20} />
-      </button>
-    </div>
   );
 }
 
@@ -314,20 +319,18 @@ export function DiscoverSheet({
   if (loading) {
     return <Waiting />;
   }
-  const lead = todaysPick(shelves, DAY);
+  const picks = todaysPicks(shelves, DAY);
   const marks = names !== null;
+  const [lead, ...others] = picks;
   return (
     <div className="cx-disc">
-      {lead && <Lead pick={lead} marks={marks} onOpen={onOpen} onPlay={onPlay} />}
-      <Shelves
-        shelves={shelves}
-        marks={marks}
-        lead={lead?.item.id ?? null}
-        returning={returning}
-        onOpen={onOpen}
-        onPlay={onPlay}
-        onOpenFolder={onOpenFolder}
-      />
+      {lead && (
+        <div className="cx-disc-top">
+          <Lead pick={lead} marks={marks} onOpen={onOpen} onPlay={onPlay} />
+          {others.length > 0 && <Others picks={others} marks={marks} onOpen={onOpen} onPlay={onPlay} />}
+        </div>
+      )}
+      <Shelves shelves={shelves} marks={marks} returning={returning} onOpen={onOpen} onPlay={onPlay} onOpenFolder={onOpenFolder} />
     </div>
   );
 }
