@@ -49,6 +49,7 @@ import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
 import { UpdateFigure } from '@/art/Updates';
 import { From } from '@/art/From';
+import { useDiscAhead, useDiscs } from '@/art/Changer';
 import { channelsOf, houseRooms, houseTally, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
@@ -241,7 +242,9 @@ export function ArtApp() {
   covered.current = sheet !== null || pop !== null || (phone && playerOpen);
   const [services, setServices] = useState<ContentService[]>([]);
 
-  const cur = useCur(zone, zones);
+  const plain = useCur(zone, zones);
+  const discs = useDiscs(api, plain.music?.id, plain.hasTrack ? plain.music?.source?.changer : undefined, plain.title);
+  const cur = useDiscAhead(plain, discs);
   const channels = useMemo(() => channelsOf(zones), [zones]);
   /*
    * The house's rooms, where they are shown as rooms: Home, the house at rest, configure. This
@@ -731,7 +734,7 @@ export function ArtApp() {
             /* Shift turns the page: the next room, or the one before. */
             event.preventDefault();
             turnRoom(event.key === 'ArrowRight' ? 'right' : 'left');
-          } else if (room && cur.showBar && cur.durationSec > 0) {
+          } else if (room && cur.showBar && cur.seekable && cur.durationSec > 0) {
             event.preventDefault();
             const next = cur.elapsedSec + (event.key === 'ArrowRight' ? 10 : -10);
             void api.seek(room.id, Math.max(0, Math.min(cur.durationSec, Math.round(next))));
@@ -932,6 +935,7 @@ export function ArtApp() {
                         ) : (
                           <Stage
                             cur={cur}
+                            discs={discs}
                             drag={drag}
                             /* Inside the frame the record is a composition; at rest the frame steps back and the
                                record has the window, which is the spread's own argument. */

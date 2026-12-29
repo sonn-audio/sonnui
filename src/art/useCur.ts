@@ -13,7 +13,8 @@
  *  - **A group is the music.** No room leads it; transport on any of its rooms acts on all of them.
  *    Playback — the record, its position, the queue — is read from one room of it (see `musicOf`);
  *    volume and the room's own name come from the zone you selected.
- *  - **`source.seekable` decides whether there is a timeline** — not `duration === 0`. A live
+ *  - **`source.seekable` decides whether there is a timeline** — not `duration === 0` — except for a
+ *    CD changer, which counts along its track and only cannot be sent to another place in it. A live
  *    stream is not a zero-length track, and reading it off the duration makes every station look
  *    like a broken file.
  */
@@ -45,6 +46,10 @@ export type Cur = {
   via: string | null;
   /** Whether to draw a timeline at all. */
   showBar: boolean;
+  /** Whether that timeline can be moved. A CD changer says where it is and takes no other place. */
+  seekable: boolean;
+  /** The sleeve of a disc that is known before it plays. See `useDiscAhead`. */
+  ahead: string | undefined;
   title: string;
   artist: string;
   album: string;
@@ -120,7 +125,9 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       outside: outsideLine(music),
       via: viaLine(music),
       can: music?.transport ?? EVERYTHING,
-      showBar: Boolean(track) && !live && duration > 0,
+      showBar: Boolean(track) && (!live || Boolean(source?.changer)) && duration > 0,
+      seekable: !live,
+      ahead: undefined,
       // A station usually has no track title until the stream's metadata arrives; the source name
       // is the honest stand-in, and it is what the room is actually playing.
       title: track?.title || source?.name || t('useCur.idleTitle'),

@@ -1523,8 +1523,13 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   box-shadow: none;
 }
 
-.cx-pbar-line .cx-bar:is(:hover, [data-scrub]) .cx-bar-rail {
+.cx-pbar-line .cx-bar:is(:hover, [data-scrub]):not([data-still]) .cx-bar-rail {
   height: 3px;
+}
+
+/* Read, not moved. */
+.cx-root .cx-bar[data-still] {
+  cursor: default;
 }
 
 .cx-pbar-time {

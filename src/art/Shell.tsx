@@ -26,7 +26,7 @@ import { UpdateFigure } from '@/art/Updates';
 import { Mark } from '@/components/Mark';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
-import { zoneSleeveCss } from '@/art/cover';
+import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Timeline, Transport, VolumeRow } from '@/art/Stage';
 import { ChevronGlyph, HeartGlyph, QueueGlyph, SearchGlyph } from '@/art/glyphs';
 
@@ -378,8 +378,8 @@ export function PlayerBar({
             aria-pressed={playerOpen}
           >
             <Crossfade
-              artKey={artKey}
-              cover={zoneSleeveCss(api, music, 120)}
+              artKey={cur.ahead ?? artKey}
+              cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music, 120)}
               ms={700}
               render={(slot) => <span className="cx-pbar-cov-art" style={{ backgroundImage: slot.cover }} />}
             />
@@ -404,7 +404,7 @@ export function PlayerBar({
             </button>
           </div>
         )}
-        {cur.hasTrack && <BarFavourite cur={cur} />}
+        {cur.hasTrack && !(music?.source?.changer && !music.track?.artist) && <BarFavourite cur={cur} />}
       </div>
 
       {/* How far along, as the bar's own upper edge: the line the frame draws there fills. The times
@@ -418,7 +418,7 @@ export function PlayerBar({
         <span className="cx-pbar-time mono" data-side="start">
           {cur.showBar ? (
             cur.elapsed
-          ) : cur.isLive ? (
+          ) : cur.isLive && !music?.source?.changer ? (
             <span className="cx-pbar-live">
               <i aria-hidden="true" />
               {t('shell.bar.live')}

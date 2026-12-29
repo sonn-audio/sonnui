@@ -9,11 +9,12 @@
  * there is a track: then the carriage dims and goes there, and it lights again once the machine
  * names a track. Between two changes nothing here moves.
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ApiChanger, ApiDisc } from '@/api/types';
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle } from '@/lib/title';
+import type { Cur } from '@/art/useCur';
 import { useT } from '@/i18n';
 
 /**
@@ -36,6 +37,27 @@ export function useDiscs(api: ApiClient, zoneId: number | undefined, changer: Ap
     };
   }, [api, zoneId, there, changer?.disc, changer?.track, title]);
   return discs;
+}
+
+/**
+ * The room as its disc is known to be, where the machine has no more to say than a number: the disc it
+ * is on its way to is named by its album, and a song that has no name yet stands under its artist.
+ */
+export function useDiscAhead(cur: Cur, discs: ApiDisc[]): Cur {
+  return useMemo(() => {
+    const changer = cur.hasTrack ? cur.music?.source?.changer : undefined;
+    const lying = changer && discs.find((one) => one.disc === changer.disc);
+    if (!lying) {
+      return cur;
+    }
+    const ahead = cur.music?.track?.coverUrl ? undefined : lying.coverUrl || undefined;
+    if (cur.artist) {
+      return { ...cur, ahead };
+    }
+    return changer.track === null
+      ? { ...cur, ahead, title: bareAlbum(lying.album), artist: lying.artist, album: '' }
+      : { ...cur, ahead, artist: lying.artist, album: lying.album };
+  }, [cur, discs]);
 }
 
 /** Wide enough for the discs to have their names beside the machine; otherwise they are a list under the title. */

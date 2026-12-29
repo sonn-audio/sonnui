@@ -18,6 +18,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import type { ApiDisc } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
@@ -30,7 +31,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { Changer, DiscsInside, DiscSongs, useDiscs, useNamed } from '@/art/Changer';
+import { Changer, DiscsInside, DiscSongs, useNamed } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -156,7 +157,7 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
  * The timeline.
  *
  * Drawn only when there is something to seek within — `cur.showBar` is `source.seekable` and a
- * known duration, never `duration > 0` on its own. A live stream gets the LIVE mark instead, which
+ * known duration, never `duration > 0` on its own — or a CD changer to follow, which only reads. A live stream gets the LIVE mark instead, which
  * is a statement rather than a bar that cannot be dragged.
  */
 export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
@@ -177,7 +178,7 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
   const bar = (
     /* While scrubbing the fill must not animate: a transition on `width` fights the finger and the knob
        lands where the drag was a moment ago. */
-    <div className="cx-bar" onPointerDown={seek} data-scrub={scrubbing || undefined}>
+    <div className="cx-bar" onPointerDown={cur.seekable ? seek : undefined} data-scrub={scrubbing || undefined} data-still={!cur.seekable || undefined}>
       {/*
        * Keyed on the record, so a new one starts at nought instead of winding back to it.
        *
@@ -188,7 +189,7 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
        */}
       <span className="cx-bar-rail" key={`${cur.title}|${cur.durationSec}`}>
         <span className="cx-bar-fill" style={{ width: cur.pct }} />
-        <span className="cx-bar-knob" style={{ left: cur.pct }} />
+        {cur.seekable && <span className="cx-bar-knob" style={{ left: cur.pct }} />}
       </span>
     </div>
   );
@@ -457,6 +458,7 @@ function heldFoot(): FootList | null {
 
 export function Stage({
   cur,
+  discs,
   onOpenRooms,
   onOpenQueue,
   onBrowse,
@@ -478,6 +480,8 @@ export function Stage({
   earlier,
 }: {
   cur: Cur;
+  /** What lies in the CD changer the room listens to. */
+  discs: ApiDisc[];
   /** The room gestures — the sleeve is the thing you pick up. See `useRoomDrag`. */
   drag: RoomDrag;
   /**
@@ -561,13 +565,11 @@ export function Stage({
   const meter = useLingering(resting && cur.hasTrack, METER_OUT_MS);
   /* A line-in that is a CD changer has the machine standing past the words. See `Changer`. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
-  const discs = useDiscs(api, music?.id, changer, cur.title);
   /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
   const lying = changer && discs.find((one) => one.disc === changer.disc);
   const disc = lying && lying.tracks.length > 0 ? lying : undefined;
   const [pointed, setPointed] = useState<number | null>(null);
   const named = useNamed();
-  const ahead = !music?.track?.coverUrl && lying?.coverUrl ? lying.coverUrl : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -748,8 +750,8 @@ export function Stage({
                  * record being replaced, where the room's light takes 1.9s to follow it.
                  */}
                 <Crossfade
-                  artKey={ahead ?? artKey}
-                  cover={itemCoverCss(ahead) ?? zoneSleeveCss(api, music)}
+                  artKey={cur.ahead ?? artKey}
+                  cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music)}
                   ms={900}
                   render={(slot) => (
                     <span className="cx-cover-art" style={{ backgroundImage: slot.cover }} />
@@ -883,7 +885,7 @@ export function Stage({
             )}
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
                 it stands still while the name behind it changes. */}
-            {cur.hasTrack && !(changer && !cur.artist) && <Favourite cur={cur} />}
+            {cur.hasTrack && !(changer && !music?.track?.artist) && <Favourite cur={cur} />}
           </div>
 
           {/*
@@ -1277,8 +1279,8 @@ export function MobileStage({
                 so every track change cut, on the one screen that is almost entirely artwork. Same
                 two slots the desk's sleeve has had all along. */}
             <Crossfade
-              artKey={artKey}
-              cover={zoneSleeveCss(api, music)}
+              artKey={cur.ahead ?? artKey}
+              cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music)}
               ms={900}
               render={(slot) => <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover }} />}
             />
@@ -1392,7 +1394,7 @@ export function MobileStage({
             <span>{cur.remain}</span>
           </div>
         )}
-        {cur.isLive && <Live />}
+        {cur.isLive && !music?.source?.changer && <Live />}
 
         <Transport cur={cur} size="phone" />
 
