@@ -13,6 +13,10 @@
     "next": "",
     "repeat": ""
   },
+  "changer": {
+    "disc": "",
+    "track": ""
+  },
   "showRemaining": "",
   "showLength": "",
   "live": "",

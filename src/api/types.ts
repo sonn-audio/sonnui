@@ -81,6 +81,15 @@ export interface ApiSource {
    * Absent on sources that cannot be restarted by id.
    */
   id?: string;
+  /** Only on a line-in that is a CD changer: where the machine is. */
+  changer?: ApiChanger;
+}
+
+/** A `disc` without a `track` is the machine on its way to it; both null, it has not told yet. */
+export interface ApiChanger {
+  discs: number;
+  disc: number | null;
+  track: number | null;
 }
 
 /** What a zone's volume will actually accept. */

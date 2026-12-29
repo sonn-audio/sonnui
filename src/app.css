@@ -2075,6 +2075,239 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   }
 }
 
+/*
+ * A CD changer at rest (`Changer.tsx`): its discs over the width of the window where the sleeve hung,
+ * under them the words, and at their right the meter, which stands as wide as it does under a sleeve.
+ */
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-stage-inner {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(20px, 3.4vh, 40px);
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-stage-art {
+  /* In a low window the row ends before the clock, which stands beside it there. */
+  width: min(100%, 145vh);
+  aspect-ratio: auto;
+  margin-bottom: clamp(16px, 4vh, 48px);
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-stage-meta {
+  flex: none;
+  width: 60%;
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
+/* The machine is named over the title already. */
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-outside-line {
+  display: none;
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-titlebox,
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-title {
+  max-width: 100%;
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-smeter {
+  top: calc(100% + clamp(76px, 14vh, 140px));
+  left: auto;
+  width: 34%;
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-title {
+  font-size: min(var(--fs, 90px), 5vw, 9vh);
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-bloom {
+  display: none;
+}
+
+.cx-chg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--discs), minmax(0, 1fr));
+}
+
+.cx-chg-place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 7%;
+}
+
+/* The disc that plays is what the sleeve became (`restTurn`); the others come up away from it. */
+.cx-chg-place:not([data-start]) {
+  animation: cx-chg-in 520ms var(--m-ease) calc(200ms + var(--off) * 70ms) backwards;
+}
+
+@keyframes cx-chg-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A disc: dark, with the light a disc catches, which stays where it is as the light in a room does. */
+.cx-root .cx-chg-disc {
+  position: relative;
+  width: 82%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 24deg, #232529, #585b62 7%, #2a2c30 17%, #1b1c1f 42%, #43464c 52%, #232529 63%, #1a1b1e 90%, #232529);
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 9%),
+    0 24px 40px -22px #000;
+}
+
+.cx-root .cx-chg-disc:disabled {
+  pointer-events: none;
+}
+
+/* The record, printed on it the right way up. */
+.cx-chg-print {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
+  opacity: 0;
+  transition: opacity 420ms var(--m-ease);
+}
+
+.cx-chg-print[data-on] {
+  opacity: 1;
+  transition: opacity 900ms var(--m-ease) 180ms;
+}
+
+/* Its middle: the clear ring and the hole. */
+.cx-chg-hub {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #050506 0 12%, rgb(255 255 255 / 26%) 12.6% 13.2%, rgb(16 17 19 / 88%) 13.8% 29%, rgb(255 255 255 / 20%) 29.6% 30.2%, transparent 30.8%);
+}
+
+.cx-chg-no {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  height: 20px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--t6);
+  transition: color 420ms var(--m-ease);
+}
+
+.cx-chg-place[data-here] .cx-chg-no {
+  color: var(--t1);
+}
+
+.cx-chg-no i {
+  font-style: normal;
+  color: var(--t4);
+  animation: cx-chg-in 420ms var(--m-ease);
+}
+
+/*
+ * The carriage: an arch over the disc on a column that runs down past it, lit round the top, and the
+ * clamp in the middle. It stands close while it holds a disc, and lifts and dims before it goes.
+ */
+.cx-chg-way {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cx-chg-carriage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--discs));
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform var(--slide) cubic-bezier(0.5, 0.02, 0.2, 1);
+}
+
+.cx-chg-carriage > i {
+  position: absolute;
+  inset: 0 2.5%;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(transparent 46%, rgb(255 255 255 / 4%) 78%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
+  mask-image: linear-gradient(#000 62%, transparent);
+  transform: translateY(-7px) scale(1.02);
+  transition: transform 420ms var(--m-ease);
+}
+
+/* The light round the top of the arch. */
+.cx-chg-carriage > i::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border: 5px solid #f7f8fa;
+  border-radius: 50%;
+  opacity: 0.28;
+  mask-image: linear-gradient(#000 26%, transparent 54%);
+  transition: opacity 420ms var(--m-ease);
+}
+
+/* The clamp. */
+.cx-chg-carriage > i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  background: conic-gradient(from 200deg, #8f9297, #e9ebee 12%, #9a9da2 26%, #c9ccd0 48%, #83868b 60%, #dfe1e4 76%, #8f9297);
+  clip-path: circle(12.5%);
+  transform: scale(1.16);
+  opacity: 0.55;
+  transition:
+    transform 420ms var(--m-ease),
+    opacity 420ms var(--m-ease);
+}
+
+.cx-chg[data-holds] .cx-chg-carriage > i,
+.cx-chg[data-holds] .cx-chg-carriage > i::after {
+  transform: none;
+}
+
+.cx-chg[data-holds] .cx-chg-carriage > i::after {
+  opacity: 1;
+}
+
+.cx-chg[data-holds] .cx-chg-carriage > i::before {
+  opacity: 0.5;
+}
+
+.cx-chg[data-holds][data-playing] .cx-chg-carriage > i::before {
+  opacity: 0.95;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-chg-carriage {
+    transition: none;
+  }
+
+  .cx-chg-place:not([data-start]) {
+    animation: none;
+  }
+}
+
 /* One of the frame's rules on its way out or in, over the hairline it stands for (`restTurn`). */
 .cx-turn-rule {
   position: fixed;
