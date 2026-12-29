@@ -9,7 +9,7 @@
  * and the script that works the gear, is the box's and saved the moment it is picked.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { LineIn, RoomsConfig, SendspinSource, SonnDevice, SonnSource } from '@/api/client';
+import type { BeolinkSource, LineIn, RoomsConfig, SendspinSource, SonnDevice, SonnSource } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
 import { Btn, Group, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Act, ChoiceRow, Field, Row, Said, Toggle, useChange } from '@/art/setup/parts';
@@ -25,7 +25,7 @@ const ICONS = ['8', '1', '0', '6', '7', '2', '3', '4', '5'] as const;
 
 type Kind = NonNullable<LineIn['source']['type']>;
 /* Each named under `lineInPanel.kinds`. */
-const KINDS: Kind[] = ['sendspin', 'dlna', 'ingest'];
+const KINDS: Exclude<Kind, 'beolink'>[] = ['sendspin', 'dlna', 'ingest'];
 
 /** A line-in being made or changed, with whether it is new. */
 type Editing = { entry: LineIn; isNew: boolean };
@@ -63,6 +63,7 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
   const [config, setConfig] = useState<RoomsConfig | null>(null);
   const [devices, setDevices] = useState<SonnDevice[]>([]);
   const [sources, setSources] = useState<SendspinSource[]>([]);
+  const [products, setProducts] = useState<BeolinkSource[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
   const { busy, said, run } = useChange();
 
@@ -76,6 +77,10 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
     if (!open) return undefined;
     setEditing(null);
     void read();
+    void api
+      .beolinkSources()
+      .then(setProducts)
+      .catch(() => undefined);
     const every = window.setInterval(() => {
       void api
         .sendspinSources()
@@ -92,6 +97,7 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
     const source = entry.source ?? {};
     if (source.type === 'dlna') return t('lineInPanel.onNetworkAs', { name: source.publishName || entry.name });
     if (source.type === 'ingest') return t('lineInPanel.streamedInLine');
+    if (source.type === 'beolink') return t('lineInPanel.fromProduct', { source: source.sourceName ?? source.source ?? '', product: source.product ?? source.jid ?? '' });
     const sonn = sonnInputOf(devices, source.clientId);
     const live = sources.find((client) => client.clientId === source.clientId);
     const from = sonn ? t('lineInPanel.deviceInput', { device: deviceLabel(sonn.device) }) : (live?.name ?? source.clientId ?? t('lineInPanel.noSourceChosen'));
@@ -108,6 +114,16 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
   const makeOne = (clientId: string, name: string): void => {
     setEditing({ entry: { id: newId(), name, iconType: 8, metadataEnabled: true, source: { type: 'sendspin', clientId, vad_threshold_db: -45, vad_hold_ms: 2000 } }, isNew: true });
   };
+
+  /* A radio has its titles from the product and takes its commands; what is on a line input is recognized. */
+  const makeOfProduct = ({ jid, product, source, name, type }: BeolinkSource): void => {
+    const isLineIn = type === 'LINE IN';
+    setEditing({
+      entry: { id: newId(), name: `${product} ${name}`, iconType: isLineIn ? 0 : 6, metadataEnabled: isLineIn, ...(isLineIn ? {} : { controllable: true }), source: { type: 'beolink', jid, product, source, sourceName: name, sourceType: type } },
+      isNew: true,
+    });
+  };
+  const freeOfProducts = products.filter((one) => !lineIns.some((entry) => entry.source?.type === 'beolink' && entry.source.jid === one.jid && entry.source.source === one.source));
 
   const addInput = (device: SonnDevice): Promise<boolean> =>
     run(device.deviceId, async () => {
@@ -184,6 +200,13 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
                 <Said text={said?.text} />
               </Group>
             )}
+            {freeOfProducts.length > 0 && (
+              <Group label={t('lineInPanel.onProducts')}>
+                {freeOfProducts.map((one) => (
+                  <Row key={`${one.source}:${one.jid}`} name={one.name} note={one.product} act={<Act onClick={() => makeOfProduct(one)}>{t('lineInPanel.makeLineIn')}</Act>} />
+                ))}
+              </Group>
+            )}
             <Group label={t('lineInPanel.anotherKind')}>
               <Row
                 name={t('lineInPanel.addLineIn')}
@@ -236,6 +259,7 @@ function LineInForm({
 
   /* What is kept: the fields of its kind only, so a kind left behind leaves nothing of itself. */
   const kept = (): LineIn => {
+    if (kind === 'beolink') return { ...draft, name: draft.name.trim() };
     const { type: _type, clientId, publishName, vad_threshold_db, vad_hold_ms, ...rest } = source;
     const stale = ['sample_rate', 'channels', 'bit_depth', 'codec', 'ingest_sample_rate', 'ingest_channels', 'ingest_bit_depth', 'ingest_codec'];
     const others = Object.fromEntries(Object.entries(rest).filter(([key]) => !stale.includes(key)));
@@ -319,7 +343,11 @@ function LineInForm({
           onPick={(value) => set({ iconType: Number(value) })}
           lead={t('lineInPanel.pictureLead')}
         />
-        <ChoiceRow name={t('lineInPanel.soundComes')} options={KINDS.map((value) => ({ value, label: t(`lineInPanel.kinds.${value}`) }))} value={kind} onPick={(type) => setSource({ type })} />
+        {kind === 'beolink' ? (
+          <Row name={t('lineInPanel.soundComes')} note={t('lineInPanel.fromProduct', { source: source.sourceName ?? source.source ?? '', product: source.product ?? source.jid ?? '' })} />
+        ) : (
+          <ChoiceRow name={t('lineInPanel.soundComes')} options={KINDS.map((value) => ({ value, label: t(`lineInPanel.kinds.${value}`) }))} value={kind} onPick={(type) => setSource({ type })} />
+        )}
       </Group>
 
       {kind === 'sendspin' && (

@@ -737,6 +737,12 @@ export class ApiClient {
     return answer.clients ?? [];
   }
 
+  /** The sources of the Bang & Olufsen products on the network that can be a line-in; none on a server that has no BeoLink. */
+  async beolinkSources(): Promise<BeolinkSource[]> {
+    const answer = await this.admin<{ sources?: BeolinkSource[] }>('GET', '/beolink/sources');
+    return answer.sources ?? [];
+  }
+
   /** The library as a whole: whether it is being read (`status` 1), what it holds, when it was last read through. */
   libraryStatus(): Promise<LibraryStatus> {
     return this.admin('GET', '/content/library/status');
@@ -1741,13 +1747,21 @@ export type LineIn = {
   /** The room it starts in by itself when sound comes in. */
   autoPlayZoneId?: number | undefined;
   source: {
-    type?: 'sendspin' | 'dlna' | 'ingest' | undefined;
+    type?: 'sendspin' | 'dlna' | 'beolink' | 'ingest' | undefined;
     clientId?: string | undefined;
     publishName?: string | undefined;
     vad_threshold_db?: number | undefined;
     vad_hold_ms?: number | undefined;
+    /** Of a Bang & Olufsen product: which one, and which of its sources. */
+    jid?: string | undefined;
+    product?: string | undefined;
+    source?: string | undefined;
+    sourceName?: string | undefined;
   } & Record<string, unknown>;
 };
+
+/** A source of a Bang & Olufsen product that can be a line-in. */
+export type BeolinkSource = { jid: string; product: string; source: string; name: string; type: string };
 
 /** A Sendspin client that records: a Sonn Client's input, or another source. */
 export type SendspinSource = { id: string; clientId: string; name?: string; remote?: string; sourceSignal?: string | null };

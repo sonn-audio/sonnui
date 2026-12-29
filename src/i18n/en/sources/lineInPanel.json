@@ -36,6 +36,8 @@
   "everyInput": "every input on it is a line-in above",
   "anInput": "an input",
   "notLineInYet": "{input} · not a line-in yet",
+  "fromProduct": "{source} of {product}",
+  "onProducts": "Sources of your Bang & Olufsen products",
   "makeLineIn": "Make it a line-in",
   "anotherKind": "Another kind",
   "addLineIn": "Add a line-in",
