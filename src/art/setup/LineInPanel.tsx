@@ -281,7 +281,7 @@ function LineInForm({
   /* What counts as silence, for an input whose sound is measured. */
   const silence = (
     <>
-      <Field name={t('lineInPanel.soundFrom')} type="number" note={t('lineInPanel.soundFromNote')} value={String(source.vad_threshold_db ?? -45)} onSave={(value) => setSource({ vad_threshold_db: value === '' ? undefined : Number(value) })} />
+      <Field name={t('lineInPanel.soundFrom')} type="number" note={t('lineInPanel.soundFromNote')} value={String(source.vad_threshold_db ?? (kind === 'beolink' ? -60 : -45))} onSave={(value) => setSource({ vad_threshold_db: value === '' ? undefined : Number(value) })} />
       <Field name={t('lineInPanel.silenceAfter')} type="number" note={t('lineInPanel.silenceNote')} value={String(source.vad_hold_ms ?? 2000)} onSave={(value) => setSource({ vad_hold_ms: value === '' ? undefined : Number(value) })} />
     </>
   );
