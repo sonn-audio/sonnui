@@ -10,7 +10,5 @@
   "openItem": "Open {name}",
   "playItem": "Play {name}",
   "shelves": "Shelves",
-  "all": "all ›",
-  "back": "Back",
-  "on": "More"
+  "all": "all ›"
 }

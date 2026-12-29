@@ -26,7 +26,6 @@ import { createPortal } from 'react-dom';
 import type { CatalogueItem, ContentItem, ContentService } from '@/api/content';
 import { Tile, TrackRow } from '@/art/Browse';
 import { DiscoverSheet } from '@/art/Discover';
-import { Dial } from '@/art/Dial';
 import { Lists } from '@/art/Lists';
 import { Rack } from '@/art/Rack';
 import { IndexSheet, NameWall, fileKey, letterAnchor } from '@/art/Index';
@@ -284,8 +283,6 @@ export function Catalogue({
       <Rack items={items} at={at} returning={returning} onOpen={onOpen} onPlay={onPlay} />
     ) : cat.tab === 'playlist' ? (
       <Lists items={items}>{sleeves(items, at)}</Lists>
-    ) : cat.tab === 'radio' && !cat.indexed ? (
-      <Dial key={cat.list} items={items} onPlay={onPlay} />
     ) : (
       <div className="cx-grid">{sleeves(items, at)}</div>
     );
