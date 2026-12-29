@@ -111,7 +111,7 @@ export function houseTrouble(zones: ApiZoneState[]): boolean {
 function inputWords(room: RoomConfig | undefined, soloist: boolean): string[] {
   const inputs = room?.inputs ?? {};
   return [
-    room?.state?.controller === 'beolink' ? 'BeoLink' : null,
+    room?.state?.controller === 'beolink' || inputs.beolink?.enabled ? 'BeoLink' : null,
     inputs.airplay?.enabled ? 'AirPlay' : null,
     soloist || inputs.spotify?.enabled ? 'Spotify' : null,
     inputs.dlna?.enabled ? 'DLNA' : null,

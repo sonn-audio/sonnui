@@ -135,7 +135,7 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
     };
   }, [api]);
 
-  const setInput = (key: 'airplay' | 'spotify' | 'dlna', enabled: boolean): Promise<boolean> =>
+  const setInput = (key: 'airplay' | 'spotify' | 'dlna' | 'beolink', enabled: boolean): Promise<boolean> =>
     run(key, () => save({ inputs: { ...inputs, [key]: { ...(inputs[key] ?? {}), enabled } } }));
 
   const spotifyAccounts = config.content?.spotify?.accounts?.length ?? 0;
@@ -170,8 +170,11 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
         }
       />
       <Row name="DLNA" note={t('roomSetup.dlnaNote')} on={inputs.dlna?.enabled === true} act={<Toggle on={inputs.dlna?.enabled === true} busy={busy === 'dlna'} onChange={(next) => void setInput('dlna', next)} />} />
+      {output?.id !== 'beolink' && (
+        <Row name="BeoLink" note={t('roomSetup.beolinkNote')} on={inputs.beolink?.enabled === true} act={<Toggle on={inputs.beolink?.enabled === true} busy={busy === 'beolink'} onChange={(next) => void setInput('beolink', next)} />} />
+      )}
       <Row name="Bluetooth" note={bluetooth?.enabled ? t('roomSetup.bluetoothOn') : t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} onOpen={() => open('bluetooth')} />
-      <Said text={said && ['airplay', 'spotify', 'dlna'].includes(said.what) ? said.text : null} />
+      <Said text={said && ['airplay', 'spotify', 'dlna', 'beolink'].includes(said.what) ? said.text : null} />
         </>
       )}
 

@@ -1517,6 +1517,8 @@ export type RoomInputs = {
   airplay?: { enabled: boolean; [key: string]: unknown } | null | undefined;
   spotify?: { enabled: boolean; [key: string]: unknown } | null | undefined;
   dlna?: { enabled: boolean; publishName?: string | undefined } | null | undefined;
+  /** B&O products can take the room along, and the B&O app can add it. */
+  beolink?: { enabled: boolean } | null | undefined;
   bluetooth?: RoomBluetooth | null | undefined;
   beoremote?: RoomRemote | null | undefined;
   [key: string]: unknown;
