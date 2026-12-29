@@ -2295,8 +2295,54 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   }
 }
 
+/*
+ * A turntable (`Turntable.tsx`), in the changer's lines and on the same floor: the foot of the sleeve. As
+ * wide as the changer is with its names, so both pages part alike.
+ */
+.cx-wheel {
+  --stand: var(--cx-cover-size);
+  flex: none;
+  width: min(var(--stand) * 0.7, 20vw);
+  height: var(--stand);
+  overflow: visible;
+  pointer-events: none;
+  animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
+}
+
+.cx-root[data-idle] .cx-wheel {
+  --stand: min(58vh, 34vw);
+  margin-top: calc(var(--smeter-h) + var(--smeter-gap));
+}
+
+.cx-wheel-label {
+  fill: #4a4c51;
+  transition: fill 420ms var(--m-ease);
+}
+
+.cx-wheel[data-playing] .cx-wheel-label {
+  fill: #a4a7ac;
+}
+
+@media (min-width: 1200px) {
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-turntable] .cx-stage-meta {
+    width: min(520px, 24.5vw + max(0px, (100vw - 1280px) * 0.28));
+  }
+}
+
+@media (max-width: 1199px) {
+  .cx-wheel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-wheel {
+    animation: none;
+  }
+}
+
 /* The machine stands there itself, and is named over the title. */
-.cx-root .cx-stage[data-changer] .cx-outside-line {
+.cx-root .cx-stage:is([data-changer], [data-turntable]) .cx-outside-line {
   display: none;
 }
 

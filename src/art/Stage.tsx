@@ -32,6 +32,7 @@ import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
 import { RecordRows, useRecords } from '@/art/Records';
+import { Turntable } from '@/art/Turntable';
 import { Changer, DiscsInside, DiscSongs, useNamed } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -635,7 +636,8 @@ export function Stage({
   const laterFrom = cur.hasTrack ? 0 : 1;
   const hasEarlier = !(cur.hasTrack && cur.isLive) && ((lately !== undefined && lately.length > laterFrom) || earlier?.held === true);
   const hasKept = !spread && kept !== undefined && kept.length > 0;
-  const hasRadio = cur.hasTrack && cur.isLive && live !== undefined && live.doors.length > 0;
+  /* Only a station has a dial around it: a line-in is as live, and has none. */
+  const hasRadio = cur.hasTrack && cur.isLive && music?.source?.kind === 'radio' && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
   /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
   const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0 && !named, record: false, records: false, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
@@ -688,6 +690,7 @@ export function Stage({
       className="cx-stage"
       data-spread={(cur.hasTrack && spread) || undefined}
       data-changer={changer ? '' : undefined}
+      data-turntable={turntable ? '' : undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
@@ -1085,6 +1088,7 @@ export function Stage({
           </div>
         </div>
         {changer && <Changer changer={changer} discs={discs} named={named} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
+        {turntable && <Turntable playing={cur.isPlaying} />}
       </div>
     </div>
   );
