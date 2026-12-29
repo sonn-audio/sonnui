@@ -2298,6 +2298,80 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   opacity: 0.95;
 }
 
+/*
+ * Under the sleeve on the playing page: small, the outer discs on the sleeve's own edges. It hangs in
+ * the room below the sleeve, so nothing on the page moves for it, and a window without that room
+ * goes without.
+ */
+.cx-chg-line {
+  --disc: 38px;
+  --place: calc((100% - var(--disc)) / (var(--discs) - 1));
+  position: absolute;
+  top: calc(100% + 26px);
+  left: calc((var(--disc) - var(--place)) / 2);
+  width: calc(var(--place) * var(--discs));
+  pointer-events: none;
+  animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
+}
+
+.cx-chg-line .cx-chg-place {
+  padding-top: 6px;
+}
+
+.cx-root .cx-chg-line .cx-chg-disc {
+  width: var(--disc);
+  opacity: 0.62;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 9%);
+  transition: opacity 420ms var(--m-ease);
+}
+
+.cx-root .cx-chg-line[data-holds] .cx-chg-place[data-here] .cx-chg-disc {
+  opacity: 1;
+}
+
+.cx-chg-line .cx-chg-no {
+  height: 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.cx-chg-line .cx-chg-carriage > i {
+  inset: 0 calc(50% - var(--disc) / 2 - 6px);
+  transform: translateY(-3px) scale(1.04);
+}
+
+.cx-chg-line .cx-chg-carriage > i::before {
+  border-width: 2px;
+}
+
+.cx-chg-line .cx-chg-carriage > i::after {
+  clip-path: circle(15%);
+}
+
+/* A low window: closer to the sleeve, and without the numbers. */
+@media (max-height: 799px) {
+  .cx-chg-line {
+    --disc: 32px;
+    top: calc(100% + 10px);
+  }
+
+  .cx-chg-line .cx-chg-no {
+    display: none;
+  }
+
+  .cx-chg-line .cx-chg-place {
+    padding-bottom: 6px;
+  }
+}
+
+/* No room under the sleeve, or the words stand there. */
+@media (max-height: 659px), (max-width: 979px) {
+  .cx-chg-line {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cx-chg-carriage {
     transition: none;

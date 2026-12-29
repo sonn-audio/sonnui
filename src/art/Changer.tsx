@@ -120,3 +120,41 @@ export function Changer({
     </div>
   );
 }
+
+/**
+ * The same machine under the sleeve on the playing page: its discs small, along the sleeve's width,
+ * with the carriage over the one that plays. The sleeve above it is the print, so these carry none,
+ * and there is nothing here to press.
+ */
+export function ChangerLine({ changer, playing }: { changer: ApiChanger; playing: boolean }) {
+  const t = useT();
+  const { at, ms, moving } = useCarriage(changer.disc);
+  const holds = !moving && at !== null && at === changer.disc && changer.track !== null;
+  return (
+    <div
+      className="cx-chg cx-chg-line"
+      role={at === null ? undefined : 'img'}
+      aria-label={at === null ? undefined : t('stage.changer.disc', { disc: at })}
+      aria-hidden={at === null || undefined}
+      data-holds={holds || undefined}
+      data-playing={playing || undefined}
+      style={{ '--discs': changer.discs, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
+    >
+      {Array.from({ length: changer.discs }, (_, index) => (
+        <span className="cx-chg-place" key={index} data-start data-here={index + 1 === at || undefined}>
+          <span className="cx-chg-disc">
+            <span className="cx-chg-hub" />
+          </span>
+          <span className="cx-chg-no">{index + 1}</span>
+        </span>
+      ))}
+      {at !== null && (
+        <span className="cx-chg-way">
+          <span className="cx-chg-carriage">
+            <i />
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}

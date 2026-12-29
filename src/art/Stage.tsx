@@ -30,7 +30,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { Changer } from '@/art/Changer';
+import { Changer, ChangerLine } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -559,8 +559,9 @@ export function Stage({
   /* The sleeve, its meter and the words are carried into the rest and out of it. See `useRestTurn`. */
   const turn = useRestTurn(resting);
   const meter = useLingering(resting && cur.hasTrack, METER_OUT_MS);
-  /* A line-in that is a CD changer shows its discs at rest, in place of the sleeve. See `Changer`. */
-  const changer = resting && spread && cur.hasTrack ? music?.source?.changer : undefined;
+  /* A line-in that is a CD changer shows its discs: at rest in place of the sleeve, else small under it. See `Changer`. */
+  const machine = cur.hasTrack ? music?.source?.changer : undefined;
+  const changer = resting && spread ? machine : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -755,6 +756,8 @@ export function Stage({
                 </span>
               </button>
               )}
+              {/* Beside the rest of the player the sleeve stays, and the machine is a line of small discs under it. */}
+              {machine && !resting && <ChangerLine changer={machine} playing={cur.isPlaying} />}
               {/*
                * The mark's meter, under the sleeve: only at rest.
                *
