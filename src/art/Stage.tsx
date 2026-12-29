@@ -33,7 +33,7 @@ import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
 import { RecordRows, useRecords } from '@/art/Records';
 import { Turntable } from '@/art/Turntable';
-import { Changer, DiscsInside, DiscSongs, useNamed } from '@/art/Changer';
+import { Changer, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -445,8 +445,8 @@ export function wireLabel(cur: Cur): string {
 // --- desktop ----------------------------------------------------------------
 
 /** The lists under the record, in the order their words stand. */
-type FootList = 'disc' | 'changer' | 'record' | 'records' | 'next' | 'radio' | 'earlier' | 'kept';
-const FOOT_LISTS: FootList[] = ['disc', 'changer', 'record', 'records', 'next', 'radio', 'earlier', 'kept'];
+type FootList = 'disc' | 'changer' | 'cds' | 'record' | 'records' | 'next' | 'radio' | 'earlier' | 'kept';
+const FOOT_LISTS: FootList[] = ['disc', 'changer', 'cds', 'record', 'records', 'next', 'radio', 'earlier', 'kept'];
 const FOOT_KEY = 'sonn.player.stageList';
 
 function heldFoot(): FootList | null {
@@ -571,7 +571,6 @@ export function Stage({
   const lying = changer && discs.find((one) => one.disc === changer.disc);
   const disc = lying && lying.tracks.length > 0 ? lying : undefined;
   const [pointed, setPointed] = useState<number | null>(null);
-  const named = useNamed();
   /* A turntable has the record that lies on it, once the server found out which, and those before it. */
   const turntable = cur.hasTrack ? music?.source?.record : undefined;
   const records = useRecords(api, cur.hasTrack ? music : null);
@@ -640,7 +639,10 @@ export function Stage({
   const hasRadio = cur.hasTrack && cur.isLive && music?.source?.kind === 'radio' && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
   /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
-  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0 && !named, record: false, records: false, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
+  const lists: FootList[] = changer
+    ? [...(disc ? ['disc' as const] : []), 'changer', ...(records.length > 0 ? ['cds' as const] : [])]
+    : FOOT_LISTS.filter((list) => ({ record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept, disc: false, changer: false, cds: false })[list]);
+
   const footHeld = heldFoot();
   const footShown: FootList | undefined =
     footPicked && lists.includes(footPicked)
@@ -665,7 +667,9 @@ export function Stage({
           ? t('stage.foot.recordCount', { count: record.tracks.length })
           : list === 'records'
             ? t('stage.foot.recordsCount', { count: records.length })
-        : t(`stage.foot.${list}`);
+            : list === 'cds'
+              ? t('stage.foot.cdsCount', { count: records.length })
+              : t(`stage.foot.${list}`);
   const pickFoot = (list: FootList): void => {
     setFootPicked(list);
     if (list === 'earlier' || list === 'kept') {
@@ -1047,10 +1051,10 @@ export function Stage({
                   <DiscSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} />
                 ) : footShown === 'record' && record ? (
                   <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />
-                ) : footShown === 'records' ? (
+                ) : footShown === 'records' || footShown === 'cds' ? (
                   <RecordRows records={records} />
                 ) : footShown === 'changer' && changer ? (
-                  <DiscsInside changer={changer} discs={discs} onDisc={toDisc} onPoint={setPointed} />
+                  <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} onPoint={setPointed} />
                 ) : footShown === 'radio' && live ? (
                   <div className="cx-onradio-doors cx-list-turn" key="radio">
                     {live.doors.map((door) => (
@@ -1087,7 +1091,7 @@ export function Stage({
             )}
           </div>
         </div>
-        {changer && <Changer changer={changer} discs={discs} named={named} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
+        {changer && <Changer changer={changer} discs={discs} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
         {turntable && <Turntable playing={cur.isPlaying} />}
       </div>
     </div>

@@ -92,20 +92,6 @@ export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
   }, [plain, discs]);
 }
 
-/** Wide enough for the discs to have their names beside the machine; otherwise they are a list under the title. */
-const NAMED = '(min-width: 1200px)';
-
-export function useNamed(): boolean {
-  const [named, setNamed] = useState(() => window.matchMedia(NAMED).matches);
-  useEffect(() => {
-    const media = window.matchMedia(NAMED);
-    const changed = (): void => setNamed(media.matches);
-    media.addEventListener('change', changed);
-    return () => media.removeEventListener('change', changed);
-  }, []);
-  return named;
-}
-
 /**
  * The songs of the disc or the record that plays, all of them, in the rows of what comes next on any other record: a
  * number stands where the sleeve would, as they share the one beside them. It turns along with the music.
@@ -139,30 +125,36 @@ export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or re
   );
 }
 
-/** What lies in the machine, as far as it was heard: a line for every place, and pressing one plays it. */
-export function DiscsInside({ changer, discs, onDisc, onPoint }: { changer: ApiChanger; discs: ApiDisc[]; onDisc: (disc: number) => Promise<void>; /** The line under the hand, for the machine to light its disc. */ onPoint: (disc: number | null) => void }) {
+/** What lies in the machine, as far as it was heard: a row for every place, and pressing one plays it. */
+export function DiscsInside({ changer, discs, playing, onDisc, onPoint }: { changer: ApiChanger; discs: ApiDisc[]; playing: boolean; onDisc: (disc: number) => Promise<void>; /** The row under the hand, for the machine to light its disc. */ onPoint: (disc: number | null) => void }) {
   const t = useT();
   useEffect(() => () => onPoint(null), [onPoint]);
   return (
-    <ol className="cx-inside">
+    <ol className="cx-disc-songs cx-list-turn">
       {Array.from({ length: changer.discs }, (_, index) => {
         const number = index + 1;
         const disc = discs.find((one) => one.disc === number);
         const here = number === changer.disc;
         return (
-          <li key={number} data-on={here || undefined} data-none={!disc || undefined} aria-current={here || undefined}>
+          <li key={number}>
             <button
               type="button"
+              className="cx-upnext-item"
+              data-playing={here || undefined}
+              data-none={!disc || undefined}
+              aria-current={here || undefined}
               disabled={here}
               title={t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number })}
               onClick={() => void onDisc(number).catch(() => undefined)}
               onPointerEnter={() => onPoint(number)}
               onPointerLeave={() => onPoint(null)}
             >
-              <span className="cx-tidx mono">{number}</span>
+              <span className="cx-disc-no mono">{here ? <Bars still={!playing} /> : number}</span>
               <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(disc?.coverUrl ?? undefined) }} aria-hidden="true" />
-              <span className="cx-upnext-title">{disc ? bareAlbum(disc.album) : t('stage.changer.unheard')}</span>
-              <span className="cx-upnext-artist">{disc?.artist}</span>
+              <span className="cx-upnext-txt">
+                <span className="cx-upnext-title">{disc ? bareAlbum(disc.album) : t('stage.changer.unheard')}</span>
+                {disc?.artist && <i className="cx-upnext-artist">{disc.artist}</i>}
+              </span>
             </button>
           </li>
         );
@@ -242,7 +234,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, named, pointed, onPoint, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; /** Each disc has its name beside it. */ named: boolean; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, pointed, onPoint, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -259,7 +251,6 @@ export function Changer({ changer, discs, named, pointed, onPoint, playing, onDi
       className="cx-chg"
       data-holds={holds || undefined}
       data-playing={playing || undefined}
-      data-named={named || undefined}
       style={{ '--high': foot, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
     >
       <svg viewBox={box} aria-hidden="true">
@@ -292,37 +283,6 @@ export function Changer({ changer, discs, named, pointed, onPoint, playing, onDi
           />
         );
       })}
-      {/* The name of each disc, level with it, in the rows of the lists under a record. The disc itself is the
-          button that is read out and tabbed to. */}
-      {named &&
-        Array.from({ length: changer.discs }, (_, index) => {
-          const number = index + 1;
-          const here = number === at;
-          const album = discs.find((disc) => disc.disc === number);
-          return (
-            <button
-              type="button"
-              className="cx-chg-name"
-              key={number}
-              tabIndex={-1}
-              aria-hidden="true"
-              data-on={here || undefined}
-              data-none={!album || undefined}
-              data-lit={number === asked || number === pointed || undefined}
-              style={{ top: `${((FIRST - 50 + 100 * index) / foot) * 100}%` }}
-              disabled={here}
-              onClick={() => ask(number)}
-              onPointerEnter={() => onPoint(number)}
-              onPointerLeave={() => onPoint(null)}
-            >
-              <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(album?.coverUrl ?? undefined) }} />
-              <span className="cx-upnext-txt">
-                <span className="cx-upnext-title">{album ? bareAlbum(album.album) : t('stage.changer.unheard')}</span>
-                {album?.artist && <i className="cx-upnext-artist">{album.artist}</i>}
-              </span>
-            </button>
-          );
-        })}
       {at !== null && (
         <svg viewBox={box} aria-hidden="true">
           <g className="cx-chg-carriage">

@@ -11,12 +11,13 @@ import type { ApiRecord, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
 import { bareAlbum } from '@/lib/title';
 
-/** The records that are known, the last one played first. Asked again with every song and every record. */
+/** The records that are known, or of a CD changer the CDs, the last one played first. Asked again with every song and every record. */
 export function useRecords(api: ApiClient, music: ApiZoneState | null): ApiRecord[] {
   const [records, setRecords] = useState<ApiRecord[]>([]);
   const zoneId = music?.id;
   const on = music?.source?.record;
-  const there = on !== undefined;
+  const changer = music?.source?.changer;
+  const there = on !== undefined || changer !== undefined;
   useEffect(() => {
     if (zoneId === undefined || !there) {
       setRecords([]);
@@ -28,7 +29,7 @@ export function useRecords(api: ApiClient, music: ApiZoneState | null): ApiRecor
     return () => {
       live = false;
     };
-  }, [api, zoneId, there, on?.id, music?.track?.title]);
+  }, [api, zoneId, there, on?.id, changer?.disc, music?.track?.title]);
   return records;
 }
 
