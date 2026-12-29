@@ -2127,9 +2127,24 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-chg {
+  --pad: 18px;
+  --gap: 14px;
+  /* What stands under the machine: the numbers. */
+  --feet: 34px;
+  --inset: calc(100% / var(--discs) * 0.09);
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--discs), minmax(0, 1fr));
+  /* The room beside the outer discs falls outside, so they stand on the edge of the words below. */
+  margin-inline: -1.55%;
+}
+
+/* The machine: the discs lie between two rules, as wide as the row they make. */
+.cx-chg::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--inset) var(--feet);
+  border-block: 1px solid rgb(255 255 255 / 13%);
 }
 
 .cx-chg-place {
@@ -2137,7 +2152,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 7%;
+  padding-top: var(--pad);
 }
 
 /* The disc that plays is what the sleeve became (`restTurn`); the others come up away from it. */
@@ -2203,7 +2218,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle closest-side, #050506 0 12%, rgb(255 255 255 / 26%) 12.6% 13.2%, rgb(16 17 19 / 88%) 13.8% 29%, rgb(255 255 255 / 20%) 29.6% 30.2%, transparent 30.8%);
+  background: radial-gradient(circle closest-side, #070708 0 11%, #a9acb1 12% 14.5%, rgb(52 54 58 / 92%) 15.5% 27%, rgb(14 15 17 / 92%) 28% 32%, transparent 33%);
 }
 
 .cx-chg-no {
@@ -2211,7 +2226,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   gap: 12px;
   align-items: baseline;
   height: 20px;
-  margin-top: 16px;
+  margin-top: calc(var(--pad) + var(--gap));
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 20px;
@@ -2231,12 +2246,12 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 /*
- * The carriage: an arch over the disc on a column that runs down past it, lit round the top, and the
- * clamp in the middle. It stands close while it holds a disc, and lifts and dims before it goes.
+ * The carriage: a silver arm from rule to rule across the disc, with the clamp at its middle. It is
+ * bright while it holds a disc; it dims and its clamp comes up before it goes.
  */
 .cx-chg-way {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--feet);
   pointer-events: none;
 }
 
@@ -2251,64 +2266,50 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-chg-carriage > i {
+  --arm: 4px;
+  --clamp: 20px;
   position: absolute;
-  inset: 0 2.5%;
-  border-radius: 999px 999px 0 0;
-  background: linear-gradient(transparent 46%, rgb(255 255 255 / 4%) 78%, transparent);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
-  mask-image: linear-gradient(#000 62%, transparent);
-  transform: translateY(-7px) scale(1.02);
-  transition: transform 420ms var(--m-ease);
+  inset: 0;
+  opacity: 0.55;
+  transition: opacity 420ms var(--m-ease);
 }
 
-/* The light round the top of the arch. */
 .cx-chg-carriage > i::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
-  box-sizing: border-box;
-  aspect-ratio: 1;
-  border: 5px solid #f7f8fa;
-  border-radius: 50%;
-  opacity: 0.28;
-  mask-image: linear-gradient(#000 26%, transparent 54%);
-  transition: opacity 420ms var(--m-ease);
+  bottom: 0;
+  left: calc(50% - var(--arm) / 2);
+  width: var(--arm);
+  background: linear-gradient(90deg, #5b5d61, #eceef0, #5b5d61);
+  box-shadow: 0 0 10px rgb(0 0 0 / 55%);
 }
 
 /* The clamp. */
 .cx-chg-carriage > i::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 1;
-  background: conic-gradient(from 200deg, #8f9297, #e9ebee 12%, #9a9da2 26%, #c9ccd0 48%, #83868b 60%, #dfe1e4 76%, #8f9297);
-  clip-path: circle(12.5%);
-  transform: scale(1.16);
-  opacity: 0.55;
-  transition:
-    transform 420ms var(--m-ease),
-    opacity 420ms var(--m-ease);
+  top: calc(50% - var(--clamp) * 0.7);
+  left: calc(50% - var(--clamp) / 2);
+  width: var(--clamp);
+  height: calc(var(--clamp) * 1.4);
+  border-radius: calc(var(--clamp) / 6);
+  background: linear-gradient(90deg, #8d9095, #d9dbde 45%, #9b9ea3);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 50%);
+  transform: translateY(-70%);
+  transition: transform 420ms var(--m-ease);
 }
 
-.cx-chg[data-holds] .cx-chg-carriage > i,
-.cx-chg[data-holds] .cx-chg-carriage > i::after {
-  transform: none;
+.cx-chg[data-holds] .cx-chg-carriage > i {
+  opacity: 0.75;
 }
 
-.cx-chg[data-holds] .cx-chg-carriage > i::after {
+.cx-chg[data-holds][data-playing] .cx-chg-carriage > i {
   opacity: 1;
 }
 
-.cx-chg[data-holds] .cx-chg-carriage > i::before {
-  opacity: 0.5;
-}
-
-.cx-chg[data-holds][data-playing] .cx-chg-carriage > i::before {
-  opacity: 0.95;
+.cx-chg[data-holds] .cx-chg-carriage > i::after {
+  transform: none;
 }
 
 /*
@@ -2317,17 +2318,18 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
  * goes without.
  */
 .cx-chg-line {
-  --disc: 38px;
+  --disc: 48px;
+  --pad: 11px;
+  --gap: 9px;
+  --feet: 23px;
+  --inset: calc((100% / var(--discs) - var(--disc)) / 2);
   --place: calc((100% - var(--disc)) / (var(--discs) - 1));
   position: absolute;
-  top: calc(100% + 26px);
+  top: calc(100% + 24px);
   left: calc((var(--disc) - var(--place)) / 2);
   width: calc(var(--place) * var(--discs));
+  margin: 0;
   animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
-}
-
-.cx-chg-line .cx-chg-place {
-  padding-top: 6px;
 }
 
 /* The one that plays is no button, but not dimmed for it. */
@@ -2352,29 +2354,22 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-chg-line .cx-chg-no {
   height: 14px;
-  margin-top: 8px;
   font-size: 11px;
   line-height: 14px;
 }
 
 .cx-chg-line .cx-chg-carriage > i {
-  inset: 0 calc(50% - var(--disc) / 2 - 6px);
-  transform: translateY(-3px) scale(1.04);
-}
-
-.cx-chg-line .cx-chg-carriage > i::before {
-  border-width: 2px;
-}
-
-.cx-chg-line .cx-chg-carriage > i::after {
-  clip-path: circle(15%);
+  --arm: 2px;
+  --clamp: 10px;
 }
 
 /* A low window: closer to the sleeve, and without the numbers. */
-@media (max-height: 799px) {
+@media (max-height: 859px) {
   .cx-chg-line {
     --disc: 32px;
-    top: calc(100% + 10px);
+    --pad: 6px;
+    --feet: 0px;
+    top: calc(100% + 12px);
   }
 
   .cx-chg-line .cx-chg-no {
