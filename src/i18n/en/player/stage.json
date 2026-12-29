@@ -1,7 +1,7 @@
 {
   "greeting": { "night": "Still up", "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" },
   "transport": { "shuffle": "Shuffle", "previous": "Previous", "play": "Play", "pause": "Pause", "next": "Next", "repeat": "Repeat" },
-  "changer": { "disc": "Disc {disc}", "track": "track {track}" },
+  "changer": { "disc": "Disc {disc}", "play": "Play disc {disc}", "track": "track {track}" },
   "showRemaining": "Show time remaining",
   "showLength": "Show the length",
   "live": "live",

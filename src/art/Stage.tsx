@@ -596,6 +596,8 @@ export function Stage({
     void (cur.isPlaying ? api.pause(music.id) : api.play(music.id));
   };
 
+  const toDisc = (disc: number): Promise<void> => (music ? api.playDisc(music.id, disc) : Promise.resolve());
+
   /*
    * Leaving the picture by pressing the page it is on.
    *
@@ -699,7 +701,7 @@ export function Stage({
           {cur.hasTrack ? (
             <>
               {changer ? (
-                <Changer changer={changer} cover={music?.track?.coverUrl ? zoneSleeveCss(api, music) : undefined} playing={cur.isPlaying} onToggle={toggle} anchor={landed} />
+                <Changer changer={changer} cover={music?.track?.coverUrl ? zoneSleeveCss(api, music) : undefined} playing={cur.isPlaying} onToggle={toggle} onDisc={toDisc} anchor={landed} />
               ) : (
               <button
                 type="button"
@@ -757,7 +759,7 @@ export function Stage({
               </button>
               )}
               {/* Beside the rest of the player the sleeve stays, and the machine is a line of small discs under it. */}
-              {machine && !resting && <ChangerLine changer={machine} playing={cur.isPlaying} />}
+              {machine && !resting && <ChangerLine changer={machine} playing={cur.isPlaying} onDisc={toDisc} />}
               {/*
                * The mark's meter, under the sleeve: only at rest.
                *

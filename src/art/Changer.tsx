@@ -56,11 +56,34 @@ function useCarriage(disc: number | null): { at: number | null; ms: number; movi
   return carriage;
 }
 
+/** How long a press waits for the machine to name the disc before it is taken as not heard. */
+const ASKED_MS = 8000;
+
+/**
+ * The disc that was pressed, lit until the carriage leaves for it. The carriage does not go there on the
+ * press: it follows the machine, which may be asked from its own buttons at the same time.
+ */
+function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [number | null, (disc: number) => void] {
+  const [asked, setAsked] = useState<number | null>(null);
+  useEffect(() => setAsked(null), [at]);
+  useEffect(() => {
+    if (asked === null) return undefined;
+    const lapses = window.setTimeout(() => setAsked(null), ASKED_MS);
+    return () => window.clearTimeout(lapses);
+  }, [asked]);
+  const ask = (number: number): void => {
+    setAsked(number);
+    onDisc(number).catch(() => setAsked(null));
+  };
+  return [asked, ask];
+}
+
 export function Changer({
   changer,
   cover,
   playing,
   onToggle,
+  onDisc,
   anchor,
 }: {
   changer: ApiChanger;
@@ -68,11 +91,14 @@ export function Changer({
   cover: string | undefined;
   playing: boolean;
   onToggle: () => void;
+  /** Asks the machine for another disc. */
+  onDisc: (disc: number) => Promise<void>;
   /** The disc that plays: what the sleeve becomes on the way in, and is again on the way out. */
   anchor: (element: HTMLElement | null) => void;
 }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
+  const [asked, ask] = useAsked(at, onDisc);
   /* The discs come in from the one it stood over when the screen opened, once. */
   const start = useRef(at ?? 1).current;
   const holds = !moving && at !== null && at === changer.disc && changer.track !== null;
@@ -91,14 +117,13 @@ export function Changer({
         const number = index + 1;
         const here = number === at;
         return (
-          <div className="cx-chg-place" key={number} data-here={here || undefined} data-start={number === start || undefined} style={{ '--off': Math.abs(number - start) } as CSSProperties}>
+          <div className="cx-chg-place" key={number} data-here={here || undefined} data-start={number === start || undefined} data-asked={number === asked || undefined} style={{ '--off': Math.abs(number - start) } as CSSProperties}>
             <button
               type="button"
               className="cx-chg-disc"
               ref={number === (at ?? 1) ? anchor : undefined}
-              disabled={!here}
-              aria-label={here ? t(playing ? 'stage.transport.pause' : 'stage.transport.play') : t('stage.changer.disc', { disc: number })}
-              onClick={onToggle}
+              aria-label={here ? t(playing ? 'stage.transport.pause' : 'stage.transport.play') : t('stage.changer.play', { disc: number })}
+              onClick={here ? onToggle : () => ask(number)}
             >
               <span className="cx-chg-print" data-on={(here && holds && Boolean(cover)) || undefined} style={{ backgroundImage: here ? print.current : undefined }} />
               <span className="cx-chg-hub" />
@@ -123,33 +148,46 @@ export function Changer({
 
 /**
  * The same machine under the sleeve on the playing page: its discs small, along the sleeve's width,
- * with the carriage over the one that plays. The sleeve above it is the print, so these carry none,
- * and there is nothing here to press.
+ * with the carriage over the one that plays. The sleeve above it is the print, so these carry none.
+ * Pressing another disc sends the machine there; pausing stays the sleeve's.
  */
-export function ChangerLine({ changer, playing }: { changer: ApiChanger; playing: boolean }) {
+export function ChangerLine({ changer, playing, onDisc }: { changer: ApiChanger; playing: boolean; onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
+  const [asked, ask] = useAsked(at, onDisc);
   const holds = !moving && at !== null && at === changer.disc && changer.track !== null;
   return (
     <div
       className="cx-chg cx-chg-line"
-      role={at === null ? undefined : 'img'}
-      aria-label={at === null ? undefined : t('stage.changer.disc', { disc: at })}
-      aria-hidden={at === null || undefined}
       data-holds={holds || undefined}
       data-playing={playing || undefined}
       style={{ '--discs': changer.discs, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
     >
-      {Array.from({ length: changer.discs }, (_, index) => (
-        <span className="cx-chg-place" key={index} data-start data-here={index + 1 === at || undefined}>
-          <span className="cx-chg-disc">
-            <span className="cx-chg-hub" />
-          </span>
-          <span className="cx-chg-no">{index + 1}</span>
-        </span>
-      ))}
+      {Array.from({ length: changer.discs }, (_, index) => {
+        const number = index + 1;
+        const here = number === at;
+        return (
+          <button
+            type="button"
+            className="cx-chg-place"
+            key={number}
+            data-start
+            data-here={here || undefined}
+            data-asked={number === asked || undefined}
+            aria-current={here || undefined}
+            aria-label={t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number })}
+            disabled={here}
+            onClick={() => ask(number)}
+          >
+            <span className="cx-chg-disc">
+              <span className="cx-chg-hub" />
+            </span>
+            <span className="cx-chg-no">{number}</span>
+          </button>
+        );
+      })}
       {at !== null && (
-        <span className="cx-chg-way">
+        <span className="cx-chg-way" aria-hidden="true">
           <span className="cx-chg-carriage">
             <i />
           </span>

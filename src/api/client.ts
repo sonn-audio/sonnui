@@ -1139,6 +1139,11 @@ export class ApiClient {
     return this.command('PUT', `/zones/${zoneId}/input`, { input: inputId });
   }
 
+  /** Sends the CD changer a zone listens to to another disc. Only with a `source.changer`. */
+  playDisc(zoneId: number, disc: number): Promise<void> {
+    return this.command('PUT', `/zones/${zoneId}/disc`, { disc });
+  }
+
   // --- queue -----------------------------------------------------------------
 
   queueAppend(zoneId: number, uri: string): Promise<void> {
