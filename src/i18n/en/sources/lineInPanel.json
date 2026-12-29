@@ -86,6 +86,8 @@
   "recognizeNote": "for the title and artist of what is on",
   "controlled": "Can be controlled",
   "controlledNote": "gear that takes commands, like a CD player on a MasterLink bus: started when picked, stopped when the room moves on",
+  "discs": "Six discs",
+  "discsNote": "a changer like the BeoSound 9000: choose a disc in the Bang & Olufsen app, in the room that is the Beoconnect Core",
   "notSaved": "Not saved yet.",
   "nothingChanged": "Nothing changed.",
   "addLineInButton": "Add line-in",

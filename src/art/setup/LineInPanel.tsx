@@ -299,11 +299,11 @@ function LineInForm({
       if (typeof vad_hold_ms === 'number') next.vad_hold_ms = vad_hold_ms;
     }
     if (kind === 'dlna' && publishName?.trim()) next.publishName = publishName.trim();
-    const { autoPlayZoneId, controllable, ...entry } = draft;
+    const { autoPlayZoneId, controllable, discs, ...entry } = draft;
     return {
       ...entry,
       name: draft.name.trim(),
-      ...(controllable ? { controllable: true } : {}),
+      ...(controllable ? { controllable: true, ...(discs ? { discs: true } : {}) } : {}),
       ...(kind === 'sendspin' && autoPlayZoneId ? { autoPlayZoneId } : {}),
       source: next,
     };
@@ -448,6 +448,14 @@ function LineInForm({
           on={draft.controllable === true}
           act={<Toggle on={draft.controllable === true} onChange={(controllable) => set({ controllable })} title={t('lineInPanel.controlled')} />}
         />
+        {draft.controllable && kind !== 'beolink' && (
+          <Row
+            name={t('lineInPanel.discs')}
+            note={t('lineInPanel.discsNote')}
+            on={draft.discs === true}
+            act={<Toggle on={draft.discs === true} onChange={(discs) => set({ discs })} title={t('lineInPanel.discs')} />}
+          />
+        )}
       </Group>
 
       <div className="cx-sx-ask">

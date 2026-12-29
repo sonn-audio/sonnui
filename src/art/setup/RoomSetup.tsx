@@ -118,6 +118,7 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
   const t = useT();
   const { busy, said, run } = useChange();
   const [soloist, setSoloist] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [controllers, setControllers] = useState<{ id: string; label: string }[]>([]);
   const output = outputOf(room);
   const inputs = room.inputs ?? {};
@@ -134,6 +135,28 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
       live = false;
     };
   }, [api]);
+
+  const beolink = room.inputs?.beolink;
+  const managing = beolink?.enabled === true && beolink.sourceManager === true;
+  const otherManager = config.zones?.find((one) => one.id !== room.id && one.inputs?.beolink?.enabled && one.inputs.beolink.sourceManager);
+
+  /* The server first sees whether the ports for it are free, which takes a few seconds. */
+  useEffect(() => {
+    setRefused(false);
+    if (!managing) return undefined;
+    let live = true;
+    const ask = (): void =>
+      void api
+        .beolinkSourceManager()
+        .then((found) => live && setRefused(found?.zoneId === room.id && found.refused))
+        .catch(() => undefined);
+    ask();
+    const later = window.setTimeout(ask, 6000);
+    return () => {
+      live = false;
+      window.clearTimeout(later);
+    };
+  }, [api, managing, room.id]);
 
   const setInput = (key: 'airplay' | 'spotify' | 'dlna' | 'beolink', enabled: boolean): Promise<boolean> =>
     run(key, () => save({ inputs: { ...inputs, [key]: { ...(inputs[key] ?? {}), enabled } } }));
@@ -173,8 +196,16 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
       {output?.id !== 'beolink' && (
         <Row name="BeoLink" note={t('roomSetup.beolinkNote')} on={inputs.beolink?.enabled === true} act={<Toggle on={inputs.beolink?.enabled === true} busy={busy === 'beolink'} onChange={(next) => void setInput('beolink', next)} />} />
       )}
+      {output?.id !== 'beolink' && beolink?.enabled && (
+        <Row
+          name="Beoconnect Core"
+          note={otherManager && !managing ? t('roomSetup.connectCoreElsewhere', { room: otherManager.name }) : t(refused ? 'roomSetup.connectCoreRefused' : 'roomSetup.connectCoreNote')}
+          on={managing && !refused}
+          act={<Toggle on={managing} busy={busy === 'connectCore'} disabled={Boolean(otherManager) && !managing} onChange={(sourceManager) => void run('connectCore', () => save({ inputs: { ...inputs, beolink: { ...beolink, sourceManager } } }))} />}
+        />
+      )}
       <Row name="Bluetooth" note={bluetooth?.enabled ? t('roomSetup.bluetoothOn') : t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} onOpen={() => open('bluetooth')} />
-      <Said text={said && ['airplay', 'spotify', 'dlna', 'beolink'].includes(said.what) ? said.text : null} />
+      <Said text={said && ['airplay', 'spotify', 'dlna', 'beolink', 'connectCore'].includes(said.what) ? said.text : null} />
         </>
       )}
 

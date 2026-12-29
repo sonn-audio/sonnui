@@ -748,6 +748,11 @@ export class ApiClient {
     return (await this.admin<{ sources?: boolean }>('GET', '/beolink/status')).sources === true;
   }
 
+  /** The room that shows a CD changer in the Bang & Olufsen app, and whether it cannot as the ports for it are taken. */
+  async beolinkSourceManager(): Promise<{ zoneId: number; refused: boolean } | null> {
+    return (await this.admin<{ sourceManager?: { zoneId: number; refused: boolean } | null }>('GET', '/beolink/status')).sourceManager ?? null;
+  }
+
   async shareOverBeolink(sources: boolean): Promise<void> {
     await this.admin('POST', '/beolink/config', { sources });
   }
@@ -1536,7 +1541,7 @@ export type RoomInputs = {
   spotify?: { enabled: boolean; [key: string]: unknown } | null | undefined;
   dlna?: { enabled: boolean; publishName?: string | undefined } | null | undefined;
   /** B&O products can take the room along, and the B&O app can add it. */
-  beolink?: { enabled: boolean } | null | undefined;
+  beolink?: { enabled: boolean; sourceManager?: boolean | undefined } | null | undefined;
   bluetooth?: RoomBluetooth | null | undefined;
   beoremote?: RoomRemote | null | undefined;
   [key: string]: unknown;
@@ -1757,6 +1762,8 @@ export type LineIn = {
   metadataEnabled?: boolean | undefined;
   /** Gear that takes commands: started when picked, stopped when the room moves on. */
   controllable?: boolean | undefined;
+  /** Gear that takes commands and has six discs to choose from. */
+  discs?: boolean | undefined;
   /** The room it starts in by itself when sound comes in. */
   autoPlayZoneId?: number | undefined;
   source: {
