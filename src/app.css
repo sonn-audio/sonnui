@@ -2330,6 +2330,12 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   padding-top: 6px;
 }
 
+/* The one that plays is no button, but not dimmed for it. */
+.cx-root .cx-chg-line .cx-chg-place:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
 .cx-root .cx-chg-line .cx-chg-disc {
   width: var(--disc);
   opacity: 0.62;
