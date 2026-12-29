@@ -30,7 +30,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { Changer, DiscSongs, useDiscs } from '@/art/Changer';
+import { Changer, DiscsInside, DiscSongs, useDiscs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -442,8 +442,8 @@ export function wireLabel(cur: Cur): string {
 // --- desktop ----------------------------------------------------------------
 
 /** The lists under the record, in the order their words stand. */
-type FootList = 'disc' | 'next' | 'radio' | 'earlier' | 'kept';
-const FOOT_LISTS: FootList[] = ['disc', 'next', 'radio', 'earlier', 'kept'];
+type FootList = 'disc' | 'changer' | 'next' | 'radio' | 'earlier' | 'kept';
+const FOOT_LISTS: FootList[] = ['disc', 'changer', 'next', 'radio', 'earlier', 'kept'];
 const FOOT_KEY = 'sonn.player.stageList';
 
 function heldFoot(): FootList | null {
@@ -563,7 +563,8 @@ export function Stage({
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
   const discs = useDiscs(api, music?.id, changer, cur.title);
   /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
-  const disc = changer && discs.find((one) => one.disc === changer.disc);
+  const disc = changer && discs.find((one) => one.disc === changer.disc && one.tracks.length > 0);
+  const [pointed, setPointed] = useState<number | null>(null);
   const ahead = !music?.track?.coverUrl && disc?.coverUrl ? disc.coverUrl : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
@@ -628,7 +629,7 @@ export function Stage({
   const hasRadio = cur.hasTrack && cur.isLive && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
   /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
-  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, kept: false, next: false, radio: false, earlier: false } : { disc: false, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
+  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
   const footHeld = heldFoot();
   const footShown: FootList | undefined =
     footPicked && lists.includes(footPicked)
@@ -665,7 +666,7 @@ export function Stage({
     <div
       className="cx-stage"
       data-spread={(cur.hasTrack && spread) || undefined}
-      data-changer={changer ? '' : undefined}
+      data-changer={changer ? (footShown === 'changer' ? 'inside' : '') : undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
@@ -1020,6 +1021,8 @@ export function Stage({
                 </div>
                 {footShown === 'disc' && disc ? (
                   <DiscSongs disc={disc} track={changer?.track ?? null} />
+                ) : footShown === 'changer' && changer ? (
+                  <DiscsInside changer={changer} discs={discs} onDisc={toDisc} onPoint={setPointed} />
                 ) : footShown === 'radio' && live ? (
                   <div className="cx-onradio-doors cx-list-turn" key="radio">
                     {live.doors.map((door) => (
@@ -1056,7 +1059,7 @@ export function Stage({
             )}
           </div>
         </div>
-        {changer && <Changer changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} />}
+        {changer && <Changer changer={changer} discs={discs} pointed={pointed} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
     </div>
   );

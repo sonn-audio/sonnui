@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ApiChanger, ApiDisc } from '@/api/types';
 import { formatTime } from '@/lib/format';
-import { mainTitle } from '@/lib/title';
+import { bareAlbum, mainTitle } from '@/lib/title';
 import { useT } from '@/i18n';
 
 /**
@@ -53,6 +53,38 @@ export function DiscSongs({ disc, track }: { disc: ApiDisc; track: number | null
           {song.duration > 0 && <span className="mono">{formatTime(song.duration)}</span>}
         </li>
       ))}
+    </ol>
+  );
+}
+
+/** What lies in the machine, as far as it was heard: a line for every place, and pressing one plays it. */
+export function DiscsInside({ changer, discs, onDisc, onPoint }: { changer: ApiChanger; discs: ApiDisc[]; onDisc: (disc: number) => Promise<void>; /** The line under the hand, for the machine to light its disc. */ onPoint: (disc: number | null) => void }) {
+  const t = useT();
+  useEffect(() => () => onPoint(null), [onPoint]);
+  return (
+    <ol className="cx-songs cx-inside">
+      {Array.from({ length: changer.discs }, (_, index) => {
+        const number = index + 1;
+        const disc = discs.find((one) => one.disc === number);
+        const here = number === changer.disc;
+        return (
+          <li key={number} data-on={here || undefined} aria-current={here || undefined}>
+            <button
+              type="button"
+              disabled={here}
+              title={t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number })}
+              onClick={() => void onDisc(number).catch(() => undefined)}
+              onPointerEnter={() => onPoint(number)}
+              onPointerLeave={() => onPoint(null)}
+            >
+              <span className="mono">{number}</span>
+              <span className="cx-inside-art" style={{ backgroundImage: disc?.coverUrl ? `url("${disc.coverUrl}")` : undefined }} aria-hidden="true" />
+              {disc ? <span className="cx-songs-name">{bareAlbum(disc.album)}</span> : <span className="cx-songs-name cx-inside-none">{t('stage.changer.unheard')}</span>}
+              <span className="cx-inside-artist">{disc?.artist}</span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -128,7 +160,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, pointed, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; pointed: number | null; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -164,7 +196,7 @@ export function Changer({ changer, discs, playing, onDisc }: { changer: ApiChang
             type="button"
             className="cx-chg-disc"
             key={number}
-            data-asked={number === asked || undefined}
+            data-asked={number === asked || (number === pointed && !here) || undefined}
             style={{ top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
             aria-current={here || undefined}
             aria-label={label}

@@ -2097,6 +2097,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-meta {
+  position: relative;
   width: min(400px, 29vw);
 }
 
@@ -2204,8 +2205,12 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-foot {
-  /* On the sleeve's lower edge, whatever the lines above it have to say. */
-  margin-top: auto;
+  /* On the sleeve's lower edge, whatever the lines above it say and however long the list is. */
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin-top: 0;
 }
 
 /* The songs of its disc: type on black, the one that plays in white. */
@@ -2252,13 +2257,69 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   white-space: nowrap;
 }
 
+/* The album is the lit line of that list, so it is not said above it as well. */
+.cx-root:not([data-idle]) .cx-stage[data-changer='inside'] .cx-albumrow,
+.cx-root:not([data-idle]) .cx-stage[data-changer='inside'] .cx-title-tags {
+  visibility: hidden;
+}
+
+/* All six places: closer together, each with its sleeve. */
+.cx-songs.cx-inside li {
+  display: block;
+  padding: 0;
+}
+
+.cx-root .cx-inside button {
+  display: grid;
+  grid-template-columns: 28px 38px minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  width: 100%;
+  height: 31px;
+  text-align: left;
+  color: inherit;
+  opacity: 1;
+}
+
+.cx-inside-art {
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 4%) center / cover;
+}
+
+.cx-inside-artist {
+  overflow: hidden;
+  max-width: 150px;
+  padding-left: 16px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t5);
+}
+
+.cx-inside-none {
+  color: var(--t6);
+}
+
+@media (hover: hover) {
+  .cx-root .cx-inside button:not(:disabled):hover {
+    color: var(--t1);
+  }
+}
+
 @media (max-height: 820px) {
-  .cx-songs li:nth-child(n + 4) {
+  .cx-root .cx-inside button {
+    height: 28px;
+  }
+}
+
+@media (max-height: 820px) {
+  .cx-songs:not(.cx-inside) li:nth-child(n + 4) {
     display: none;
   }
 
-  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-foot {
-    padding-top: 24px;
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-title-tags {
+    display: none;
   }
 }
 

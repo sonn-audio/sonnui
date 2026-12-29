@@ -15,7 +15,8 @@
   },
   "changer": {
     "disc": "",
-    "play": ""
+    "play": "",
+    "unheard": ""
   },
   "showRemaining": "",
   "showLength": "",
@@ -34,6 +35,7 @@
     "nextCount": "",
     "radio": "",
     "disc": "",
+    "changer": "",
     "earlier": "",
     "kept": "",
     "all": "",
