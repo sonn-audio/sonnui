@@ -1395,6 +1395,8 @@ export function MobileStage({
           </div>
         )}
         {cur.isLive && !music?.source?.changer && <Live />}
+        {/* On its way to a disc there is no time yet; its line keeps its place, or the sleeve would move. */}
+        {!cur.showBar && music?.source?.changer && <div className="cx-np-prog" data-none aria-hidden="true" />}
 
         <Transport cur={cur} size="phone" />
 

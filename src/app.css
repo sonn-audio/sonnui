@@ -6382,6 +6382,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   font-variant-numeric: tabular-nums;
 }
 
+.cx-np-prog[data-none] {
+  height: 32px;
+}
+
 .cx-np-prog .cx-bar {
   flex: 1;
   height: 32px;
