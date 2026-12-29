@@ -92,49 +92,35 @@ export function useNamed(): boolean {
   return named;
 }
 
-/** The songs of the disc that plays, all of them, in the rows of an album's page. It turns along with the music. */
+/**
+ * The songs of the disc that plays, all of them, in the rows of what comes next on any other record: a
+ * number stands where the sleeve would, as they share the one beside them. It turns along with the music.
+ */
 export function DiscSongs({ disc, track, playing }: { disc: ApiDisc; track: number | null; playing: boolean }) {
-  const t = useT();
   const list = useRef<HTMLOListElement>(null);
-  /** Whether there is more above and below, for the edge to fade there. */
-  const [more, setMore] = useState({ above: false, below: false });
-  const look = (): void => {
-    const at = list.current;
-    if (at) {
-      const next = { above: at.scrollTop > 2, below: at.scrollTop + at.clientHeight < at.scrollHeight - 2 };
-      setMore((was) => (was.above === next.above && was.below === next.below ? was : next));
-    }
-  };
   const shown = useRef<number | null>(null);
   useEffect(() => {
-    const at = list.current;
-    const row = at?.querySelector<HTMLElement>('[data-playing]');
-    if (at) {
-      /* The one before it stays in sight. Only another song moves the list, so it can be read in peace. */
-      const top = row ? row.offsetTop - row.offsetHeight : 0;
-      const calm = shown.current !== disc.disc || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      at.scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
-      shown.current = disc.disc;
-    }
-    look();
+    const row = list.current?.querySelector<HTMLElement>('[data-playing]');
+    /* The one before it stays in sight. Only another song moves the list, so it can be read in peace. */
+    const top = row ? row.offsetTop - row.offsetHeight : 0;
+    const calm = shown.current !== disc.disc || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.current?.scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+    shown.current = disc.disc;
   }, [disc.disc, disc.tracks.length, track]);
-  useEffect(() => {
-    window.addEventListener('resize', look);
-    return () => window.removeEventListener('resize', look);
-  }, []);
   return (
-    <ol className="cx-trows cx-songs-all" ref={list} onScroll={look} aria-label={t('stage.foot.disc')} data-above={more.above || undefined} data-below={more.below || undefined}>
-      {disc.tracks.map((song) => (
-        <li className="cx-trow" key={song.track} data-playing={song.track === track || undefined} aria-current={song.track === track || undefined}>
-          <span className="cx-trow-main">
-            <span className="cx-tidx mono">{song.track === track ? <Bars still={!playing} /> : song.track}</span>
-            <span className="cx-tmeta">
-              <span className="cx-ttitle">{mainTitle(song.title)}</span>
+    <ol className="cx-disc-songs cx-list-turn" ref={list} key={disc.disc}>
+      {disc.tracks.map((song) => {
+        const here = song.track === track;
+        return (
+          <li className="cx-upnext-item" key={song.track} data-playing={here || undefined} aria-current={here || undefined}>
+            <span className="cx-disc-no mono">{here ? <Bars still={!playing} /> : song.track}</span>
+            <span className="cx-upnext-txt">
+              <span className="cx-upnext-title">{mainTitle(song.title)}</span>
             </span>
-          </span>
-          <span className="cx-tdur mono">{song.duration > 0 ? formatTime(song.duration) : null}</span>
-        </li>
-      ))}
+            {song.duration > 0 && <span className="cx-upnext-dur mono">{formatTime(song.duration)}</span>}
+          </li>
+        );
+      })}
     </ol>
   );
 }

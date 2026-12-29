@@ -12,6 +12,7 @@
     "nextCount": "up next · {count}",
     "radio": "on radio",
     "disc": "on this cd",
+    "discCount": "on this cd · {count}",
     "changer": "in the changer",
     "earlier": "earlier",
     "kept": "favourites",

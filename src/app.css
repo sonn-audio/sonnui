@@ -2219,7 +2219,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 @media (min-width: 1200px) {
   .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-meta {
-    width: min(400px, 24.5vw);
+    width: min(520px, 24.5vw + max(0px, (100vw - 1280px) * 0.28));
   }
 }
 
@@ -2300,74 +2300,72 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: none;
 }
 
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-foot {
-  /* On the sleeve's lower edge, whatever the lines above it say and however long the list is. */
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  margin-top: 0;
-}
-
-/* The album is the lit line of that list, so it is not said above it as well. */
-.cx-root:not([data-idle]) .cx-stage[data-changer='inside'] .cx-albumrow,
-.cx-root:not([data-idle]) .cx-stage[data-changer='inside'] .cx-title-tags {
-  visibility: hidden;
-}
-
 /*
- * The whole running order in the rows of an album's page, closer together, down to the sleeve's lower
- * edge. It starts under the longest name the lines above can have, so it stays where it is from one song
- * to the next. What does not fit is a scroll away.
+ * The running order: whole rows, as high together as the rows of what comes next. What does not fit is a
+ * scroll away, row by row.
  */
-.cx-root .cx-songs-all {
-  --above: 0px;
-  --below: 0px;
+.cx-disc-songs {
   position: relative;
-  height: max(108px, calc(var(--cx-cover-size) - 270px));
-  margin: 0 -14px;
-  padding: 0 14px;
+  height: 288px;
+  margin: 0;
+  padding: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
   list-style: none;
   scrollbar-width: none;
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
 }
 
-.cx-songs-all::-webkit-scrollbar {
+/* Kept for a disc whose songs are not known, or the name would move when the machine goes there. */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-foot {
+  min-height: var(--foot, 364px);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-artistrow {
+  min-height: 32px;
+}
+
+.cx-disc-songs::-webkit-scrollbar {
   display: none;
 }
 
-.cx-songs-all[data-above] {
-  --above: 30px;
+.cx-root .cx-disc-songs .cx-upnext-item {
+  box-sizing: border-box;
+  height: 48px;
+  scroll-snap-align: start;
 }
 
-.cx-songs-all[data-below] {
-  --below: 30px;
+.cx-disc-no {
+  flex: none;
+  width: 20px;
+  font-size: 11px;
+  color: var(--t6);
 }
 
-.cx-songs-all .cx-trow-main {
-  min-height: 34px;
-  padding: 0;
+.cx-disc-songs [data-playing] .cx-upnext-title {
+  color: var(--t1);
 }
 
-/* Nothing to press: the machine is sent to a disc, not to a song. */
-.cx-root .cx-songs-all .cx-trow:hover {
-  background: none;
+@media (max-height: 820px) {
+  .cx-disc-songs {
+    height: 144px;
+  }
+
+  .cx-stage[data-changer] {
+    --foot: 206px;
+  }
 }
 
-.cx-root:not([data-idle]) .cx-stage[data-changer] .cx-title-tags {
-  display: none;
-}
-
-/* The room, the machine and the verdict on one line; the figure is a press away. */
+/* The room, the machine and the verdict on one line; where that is too long, the figure is a press away. */
 .cx-root .cx-stage[data-changer] .cx-eyebrow,
 .cx-root .cx-stage[data-changer] .cx-eyebrow-src {
   white-space: nowrap;
 }
 
-.cx-root .cx-stage[data-changer] .cx-wire[data-ok] b {
-  display: none;
+@media (max-width: 1599px) {
+  .cx-root .cx-stage[data-changer] .cx-wire[data-ok] b {
+    display: none;
+  }
 }
 
 @media (max-width: 1400px) {

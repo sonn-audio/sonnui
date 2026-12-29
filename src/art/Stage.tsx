@@ -647,6 +647,12 @@ export function Stage({
           : footHeld && lists.includes(footHeld)
             ? footHeld
             : lists[0];
+  const footWord = (list: FootList): string =>
+    list === 'next' && upNextTotal > 0
+      ? t('stage.foot.nextCount', { count: upNextTotal })
+      : list === 'disc' && disc
+        ? t('stage.foot.discCount', { count: disc.tracks.length })
+        : t(`stage.foot.${list}`);
   const pickFoot = (list: FootList): void => {
     setFootPicked(list);
     if (list === 'earlier' || list === 'kept') {
@@ -670,7 +676,7 @@ export function Stage({
     <div
       className="cx-stage"
       data-spread={(cur.hasTrack && spread) || undefined}
-      data-changer={changer ? (footShown === 'changer' ? 'inside' : '') : undefined}
+      data-changer={changer ? '' : undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
@@ -1002,13 +1008,13 @@ export function Stage({
                           aria-pressed={list === footShown}
                           onClick={() => pickFoot(list)}
                         >
-                          {list === 'next' && upNextTotal > 0 ? t('stage.foot.nextCount', { count: upNextTotal }) : t(`stage.foot.${list}`)}
+                          {footWord(list)}
                         </button>
                       ))}
                     </span>
                   ) : (
                     <span className="cx-upnext-lbl mono">
-                      {footShown === 'next' && upNextTotal > 0 ? t('stage.foot.nextCount', { count: upNextTotal }) : t(`stage.foot.${footShown}`)}
+                      {footWord(footShown)}
                     </span>
                   )}
                   {footShown === 'next' && upNext.length > 0 && (
