@@ -14,6 +14,7 @@
   "rooms": "rooms",
   "noRoomsLately": "no rooms · played lately",
   "library": "Library",
+  "from": { "speaker": "speaker", "linein": "line-in", "radio": "radio" },
   "paused": "paused",
   "off": "Off",
   "quiet": "Quiet",

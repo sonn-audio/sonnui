@@ -22,6 +22,11 @@
   "rooms": "",
   "noRoomsLately": "",
   "library": "",
+  "from": {
+    "speaker": "",
+    "linein": "",
+    "radio": ""
+  },
   "paused": "",
   "off": "",
   "quiet": "",

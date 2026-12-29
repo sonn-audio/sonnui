@@ -22,12 +22,17 @@ export function isOutside(zone: ApiZoneState | null | undefined): boolean {
   return zone?.source?.kind === 'external';
 }
 
+/** The speaker's system by its maker's name; null for a source of ours and for a system without a name here. */
+export function systemOf(zone: ApiZoneState | null | undefined): string | null {
+  return (isOutside(zone) && SYSTEMS[zone?.source?.system ?? '']) || null;
+}
+
 /** Where the sound comes from, for the line an artist would stand on; null for a source of ours. */
 export function outsideLine(zone: ApiZoneState | null | undefined): string | null {
   if (!isOutside(zone)) {
     return null;
   }
-  const system = SYSTEMS[zone?.source?.system ?? ''];
+  const system = systemOf(zone);
   return system ? t('outside.lineWith', { system }) : t('outside.line');
 }
 
