@@ -3267,6 +3267,12 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   line-height: 1.02;
 }
 
+/* So close together, the last line needs more under it for a g; the lines below stay where they are. */
+.cx-root[data-shell] .cx-titlebox .cx-title {
+  padding-bottom: 0.18em;
+  margin-bottom: -0.12em;
+}
+
 .cx-root[data-shell] .cx-artist {
   font-size: 19px;
   font-weight: 400;

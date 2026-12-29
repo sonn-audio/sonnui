@@ -20,6 +20,20 @@ import type { Cur } from '@/art/useCur';
 import { useT } from '@/i18n';
 
 /**
+ * A disc by its main artist. The server names one only when all songs share it, and one song with a guest
+ * left the whole disc without; a compilation, where nobody has more than half, still has none.
+ */
+function signed(disc: ApiDisc): ApiDisc {
+  if (disc.artist) {
+    return disc;
+  }
+  const songs = new Map<string, number>();
+  disc.tracks.forEach(({ artist }) => songs.set(artist, (songs.get(artist) ?? 0) + 1));
+  const [most] = [...songs].sort((a, b) => b[1] - a[1]);
+  return most && most[1] > disc.tracks.length / 2 ? { ...disc, artist: most[0] } : disc;
+}
+
+/**
  * What the server knows to be on the discs. It learns while they play, so it is asked again whenever
  * the machine moves on or a song gets its name.
  */
@@ -33,7 +47,7 @@ export function useDiscs(api: ApiClient, zoneId: number | undefined, changer: Ap
     }
     let live = true;
     /* Without an answer the page stands without the list. */
-    api.getDiscs(zoneId).then((found) => live && setDiscs(found), () => undefined);
+    api.getDiscs(zoneId).then((found) => live && setDiscs(found.map(signed)), () => undefined);
     return () => {
       live = false;
     };
