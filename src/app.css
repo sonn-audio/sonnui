@@ -3147,14 +3147,14 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 /*
  * Colour is sound, on Home and at rest: a room that plays throws the light of its sleeve on the wall
- * behind it, one that is held has lost its colour until it is pointed at.
+ * behind it, one that is held has lost half its colour until it is pointed at.
  */
 .cx-home-room:not([data-on], [data-quiet]) .cx-home-room-cov {
-  opacity: 0.45;
+  opacity: 0.52;
 }
 
 :is(.cx-home-house, .cx-gallery) > :not([data-on], [data-quiet]) > :is(.cx-home-room-cov, .cx-gal-cov) {
-  filter: grayscale(0.9);
+  filter: grayscale(0.5);
 }
 
 .cx-home-house > .cx-home-room:not([data-on], [data-quiet]):hover > .cx-home-room-cov {
@@ -6610,7 +6610,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 /* Colour is sound here too; see `.cx-home-house`. */
 .cx-hroom[data-held] .cx-hroom-cov {
   opacity: 0.55;
-  filter: grayscale(0.9);
+  filter: grayscale(0.5);
 }
 
 .cx-hroom[data-quiet] .cx-hroom-cov {
