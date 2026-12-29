@@ -23,12 +23,9 @@
     }
   },
   "installedRestart": "",
-  "componentNow": "",
-  "componentRestart": "",
   "restartSupervised": "",
   "restartManual": "",
   "update": "",
-  "done": "",
   "cancel": "",
   "feedSilent": "",
   "lookingHead": "",
@@ -46,7 +43,6 @@
   "speakers": "",
   "updatingIdle": "",
   "speakersAsk": "",
-  "updateSpeakers": "",
   "packages": {
     "one": "",
     "other": ""
@@ -79,16 +75,22 @@
     "one": "",
     "other": ""
   },
-  "newest": "",
-  "runsNow": "",
   "instead": "",
   "whatChanged": "",
-  "updateNow": "",
   "installs": "",
   "forServer": "",
   "forSpeakers": "",
   "forComponents": {
     "one": "",
     "other": ""
-  }
+  },
+  "updateAll": "",
+  "upToDate": "",
+  "readyOne": "",
+  "restartToFinish": "",
+  "updatingOne": "",
+  "onlyThis": "",
+  "componentsFor": "",
+  "componentsWithCore": "",
+  "parts": ""
 }

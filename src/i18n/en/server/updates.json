@@ -23,12 +23,9 @@
     }
   },
   "installedRestart": "Installed. Restart the Sonn service to load it.",
-  "componentNow": "{name} is now {version}.",
-  "componentRestart": "{name} is now {version}. Restart the Sonn service to load it.",
-  "restartSupervised": "Sonn restarts into it, and the music stops for a moment.",
+  "restartSupervised": "Sonn restarts, and the music stops for a moment.",
   "restartManual": "Restart the Sonn service afterwards to load it.",
   "update": "Update",
-  "done": "Done",
   "cancel": "Cancel",
   "feedSilent": "The release feed did not answer",
   "lookingHead": "Looking for updates",
@@ -36,8 +33,8 @@
   "versionsTitle": "Server versions",
   "versionsLead": "Any published version can be installed, newer or older. An older one may not understand settings a newer one saved.",
   "componentsTitle": "Components",
-  "componentsLead": "Add-ons the server runs on, each updated on its own.",
-  "serverCore": "Server core",
+  "componentsLead": "What the server speaks to your speakers and apps with, each with a version of its own.",
+  "serverCore": "Server",
   "coreFailed": "{failed} was installed but did not start, so the server runs {running} again.",
   "otherVersions": "Other versions",
   "otherVersionsDesc": "install any published version, newer or older",
@@ -45,8 +42,7 @@
   "sonnUiAsk": "This page starts again with it; the music plays on.",
   "speakers": "Speakers",
   "updatingIdle": "Updating once idle",
-  "speakersAsk": "Each speaker takes it when it is not playing.",
-  "updateSpeakers": "Update speakers",
+  "speakersAsk": "Each speaker updates once it is not playing.",
   "packages": {
     "one": "{count} package",
     "other": "{count} packages"
@@ -76,19 +72,25 @@
     "other": "Show all {count} versions"
   },
   "ready": {
-    "one": "{count} update ready",
-    "other": "{count} updates ready"
+    "one": "{count} update is ready.",
+    "other": "{count} updates are ready."
   },
-  "newest": "The newest there is. Nothing to update.",
-  "runsNow": "Running now",
   "instead": "you run {version}",
   "whatChanged": "what changed",
-  "updateNow": "Update now",
   "installs": "This installs {version}. {restart}",
   "forServer": "the server",
   "forSpeakers": "the speakers",
   "forComponents": {
     "one": "{count} component",
     "other": "{count} components"
-  }
+  },
+  "updateAll": "Update all",
+  "upToDate": "Up to date.",
+  "readyOne": "{name} {version} is ready.",
+  "restartToFinish": "Restart to finish.",
+  "updatingOne": "updating",
+  "onlyThis": "update only this",
+  "componentsFor": "newer for {what}",
+  "componentsWithCore": "the newer ones come with the server",
+  "parts": "Parts"
 }

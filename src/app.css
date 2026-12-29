@@ -3668,49 +3668,49 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   outline: none;
 }
 
-/* What is ready, large: the new version, the one it takes the place of, and the button on its line. */
-.cx-upd-ready {
-  padding: 4px 0 28px;
-  border-bottom: 1px solid var(--hair);
-}
-
-.cx-upd-ready + .cx-upd-ready {
-  padding-top: 26px;
-}
-
-.cx-upd-ready-line {
+/* What taking it does, and beside it the button that does it. */
+.cx-upd-does {
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px 24px;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.cx-upd-large {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
+  gap: 14px 32px;
   align-items: baseline;
-  margin: 12px 0 8px;
-  font-family: var(--font-display);
-  font-size: 40px;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+
+.cx-upd-does > p {
+  max-width: 44ch;
+  margin: 0;
+  font-size: 15px;
   font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 23px;
+  color: var(--t4);
+}
+
+/* On a phone the button stands under the words, where the thumb is. */
+@media (max-width: 560px) {
+  .cx-upd-does {
+    flex-direction: column;
+  }
+}
+
+/* The version that is ready, in the column of those that run. */
+.cx-root .cx-upd-next {
+  font-weight: 400;
   color: var(--t1);
 }
 
-.cx-upd-large > i {
-  font-size: 22px;
-  font-style: normal;
-  letter-spacing: -0.01em;
+/* The way to take one part and leave the rest, in its own line. */
+.cx-root .cx-upd-only {
+  padding: 0;
+  font: inherit;
   color: var(--t3);
+  text-decoration: underline;
+  text-decoration-color: var(--hair);
+  text-underline-offset: 3px;
 }
 
-.cx-upd-from {
-  font-size: 13.5px;
-  font-weight: 300;
-  color: var(--t4);
+.cx-root .cx-upd-only:hover:not(:disabled) {
+  color: var(--t1);
 }
 
 /* How many updates are ready, at the word that leads to them: a figure in white, raised. */

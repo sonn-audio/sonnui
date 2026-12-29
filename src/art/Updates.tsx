@@ -1,14 +1,19 @@
 /**
- * Updates: what is newer, the way to it, and what runs here.
+ * Updates: whether there is anything newer, the one button for it, and what runs here.
  *
- * Opened from Server, in the settings panel. First what is ready, each large by its new version, with
- * the one it takes the place of and its button; nothing ready, the version that runs, as large. Under
- * it every part with its version, and the page of all the core's versions (any can be installed,
- * newer or older). The admin UI is left out: it is the old interface, kept only as a fallback, and
- * Sonn UI took its place.
+ * Opened from Server, in the settings panel, whose title is the verdict: what is ready, or that all is
+ * up to date. Under it what taking it does, and beside that the button, which takes
+ * all of it at once: one press, one restart. Under that every part with its version; one with a
+ * newer one ready shows that, the one it takes the place of, and a way to take it alone.
  *
- * Every update asks first, under its row, with what it does. One that restarts the server, or changes
- * this UI, then starts the player again (`Updating`).
+ * The server's components come with the server, so while a newer server is ready they are not
+ * offered beside it. They go by what they are for (`Snapcast`), not by their package.
+ *
+ * Any published version of the core can be installed, newer or older, from a page of its own, which
+ * asks first. The admin UI is left out: it is the old interface, kept only as a fallback, and Sonn UI
+ * took its place.
+ *
+ * An update that restarts the server, or changes this UI, then starts the player again (`Updating`).
  *
  * How many there are is known to the whole player (`UpdatesProvider`), so an admin sees it at the
  * word Server from anywhere.
@@ -41,6 +46,28 @@ function notesOf(repo: string, version: string | null | undefined): string | nul
 
 // --- what stands where ---------------------------------------------------------
 
+/** What the server's components are for, by the names those go by. */
+const COMPONENT_NAMES: Record<string, string> = {
+  'node-airplay': 'AirPlay',
+  'node-beolink': 'BeoLink',
+  'node-googlecast': 'Google Cast',
+  'node-jellyfin': 'Jellyfin',
+  'node-sendspin': 'Sendspin',
+  'node-slimproto': 'Squeezelite',
+  'node-snapcast': 'Snapcast',
+  'node-sonos': 'Sonos',
+  'node-upnp': 'DLNA',
+};
+
+/** A component by what it is for, else its package without who publishes it. */
+function componentName(name: string): string {
+  const bare = name.replace(/^@[^/]+\//, '');
+  return COMPONENT_NAMES[bare] ?? bare;
+}
+
+/** A part with a newer version ready. `component` is its package, for one of the server's components. */
+type ReadyPart = { id: string; kind: 'core' | 'sonnUi' | 'speakers' | 'component'; component?: string; next: string; now: string | null };
+
 type Component = { name: string; installed: string | null; latest: string | null; behind: boolean };
 
 /** Every part, as the server and its release feed say it stands. */
@@ -70,21 +97,25 @@ function standing(info: ServerInfo | null, found: LatestVersions | null, devBuil
       const newest = latest?.components[name] ?? null;
       return { name, installed, latest: newest, behind: Boolean(installed && newest && compareVersions(installed, newest) < 0) };
     })
-    .sort((a, b) => (a.behind === b.behind ? a.name.localeCompare(b.name) : a.behind ? -1 : 1));
+    .sort((a, b) => (a.behind === b.behind ? componentName(a.name).localeCompare(componentName(b.name)) : a.behind ? -1 : 1));
   const sonnUiBehind = sonnUi.behind && !sonnUi.needs && Boolean(latest?.sonnUi || latest?.sonnUiPrerelease);
-  const count =
-    (coreBehind ? 1 : 0) + (sonnUiBehind ? 1 : 0) + (speakersBehind ? 1 : 0) + components.filter((c) => c.behind).length;
+  const ready: ReadyPart[] = [
+    ...(coreBehind && coreTarget ? [{ id: 'core', kind: 'core' as const, next: coreTarget, now: core }] : []),
+    ...(sonnUiBehind && sonnUi.latest ? [{ id: 'sonnUi', kind: 'sonnUi' as const, next: sonnUi.latest, now: info?.sonnUi?.installed ?? null }] : []),
+    ...(speakersBehind && speakersTarget ? [{ id: 'speakers', kind: 'speakers' as const, next: speakersTarget, now: speakers }] : []),
+    ...(coreBehind ? [] : components)
+      .filter((c) => c.behind)
+      .map((c) => ({ id: `component:${c.name}`, kind: 'component' as const, component: c.name, next: c.latest ?? '', now: c.installed })),
+  ];
   return {
     core,
     channel: latest?.coreChannel ?? info?.buildChannel ?? null,
-    coreTarget,
     coreBehind,
-    sonnUi: { ...sonnUi, behind: sonnUiBehind },
+    sonnUi,
     speakers,
-    speakersTarget,
-    speakersBehind,
     components,
-    count,
+    ready,
+    count: ready.length,
   };
 }
 
@@ -190,14 +221,14 @@ export function UpdateFigure() {
 
 /** What there are updates for, for the sentence that says so. */
 export function readyNames({ stand }: Updates): string[] {
-  const components = stand.components.filter((c) => c.behind).length;
-  return [
-    ...(stand.coreBehind ? [t('updates.forServer')] : []),
-    ...(stand.sonnUi.behind ? ['Sonn UI'] : []),
-    ...(stand.speakersBehind ? [t('updates.forSpeakers')] : []),
-    ...(components > 0 ? [t('updates.forComponents', { count: components })] : []),
-  ];
+  const components = stand.ready.filter((part) => part.kind === 'component');
+  const named = components.length > NAMED ? [t('updates.forComponents', { count: components.length })] : components.map((part) => componentName(part.component ?? ''));
+  const words = { core: t('updates.forServer'), sonnUi: 'Sonn UI', speakers: t('updates.forSpeakers') };
+  return [...stand.ready.flatMap((part) => (part.kind === 'component' ? [] : [words[part.kind]])), ...named];
 }
+
+/** Up to how many components a sentence names; more are counted. */
+const NAMED = 2;
 
 /** When a dev build was made, as it is told apart from another. */
 function builtWords(built: Date): string {
@@ -228,9 +259,6 @@ function ago(iso: string | null): string {
   return t('updates.checked.days', { count: Math.round(hours / 24) });
 }
 
-/** A component without who publishes it: `node-airplay`, not `@sonn-audio/node-airplay`. */
-const bareName = (name: string): string => name.replace(/^@[^/]+\//, '');
-
 const v = (version: string | null | undefined): string => (version ? `v${version.replace(/^v/i, '')}` : '—');
 
 // --- the dialog ----------------------------------------------------------------
@@ -253,87 +281,113 @@ export function UpdatesDialog({
   const t = useT();
   const { stand, found } = updates;
   const supervised = info?.restartSupervised === true;
-  /* The part whose update is being asked about, under its row; and the one being done. */
-  const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [done, setDone] = useState<Record<string, string>>({});
-  const [said, setSaid] = useState<{ part: string; text: string } | null>(null);
+  /* Installed, and waiting for a restart nobody here can give: what to do about it. */
+  const [waits, setWaits] = useState<string | null>(null);
+  /* The speakers were told; each takes it once it is quiet. */
+  const [told, setTold] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
   const [page, setPage] = useState<'main' | 'versions' | 'components'>('main');
   const startAgain = useStartAgain();
 
-  const run = async (part: string, does: () => Promise<string>): Promise<void> => {
-    setBusy(part);
+  /**
+   * Takes these parts, all in one go: what starts nothing again first, the server last, so that
+   * there is one restart and it comes after everything else is in.
+   */
+  const take = async (parts: ReadyPart[], as: string): Promise<void> => {
+    const of = (kind: ReadyPart['kind']): ReadyPart | undefined => parts.find((part) => part.kind === kind);
+    const components = parts.flatMap((part) => (part.component ? [{ name: part.component, version: part.next }] : []));
+    setBusy(as);
     setSaid(null);
     try {
-      const result = await does();
-      setDone((was) => ({ ...was, [part]: result }));
-      setAsking(null);
+      const speakers = of('speakers');
+      if (speakers) {
+        await api.setSpeakersVersion(speakers.next);
+        setTold(true);
+      }
+      const sonnUi = of('sonnUi');
+      if (sonnUi) await api.updateSonnUi(v(sonnUi.next));
+      const core = of('core');
+      const result = core ? await api.updateCore(core.next) : components.length > 0 ? await api.updateComponents(components) : null;
+      if (result?.willRestart) {
+        startAgain({ ...(core ? { version: ('release' in result && result.release) || core.next } : { part: partsWord(components.map((c) => c.name)) }), restarts: true });
+        return;
+      }
+      if (result && result.restartRequired !== false) setWaits(t('updates.installedRestart'));
+      if (sonnUi) {
+        startAgain({ part: 'Sonn UI', restarts: false });
+        return;
+      }
       await readInfo();
     } catch (err) {
-      setSaid({ part, text: refused(err) });
+      setSaid(refused(err));
+      await readInfo();
     } finally {
       setBusy(null);
     }
   };
 
-  const updateCore = (release: string | null): Promise<void> =>
-    run('core', async () => {
-      const result = await api.updateCore(release ?? undefined);
-      if (result.willRestart) {
-        startAgain({ version: result.release ?? release ?? undefined, restarts: true });
-        return '';
-      }
-      return t('updates.installedRestart');
-    });
-
-  const updateComponent = (name: string, version: string): Promise<void> =>
-    run(`component:${name}`, async () => {
-      const result = await api.updateComponent(name, version);
-      const now = v(result.installed ?? version);
-      if (result.willRestart) {
-        startAgain({ part: bareName(name), restarts: true });
-        return '';
-      }
-      return t(result.restartRequired === false ? 'updates.componentNow' : 'updates.componentRestart', { name: bareName(name), version: now });
-    });
-
   const restartWords = t(supervised ? 'updates.restartSupervised' : 'updates.restartManual');
-  const ask = (part: string): void => {
-    setSaid(null);
-    setAsking((was) => (was === part ? null : part));
-  };
-  /* The word at a part's right: what it waits for, what can be done, or what was. */
-  const offer = (part: string): ReactNode =>
-    done[part] !== undefined ? (
-      <Word>{t('updates.done')}</Word>
-    ) : asking === part ? (
-      <Btn quiet onClick={() => ask(part)} disabled={busy === part}>
-        {t('updates.cancel')}
-      </Btn>
-    ) : (
-      <Btn go onClick={() => ask(part)} busy={busy === part} disabled={busy !== null && busy !== part}>
-        {t('updates.update')}
-      </Btn>
-    );
+  const ready = waits ? [] : stand.ready.filter((part) => !(part.kind === 'speakers' && told));
+  const readyOf = (id: string): ReadyPart | undefined => ready.find((part) => part.id === id);
+  /* What taking them does: a restart of the server says all there is to say, but for the speakers. */
+  const does = [
+    ready.some((part) => part.kind === 'core' || part.kind === 'component') ? restartWords : ready.some((part) => part.kind === 'sonnUi') ? t('updates.sonnUiAsk') : null,
+    ready.some((part) => part.kind === 'speakers') ? t('updates.speakersAsk') : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const nameOf = (part: ReadyPart): string =>
+    part.kind === 'core' ? 'Sonn' : part.kind === 'sonnUi' ? 'Sonn UI' : part.kind === 'speakers' ? t('updates.speakers') : componentName(part.component ?? '');
+  const only = ready.length === 1 ? ready[0] : undefined;
+  const verdict = waits
+    ? t('updates.restartToFinish')
+    : only
+      ? t('updates.readyOne', { name: nameOf(only), version: readVersion(only.next).number })
+      : ready.length > 1
+        ? t('updates.ready', { count: ready.length })
+        : found
+          ? t('updates.upToDate')
+          : t(updates.failed ? 'updates.feedSilent' : 'updates.lookingHead');
 
-  const installedComponents = stand.components.filter((c) => c.installed).length;
-  const headline = !found ? t(updates.failed ? 'updates.feedSilent' : 'updates.lookingHead') : ago(updates.checkedAt);
-  /* A part just updated stays where it was pressed, with what became of it. */
-  const ready = {
-    core: stand.coreBehind || done.core !== undefined,
-    sonnUi: stand.sonnUi.behind || done.sonnUi !== undefined,
-    speakers: stand.speakersBehind || done.speakers !== undefined,
+  /** Under a part's name: the version it runs, what the newer one changed, and a way to take it alone. */
+  const newer = (part: ReadyPart | undefined, repo?: string): ReactNode => {
+    if (!part) return undefined;
+    const notes = repo ? notesOf(repo, part.next) : null;
+    return (
+      <>
+        {part.now && t('updates.instead', { version: versionWords(part.now) })}
+        {notes && (
+          <>
+            {' · '}
+            <Notes href={notes}>{t('updates.whatChanged')}</Notes>
+          </>
+        )}
+        {ready.length > 1 && (
+          <>
+            {' · '}
+            <button type="button" className="cx-upd-only" disabled={busy !== null} onClick={() => void take([part], part.id)}>
+              {t(busy === part.id ? 'updates.updatingOne' : 'updates.onlyThis')}
+            </button>
+          </>
+        )}
+      </>
+    );
   };
-  const readyComponents = stand.components.filter((c) => c.behind || done[`component:${c.name}`] !== undefined);
+  /** A part's version, at the right: the newer one lit, else the one it runs. */
+  const version = (part: ReadyPart | undefined, runs: string | null | undefined, repo?: string): ReactNode =>
+    part ? <b className="cx-upd-next">{versionWords(part.next)}</b> : <Notes href={repo ? notesOf(repo, runs) : null}>{versionWords(runs)}</Notes>;
+
+  const behind = stand.components.filter((c) => c.behind);
+  const installedComponents = stand.components.filter((c) => c.installed).length;
   const failed = info?.coreUpdateFailed && <p className="cx-set-say">{t('updates.coreFailed', { failed: versionWords(info.coreUpdateFailed), running: versionWords(stand.core) })}</p>;
-  const any = ready.core || ready.sonnUi || ready.speakers || readyComponents.length > 0;
   return (
     <SettingsPanel
       open={open}
       onClose={onClose}
       label={t('updates.title')}
-      title={t('updates.title')}
-      sub={headline}
+      title={page === 'main' ? verdict : t('updates.title')}
+      sub={ago(updates.checkedAt)}
       acts={
         <Btn quiet onClick={() => void updates.check(true)} busy={updates.checking}>
           {t('updates.checkNow')}
@@ -349,112 +403,71 @@ export function UpdatesDialog({
               showDev={updates.showDev}
               chooseDev={updates.chooseDev}
               restartWords={restartWords}
-              install={(version) => updateCore(version)}
+              install={(chosen) => take([{ id: 'core', kind: 'core', next: chosen, now: stand.core }], 'core')}
               busy={busy === 'core'}
             />
-            {done.core && <p className="cx-set-say">{done.core}</p>}
-            <Said text={said?.part === 'core' ? said.text : null} />
+            {waits && <p className="cx-set-say">{waits}</p>}
+            <Said text={said} />
           </SubPage>
         ) : page === 'components' ? (
           <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={t('updates.componentsTitle')} lead={t('updates.componentsLead')}>
-            {stand.components.map((c) => (
-              <Item key={c.name} name={bareName(c.name)} value={c.installed ? versionWords(c.installed) : t('updates.none')} />
-            ))}
+            {stand.components.map((c) => {
+              const part = readyOf(`component:${c.name}`);
+              return (
+                <Item
+                  key={c.name}
+                  name={componentName(c.name)}
+                  desc={newer(part)}
+                  value={part || c.installed ? version(part, c.installed) : t('updates.none')}
+                  title={c.name}
+                />
+              );
+            })}
+            <Said text={said} />
           </SubPage>
         ) : (
           <>
-            {any ? (
-              <>
-                {ready.core && (
-                  <Ready name={t('updates.serverCore')} next={stand.coreTarget} now={stand.core} repo={REPOS.core} done={done.core !== undefined} act={offer('core')}>
-                    {failed}
-                    {asking === 'core' && <Ask text={restartWords} go={t('updates.updateNow')} busy={busy === 'core'} onGo={() => void updateCore(stand.coreTarget)} />}
-                    {done.core && <p className="cx-set-say">{done.core}</p>}
-                    <Said text={said?.part === 'core' ? said.text : null} />
-                  </Ready>
+            {(waits || ready.length > 0) && (
+              <div className="cx-upd-does">
+                <p>{waits ?? (busy ? t('updates.updating') : does)}</p>
+                {ready.length > 0 && (
+                  <Btn go onClick={() => void take(ready, 'all')} busy={busy === 'all'} disabled={busy !== null}>
+                    {t(only ? 'updates.update' : 'updates.updateAll')}
+                  </Btn>
                 )}
-                {ready.sonnUi && (
-                  <Ready name="Sonn UI" next={stand.sonnUi.latest} now={info?.sonnUi?.installed ?? null} repo={REPOS.sonnUi} done={done.sonnUi !== undefined} act={offer('sonnUi')}>
-                    {asking === 'sonnUi' && (
-                      <Ask
-                        text={t('updates.sonnUiAsk')}
-                        go={t('updates.updateNow')}
-                        busy={busy === 'sonnUi'}
-                        onGo={() =>
-                          void run('sonnUi', async () => {
-                            await api.updateSonnUi(v(stand.sonnUi.latest));
-                            startAgain({ part: 'Sonn UI', restarts: false });
-                            return '';
-                          })
-                        }
-                      />
-                    )}
-                    {done.sonnUi && <p className="cx-set-say">{done.sonnUi}</p>}
-                    <Said text={said?.part === 'sonnUi' ? said.text : null} />
-                  </Ready>
-                )}
-                {ready.speakers && (
-                  <Ready
-                    name={t('updates.speakers')}
-                    next={stand.speakersTarget}
-                    now={stand.speakers}
-                    repo={REPOS.speakers}
-                    done={done.speakers !== undefined}
-                    act={done.speakers ? <Word>{t('updates.updatingIdle')}</Word> : offer('speakers')}
-                  >
-                    {asking === 'speakers' && stand.speakersTarget && (
-                      <Ask
-                        text={t('updates.speakersAsk')}
-                        go={t('updates.updateSpeakers')}
-                        busy={busy === 'speakers'}
-                        onGo={() => void run('speakers', async () => (await api.setSpeakersVersion(stand.speakersTarget as string), ''))}
-                      />
-                    )}
-                    <Said text={said?.part === 'speakers' ? said.text : null} />
-                  </Ready>
-                )}
-                {readyComponents.map((c) => {
-                  const part = `component:${c.name}`;
-                  return (
-                    <Ready key={c.name} name={bareName(c.name)} next={c.latest} now={c.installed} done={done[part] !== undefined} act={offer(part)}>
-                      {asking === part && c.latest && <Ask text={restartWords} go={t('updates.updateNow')} busy={busy === part} onGo={() => void updateComponent(c.name, c.latest as string)} />}
-                      {done[part] && <p className="cx-set-say">{done[part]}</p>}
-                      <Said text={said?.part === part ? said.text : null} />
-                    </Ready>
-                  );
-                })}
-              </>
-            ) : (
-              found && (
-                <div className="cx-upd-ready">
-                  <span className="cx-home-lbl mono">{t('updates.serverCore')}</span>
-                  <VersionLarge version={stand.core} />
-                  <span className="cx-upd-from">{t('updates.newest')}</span>
-                  {failed}
-                </div>
-              )
+              </div>
             )}
+            {failed}
+            <Said text={said} />
 
-            <span className="cx-sx-lbl">{t('updates.runsNow')}</span>
-            {/* What stands large above is not said again. */}
-            {(any || !found) && !ready.core && (
-              <Item name={t('updates.serverCore')} value={<Notes href={notesOf(REPOS.core, stand.core)}>{versionWords(stand.core)}</Notes>}>
-                {failed}
-              </Item>
-            )}
-            {!ready.sonnUi && (
+            <span className="cx-sx-lbl">{t('updates.parts')}</span>
+            <Item name={t('updates.serverCore')} desc={newer(readyOf('core'), REPOS.core)} value={version(readyOf('core'), stand.core, REPOS.core)} />
+            <Item
+              name="Sonn UI"
+              desc={newer(readyOf('sonnUi'), REPOS.sonnUi) ?? (stand.sonnUi.needs ? t('updates.needsTitle', { version: versionWords(stand.sonnUi.needs) }) : undefined)}
+              value={version(readyOf('sonnUi'), info?.sonnUi?.installed, REPOS.sonnUi)}
+            >
+              {!readyOf('sonnUi') && <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />}
+            </Item>
+            {stand.speakers && (
               <Item
-                name="Sonn UI"
-                desc={stand.sonnUi.needs ? t('updates.needsTitle', { version: versionWords(stand.sonnUi.needs) }) : undefined}
-                value={<Notes href={notesOf(REPOS.sonnUi, info?.sonnUi?.installed)}>{versionWords(info?.sonnUi?.installed)}</Notes>}
-              >
-                <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />
-              </Item>
+                name={t('updates.speakers')}
+                desc={told ? t('updates.updatingIdle') : newer(readyOf('speakers'), REPOS.speakers)}
+                value={version(readyOf('speakers'), stand.speakers, REPOS.speakers)}
+              />
             )}
-            {stand.speakers && !ready.speakers && <Item name={t('updates.speakers')} value={<Notes href={notesOf(REPOS.speakers, stand.speakers)}>{versionWords(stand.speakers)}</Notes>} />}
             <Item
               name={t('updates.componentsTitle')}
-              value={installedComponents > 0 ? t('updates.packages', { count: installedComponents }) : t('updates.none')}
+              desc={behind.length === 0 ? undefined : stand.coreBehind ? t('updates.componentsWithCore') : t('updates.componentsFor', { what: partsWord(behind.map((c) => c.name)) })}
+              value={
+                installedComponents === 0 ? (
+                  t('updates.none')
+                ) : behind.length > 0 && !stand.coreBehind ? (
+                  <b className="cx-upd-next">{t('updates.count', { count: behind.length })}</b>
+                ) : (
+                  t('updates.packages', { count: installedComponents })
+                )
+              }
               onOpen={stand.components.length > 0 ? () => setPage('components') : undefined}
             />
             <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={() => setPage('versions')} />
@@ -467,44 +480,9 @@ export function UpdatesDialog({
 
 // --- its parts -------------------------------------------------------------------
 
-/** A version, large: its number, and when a dev build was made, quieter. */
-function VersionLarge({ version }: { version: string }) {
-  const { number, built } = readVersion(version);
-  return (
-    <b className="cx-upd-large" title={version}>
-      {number}
-      {built && <i>{builtWords(built)}</i>}
-    </b>
-  );
-}
-
-/** A part with a newer version ready: that version, large, the one it takes the place of, and its button. */
-function Ready({ name, next, now, repo, done, act, children }: { name: string; next: string | null; now: string | null; repo?: string; done: boolean; act: ReactNode; children?: ReactNode }) {
-  const t = useT();
-  const notes = repo ? notesOf(repo, next) : null;
-  return (
-    <section className="cx-upd-ready">
-      <div className="cx-upd-ready-line">
-        <div>
-          <span className="cx-home-lbl mono">{name}</span>
-          <VersionLarge version={next ?? now ?? ''} />
-          {!done && (
-            <span className="cx-upd-from">
-              {t('updates.instead', { version: versionWords(now) })}
-              {notes && (
-                <>
-                  {' · '}
-                  <Notes href={notes}>{t('updates.whatChanged')}</Notes>
-                </>
-              )}
-            </span>
-          )}
-        </div>
-        {act}
-      </div>
-      {children}
-    </section>
-  );
+/** Components in a sentence: by name while they are few, else how many. */
+function partsWord(names: string[]): string {
+  return names.length > NAMED ? t('updates.forComponents', { count: names.length }) : new Intl.ListFormat(locale()).format(names.map(componentName));
 }
 
 /** A version that links to what changed in it, when it is a release. */

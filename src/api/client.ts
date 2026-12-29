@@ -874,9 +874,12 @@ export class ApiClient {
     return this.admin('POST', '/sonnui/update', release ? { release } : undefined, UPDATE_TIMEOUT_MS);
   }
 
-  /** Installs a version of one of the server's add-ons. */
-  updateComponent(name: string, version: string): Promise<ComponentUpdate> {
-    return this.admin('POST', '/components/update', { name, version }, UPDATE_TIMEOUT_MS);
+  /**
+   * Installs these versions of the server's add-ons, together, for one restart. A server from before
+   * `also` takes the first and leaves the rest ready.
+   */
+  updateComponents([first, ...also]: { name: string; version: string }[]): Promise<ComponentUpdate> {
+    return this.admin('POST', '/components/update', { ...first, ...(also.length > 0 ? { also } : {}) }, UPDATE_TIMEOUT_MS);
   }
 
   /** The Sonn Client version the speakers take, each when it is not playing. */
