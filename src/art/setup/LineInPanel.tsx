@@ -64,6 +64,7 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
   const [devices, setDevices] = useState<SonnDevice[]>([]);
   const [sources, setSources] = useState<SendspinSource[]>([]);
   const [products, setProducts] = useState<BeolinkSource[]>([]);
+  const [shared, setShared] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const { busy, said, run } = useChange();
 
@@ -80,6 +81,10 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
     void api
       .beolinkSources()
       .then(setProducts)
+      .catch(() => undefined);
+    void api
+      .beolinkShares()
+      .then(setShared)
       .catch(() => undefined);
     const every = window.setInterval(() => {
       void api
@@ -124,6 +129,12 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
     });
   };
   const freeOfProducts = products.filter((one) => !lineIns.some((entry) => entry.source?.type === 'beolink' && entry.source.jid === one.jid && entry.source.source === one.source));
+
+  const share = (next: boolean): Promise<boolean> =>
+    run('share', async () => {
+      await api.shareOverBeolink(next);
+      setShared(next);
+    });
 
   const addInput = (device: SonnDevice): Promise<boolean> =>
     run(device.deviceId, async () => {
@@ -205,6 +216,16 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
                 {freeOfProducts.map((one) => (
                   <Row key={`${one.source}:${one.jid}`} name={one.name} note={one.product} act={<Act onClick={() => makeOfProduct(one)}>{t('lineInPanel.makeLineIn')}</Act>} />
                 ))}
+              </Group>
+            )}
+            {(products.length > 0 || shared) && (
+              <Group label={t('lineInPanel.inProducts')}>
+                <Row
+                  name={t('lineInPanel.share')}
+                  note={t(shared ? 'lineInPanel.sharedNote' : 'lineInPanel.shareNote')}
+                  on={shared}
+                  act={<Toggle on={shared} onChange={(next) => void share(next)} busy={busy === 'share'} title={t('lineInPanel.share')} />}
+                />
               </Group>
             )}
             <Group label={t('lineInPanel.anotherKind')}>

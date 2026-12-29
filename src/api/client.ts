@@ -743,6 +743,15 @@ export class ApiClient {
     return answer.sources ?? [];
   }
 
+  /** Whether the line-ins and the radio are shared with the Bang & Olufsen products, to choose there. */
+  async beolinkShares(): Promise<boolean> {
+    return (await this.admin<{ sources?: boolean }>('GET', '/beolink/status')).sources === true;
+  }
+
+  async shareOverBeolink(sources: boolean): Promise<void> {
+    await this.admin('POST', '/beolink/config', { sources });
+  }
+
   /** The library as a whole: whether it is being read (`status` 1), what it holds, when it was last read through. */
   libraryStatus(): Promise<LibraryStatus> {
     return this.admin('GET', '/content/library/status');
