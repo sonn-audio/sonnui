@@ -30,7 +30,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { Changer, DiscsInside, DiscSongs, useDiscs } from '@/art/Changer';
+import { Changer, DiscsInside, DiscSongs, useDiscs, useNamed } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -563,9 +563,11 @@ export function Stage({
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
   const discs = useDiscs(api, music?.id, changer, cur.title);
   /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
-  const disc = changer && discs.find((one) => one.disc === changer.disc && one.tracks.length > 0);
+  const lying = changer && discs.find((one) => one.disc === changer.disc);
+  const disc = lying && lying.tracks.length > 0 ? lying : undefined;
   const [pointed, setPointed] = useState<number | null>(null);
-  const ahead = !music?.track?.coverUrl && disc?.coverUrl ? disc.coverUrl : undefined;
+  const named = useNamed();
+  const ahead = !music?.track?.coverUrl && lying?.coverUrl ? lying.coverUrl : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -629,7 +631,7 @@ export function Stage({
   const hasRadio = cur.hasTrack && cur.isLive && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
   /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
-  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
+  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0 && !named, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
   const footHeld = heldFoot();
   const footShown: FootList | undefined =
     footPicked && lists.includes(footPicked)
@@ -1059,7 +1061,7 @@ export function Stage({
             )}
           </div>
         </div>
-        {changer && <Changer changer={changer} discs={discs} pointed={pointed} playing={cur.isPlaying} onDisc={toDisc} />}
+        {changer && <Changer changer={changer} discs={discs} named={named} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
     </div>
   );

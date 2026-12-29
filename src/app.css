@@ -2199,6 +2199,111 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   vector-effect: non-scaling-stroke;
 }
 
+/*
+ * What lies on each place, level with its disc. The room it takes is the machine's own, so the page is
+ * centred with it. At rest the machine stands alone.
+ */
+.cx-chg {
+  --names: 0px;
+}
+
+.cx-root:not([data-idle]) .cx-chg[data-named] {
+  --names: clamp(176px, 14.8vw, 230px);
+  margin-right: calc(var(--names) + 22px);
+}
+
+@media (min-width: 1200px) {
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-meta {
+    width: min(400px, 24.5vw);
+  }
+}
+
+.cx-root .cx-chg-name {
+  position: absolute;
+  left: calc(100% + 22px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: var(--names);
+  height: calc(100% / var(--high) * 100);
+  text-align: left;
+  color: var(--t4);
+  opacity: 1;
+  transition: color 200ms var(--m-ease);
+}
+
+.cx-root[data-idle] .cx-chg-name {
+  display: none;
+}
+
+.cx-root .cx-chg-name:disabled {
+  cursor: default;
+}
+
+.cx-chg-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 76%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: center / cover;
+  opacity: 0.62;
+  transition: opacity 200ms var(--m-ease);
+}
+
+/* Not heard yet: its number where its sleeve will be. */
+.cx-chg-art i {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--t6);
+}
+
+.cx-chg-txt {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.cx-chg-txt > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-chg-txt > i {
+  font-size: 12px;
+  font-style: normal;
+  line-height: 16px;
+  color: var(--t5);
+}
+
+.cx-chg-art:has(i) + .cx-chg-txt {
+  color: var(--t6);
+}
+
+.cx-root .cx-chg-name[data-on],
+.cx-root .cx-chg-name[data-lit],
+.cx-chg-name[data-lit] .cx-chg-txt {
+  color: var(--t1);
+}
+
+.cx-chg-name[data-on] .cx-chg-art,
+.cx-chg-name[data-lit] .cx-chg-art {
+  opacity: 1;
+}
+
+@media (max-width: 1400px) {
+  .cx-chg-txt {
+    font-size: 13px;
+  }
+
+  .cx-root .cx-chg-name {
+    gap: 12px;
+  }
+}
+
 /* The machine stands there itself, and is named over the title. */
 .cx-root .cx-stage[data-changer] .cx-outside-line {
   display: none;

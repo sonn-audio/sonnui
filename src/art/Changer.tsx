@@ -38,6 +38,20 @@ export function useDiscs(api: ApiClient, zoneId: number | undefined, changer: Ap
   return discs;
 }
 
+/** Wide enough for the discs to have their names beside the machine; otherwise they are a list under the title. */
+const NAMED = '(min-width: 1200px)';
+
+export function useNamed(): boolean {
+  const [named, setNamed] = useState(() => window.matchMedia(NAMED).matches);
+  useEffect(() => {
+    const media = window.matchMedia(NAMED);
+    const changed = (): void => setNamed(media.matches);
+    media.addEventListener('change', changed);
+    return () => media.removeEventListener('change', changed);
+  }, []);
+  return named;
+}
+
 /** As many as end level with the sleeve. */
 const SONGS = 4;
 
@@ -160,7 +174,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, pointed, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; pointed: number | null; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, named, pointed, onPoint, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; /** Each disc has its name beside it. */ named: boolean; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -177,6 +191,7 @@ export function Changer({ changer, discs, pointed, playing, onDisc }: { changer:
       className="cx-chg"
       data-holds={holds || undefined}
       data-playing={playing || undefined}
+      data-named={named || undefined}
       style={{ '--high': foot, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
     >
       <svg viewBox={box} aria-hidden="true">
@@ -204,9 +219,43 @@ export function Changer({ changer, discs, pointed, playing, onDisc }: { changer:
             /* Pausing stays the sleeve's. */
             disabled={here}
             onClick={() => ask(number)}
+            onPointerEnter={() => onPoint(number)}
+            onPointerLeave={() => onPoint(null)}
           />
         );
       })}
+      {/* The name of each disc, level with it, as the captions of a drawing. The disc itself is the
+          button that is read out and tabbed to. */}
+      {named &&
+        Array.from({ length: changer.discs }, (_, index) => {
+          const number = index + 1;
+          const here = number === at;
+          const album = discs.find((disc) => disc.disc === number);
+          return (
+            <button
+              type="button"
+              className="cx-chg-name"
+              key={number}
+              tabIndex={-1}
+              aria-hidden="true"
+              data-on={here || undefined}
+              data-lit={number === asked || number === pointed || undefined}
+              style={{ top: `${((FIRST - 50 + 100 * index) / foot) * 100}%` }}
+              disabled={here}
+              onClick={() => ask(number)}
+              onPointerEnter={() => onPoint(number)}
+              onPointerLeave={() => onPoint(null)}
+            >
+              <span className="cx-chg-art" style={{ backgroundImage: album?.coverUrl ? `url("${album.coverUrl}")` : undefined }}>
+                {!album?.coverUrl && <i className="mono">{number}</i>}
+              </span>
+              <span className="cx-chg-txt">
+                <span>{album ? bareAlbum(album.album) : t('stage.changer.unheard')}</span>
+                {album?.artist && <i>{album.artist}</i>}
+              </span>
+            </button>
+          );
+        })}
       {at !== null && (
         <svg viewBox={box} aria-hidden="true">
           <g className="cx-chg-carriage">
