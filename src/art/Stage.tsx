@@ -638,10 +638,10 @@ export function Stage({
   /* Only a station has a dial around it: a line-in is as live, and has none. */
   const hasRadio = cur.hasTrack && cur.isLive && music?.source?.kind === 'radio' && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
-  /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
+  /* A disc and a record have their own running order; the queue, the dial and the favourites have nothing to do with it. */
   const lists: FootList[] = changer
     ? [...(disc ? ['disc' as const] : []), 'changer', ...(records.length > 0 ? ['cds' as const] : [])]
-    : FOOT_LISTS.filter((list) => ({ record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept, disc: false, changer: false, cds: false })[list]);
+    : FOOT_LISTS.filter((list) => ({ record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept && !turntable, disc: false, changer: false, cds: false })[list]);
 
   const footHeld = heldFoot();
   const footShown: FootList | undefined =

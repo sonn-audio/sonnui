@@ -2256,10 +2256,10 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
  */
 .cx-wheel {
   --stand: var(--cx-cover-size);
+  position: relative;
   flex: none;
   width: min(var(--stand) * 0.7, 20vw);
   height: var(--stand);
-  overflow: visible;
   pointer-events: none;
   animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
 }
@@ -2267,6 +2267,37 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-root[data-idle] .cx-wheel {
   --stand: min(58vh, 34vw);
   margin-top: calc(var(--smeter-h) + var(--smeter-gap));
+}
+
+.cx-wheel svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 206 / 208;
+  overflow: visible;
+}
+
+/* The light: two broad glints across from each other, soft at their sides. */
+.cx-wheel-lit {
+  --glint: conic-gradient(from 0deg, rgb(0 0 0 / 80%) 0deg, rgb(0 0 0 / 27%) 28deg, rgb(0 0 0 / 20%) 60deg, #000 118deg, rgb(0 0 0 / 27%) 160deg, rgb(0 0 0 / 20%) 200deg, rgb(0 0 0 / 67%) 235deg, rgb(0 0 0 / 20%) 262deg, rgb(0 0 0 / 27%) 285deg, #000 318deg, rgb(0 0 0 / 80%) 360deg);
+  fill: none;
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 0.55px;
+  mask-image: var(--glint);
+}
+
+.cx-wheel-rim {
+  stroke: #54575d;
+  stroke-width: 4.4px;
+}
+
+.cx-wheel-edge {
+  fill: none;
+  stroke: rgb(11 11 12 / 33%);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 .cx-wheel-label {
