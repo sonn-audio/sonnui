@@ -2373,6 +2373,69 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   visibility: hidden;
 }
 
+/*
+ * The whole running order, down to the sleeve's lower edge, under the longest name the lines above can
+ * have: so it stays where it is from one song to the next. What does not fit is a scroll away.
+ */
+.cx-songs.cx-songs-all {
+  --above: 0px;
+  --below: 0px;
+  position: relative;
+  height: max(116px, calc(var(--cx-cover-size) - 258px));
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+}
+
+.cx-songs-all::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-songs-all[data-above] {
+  --above: 34px;
+}
+
+.cx-songs-all[data-below] {
+  --below: 34px;
+}
+
+.cx-songs.cx-songs-all li {
+  padding: 5px 0;
+}
+
+.cx-upnext-head[hidden] {
+  display: none;
+}
+
+.cx-root:not([data-idle]) .cx-stage[data-changer] .cx-title-tags {
+  display: none;
+}
+
+/* What the machine is called, on the line its foot stands on. */
+.cx-chg-who {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 22px);
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--t5);
+}
+
+.cx-root[data-idle] .cx-chg-who {
+  display: none;
+}
+
+@media (max-width: 1500px) {
+  .cx-root .cx-stage[data-changer] .cx-wire[data-ok] b {
+    display: none;
+  }
+}
+
 /* All six places: closer together, each with its sleeve. */
 .cx-songs.cx-inside li {
   display: block;
@@ -2420,16 +2483,6 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 @media (max-height: 820px) {
   .cx-root .cx-inside button {
     height: 28px;
-  }
-}
-
-@media (max-height: 820px) {
-  .cx-songs:not(.cx-inside) li:nth-child(n + 4) {
-    display: none;
-  }
-
-  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-title-tags {
-    display: none;
   }
 }
 

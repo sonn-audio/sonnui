@@ -829,7 +829,7 @@ export function Stage({
            */}
           <span className="mono cx-eyebrow">
             {cur.name || greeting()}
-            {cur.hasTrack && cur.source && <i className="cx-eyebrow-src">{cur.source}</i>}
+            {cur.hasTrack && cur.source && !(changer && named) && <i className="cx-eyebrow-src">{cur.source}</i>}
             {/*
              * The one measurement this face carries, and it is a door.
              *
@@ -990,7 +990,8 @@ export function Stage({
           <div className="cx-stage-foot">
             {footShown && (
               <div className="cx-upnext">
-                <div className="cx-upnext-head">
+                {/* Numbered songs with their lengths need no word over them. */}
+                <div className="cx-upnext-head" hidden={footShown === 'disc' && lists.length === 1}>
                   {lists.length > 1 ? (
                     <span className="cx-upnext-words">
                       {lists.map((list) => (
@@ -1063,7 +1064,7 @@ export function Stage({
             )}
           </div>
         </div>
-        {changer && <Changer changer={changer} discs={discs} named={named} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
+        {changer && <Changer name={music?.source?.name ?? ''} changer={changer} discs={discs} named={named} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
     </div>
   );

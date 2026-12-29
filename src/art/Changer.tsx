@@ -40,12 +40,28 @@ export function useDiscs(api: ApiClient, zoneId: number | undefined, changer: Ap
 }
 
 /**
+ * Where the machine is when it does not say so itself, as after a restart of the server: on the one disc
+ * that has the song that was recognized.
+ */
+function placed(changer: ApiChanger, discs: ApiDisc[], title: string, album: string): ApiChanger {
+  if (changer.disc !== null || !title) {
+    return changer;
+  }
+  const found = discs.flatMap((disc) =>
+    bareAlbum(disc.album) === bareAlbum(album) ? disc.tracks.filter((song) => mainTitle(song.title) === mainTitle(title)).map((song) => ({ disc: disc.disc, track: song.track })) : [],
+  );
+  return found.length === 1 ? { ...changer, ...found[0]! } : changer;
+}
+
+/**
  * The room as its disc is known to be, where the machine has no more to say than a number: the disc it
  * is on its way to is named by its album, and a song that has no name yet stands under its artist.
  */
-export function useDiscAhead(cur: Cur, discs: ApiDisc[]): Cur {
+export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
   return useMemo(() => {
-    const changer = cur.hasTrack ? cur.music?.source?.changer : undefined;
+    const said = plain.hasTrack ? plain.music?.source?.changer : undefined;
+    const changer = said && placed(said, discs, plain.title, plain.album);
+    const cur = changer && changer !== said && plain.music?.source ? { ...plain, music: { ...plain.music, source: { ...plain.music.source, changer } } } : plain;
     const lying = changer && discs.find((one) => one.disc === changer.disc);
     if (!lying) {
       return cur;
@@ -57,7 +73,7 @@ export function useDiscAhead(cur: Cur, discs: ApiDisc[]): Cur {
     return changer.track === null
       ? { ...cur, ahead, title: bareAlbum(lying.album), artist: lying.artist, album: '' }
       : { ...cur, ahead, artist: lying.artist, album: lying.album };
-  }, [cur, discs]);
+  }, [plain, discs]);
 }
 
 /** Wide enough for the discs to have their names beside the machine; otherwise they are a list under the title. */
@@ -74,15 +90,39 @@ export function useNamed(): boolean {
   return named;
 }
 
-/** As many as end level with the sleeve. */
-const SONGS = 4;
-
-/** The songs of the disc that plays, as on the back of its case: the one that plays, and those after it. */
+/** The songs of the disc that plays, all of them, as on the back of its case. It turns along with the music. */
 export function DiscSongs({ disc, track }: { disc: ApiDisc; track: number | null }) {
-  const from = Math.max(0, Math.min(disc.tracks.findIndex((song) => song.track === track), disc.tracks.length - SONGS));
+  const t = useT();
+  const list = useRef<HTMLOListElement>(null);
+  /** Whether there is more above and below, for the edge to fade there. */
+  const [more, setMore] = useState({ above: false, below: false });
+  const look = (): void => {
+    const at = list.current;
+    if (at) {
+      const next = { above: at.scrollTop > 2, below: at.scrollTop + at.clientHeight < at.scrollHeight - 2 };
+      setMore((was) => (was.above === next.above && was.below === next.below ? was : next));
+    }
+  };
+  const shown = useRef<number | null>(null);
+  useEffect(() => {
+    const at = list.current;
+    const row = at?.querySelector<HTMLElement>('[data-on]');
+    if (at) {
+      /* The one before it stays in sight. Only another song moves the list, so it can be read in peace. */
+      const top = row ? row.offsetTop - row.offsetHeight : 0;
+      const calm = shown.current !== disc.disc || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      at.scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+      shown.current = disc.disc;
+    }
+    look();
+  }, [disc.disc, disc.tracks.length, track]);
+  useEffect(() => {
+    window.addEventListener('resize', look);
+    return () => window.removeEventListener('resize', look);
+  }, []);
   return (
-    <ol className="cx-songs">
-      {disc.tracks.slice(from, from + SONGS).map((song) => (
+    <ol className="cx-songs cx-songs-all" ref={list} onScroll={look} aria-label={t('stage.foot.disc')} data-above={more.above || undefined} data-below={more.below || undefined}>
+      {disc.tracks.map((song) => (
         <li key={song.track} data-on={song.track === track || undefined} aria-current={song.track === track || undefined}>
           <span className="mono">{song.track}</span>
           <span className="cx-songs-name">{mainTitle(song.title)}</span>
@@ -196,7 +236,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, named, pointed, onPoint, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; /** Each disc has its name beside it. */ named: boolean; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ name, changer, discs, named, pointed, onPoint, playing, onDisc }: { /** What the machine is called. */ name: string; changer: ApiChanger; discs: ApiDisc[]; /** Each disc has its name beside it. */ named: boolean; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -246,6 +286,7 @@ export function Changer({ changer, discs, named, pointed, onPoint, playing, onDi
           />
         );
       })}
+      {named && <span className="cx-chg-who mono">{name}</span>}
       {/* The name of each disc, level with it, as the captions of a drawing. The disc itself is the
           button that is read out and tabbed to. */}
       {named &&
