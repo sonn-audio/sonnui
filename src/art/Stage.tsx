@@ -17,7 +17,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
-import { zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { horizontalDrag } from '@/art/drag';
 import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
@@ -30,7 +30,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { Changer } from '@/art/Changer';
+import { Changer, DiscSongs, useDiscs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -442,8 +442,8 @@ export function wireLabel(cur: Cur): string {
 // --- desktop ----------------------------------------------------------------
 
 /** The lists under the record, in the order their words stand. */
-type FootList = 'next' | 'radio' | 'earlier' | 'kept';
-const FOOT_LISTS: FootList[] = ['next', 'radio', 'earlier', 'kept'];
+type FootList = 'disc' | 'next' | 'radio' | 'earlier' | 'kept';
+const FOOT_LISTS: FootList[] = ['disc', 'next', 'radio', 'earlier', 'kept'];
 const FOOT_KEY = 'sonn.player.stageList';
 
 function heldFoot(): FootList | null {
@@ -561,6 +561,10 @@ export function Stage({
   const meter = useLingering(resting && cur.hasTrack, METER_OUT_MS);
   /* A line-in that is a CD changer has the machine standing past the words. See `Changer`. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
+  const discs = useDiscs(api, music?.id, changer, cur.title);
+  /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
+  const disc = changer && discs.find((one) => one.disc === changer.disc);
+  const ahead = !music?.track?.coverUrl && disc?.coverUrl ? disc.coverUrl : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -623,14 +627,17 @@ export function Stage({
   const hasKept = !spread && kept !== undefined && kept.length > 0;
   const hasRadio = cur.hasTrack && cur.isLive && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
-  const lists = FOOT_LISTS.filter((list) => ({ next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
+  /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
+  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, kept: false, next: false, radio: false, earlier: false } : { disc: false, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
   const footHeld = heldFoot();
   const footShown: FootList | undefined =
     footPicked && lists.includes(footPicked)
       ? footPicked
-      : hasNext && upNext.length > 0
+      : disc
+        ? 'disc'
+      : !changer && hasNext && upNext.length > 0
         ? 'next'
-        : hasRadio
+        : !changer && hasRadio
           ? 'radio'
           : footHeld && lists.includes(footHeld)
             ? footHeld
@@ -738,8 +745,8 @@ export function Stage({
                  * record being replaced, where the room's light takes 1.9s to follow it.
                  */}
                 <Crossfade
-                  artKey={artKey}
-                  cover={zoneSleeveCss(api, music)}
+                  artKey={ahead ?? artKey}
+                  cover={itemCoverCss(ahead) ?? zoneSleeveCss(api, music)}
                   ms={900}
                   render={(slot) => (
                     <span className="cx-cover-art" style={{ backgroundImage: slot.cover }} />
@@ -873,7 +880,7 @@ export function Stage({
             )}
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
                 it stands still while the name behind it changes. */}
-            {cur.hasTrack && <Favourite cur={cur} />}
+            {cur.hasTrack && !(changer && !cur.artist) && <Favourite cur={cur} />}
           </div>
 
           {/*
@@ -1011,7 +1018,9 @@ export function Stage({
                     </button>
                   )}
                 </div>
-                {footShown === 'radio' && live ? (
+                {footShown === 'disc' && disc ? (
+                  <DiscSongs disc={disc} track={changer?.track ?? null} />
+                ) : footShown === 'radio' && live ? (
                   <div className="cx-onradio-doors cx-list-turn" key="radio">
                     {live.doors.map((door) => (
                       <button type="button" className="cx-onradio-door" key={door.id} onClick={() => live.onOpen(door)}>
@@ -1047,7 +1056,7 @@ export function Stage({
             )}
           </div>
         </div>
-        {changer && <Changer changer={changer} playing={cur.isPlaying} onDisc={toDisc} />}
+        {changer && <Changer changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
     </div>
   );

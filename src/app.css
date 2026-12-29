@@ -2198,6 +2198,70 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   vector-effect: non-scaling-stroke;
 }
 
+/* The machine stands there itself, and is named over the title. */
+.cx-root .cx-stage[data-changer] .cx-outside-line {
+  display: none;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-foot {
+  /* On the sleeve's lower edge, whatever the lines above it have to say. */
+  margin-top: auto;
+}
+
+/* The songs of its disc: type on black, the one that plays in white. */
+.cx-songs {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-songs li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: baseline;
+  padding: 9px 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--t4);
+}
+
+.cx-songs li + li {
+  border-top: 1px solid var(--line, rgb(255 255 255 / 7%));
+}
+
+.cx-songs li:last-child {
+  padding-bottom: 0;
+}
+
+.cx-songs li[data-on] {
+  color: var(--t1);
+}
+
+.cx-songs .mono {
+  font-size: 12px;
+  color: var(--t6);
+}
+
+.cx-songs li[data-on] .mono {
+  color: var(--t3);
+}
+
+.cx-songs-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-height: 820px) {
+  .cx-songs li:nth-child(n + 4) {
+    display: none;
+  }
+
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-foot {
+    padding-top: 24px;
+  }
+}
+
 /* There the words stand under the sleeve, and there is nothing beside them. */
 @media (max-width: 979px) {
   .cx-chg {

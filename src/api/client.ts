@@ -27,6 +27,7 @@ import type {
 } from './content';
 import type {
   ApiAlertRequest,
+  ApiDisc,
   ApiDestination,
   ApiLocalDestination,
   ApiPlaylist,
@@ -1137,6 +1138,12 @@ export class ApiClient {
   /** Switches a zone to a configured input. There is no "leave" — you select something else. */
   selectInput(zoneId: number, inputId: string): Promise<void> {
     return this.command('PUT', `/zones/${zoneId}/input`, { input: inputId });
+  }
+
+  /** What is on the discs of the CD changer a zone listens to, as far as the server knows. */
+  async getDiscs(zoneId: number): Promise<ApiDisc[]> {
+    const { discs } = await this.request<{ discs: ApiDisc[] }>('GET', `/zones/${zoneId}/discs`);
+    return discs;
   }
 
   /** Sends the CD changer a zone listens to to another disc. Only with a `source.changer`. */

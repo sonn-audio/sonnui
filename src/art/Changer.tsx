@@ -10,8 +10,52 @@
  * names a track. Between two changes nothing here moves.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { ApiChanger } from '@/api/types';
+import type { ApiClient } from '@/api/client';
+import type { ApiChanger, ApiDisc } from '@/api/types';
+import { formatTime } from '@/lib/format';
+import { mainTitle } from '@/lib/title';
 import { useT } from '@/i18n';
+
+/**
+ * What the server knows to be on the discs. It learns while they play, so it is asked again whenever
+ * the machine moves on or a song gets its name.
+ */
+export function useDiscs(api: ApiClient, zoneId: number | undefined, changer: ApiChanger | undefined, title: string): ApiDisc[] {
+  const [discs, setDiscs] = useState<ApiDisc[]>([]);
+  const there = changer !== undefined;
+  useEffect(() => {
+    if (zoneId === undefined || !there) {
+      setDiscs([]);
+      return undefined;
+    }
+    let live = true;
+    /* Without an answer the page stands without the list. */
+    api.getDiscs(zoneId).then((found) => live && setDiscs(found), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, zoneId, there, changer?.disc, changer?.track, title]);
+  return discs;
+}
+
+/** As many as end level with the sleeve. */
+const SONGS = 4;
+
+/** The songs of the disc that plays, as on the back of its case: the one that plays, and those after it. */
+export function DiscSongs({ disc, track }: { disc: ApiDisc; track: number | null }) {
+  const from = Math.max(0, Math.min(disc.tracks.findIndex((song) => song.track === track), disc.tracks.length - SONGS));
+  return (
+    <ol className="cx-songs">
+      {disc.tracks.slice(from, from + SONGS).map((song) => (
+        <li key={song.track} data-on={song.track === track || undefined} aria-current={song.track === track || undefined}>
+          <span className="mono">{song.track}</span>
+          <span className="cx-songs-name">{mainTitle(song.title)}</span>
+          {song.duration > 0 && <span className="mono">{formatTime(song.duration)}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 /** Letting go of a disc, before the carriage leaves it. */
 const LIFT_MS = 420;
@@ -84,7 +128,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, playing, onDisc }: { changer: ApiChanger; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -113,7 +157,8 @@ export function Changer({ changer, playing, onDisc }: { changer: ApiChanger; pla
       {Array.from({ length: changer.discs }, (_, index) => {
         const number = index + 1;
         const here = number === at;
-        const label = t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number });
+        const album = discs.find((disc) => disc.disc === number);
+        const label = [t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number }), album?.album, album?.artist].filter(Boolean).join(' · ');
         return (
           <button
             type="button"
