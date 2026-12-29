@@ -3,7 +3,7 @@
  * (`Gallery`); the sliding is the room sheet's as well. Rooms that play together stand side by side as one pane, over what they have in common,
  * and a room that changes places slides there.
  */
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { useT } from '@/i18n';
 import { From } from '@/art/From';
@@ -104,14 +104,40 @@ export function RoomLine({ channel, className }: { channel: HouseRoom; className
 }
 
 /**
- * A room by its name, and at the line's end where its music comes from: once for a group, at the end
- * of its pane.
+ * A room by its name, and at the line's end where its music comes from. Rooms that play together are
+ * named together, `Kitchen + Study`, on the first one's line, which runs under all of them;
+ * `together` is those rooms, from this one on.
  */
-export function RoomName({ channel, last, className }: { channel: HouseRoom; last: boolean; className: string }) {
+export function RoomName({
+  channel,
+  together,
+  currentId,
+  className,
+}: {
+  channel: HouseRoom;
+  together: HouseRoom[];
+  currentId: number | null;
+  className: string;
+}) {
   return (
     <span className={`${className} cx-room-name mono`}>
-      <span>{channel.room.name}</span>
-      {isLit(channel) && last && <From zone={channel.music} />}
+      <span>
+        {together.length < 2
+          ? channel.room.name
+          : together.map(({ room }, index) => (
+              <Fragment key={room.id}>
+                {index > 0 && <i className="cx-room-plus">+</i>}
+                <b
+                  className="cx-room-one"
+                  data-current={room.id === currentId || undefined}
+                  style={{ '--vt-name': `cx-room-name-${room.id}` } as CSSProperties}
+                >
+                  {room.name}
+                </b>
+              </Fragment>
+            ))}
+      </span>
+      {isLit(channel) && <From zone={channel.music} />}
     </span>
   );
 }

@@ -260,13 +260,15 @@ export function House({
           const cover = lit ? zoneSleeveCss(api, music, 640) : undefined;
           const off = room.powerState?.power === 'off';
           const { before, together, pct } = stretchOf(rooms, index, across);
+          const place = groupPlace(lit, before, together);
           return (
             <button
               type="button"
               className="cx-home-room"
               key={room.id}
               data-room={room.id}
-              data-group={groupPlace(lit, before, together)}
+              data-group={place}
+              aria-label={place && room.name}
               data-current={room.id === currentId || undefined}
               data-on={(lit && channel.playing) || undefined}
               data-quiet={!lit || undefined}
@@ -276,7 +278,14 @@ export function House({
               style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--art': cover, '--light': lightOf(music), '--together': together, '--before': before } as React.CSSProperties}
             >
               <RoomCover channel={channel} cover={cover} className="cx-home-room-cov" />
-              <RoomName channel={channel} last={before + 1 === together} className="cx-home-room-name" />
+              {(place === undefined || place === 'first') && (
+                <RoomName
+                  channel={channel}
+                  together={place ? rooms.slice(index, index + together) : [channel]}
+                  currentId={currentId}
+                  className="cx-home-room-name"
+                />
+              )}
               {lit && before > 0 ? null : lit ? (
                 <>
                   <span className="cx-home-room-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>

@@ -60,13 +60,15 @@ export function Gallery({
         const cover = lit ? zoneSleeveCss(api, music, 640) : undefined;
         const off = room.powerState?.power === 'off';
         const { before, together, pct } = stretchOf(rooms, index, rooms.length);
+        const place = groupPlace(lit, before, together);
         return (
           <button
             type="button"
             className="cx-gal-room"
             key={room.id}
             data-room={room.id}
-            data-group={groupPlace(lit, before, together)}
+            data-group={place}
+            aria-label={place && room.name}
             data-current={room.id === currentId || undefined}
             data-quiet={!lit || undefined}
             data-on={(lit && channel.playing) || undefined}
@@ -81,7 +83,14 @@ export function Gallery({
             ) : (
               <span className="cx-gal-cov" aria-hidden="true" />
             )}
-            <RoomName channel={channel} last={before + 1 === together} className="cx-gal-name" />
+            {(place === undefined || place === 'first') && (
+              <RoomName
+                channel={channel}
+                together={place ? rooms.slice(index, index + together) : [channel]}
+                currentId={currentId}
+                className="cx-gal-name"
+              />
+            )}
             {lit && before > 0 ? null : lit ? (
               <>
                 <span className="cx-gal-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>

@@ -3287,8 +3287,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 /*
  * Rooms that play together are one pane, on Home and at rest: their sleeves close the space between
  * them to a seam and share the rest evenly, so the pane begins and ends on the row's own columns, and only its outer
- * corners are round. Each room keeps its part of it, with its name under it. What they play is said
- * once, over the width of all of them, over one line.
+ * corners are round. Each room keeps its part of it, and under it they are named together. What
+ * they play is said once, over the width of all of them, over one line.
  */
 .cx-root :is(.cx-home-room, .cx-gal-room)[data-group] {
   --seam: 6px;
@@ -3322,11 +3322,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   border-radius: 0 3px 3px 0;
 }
 
-.cx-root [data-group] > :is(.cx-home-room-name, .cx-gal-name) {
-  margin-left: calc(var(--before) * -1 * var(--share));
-}
-
-.cx-root [data-group='first'] > :is(.cx-home-room-title, .cx-home-room-artist, .cx-gal-title, .cx-gal-artist) {
+.cx-root [data-group='first'] > :is(.cx-home-room-name, .cx-gal-name, .cx-home-room-title, .cx-home-room-artist, .cx-gal-title, .cx-gal-artist) {
   width: calc(var(--together) * 100% + (var(--together) - 1) * var(--gap));
 }
 
@@ -3364,6 +3360,22 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cx-room-one {
+  font-weight: inherit;
+}
+
+.cx-root .cx-room-one[data-current] {
+  color: var(--t1);
+}
+
+/* What joins the names, quieter than they are. The space after a name's last letter is its tracking. */
+.cx-root .cx-room-plus {
+  margin: 0 0.8em 0 0.6em;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--t5);
 }
 
 /*
@@ -4246,6 +4258,16 @@ html[data-swap='rooms'] .cx-home-room-cov {
 }
 
 html[data-swap='rooms'] .cx-home-room-name {
+  view-transition-name: var(--vt-name, none);
+}
+
+/* Named together, each name flies by itself. */
+html[data-swap='rooms'] [data-group] > .cx-home-room-name {
+  view-transition-name: none;
+}
+
+html[data-swap='rooms'] .cx-home-room-name .cx-room-one {
+  display: inline-block;
   view-transition-name: var(--vt-name, none);
 }
 
