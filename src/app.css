@@ -3121,8 +3121,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: rgb(255 255 255 / 14%);
   transition:
     opacity 0.5s var(--cx-ease),
-    filter 0.5s var(--cx-ease),
-    transform 0.3s var(--cx-ease),
+    transform 0.5s var(--cx-ease),
     box-shadow 0.3s var(--cx-ease);
 }
 
@@ -3146,20 +3145,24 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 /*
- * Colour is sound, on Home and at rest: a room that plays throws the light of its sleeve on the wall
- * behind it, one that is held has lost half its colour until it is pointed at.
+ * Playing stands out, on Home and at rest: the sleeve of a room that plays stands higher than the
+ * others and throws its light on the wall behind it. One that is held stands in the row, dimmed, in
+ * its own colours. Only the sleeve rises: the names stay on one line, and the row takes no height for it.
  */
 .cx-home-room:not([data-on], [data-quiet]) .cx-home-room-cov {
-  opacity: 0.52;
-}
-
-:is(.cx-home-house, .cx-gallery) > :not([data-on], [data-quiet]) > :is(.cx-home-room-cov, .cx-gal-cov) {
-  filter: grayscale(0.5);
+  opacity: 0.5;
 }
 
 .cx-home-house > .cx-home-room:not([data-on], [data-quiet]):hover > .cx-home-room-cov {
   opacity: 0.8;
-  filter: none;
+}
+
+.cx-root :is(.cx-home-house, .cx-gallery) > button[data-on] > :is(.cx-home-room-cov, .cx-gal-cov) {
+  transform: translateY(calc(-1 * var(--rise, 14px)));
+}
+
+.cx-root .cx-home[data-fit='lines'] .cx-home-house > button[data-on] > .cx-home-room-cov {
+  transform: none;
 }
 
 /* The ground the rooms stand on: the light falls behind all of them, not only behind its own. */
@@ -3182,7 +3185,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   background-size: cover;
   filter: blur(46px) saturate(1.7);
   opacity: 0;
-  transform: translateY(5%) scale(1.06);
+  transform: translateY(-8px) scale(1.06);
   transition: opacity 1.2s var(--m-ease);
   pointer-events: none;
 }
@@ -3447,6 +3450,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   }
 
   .cx-home[data-fit] .cx-home-rooms {
+    --rise: 9px;
+
     padding: 24px 0 14px;
   }
 
@@ -6609,10 +6614,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 6%);
 }
 
-/* Colour is sound here too; see `.cx-home-house`. */
 .cx-hroom[data-held] .cx-hroom-cov {
   opacity: 0.55;
-  filter: grayscale(0.5);
 }
 
 .cx-hroom[data-quiet] .cx-hroom-cov {

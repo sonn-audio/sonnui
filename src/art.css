@@ -5164,7 +5164,9 @@
   background-size: cover;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
   color: var(--t7);
-  transition: opacity 0.8s var(--cx-ease);
+  transition:
+    opacity 0.8s var(--cx-ease),
+    transform 0.5s var(--cx-ease);
 }
 
 .cx-gal-room[data-quiet] .cx-gal-cov {
