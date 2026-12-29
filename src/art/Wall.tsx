@@ -8,7 +8,6 @@ import { useRef } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
-import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { groupPlace, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { mainTitle } from '@/lib/title';
 import { isLit, type HouseRoom } from '@/art/useCur';
@@ -79,9 +78,7 @@ export function Gallery({
             {lit ? (
               <RoomCover channel={channel} cover={zoneSleeveCss(api, music, 640)} className="cx-gal-cov" />
             ) : (
-              <span className="cx-gal-cov" aria-hidden="true">
-                {off ? <PowerGlyph size={22} /> : <SpeakerGlyph size={22} />}
-              </span>
+              <span className="cx-gal-cov" aria-hidden="true" />
             )}
             <RoomName channel={channel} last={before + 1 === together} className="cx-gal-name" />
             {lit && before > 0 ? null : lit ? (

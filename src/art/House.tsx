@@ -270,13 +270,11 @@ export function House({
               data-current={room.id === currentId || undefined}
               data-on={(lit && channel.playing) || undefined}
               data-quiet={!lit || undefined}
-              data-off={(!lit && off) || undefined}
               onClick={() => (lit ? onOpen(room.id) : onSelect(room.id))}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
               style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--together': together, '--before': before } as React.CSSProperties}
             >
-              {/* A quiet room wears the house's sleeve with its meter laid flat; one that is off, the same, darker. */}
               <RoomCover channel={channel} cover={cover} className="cx-home-room-cov" />
               <RoomName channel={channel} last={before + 1 === together} className="cx-home-room-name" />
               {lit && before > 0 ? null : lit ? (
