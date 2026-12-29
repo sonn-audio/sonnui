@@ -83,6 +83,8 @@ export interface ApiSource {
   id?: string;
   /** Only on a line-in that is a CD changer: where the machine is. */
   changer?: ApiChanger;
+  /** Only on a line-in that is a turntable: the record on it, both null while that is not known. */
+  record?: { id: string | null; track: number | null };
 }
 
 /** A `disc` without a `track` is the machine on its way to it; both null, it has not told yet. */
@@ -90,6 +92,17 @@ export interface ApiChanger {
   discs: number;
   disc: number | null;
   track: number | null;
+}
+
+/** A record that was played on a turntable. */
+export interface ApiRecord {
+  id: string;
+  album: string;
+  /** Empty when none has more than half of its songs. */
+  artist: string;
+  coverUrl: string | null;
+  /** In order. `duration` in seconds, 0 when it is not known. */
+  tracks: ApiDisc['tracks'];
 }
 
 /** What one disc of a changer seems to be, from what was heard of it. */

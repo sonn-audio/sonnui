@@ -31,6 +31,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
+import { RecordRows, useRecords } from '@/art/Records';
 import { Changer, DiscsInside, DiscSongs, useNamed } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -443,8 +444,8 @@ export function wireLabel(cur: Cur): string {
 // --- desktop ----------------------------------------------------------------
 
 /** The lists under the record, in the order their words stand. */
-type FootList = 'disc' | 'changer' | 'next' | 'radio' | 'earlier' | 'kept';
-const FOOT_LISTS: FootList[] = ['disc', 'changer', 'next', 'radio', 'earlier', 'kept'];
+type FootList = 'disc' | 'changer' | 'record' | 'records' | 'next' | 'radio' | 'earlier' | 'kept';
+const FOOT_LISTS: FootList[] = ['disc', 'changer', 'record', 'records', 'next', 'radio', 'earlier', 'kept'];
 const FOOT_KEY = 'sonn.player.stageList';
 
 function heldFoot(): FootList | null {
@@ -570,6 +571,10 @@ export function Stage({
   const disc = lying && lying.tracks.length > 0 ? lying : undefined;
   const [pointed, setPointed] = useState<number | null>(null);
   const named = useNamed();
+  /* A turntable has the record that lies on it, once the server found out which, and those before it. */
+  const turntable = cur.hasTrack ? music?.source?.record : undefined;
+  const records = useRecords(api, cur.hasTrack ? music : null);
+  const record = turntable && records.find((one) => one.id === turntable.id);
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -633,13 +638,15 @@ export function Stage({
   const hasRadio = cur.hasTrack && cur.isLive && live !== undefined && live.doors.length > 0;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
   /* A disc has its own running order; the queue, the dial and the favourites have nothing to do with it. */
-  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0 && !named, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
+  const lists = FOOT_LISTS.filter((list) => (changer ? { disc: disc !== undefined, changer: discs.length > 0 && !named, record: false, records: false, kept: false, next: false, radio: false, earlier: false } : { disc: false, changer: false, record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept })[list]);
   const footHeld = heldFoot();
   const footShown: FootList | undefined =
     footPicked && lists.includes(footPicked)
       ? footPicked
       : disc
         ? 'disc'
+      : record
+        ? 'record'
       : !changer && hasNext && upNext.length > 0
         ? 'next'
         : !changer && hasRadio
@@ -652,6 +659,10 @@ export function Stage({
       ? t('stage.foot.nextCount', { count: upNextTotal })
       : list === 'disc' && disc
         ? t('stage.foot.discCount', { count: disc.tracks.length })
+        : list === 'record' && record
+          ? t('stage.foot.recordCount', { count: record.tracks.length })
+          : list === 'records'
+            ? t('stage.foot.recordsCount', { count: records.length })
         : t(`stage.foot.${list}`);
   const pickFoot = (list: FootList): void => {
     setFootPicked(list);
@@ -1030,7 +1041,11 @@ export function Stage({
                   )}
                 </div>
                 {footShown === 'disc' && disc ? (
-                  <DiscSongs disc={disc} track={changer?.track ?? null} playing={cur.isPlaying} />
+                  <DiscSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} />
+                ) : footShown === 'record' && record ? (
+                  <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />
+                ) : footShown === 'records' ? (
+                  <RecordRows records={records} />
                 ) : footShown === 'changer' && changer ? (
                   <DiscsInside changer={changer} discs={discs} onDisc={toDisc} onPoint={setPointed} />
                 ) : footShown === 'radio' && live ? (

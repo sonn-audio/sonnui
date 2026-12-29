@@ -107,23 +107,23 @@ export function useNamed(): boolean {
 }
 
 /**
- * The songs of the disc that plays, all of them, in the rows of what comes next on any other record: a
+ * The songs of the disc or the record that plays, all of them, in the rows of what comes next on any other record: a
  * number stands where the sleeve would, as they share the one beside them. It turns along with the music.
  */
-export function DiscSongs({ disc, track, playing }: { disc: ApiDisc; track: number | null; playing: boolean }) {
+export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or record it is. */ id: number | string; tracks: ApiDisc['tracks']; track: number | null; playing: boolean }) {
   const list = useRef<HTMLOListElement>(null);
-  const shown = useRef<number | null>(null);
+  const shown = useRef<number | string | null>(null);
   useEffect(() => {
     const row = list.current?.querySelector<HTMLElement>('[data-playing]');
     /* The one before it stays in sight. Only another song moves the list, so it can be read in peace. */
     const top = row ? row.offsetTop - row.offsetHeight : 0;
-    const calm = shown.current !== disc.disc || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = shown.current !== id || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     list.current?.scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
-    shown.current = disc.disc;
-  }, [disc.disc, disc.tracks.length, track]);
+    shown.current = id;
+  }, [id, tracks.length, track]);
   return (
-    <ol className="cx-disc-songs cx-list-turn" ref={list} key={disc.disc}>
-      {disc.tracks.map((song) => {
+    <ol className="cx-disc-songs cx-list-turn" ref={list} key={id}>
+      {tracks.map((song) => {
         const here = song.track === track;
         return (
           <li className="cx-upnext-item" key={song.track} data-playing={here || undefined} aria-current={here || undefined}>

@@ -28,6 +28,7 @@ import type {
 import type {
   ApiAlertRequest,
   ApiDisc,
+  ApiRecord,
   ApiDestination,
   ApiLocalDestination,
   ApiPlaylist,
@@ -1144,6 +1145,12 @@ export class ApiClient {
   async getDiscs(zoneId: number): Promise<ApiDisc[]> {
     const { discs } = await this.request<{ discs: ApiDisc[] }>('GET', `/zones/${zoneId}/discs`);
     return discs;
+  }
+
+  /** The records the server knows of the turntable a zone listens to, the last one played first. */
+  async getRecords(zoneId: number): Promise<ApiRecord[]> {
+    const { records } = await this.request<{ records: ApiRecord[] }>('GET', `/zones/${zoneId}/records`);
+    return records;
   }
 
   /** Sends the CD changer a zone listens to to another disc. Only with a `source.changer`. */

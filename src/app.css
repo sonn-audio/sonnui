@@ -2335,6 +2335,15 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   scroll-snap-align: start;
 }
 
+/* Records, each with its sleeve, as high as any list under a record. */
+.cx-disc-songs[data-sleeves] {
+  height: 288px;
+}
+
+.cx-root .cx-disc-songs[data-sleeves] .cx-upnext-item {
+  height: 72px;
+}
+
 .cx-disc-no {
   flex: none;
   width: 20px;
@@ -2347,7 +2356,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 @media (max-height: 820px) {
-  .cx-disc-songs {
+  .cx-disc-songs,
+  .cx-disc-songs[data-sleeves] {
     height: 144px;
   }
 
