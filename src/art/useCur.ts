@@ -22,7 +22,7 @@ import { t as translate, useT } from '@/i18n';
 import { useLiveProgress } from '@/state/useLiveProgress';
 import { formatTime } from '@/lib/format';
 import type { ApiGroup, ApiZoneState } from '@/api/types';
-import { outsideLine } from '@/art/outside';
+import { outsideLine, viaLine } from '@/art/outside';
 
 export type Cur = {
   /** The room the UI is pointed at — its name, its volume. */
@@ -41,6 +41,8 @@ export type Cur = {
   can: { skip: boolean; shuffle: boolean; repeat: boolean };
   /** Where the sound comes from when the speaker plays a source of its own, else null. See `outside.ts`. */
   outside: string | null;
+  /** What the words say of where it comes from: `outside`, or the line-in a recognized song plays on. */
+  via: string | null;
   /** Whether to draw a timeline at all. */
   showBar: boolean;
   title: string;
@@ -116,6 +118,7 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       isPlaying: music?.state === 'playing',
       isLive: live,
       outside: outsideLine(music),
+      via: viaLine(music),
       can: music?.transport ?? EVERYTHING,
       showBar: Boolean(track) && !live && duration > 0,
       // A station usually has no track title until the stream's metadata arrives; the source name

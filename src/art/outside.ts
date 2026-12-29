@@ -30,3 +30,12 @@ export function outsideLine(zone: ApiZoneState | null | undefined): string | nul
   const system = SYSTEMS[zone?.source?.system ?? ''];
   return system ? t('outside.lineWith', { system }) : t('outside.line');
 }
+
+/**
+ * The same for a line-in too. What is on a turntable is recognized, and then stands there as any song
+ * would; this says that it is the turntable. Not while the line-in's own name is the title.
+ */
+export function viaLine(zone: ApiZoneState | null | undefined): string | null {
+  const name = zone?.source?.kind === 'linein' ? zone.source.name : '';
+  return name && zone?.track?.title && zone.track.title !== name ? t('outside.lineWith', { system: name }) : outsideLine(zone);
+}

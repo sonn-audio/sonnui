@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { useT } from '@/i18n';
-import { isOutside, outsideLine } from '@/art/outside';
+import { isOutside, viaLine } from '@/art/outside';
 import { isLit, type HouseRoom } from '@/art/useCur';
 
 /** How long a room takes to its place beside the ones it joined. */
@@ -74,7 +74,7 @@ export function RoomLine({ channel, className }: { channel: HouseRoom; className
   const kept = group?.kind === 'fixed' ? t('house.groupFixed') : group?.kind === 'speaker' ? t('house.groupSpeakers') : null;
   return (
     <span className={className} data-kept={kept ? true : undefined}>
-      <span>{[music.track?.artist, outsideLine(music)].filter(Boolean).join(' · ')}</span>
+      <span>{[music.track?.artist, viaLine(music)].filter(Boolean).join(' · ')}</span>
       {kept && <b className="cx-room-kept mono">{kept}</b>}
     </span>
   );

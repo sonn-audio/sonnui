@@ -860,9 +860,9 @@ export function Stage({
                 title={t('stage.everythingBy', { artist: cur.artist })}
               />
             )}
-            {cur.outside && (
-              <span className="cx-artist cx-outside-line cx-in" key={cur.outside}>
-                {cur.outside}
+            {cur.via && (
+              <span className="cx-artist cx-outside-line cx-in" key={cur.via}>
+                {cur.via}
               </span>
             )}
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
@@ -1321,9 +1321,9 @@ export function MobileStage({
                 title={t('stage.everythingBy', { artist: cur.artist })}
               />
             )}
-            {cur.outside && (
+            {cur.via && (
               <span className="cx-np-artist cx-outside-line cx-in cx-in-2" key={`o:${npId}`}>
-                {cur.outside}
+                {cur.via}
               </span>
             )}
             {npAlbum && (

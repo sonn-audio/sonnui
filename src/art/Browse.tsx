@@ -2364,7 +2364,7 @@ export function MiniBar({ cur, onOpen }: { cur: Cur; onOpen: () => void }) {
               {title}
             </span>
           </span>
-          <span className="cx-mini-sub">{cur.artist || cur.name}</span>
+          <span className="cx-mini-sub">{[cur.artist, cur.via].filter(Boolean).join(' · ') || cur.name}</span>
         </span>
       </button>
 

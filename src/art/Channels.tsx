@@ -30,7 +30,7 @@ import { sceneable, useScenes } from '@/state/useScenes';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { useSliding } from '@/art/houseRow';
 import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
-import { outsideLine } from '@/art/outside';
+import { outsideLine, viaLine } from '@/art/outside';
 import { mainTitle } from '@/lib/title';
 import { EmptyArtGlyph, PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
 import type { Channel } from '@/art/useCur';
@@ -84,7 +84,7 @@ function Music({ channel }: { channel: Channel }) {
   const cover = channel.hasTrack ? zoneSleeveCss(api, music, 160) : undefined;
   const off = music.powerState.power === 'off';
   const rooms = channel.members.length > 1 ? t('channels.rooms', { count: channel.members.length }) : '';
-  const sub = [music.track?.artist, outsideLine(music), channel.hasTrack && !channel.playing ? t('channels.paused') : '', rooms]
+  const sub = [music.track?.artist, viaLine(music), channel.hasTrack && !channel.playing ? t('channels.paused') : '', rooms]
     .filter(Boolean)
     .join(' · ');
   return (
@@ -180,7 +180,7 @@ function Other({
   const place = members.length < 2 ? undefined : members[0]?.id === zone.id ? 'first' : members[members.length - 1]?.id === zone.id ? 'last' : 'mid';
   const how = channel.playing ? '' : off ? t('channels.roomOff') : channel.hasTrack ? t('channels.paused') : t('channels.quiet');
   const sub =
-    place && place !== 'first' ? '' : [channel.hasTrack ? titleOf(music) : '', channel.hasTrack ? outsideLine(music) : '', how].filter(Boolean).join(' · ');
+    place && place !== 'first' ? '' : [channel.hasTrack ? titleOf(music) : '', channel.hasTrack ? viaLine(music) : '', how].filter(Boolean).join(' · ');
   return (
     <div
       className="cx-rk-room cx-rk-other"

@@ -6492,6 +6492,19 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t2);
 }
 
+/* Where it comes from, when that is not a source of the house's own; three lines stand within the sleeve's height. */
+.cx-hroom-txt:has(.cx-hroom-via) {
+  gap: 1px;
+}
+
+.cx-hroom-via {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t4);
+}
+
 .cx-hroom[data-quiet] .cx-hroom-track {
   font-size: 12px;
   color: var(--t6);

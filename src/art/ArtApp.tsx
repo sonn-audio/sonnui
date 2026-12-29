@@ -48,6 +48,7 @@ import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
 import { UpdateFigure } from '@/art/Updates';
+import { viaLine } from '@/art/outside';
 import { channelsOf, houseRooms, houseTally, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
@@ -1042,6 +1043,7 @@ export function ArtApp() {
                       channel.hasTrack && channel.music.duration > 0
                         ? Math.min(100, (channel.music.position / channel.music.duration) * 100)
                         : null,
+                    via: channel.hasTrack ? viaLine(channel.music) : null,
                     off: channel.room.powerState?.power === 'off',
                     /* A room with a record opens on the record. A quiet one has no record to show:
                        it opens its sheet on what it keeps, which is how music starts there. */
@@ -1630,6 +1632,8 @@ function Welcome({
     current: boolean;
     /** How far into its record the room is, 0–100, or null when there is nothing to measure. */
     pct: number | null;
+    /** Where its music comes from, when that is not a source of the house's own; see `viaLine`. */
+    via: string | null;
     off: boolean;
     open: () => void;
   }>;
@@ -1666,6 +1670,7 @@ function Welcome({
                 <span className="cx-hroom-txt">
                   <span className="cx-hroom-name mono">{room.name}</span>
                   <span className="cx-hroom-track">{room.title || (room.off ? t('artApp.welcome.off') : t('artApp.welcome.quiet'))}</span>
+                  {room.via && <span className="cx-hroom-via">{room.via}</span>}
                 </span>
                 {room.playing && <Bars />}
                 {room.pct !== null && (
