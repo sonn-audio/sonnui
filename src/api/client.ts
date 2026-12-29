@@ -1622,8 +1622,6 @@ export type PowerGroup = { id: string; name?: string | undefined; powerManager?:
 export type RoomsConfig = {
   /** The line-ins: a turntable or a CD player, recorded and offered as a source. */
   inputs?: { lineIn?: { inputs?: LineIn[] } };
-  /** When the stored configuration last changed: a Miniserver's push is one such change. */
-  updatedAt?: string;
   /** What the Miniserver last pushed, as it pushed it; its checksum is how it knows it is unchanged. */
   rawAudioConfig?: { crc32?: string };
   system?: {

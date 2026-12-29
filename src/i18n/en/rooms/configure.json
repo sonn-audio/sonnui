@@ -17,7 +17,6 @@
     "serial": "serial, {name}",
     "lastConfig": "last config",
     "outcome": "{moment}, {outcome}",
-    "configChanged": "config changed",
     "apps": "loxone apps"
   },
   "failed": "That did not go through.",
