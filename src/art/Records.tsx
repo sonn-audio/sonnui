@@ -50,17 +50,17 @@ export function RecordRows({ records }: { records: ApiRecord[] }) {
 }
 
 /** The grooves that are seen past the sleeve, evenly as the changer's ribs, and the broad ones where two songs part. */
-const GROOVES = Array.from({ length: 31 }, (_, index) => 44.4 + index * 1.6);
-const PARTINGS = [5, 11, 18, 24];
+const GROOVES = Array.from({ length: 23 }, (_, index) => 59.2 + index * 1.6);
+const PARTINGS = [4, 10, 16];
 
-/** The record itself, a quarter out of its sleeve, in the lines the CD changer is drawn in: ribs and a filled strip. */
+/** The record itself, as large as its sleeve and a little way out of it, in the lines the CD changer is drawn in: ribs and a filled strip. */
 export function RecordEdge() {
   return (
     <svg className="cx-record-edge" viewBox="-100 -100 200 200" aria-hidden="true">
       {GROOVES.map((radius, index) => (
         <circle className="cx-chg-ribs" data-wide={PARTINGS.includes(index) || undefined} key={index} r={radius.toFixed(1)} />
       ))}
-      <circle className="cx-record-rim" r={96} />
+      <circle className="cx-record-rim" r={98} />
     </svg>
   );
 }

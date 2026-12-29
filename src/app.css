@@ -2257,11 +2257,11 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   }
 }
 
-/* The record of a turntable, as high as its sleeve and a quarter of it out at the right, for which the words make room (`RecordEdge`). */
+/* The record of a turntable, as high as its sleeve and a sixth of it out at the right, for which the words make room (`RecordEdge`). */
 .cx-root .cx-record-edge {
   position: absolute;
   top: 0;
-  left: 27%;
+  left: 18%;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -2281,11 +2281,11 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 @media (min-width: 980px) {
   .cx-root[data-shell]:not([data-idle]) .cx-stage[data-turntable] .cx-stage-art {
-    margin-right: calc(var(--cx-cover-size) * 0.17);
+    margin-right: calc(var(--cx-cover-size) * 0.08);
   }
 
   .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-turntable] .cx-stage-art {
-    margin-right: calc(min(58vh, 34vw) * 0.17);
+    margin-right: calc(min(58vh, 34vw) * 0.08);
   }
 }
 
