@@ -2181,6 +2181,53 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   }
 }
 
+/* The album's name, level with its disc and past the frame. It takes no room, so nothing moves for it. */
+.cx-chg-say {
+  position: absolute;
+  top: 50%;
+  left: calc(122.5% + 18px);
+  display: -webkit-box;
+  width: max-content;
+  max-width: min(9vw + max(0px, (100vw - 1280px) * 0.08), 260px);
+  text-wrap: balance;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  color: var(--t1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 200ms var(--m-ease);
+}
+
+@media (max-width: 1199px) {
+  .cx-chg-say {
+    max-width: 72px;
+  }
+}
+
+/* At rest the machine stands at the edge of the window, without words. */
+.cx-root[data-idle] .cx-chg-say {
+  display: none;
+}
+
+.cx-chg-say[data-none] {
+  color: var(--t6);
+}
+
+.cx-chg-disc:focus-visible .cx-chg-say {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .cx-chg-disc:hover .cx-chg-say {
+    opacity: 1;
+  }
+}
+
 /* The carriage: bright while it holds a disc that plays, dim when it has let go. */
 .cx-chg-carriage {
   fill: #6d7075;

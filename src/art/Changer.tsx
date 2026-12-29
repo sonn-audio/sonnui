@@ -274,13 +274,17 @@ export function Changer({ changer, discs, pointed, onPoint, playing, onDisc }: {
             style={{ top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
             aria-current={here || undefined}
             aria-label={label}
-            title={label}
             /* Pausing stays the sleeve's. */
             disabled={here}
             onClick={() => ask(number)}
             onPointerEnter={() => onPoint(number)}
             onPointerLeave={() => onPoint(null)}
-          />
+          >
+            {/* What is thought to be in it, beside the machine while the hand is on it. */}
+            <span className="cx-chg-say" data-none={!album || undefined} aria-hidden="true">
+              {album ? bareAlbum(album.album) : t('stage.changer.unheard')}
+            </span>
+          </button>
         );
       })}
       {at !== null && (
