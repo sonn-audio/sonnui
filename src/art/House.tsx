@@ -396,6 +396,16 @@ export function House({
   );
 }
 
+/** The smallest sleeve that still reads as one; under it something else on the page makes way. */
+const LEAST_SLEEVE = 96;
+
+/**
+ * What makes way, in this order, when the page is too low for a house at its full size: the sleeves
+ * shrink first, then lately goes to one line, then it goes, and last the rooms stand as lines, a small
+ * sleeve beside its words.
+ */
+const STEPS = ['', 'line', 'rooms', 'lines'] as const;
+
 /**
  * The house's row: every room the same width, under its name and an admin's way to set them up.
  *
@@ -403,6 +413,9 @@ export function House({
  * house with more rooms than the window has width for goes on to a second row, and then the rows are
  * made even: seven rooms that fit six across stand four and three, not six and one left over.
  * Measured, because it is the page's width that decides and not the window's.
+ *
+ * And no larger than the page is high: Home is one screen with every room on it, so a sleeve is at
+ * most (`--most`) what leaves the rest of the page its place. See `STEPS`.
  */
 export function RoomsRow({
   count,
@@ -424,27 +437,69 @@ export function RoomsRow({
   children: (across: number) => ReactNode;
 }) {
   const t = useT();
-  const [across, setAcross] = useState(count);
+  const [{ across, lines }, setForm] = useState({ across: count, lines: false });
   useLayoutEffect(() => {
     const row = house.current;
     /* The page decides, not the rooms' own frame, whose width follows from how many stand across. */
     const page = row?.closest<HTMLElement>('.cx-home');
-    if (!row || !page || count === 0) {
+    const frame = row?.parentElement;
+    if (!row || !page || !frame || count === 0) {
       return undefined;
     }
+    /* What the outcome follows from: the page's size and what each part of it takes. */
+    const measures = (): string =>
+      [page.clientWidth, page.clientHeight, ...Array.from(page.children, (part) => (part as HTMLElement).offsetHeight)].join();
+    let settled = '';
+
     const fit = (): void => {
-      const own = getComputedStyle(row);
+      if (measures() === settled) {
+        return;
+      }
       const around = getComputedStyle(page);
-      const gap = parseFloat(own.columnGap) || 0;
-      const least = parseFloat(own.getPropertyValue('--least')) || 1;
       const width = page.clientWidth - parseFloat(around.paddingLeft) - parseFloat(around.paddingRight);
-      const fits = Math.max(1, Math.floor((width + gap) / (least + gap)));
-      setAcross(Math.ceil(count / Math.ceil(count / fits)));
+      for (const step of STEPS) {
+        page.dataset.fit = step;
+        frame.style.removeProperty('--most');
+        const own = getComputedStyle(row);
+        const gap = parseFloat(own.columnGap) || 0;
+        const least = parseFloat(own.getPropertyValue('--least')) || 1;
+        const fits = Math.max(1, Math.floor((width + gap) / (least + gap)));
+        const lineCount = Math.ceil(count / fits);
+        const side = Math.ceil(count / lineCount);
+        frame.style.setProperty('--across', String(side));
+        const over = page.scrollHeight - page.clientHeight;
+        /* Its height: a sleeve in a group is wider than its column, by the space it closes. */
+        const sleeve = row.querySelector<HTMLElement>('.cx-home-room-cov')?.offsetHeight ?? 0;
+        /* A pixel to spare: what is measured here is rounded, a line's height is not. */
+        const most = Math.floor(sleeve - over / lineCount) - 1;
+        const last = step === 'lines';
+        if (over > 0 && !last && most < Math.min(LEAST_SLEEVE, sleeve)) {
+          continue;
+        }
+        if (over > 0 && !last) {
+          frame.style.setProperty('--most', `${most}px`);
+        }
+        setForm((was) => (was.across === side && was.lines === last ? was : { across: side, lines: last }));
+        break;
+      }
+      settled = measures();
     };
+
     fit();
     const watch = new ResizeObserver(fit);
-    watch.observe(page);
-    return () => watch.disconnect();
+    const watchParts = (): void => {
+      watch.disconnect();
+      watch.observe(page);
+      for (const part of page.children) watch.observe(part);
+    };
+    watchParts();
+    /* Lately and the scenes come when their lists have been read. */
+    const parts = new MutationObserver(watchParts);
+    parts.observe(page, { childList: true });
+    return () => {
+      watch.disconnect();
+      parts.disconnect();
+    };
   }, [count, house]);
 
   const side = Math.min(across, count) || 1;
@@ -461,7 +516,8 @@ export function RoomsRow({
         </div>
       )}
       <div className="cx-home-house" ref={house}>
-        {children(side)}
+        {/* As lines no room stands beside its group as one pane, so each says for itself what it plays. */}
+        {children(lines ? 1 : side)}
       </div>
     </div>
   );

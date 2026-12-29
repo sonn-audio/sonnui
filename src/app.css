@@ -3059,7 +3059,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
   flex: none;
   width: 100%;
-  max-width: calc(var(--across) * var(--most) + (var(--across) - 1) * var(--gap));
   margin: auto 0;
   padding: 36px 0 30px;
 }
@@ -3084,6 +3083,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-home-house {
   display: grid;
+  /* The rooms, not their head: its line runs to the page's edge, as lately's does. */
+  max-width: calc(var(--across) * var(--most) + (var(--across) - 1) * var(--gap));
   grid-template-columns: repeat(var(--across), minmax(0, 1fr));
   gap: 44px var(--gap);
   align-items: stretch;
@@ -3333,6 +3334,62 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 /* Where it stopped, quieter than where it plays: only the playing room's line is lit. */
 .cx-home-room:not([data-on]) .cx-home-room-prog i {
   background: var(--t6);
+}
+
+/*
+ * Home is one screen: what makes way when the window is low (`STEPS` in `House`). Its margins first,
+ * then lately to one line, then lately, and for a house too large for any sleeve worth the name the
+ * rooms as lines.
+ */
+@media (max-height: 799px) {
+  .cx-root[data-shell] .cx-home[data-fit] {
+    padding-top: 28px;
+    padding-bottom: 16px;
+  }
+
+  .cx-home[data-fit] .cx-home-rooms {
+    padding: 24px 0 14px;
+  }
+
+  .cx-home[data-fit] .cx-home-rooms-head + .cx-home-house {
+    padding-top: 20px;
+  }
+}
+
+.cx-home[data-fit='line'] .cx-home-late-list > li:nth-child(n + 5),
+.cx-home:is([data-fit='rooms'], [data-fit='lines']) .cx-home-lately {
+  display: none;
+}
+
+.cx-home[data-fit='lines'] .cx-home-rooms {
+  --least: 190px;
+  --most: 100%;
+}
+
+.cx-home[data-fit='lines'] .cx-home-house {
+  row-gap: 16px;
+}
+
+.cx-home[data-fit='lines'] .cx-home-room {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+}
+
+.cx-home[data-fit='lines'] .cx-home-room-cov {
+  grid-row: 1 / -1;
+  margin: 0;
+}
+
+.cx-root .cx-home[data-fit='lines'] .cx-home-room-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.cx-home[data-fit='lines'] :is(.cx-home-room-artist, .cx-home-room-prog) {
+  display: none;
 }
 
 /*
