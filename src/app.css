@@ -3121,18 +3121,22 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: rgb(255 255 255 / 14%);
   transition:
     opacity 0.5s var(--cx-ease),
+    filter 0.5s var(--cx-ease),
     transform 0.3s var(--cx-ease),
     box-shadow 0.3s var(--cx-ease);
 }
 
 /* A source without a sleeve, by its name: see `RoomCover`. */
 .cx-home-room-own {
+  position: relative;
   container-type: inline-size;
-  place-items: end start;
   background: radial-gradient(circle at 50% 34%, #26282e, #131417 78%);
 }
 
 .cx-home-room-own > span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
   padding: 0 9cqi 8cqi;
   font-family: var(--font-display);
   font-weight: 300;
@@ -3141,8 +3145,54 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t2);
 }
 
+/*
+ * Colour is sound, on Home and at rest: a room that plays throws the light of its sleeve on the wall
+ * behind it, one that is held has lost its colour until it is pointed at.
+ */
 .cx-home-room:not([data-on], [data-quiet]) .cx-home-room-cov {
   opacity: 0.45;
+}
+
+:is(.cx-home-house, .cx-gallery) > :not([data-on], [data-quiet]) > :is(.cx-home-room-cov, .cx-gal-cov) {
+  filter: grayscale(0.9);
+}
+
+.cx-home-house > .cx-home-room:not([data-on], [data-quiet]):hover > .cx-home-room-cov {
+  opacity: 0.8;
+  filter: none;
+}
+
+/* The ground the rooms stand on: the light falls behind all of them, not only behind its own. */
+:is(.cx-home-house, .cx-gallery) {
+  isolation: isolate;
+}
+
+:is(.cx-home-house, .cx-gallery) > button {
+  position: relative;
+}
+
+:is(.cx-home-house, .cx-gallery) > button::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  aspect-ratio: 1;
+  background-image: var(--art, none);
+  background-position: center;
+  background-size: cover;
+  filter: blur(46px) saturate(1.7);
+  opacity: 0;
+  transform: translateY(5%) scale(1.06);
+  transition: opacity 1.2s var(--m-ease);
+  pointer-events: none;
+}
+
+:is(.cx-home-house, .cx-gallery) > button[data-on]::before {
+  opacity: 0.5;
+}
+
+.cx-home[data-fit='lines'] .cx-home-room::before {
+  display: none;
 }
 
 /* Nothing on: the room's place, and nothing in it to look at. */
@@ -3240,13 +3290,13 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-root :is(.cx-home-room, .cx-gal-room)[data-group] {
   --seam: 6px;
   --share: calc((var(--gap) - var(--seam)) / var(--together));
-
-  container-type: inline-size;
 }
 
 .cx-root [data-group] > :is(.cx-home-room-cov, .cx-gal-cov) {
   width: calc(100% + var(--gap) - var(--seam) - var(--share));
-  height: 100cqi;
+  /* As high as its column is wide, which is what a percentage is of here. */
+  height: 0;
+  padding-bottom: 100%;
   margin-left: calc(var(--before) * -1 * var(--share));
   aspect-ratio: auto;
   border-radius: 0;
@@ -6555,6 +6605,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   background-position: center;
   background-size: cover;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+/* Colour is sound here too; see `.cx-home-house`. */
+.cx-hroom[data-held] .cx-hroom-cov {
+  opacity: 0.55;
+  filter: grayscale(0.9);
 }
 
 .cx-hroom[data-quiet] .cx-hroom-cov {

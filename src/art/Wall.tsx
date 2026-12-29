@@ -57,6 +57,7 @@ export function Gallery({
       {rooms.map((channel, index) => {
         const { music, room } = channel;
         const lit = isLit(channel);
+        const cover = lit ? zoneSleeveCss(api, music, 640) : undefined;
         const off = room.powerState?.power === 'off';
         const { before, together, pct } = stretchOf(rooms, index, rooms.length);
         return (
@@ -73,10 +74,10 @@ export function Gallery({
               onSelect(room.id);
               onLeave();
             }}
-            style={{ '--together': together, '--before': before } as React.CSSProperties}
+            style={{ '--together': together, '--before': before, '--art': music.track?.coverUrl ? cover : undefined } as React.CSSProperties}
           >
             {lit ? (
-              <RoomCover channel={channel} cover={zoneSleeveCss(api, music, 640)} className="cx-gal-cov" />
+              <RoomCover channel={channel} cover={cover} className="cx-gal-cov" />
             ) : (
               <span className="cx-gal-cov" aria-hidden="true" />
             )}

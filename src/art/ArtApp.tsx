@@ -1662,6 +1662,7 @@ function Welcome({
                 key={room.key}
                 data-current={room.current || undefined}
                 data-quiet={!room.title || undefined}
+                data-held={(room.title && !room.playing) || undefined}
                 onClick={room.open}
               >
                 <span className="cx-hroom-cov" style={{ backgroundImage: room.cover }} aria-hidden="true">

@@ -273,7 +273,7 @@ export function House({
               onClick={() => (lit ? onOpen(room.id) : onSelect(room.id))}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
-              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--together': together, '--before': before } as React.CSSProperties}
+              style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--art': music.track?.coverUrl ? cover : undefined, '--together': together, '--before': before } as React.CSSProperties}
             >
               <RoomCover channel={channel} cover={cover} className="cx-home-room-cov" />
               <RoomName channel={channel} last={before + 1 === together} className="cx-home-room-name" />
