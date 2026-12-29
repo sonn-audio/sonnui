@@ -14,6 +14,8 @@ import type { ApiClient } from '@/api/client';
 import type { ApiChanger, ApiDisc } from '@/api/types';
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle } from '@/lib/title';
+import { itemCoverCss } from '@/art/cover';
+import { Bars } from '@/art/glyphs';
 import type { Cur } from '@/art/useCur';
 import { useT } from '@/i18n';
 
@@ -90,8 +92,8 @@ export function useNamed(): boolean {
   return named;
 }
 
-/** The songs of the disc that plays, all of them, as on the back of its case. It turns along with the music. */
-export function DiscSongs({ disc, track }: { disc: ApiDisc; track: number | null }) {
+/** The songs of the disc that plays, all of them, in the rows of an album's page. It turns along with the music. */
+export function DiscSongs({ disc, track, playing }: { disc: ApiDisc; track: number | null; playing: boolean }) {
   const t = useT();
   const list = useRef<HTMLOListElement>(null);
   /** Whether there is more above and below, for the edge to fade there. */
@@ -106,7 +108,7 @@ export function DiscSongs({ disc, track }: { disc: ApiDisc; track: number | null
   const shown = useRef<number | null>(null);
   useEffect(() => {
     const at = list.current;
-    const row = at?.querySelector<HTMLElement>('[data-on]');
+    const row = at?.querySelector<HTMLElement>('[data-playing]');
     if (at) {
       /* The one before it stays in sight. Only another song moves the list, so it can be read in peace. */
       const top = row ? row.offsetTop - row.offsetHeight : 0;
@@ -121,12 +123,16 @@ export function DiscSongs({ disc, track }: { disc: ApiDisc; track: number | null
     return () => window.removeEventListener('resize', look);
   }, []);
   return (
-    <ol className="cx-songs cx-songs-all" ref={list} onScroll={look} aria-label={t('stage.foot.disc')} data-above={more.above || undefined} data-below={more.below || undefined}>
+    <ol className="cx-trows cx-songs-all" ref={list} onScroll={look} aria-label={t('stage.foot.disc')} data-above={more.above || undefined} data-below={more.below || undefined}>
       {disc.tracks.map((song) => (
-        <li key={song.track} data-on={song.track === track || undefined} aria-current={song.track === track || undefined}>
-          <span className="mono">{song.track}</span>
-          <span className="cx-songs-name">{mainTitle(song.title)}</span>
-          {song.duration > 0 && <span className="mono">{formatTime(song.duration)}</span>}
+        <li className="cx-trow" key={song.track} data-playing={song.track === track || undefined} aria-current={song.track === track || undefined}>
+          <span className="cx-trow-main">
+            <span className="cx-tidx mono">{song.track === track ? <Bars still={!playing} /> : song.track}</span>
+            <span className="cx-tmeta">
+              <span className="cx-ttitle">{mainTitle(song.title)}</span>
+            </span>
+          </span>
+          <span className="cx-tdur mono">{song.duration > 0 ? formatTime(song.duration) : null}</span>
         </li>
       ))}
     </ol>
@@ -138,13 +144,13 @@ export function DiscsInside({ changer, discs, onDisc, onPoint }: { changer: ApiC
   const t = useT();
   useEffect(() => () => onPoint(null), [onPoint]);
   return (
-    <ol className="cx-songs cx-inside">
+    <ol className="cx-inside">
       {Array.from({ length: changer.discs }, (_, index) => {
         const number = index + 1;
         const disc = discs.find((one) => one.disc === number);
         const here = number === changer.disc;
         return (
-          <li key={number} data-on={here || undefined} aria-current={here || undefined}>
+          <li key={number} data-on={here || undefined} data-none={!disc || undefined} aria-current={here || undefined}>
             <button
               type="button"
               disabled={here}
@@ -153,10 +159,10 @@ export function DiscsInside({ changer, discs, onDisc, onPoint }: { changer: ApiC
               onPointerEnter={() => onPoint(number)}
               onPointerLeave={() => onPoint(null)}
             >
-              <span className="mono">{number}</span>
-              <span className="cx-inside-art" style={{ backgroundImage: disc?.coverUrl ? `url("${disc.coverUrl}")` : undefined }} aria-hidden="true" />
-              {disc ? <span className="cx-songs-name">{bareAlbum(disc.album)}</span> : <span className="cx-songs-name cx-inside-none">{t('stage.changer.unheard')}</span>}
-              <span className="cx-inside-artist">{disc?.artist}</span>
+              <span className="cx-tidx mono">{number}</span>
+              <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(disc?.coverUrl ?? undefined) }} aria-hidden="true" />
+              <span className="cx-upnext-title">{disc ? bareAlbum(disc.album) : t('stage.changer.unheard')}</span>
+              <span className="cx-upnext-artist">{disc?.artist}</span>
             </button>
           </li>
         );
@@ -236,7 +242,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ name, changer, discs, named, pointed, onPoint, playing, onDisc }: { /** What the machine is called. */ name: string; changer: ApiChanger; discs: ApiDisc[]; /** Each disc has its name beside it. */ named: boolean; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, named, pointed, onPoint, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; /** Each disc has its name beside it. */ named: boolean; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -286,8 +292,7 @@ export function Changer({ name, changer, discs, named, pointed, onPoint, playing
           />
         );
       })}
-      {named && <span className="cx-chg-who mono">{name}</span>}
-      {/* The name of each disc, level with it, as the captions of a drawing. The disc itself is the
+      {/* The name of each disc, level with it, in the rows of the lists under a record. The disc itself is the
           button that is read out and tabbed to. */}
       {named &&
         Array.from({ length: changer.discs }, (_, index) => {
@@ -302,6 +307,7 @@ export function Changer({ name, changer, discs, named, pointed, onPoint, playing
               tabIndex={-1}
               aria-hidden="true"
               data-on={here || undefined}
+              data-none={!album || undefined}
               data-lit={number === asked || number === pointed || undefined}
               style={{ top: `${((FIRST - 50 + 100 * index) / foot) * 100}%` }}
               disabled={here}
@@ -309,12 +315,10 @@ export function Changer({ name, changer, discs, named, pointed, onPoint, playing
               onPointerEnter={() => onPoint(number)}
               onPointerLeave={() => onPoint(null)}
             >
-              <span className="cx-chg-art" style={{ backgroundImage: album?.coverUrl ? `url("${album.coverUrl}")` : undefined }}>
-                {!album?.coverUrl && <i className="mono">{number}</i>}
-              </span>
-              <span className="cx-chg-txt">
-                <span>{album ? bareAlbum(album.album) : t('stage.changer.unheard')}</span>
-                {album?.artist && <i>{album.artist}</i>}
+              <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(album?.coverUrl ?? undefined) }} />
+              <span className="cx-upnext-txt">
+                <span className="cx-upnext-title">{album ? bareAlbum(album.album) : t('stage.changer.unheard')}</span>
+                {album?.artist && <i className="cx-upnext-artist">{album.artist}</i>}
               </span>
             </button>
           );
