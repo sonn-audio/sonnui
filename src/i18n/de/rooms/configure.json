@@ -21,8 +21,6 @@
   "notConnected": "",
   "dayAndTime": "",
   "outcomes": {
-    "applied": "",
-    "unchanged": "",
     "rejected": ""
   },
   "facts": {
@@ -31,6 +29,7 @@
     "address": "",
     "checksum": "",
     "serial": "",
+    "configChanged": "",
     "lastConfig": "",
     "outcome": "",
     "apps": ""

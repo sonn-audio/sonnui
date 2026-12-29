@@ -198,12 +198,12 @@ function LoxoneFacts({ config, link, machines }: { config: RoomsConfig; link: Lo
   const last = link?.lastConfig;
   const facts: { id: string; label: string; value: string | null | undefined; figure?: boolean }[] = [
     { id: 'address', label: t('configure.facts.address'), value: link?.miniserver?.address || miniserver?.ip, figure: true },
-    // Only what the Miniserver itself pushed since the server started. The stored configuration's own
-    // date is no answer: every save moves it, whatever was saved.
+    { id: 'changed', label: t('configure.facts.configChanged'), value: moment(config.rawAudioConfig?.changedAt) },
+    // One it pushed and the server refused is not a change, and is worth knowing.
     {
       id: 'last',
       label: t('configure.facts.lastConfig'),
-      value: last ? t('configure.facts.outcome', { moment: String(moment(last.at)), outcome: t(`configure.outcomes.${last.outcome}`) }) : null,
+      value: last?.outcome === 'rejected' ? t('configure.facts.outcome', { moment: String(moment(last.at)), outcome: t('configure.outcomes.rejected') }) : null,
     },
     { id: 'crc', label: t('configure.facts.checksum'), value: config.rawAudioConfig?.crc32, figure: true },
     { id: 'apps', label: t('configure.facts.apps'), value: link === null ? null : String(link.apps), figure: true },

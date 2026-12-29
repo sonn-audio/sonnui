@@ -8,13 +8,14 @@
   "noSpeaker": "No speaker yet",
   "notConnected": "The speaker is not connected",
   "dayAndTime": "{day}, {time}",
-  "outcomes": { "applied": "applied", "unchanged": "unchanged", "rejected": "refused" },
+  "outcomes": { "rejected": "refused" },
   "facts": {
     "connected": "connected since {moment}",
     "notConnected": "not connected",
     "address": "address",
     "checksum": "checksum",
     "serial": "serial, {name}",
+    "configChanged": "config changed",
     "lastConfig": "last config",
     "outcome": "{moment}, {outcome}",
     "apps": "loxone apps"
