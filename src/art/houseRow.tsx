@@ -65,19 +65,32 @@ export function stretchOf(rooms: HouseRoom[], index: number, across: number): { 
 }
 
 /**
- * Under a record's name: by whom it is, and at the room's foot where it comes from. At the far end of
- * that who keeps a group together, when that is not this house: a group fixed in Loxone, or made in
- * the speakers' own app. One made here says nothing, it is the one you can change.
+ * By whom it is, and at the far end who keeps the room's group together, when that is not this
+ * house: a group fixed in Loxone, or made in the speakers' own app. One made here says nothing, it
+ * is the one you can change.
  */
 export function RoomLine({ channel, className }: { channel: HouseRoom; className: string }) {
   const t = useT();
   const { music, group } = channel;
   const kept = group?.kind === 'fixed' ? t('house.groupFixed') : group?.kind === 'speaker' ? t('house.groupSpeakers') : null;
   return (
-    <>
-      {music.track?.artist && <span className={className}>{music.track.artist}</span>}
-      <From zone={music} kept={kept} />
-    </>
+    <span className={className} data-kept={kept ? true : undefined}>
+      <span>{music.track?.artist}</span>
+      {kept && <b className="cx-room-kept mono">{kept}</b>}
+    </span>
+  );
+}
+
+/**
+ * A room by its name, and at the line's end where its music comes from: once for a group, at the end
+ * of its pane.
+ */
+export function RoomName({ channel, last, className }: { channel: HouseRoom; last: boolean; className: string }) {
+  return (
+    <span className={`${className} cx-room-name mono`}>
+      <span>{channel.room.name}</span>
+      {isLit(channel) && last && <From zone={channel.music} />}
+    </span>
   );
 }
 

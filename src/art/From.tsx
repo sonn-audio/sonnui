@@ -43,18 +43,14 @@ function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string } | null {
   }
 }
 
-/** `kept`: who keeps the room's group together, at the far end of the same line. */
-export function From({ zone, kept }: { zone: ApiZoneState; kept?: string | null }) {
+/** At the far end of a room's name. The mark always; the name after it where the line has the width. */
+export function From({ zone }: { zone: ApiZoneState }) {
   useT();
   const from = fromOf(zone);
-  if (!from && !kept) {
-    return null;
-  }
-  return (
-    <span className="cx-from mono">
-      {from?.mark && <i aria-hidden="true">{from.mark}</i>}
-      <span>{from?.name}</span>
-      {kept && <b>{kept}</b>}
+  return from ? (
+    <span className="cx-from" title={from.name}>
+      {from.mark && <i aria-hidden="true">{from.mark}</i>}
+      <span>{from.name}</span>
     </span>
-  );
+  ) : null;
 }

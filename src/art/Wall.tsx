@@ -9,7 +9,7 @@ import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { PowerGlyph, SpeakerGlyph } from '@/art/glyphs';
-import { groupPlace, orderOf, RoomCover, RoomLine, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { mainTitle } from '@/lib/title';
 import { isLit, type HouseRoom } from '@/art/useCur';
 
@@ -83,7 +83,7 @@ export function Gallery({
                 {off ? <PowerGlyph size={22} /> : <SpeakerGlyph size={22} />}
               </span>
             )}
-            <span className="cx-gal-name mono">{room.name}</span>
+            <RoomName channel={channel} last={before + 1 === together} className="cx-gal-name" />
             {lit && before > 0 ? null : lit ? (
               <>
                 <span className="cx-gal-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>

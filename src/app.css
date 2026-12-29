@@ -3191,25 +3191,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   text-overflow: ellipsis;
 }
 
-/* The room's state, at the end of its name's line: quiet beside it. */
-.cx-root .cx-home-room-state {
-  flex: none;
-  margin-left: auto;
-  font-weight: 500;
-  color: var(--t7);
-}
-
-/* In a narrow room its name has the line: the dimmed sleeve and the house's tally say it is paused. */
-.cx-home-house .cx-home-room-name {
-  container-type: inline-size;
-}
-
-@container (max-width: 200px) {
-  .cx-root .cx-home-room-state {
-    display: none;
-  }
-}
-
 .cx-home-room-title {
   margin-top: 10px;
   overflow: hidden;
@@ -3292,20 +3273,60 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   margin-left: calc(var(--before) * -1 * var(--share));
 }
 
-.cx-root [data-group='first'] > :is(.cx-home-room-title, .cx-home-room-artist, .cx-gal-title, .cx-gal-artist, .cx-from) {
+.cx-root [data-group='first'] > :is(.cx-home-room-title, .cx-home-room-artist, .cx-gal-title, .cx-gal-artist) {
   width: calc(var(--together) * 100% + (var(--together) - 1) * var(--gap));
 }
 
+/* Who keeps a group together, at the far end of its line. */
+.cx-root :is(.cx-home-room-artist, .cx-gal-artist)[data-kept] {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.cx-root [data-kept] > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cx-root .cx-room-kept {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--t6);
+}
+
+.cx-root .cx-room-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cx-room-name > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /*
- * Where a room's music comes from (`From`): its mark and its name at the foot of the room, on the
- * line that says how far along it is, so the sources stand on one line across the house whatever
- * stands above them. At its far end who keeps a group together.
+ * Where a room's music comes from (`From`), at the end of its name's line. One line high and
+ * wrapping: a name that does not fit beside its mark goes to a second line, which is not shown, so
+ * a narrow room keeps the mark and never half a word.
  */
 .cx-root .cx-from {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex: 1 0 14px;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  justify-content: flex-end;
+  height: 14px;
   min-width: 0;
+  overflow: hidden;
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.18em;
@@ -3316,12 +3337,11 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-from i {
-  display: grid;
+  display: block;
   flex: none;
-  place-items: center;
   width: 14px;
   height: 14px;
-  opacity: 0.62;
+  opacity: 0.7;
 }
 
 .cx-from i :is(svg, img) {
@@ -3331,28 +3351,10 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-from > span {
-  flex: 1;
-  min-width: 0;
+  max-width: 100%;
+  margin-right: -0.18em;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.cx-from b {
-  flex: none;
-  font-weight: 500;
-  color: var(--t6);
-}
-
-:is(.cx-home-room, .cx-gal-room) > .cx-from {
-  margin-top: auto;
-}
-
-:is(.cx-home-room, .cx-gal-room) > .cx-from + :is(.cx-home-room-prog, .cx-gal-prog) {
-  margin-top: 10px;
-}
-
-.cx-home-room-artist:has(+ .cx-from) {
-  margin-bottom: 10px;
 }
 
 .cx-root :is([data-group='first'], [data-group='mid']) > :is(.cx-home-room-prog, .cx-gal-prog) {
@@ -3425,7 +3427,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   font-size: 16px;
 }
 
-.cx-home[data-fit='lines'] :is(.cx-home-room-artist, .cx-home-room-prog, .cx-from) {
+.cx-home[data-fit='lines'] :is(.cx-home-room-artist, .cx-home-room-prog) {
   display: none;
 }
 
@@ -6580,10 +6582,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-hroom-name > span:first-child {
   flex: none;
-}
-
-.cx-hroom-name > .cx-from > span {
-  flex: 0 1 auto;
 }
 
 .cx-hroom[data-current] .cx-hroom-name {

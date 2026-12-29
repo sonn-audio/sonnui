@@ -30,7 +30,7 @@ import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
-import { groupPlace, orderOf, RoomCover, RoomLine, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { greeting } from '@/art/Stage';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
@@ -278,11 +278,7 @@ export function House({
             >
               {/* A quiet room wears the house's sleeve with its meter laid flat; one that is off, the same, darker. */}
               <RoomCover channel={channel} cover={cover} className="cx-home-room-cov" />
-              <span className="cx-home-room-name mono">
-                <span>{room.name}</span>
-                {/* How the room is, on the room's own line: a pause is the room's, not the artist's. */}
-                {lit && !channel.playing && <b className="cx-home-room-state">{t('house.paused')}</b>}
-              </span>
+              <RoomName channel={channel} last={before + 1 === together} className="cx-home-room-name" />
               {lit && before > 0 ? null : lit ? (
                 <>
                   <span className="cx-home-room-title">{music.track?.title ? mainTitle(music.track.title) : ''}</span>
