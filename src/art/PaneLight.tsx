@@ -2,8 +2,8 @@
  * The light under the page: one sleeve, blurred past knowing, across the head of the pane.
  *
  * A page says what its light is (`useLight`): Home the record that plays in the house, Discover the
- * one it puts forward. The collection has none: its sleeves are its colour. The light itself lies under the pages, in the pane, so it keeps
- * its own pace while they change in a beat: it warms up after a page has come and dies down when
+ * one it puts forward, the playlists the one pointed at. The rest of the collection has none: its
+ * sleeves are its colour. The light itself lies under the pages, in the pane, so it keeps its own pace while they change in a beat: it warms up after a page has come and dies down when
  * the page that set it goes.
  *
  * A record's own page keeps its wash in the page (`.cx-browse-bg`): it is the record's, not the

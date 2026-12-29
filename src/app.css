@@ -9561,6 +9561,47 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 }
 
+/* --- playlists: large sleeves with their names as titles (`Lists.tsx`) ---------------------------- */
+
+.cx-root .cx-lists {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 34px 28px;
+}
+
+.cx-lists .cx-tile {
+  transition:
+    transform 0.25s var(--cx-ease),
+    opacity 0.3s;
+}
+
+.cx-root .cx-lists .cx-tile-title {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--t1);
+}
+
+@media (hover: hover) {
+  .cx-lists:has(.cx-tile:hover) .cx-tile:not(:hover) {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 979px) {
+  .cx-root .cx-lists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+
+  .cx-root .cx-lists .cx-tile-title {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+}
+
 /* --- stations: a dial (`Dial.tsx`) --------------------------------------------------------------- */
 
 .cx-root .cx-turn {
