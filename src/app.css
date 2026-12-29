@@ -2076,16 +2076,17 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 /*
- * A CD changer (`Changer.tsx`), standing left of the sleeve: as high as it is, and at rest down to the
- * foot of the meter. The record and its words make room for it, so that the three stand in the middle.
- * Silver lines, and the carriage the one thing that is filled.
+ * A CD changer (`Changer.tsx`): it closes the page at the right, as high as the sleeve that opens it
+ * at the left, with the words between the two. At rest it stands on the foot of the meter, clear of
+ * the clock. Silver lines, and the carriage the one thing that is filled.
  */
 .cx-chg {
-  position: absolute;
-  top: 0;
-  right: calc(100% + clamp(24px, 2.8vw, 48px));
-  height: 100%;
+  --stand: var(--cx-cover-size);
+  position: relative;
+  flex: none;
+  height: var(--stand);
   aspect-ratio: 253 / var(--high);
+  margin-left: calc(-1 * clamp(8px, 1.8vw, 32px));
   animation: cx-chg-in 520ms var(--m-ease) 200ms backwards;
 }
 
@@ -2095,17 +2096,13 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   }
 }
 
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-inner {
-  position: relative;
-  left: clamp(56px, 4.8vw, 82px);
-}
-
-.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-changer] .cx-stage-inner {
-  padding-left: calc(clamp(40px, 6vw, 120px) + 17vh + clamp(24px, 2.8vw, 48px));
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-meta {
+  width: min(400px, 29vw);
 }
 
 .cx-root[data-idle] .cx-chg {
-  height: calc(100% + var(--smeter-h) + var(--smeter-gap));
+  --stand: min(58vh, 34vw);
+  margin-top: calc(var(--smeter-h) + var(--smeter-gap));
 }
 
 .cx-chg svg {
@@ -2201,14 +2198,14 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   vector-effect: non-scaling-stroke;
 }
 
-/* There the words stand under the sleeve, and there is nothing beside it. */
+/* There the words stand under the sleeve, and there is nothing beside them. */
 @media (max-width: 979px) {
   .cx-chg {
     display: none;
   }
 
-  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-inner {
-    left: 0;
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-changer] .cx-stage-meta {
+    width: min(520px, 36vw);
   }
 }
 

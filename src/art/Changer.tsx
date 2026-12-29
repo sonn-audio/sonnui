@@ -1,9 +1,9 @@
 /**
- * A CD changer beside the sleeve: a BeoSound 9000 on its stand, drawn as on paper.
+ * A CD changer beside the record: a BeoSound 9000 on its stand, drawn as on paper.
  *
  * A machine that shows its discs is looked at for one thing: the carriage letting go of a disc,
  * sliding along the others and taking the next. So on a line-in that is such a changer it stands
- * beside the record, on the playing page and at rest, and pressing a disc sends it there.
+ * past the words, on the playing page and at rest, and pressing a disc sends it there.
  *
  * It follows the machine and never plays ahead of it. The machine names the disc it goes to before
  * there is a track: then the carriage dims and goes there, and it lights again once the machine

@@ -559,7 +559,7 @@ export function Stage({
   /* The sleeve, its meter and the words are carried into the rest and out of it. See `useRestTurn`. */
   const turn = useRestTurn(resting);
   const meter = useLingering(resting && cur.hasTrack, METER_OUT_MS);
-  /* A line-in that is a CD changer has the machine standing beside the sleeve. See `Changer`. */
+  /* A line-in that is a CD changer has the machine standing past the words. See `Changer`. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
   const landed = useCallback(
     (element: HTMLElement | null) => {
@@ -753,7 +753,6 @@ export function Stage({
                   </span>
                 </span>
               </button>
-              {changer && <Changer changer={changer} playing={cur.isPlaying} onDisc={toDisc} />}
               {/*
                * The mark's meter, under the sleeve: only at rest.
                *
@@ -1048,6 +1047,7 @@ export function Stage({
             )}
           </div>
         </div>
+        {changer && <Changer changer={changer} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
     </div>
   );
