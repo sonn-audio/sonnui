@@ -6373,6 +6373,21 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 34px;
 }
 
+/* Which edition of a song: small behind its name. */
+.cx-edition {
+  font-size: var(--f-9h5);
+  font-weight: 400;
+  letter-spacing: calc(0.14em * var(--engrave));
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--t5);
+}
+
+/* Set apart from the name by its margin alone. */
+:is(.cx-qtitle, .cx-np-title) > .cx-edition {
+  margin-left: 8px;
+}
+
 .cx-root .cx-np-title {
   display: block;
   height: 100%;

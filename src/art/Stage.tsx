@@ -14,7 +14,7 @@
  * Neither shows a codec, a bitrate or a signal path. That is not an omission; it is the difference
  * between the two faces, and anything technical that ends up here belongs in the other one.
  */
-import { useEffect, useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
@@ -1190,6 +1190,9 @@ const SWIPE_COMMIT_PX = 55;
 /** Under this it was a tap, not a drag. Without the band, an imprecise tap skips the track. */
 const SWIPE_TAP_PX = 8;
 
+/** How small the name may be set to keep its edition on the line with it. */
+const EDITION_MIN_PX = 21;
+
 export function MobileStage({
   cur,
   discs,
@@ -1232,15 +1235,23 @@ export function MobileStage({
   const music = cur.music;
   /* The same measured fit the desk uses, in a box two lines tall: a long name is set smaller rather
      than cut off at an ellipsis, and the transport below it does not move from track to track. */
-  const fit = useFitText(mainTitle(cur.title), { max: 27, min: 17 });
+  const [tooLong, setTooLong] = useState('');
+  const npTags = tooLong === cur.title ? '' : splitTitle(cur.title).tags.join(' · ');
+  const fit = useFitText(`${mainTitle(cur.title)}|${npTags}`, { max: 27, min: 17 });
+  /* Which edition stands small behind the name, and the name gives a little for it, not a lot. */
+  useLayoutEffect(() => {
+    if (npTags && fit.size !== undefined && fit.size < EDITION_MIN_PX) {
+      setTooLong(cur.title);
+    }
+  }, [npTags, fit.size, cur.title]);
 
-  /* The name without its edition: that is a line for the desk (`cx-title-tags`), a phone has none to spare. */
   /* The label that is leaving, kept whole — see the head below and `useLeaving`. */
   const npId = `${currentMusicId ?? 'none'}:${cur.title}`;
   const npAlbum = albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
   const npGone = useLeaving(npId, {
     title: mainTitle(cur.title),
     size: fit.size,
+    tags: npTags,
     artist: cur.artist,
     album: npAlbum,
   });
@@ -1442,6 +1453,7 @@ export function MobileStage({
                     style={npGone.value.size ? { fontSize: `${npGone.value.size}px` } : undefined}
                   >
                     {npGone.value.title}
+                    {npGone.value.tags && <small className="cx-edition mono">{npGone.value.tags}</small>}
                   </span>
                 </span>
                 {npGone.value.artist && <span className="cx-np-artist">{npGone.value.artist}</span>}
@@ -1451,6 +1463,7 @@ export function MobileStage({
             <span className="cx-np-titlebox cx-in" key={`t:${npId}`}>
               <span className="disp cx-np-title" ref={fit.ref} style={fit.size ? { fontSize: `${fit.size}px` } : undefined}>
                 {mainTitle(cur.title)}
+                {npTags && <small className="cx-edition mono">{npTags}</small>}
               </span>
             </span>
             {cur.artist && (
