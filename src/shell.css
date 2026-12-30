@@ -130,7 +130,7 @@ html[data-standalone] .face {
   gap: calc(11px * var(--k));
   will-change: transform;
   /* Rising to make room for the sign-in, below. */
-  transition: translate 640ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: translate 1150ms cubic-bezier(0.45, 0, 0.15, 1);
 }
 
 /*
@@ -369,7 +369,8 @@ html[data-updating] .cx-brand-mark {
   flex-direction: column;
   gap: 22px;
   font-family: var(--font-display);
-  animation: intro-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms backwards;
+  /* Once the mark is out of its way. */
+  animation: intro-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 700ms backwards;
 }
 
 /* Gone with the first move home: the form is not part of where the mark lands. */
