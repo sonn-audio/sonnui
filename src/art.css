@@ -1218,9 +1218,9 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--g);
-  /* Matched to the server's once-a-second progress event, so the fill glides between ticks instead
-     of stepping. Dropped while scrubbing — see `[data-scrub]`. */
-  transition: width 0.92s linear;
+  /* As long as the time between two places (`useLiveProgress`), so it glides, and is where it should
+     be at once after a jump. Dropped while scrubbing — see `[data-scrub]`. */
+  transition: width 0.25s linear;
 }
 
 /*
@@ -1241,7 +1241,7 @@
     0 0 0 3px var(--cx-bg),
     0 0 22px 2px color-mix(in srgb, var(--g) 55%, transparent);
   translate: 0 -50%;
-  transition: left 0.92s linear;
+  transition: left 0.25s linear;
 }
 
 .cx-bar[data-scrub] .cx-bar-fill,
@@ -4950,22 +4950,6 @@
   color: var(--t7);
 }
 
-/* The edition under the name: small, mono, the same grey as the album. */
-.cx-title-tags {
-  display: block;
-  margin-top: 14px;
-  font-size: var(--f-10);
-  letter-spacing: calc(0.24em * var(--engrave));
-  color: var(--t5);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cx-title-tags + .cx-albumrow {
-  margin-top: 8px;
-}
-
 /* On a wide window the controls grow with it. */
 @media (min-width: 1500px) {
   .cx-eyebrow {
@@ -5619,11 +5603,6 @@
   overflow: hidden;
 }
 
-/* The two lines that come and go keep their room whether they speak or not — see `Stage`. */
-.cx-title-tags {
-  min-height: 1lh;
-}
-
 .cx-albumrow {
   min-height: 1lh;
   font-size: var(--f-13);
@@ -5773,18 +5752,8 @@
 /* The rows are the stage each dissolve plays on. */
 .cx-artistrow,
 .cx-titlebox,
-.cx-title-tags,
 .cx-albumrow {
   position: relative;
-}
-
-/* The edition line holds its own text now, so the truncation belongs to the text and not the row. */
-.cx-title-tags .cx-line {
-  display: block;
-  font-style: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /*

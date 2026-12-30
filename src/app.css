@@ -3318,15 +3318,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   margin-top: 14px;
 }
 
-/* The edition's row is kept whether or not it has anything to say, so it stands last: empty, it is
-   nothing under the record's name rather than a gap above it. */
 .cx-root[data-shell] .cx-stage-meta > .cx-albumrow {
   order: 3;
-}
-
-.cx-root[data-shell] .cx-stage-meta > .cx-title-tags {
-  order: 4;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .cx-root[data-shell] .cx-stage-meta > .cx-error,
@@ -6384,8 +6378,24 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 /* Set apart from the name by its margin alone. */
-:is(.cx-qtitle, .cx-np-title) > .cx-edition {
+:is(.cx-qtitle, .cx-upnext-title, .cx-np-title) > .cx-edition {
   margin-left: 8px;
+}
+
+/* The desk's: beside the name on its line, or under it when the name leaves no room. */
+.cx-titleline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.cx-titleline > .cx-title {
+  max-width: 100%;
+}
+
+.cx-titleline > .cx-edition {
+  font-size: var(--f-11);
 }
 
 .cx-root .cx-np-title {
@@ -7185,7 +7195,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: block;
   height: 100%;
   background: var(--t2);
-  transition: width 0.92s linear;
+  transition: width 0.25s linear;
 }
 
 .cx-mini-track {

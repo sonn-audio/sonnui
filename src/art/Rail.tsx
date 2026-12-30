@@ -20,7 +20,8 @@ import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
 import type { Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
-import { mainTitle, splitTitle } from '@/lib/title';
+import { SongName } from '@/art/SongName';
+import { mainTitle } from '@/lib/title';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
 import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
 
@@ -74,7 +75,6 @@ export function Row({
   over?: Landing | undefined;
 }) {
   const t = useT();
-  const { main, tags } = song ? splitTitle(title) : { main: title, tags: [] };
   const inner = (
     <>
       <span className="cx-qmark">
@@ -87,10 +87,7 @@ export function Row({
         )}
       </span>
       <span className="cx-qmeta">
-        <span className="cx-qtitle">
-          {main}
-          {tags.length > 0 && <small className="cx-edition mono">{tags.join(' · ')}</small>}
-        </span>
+        <span className="cx-qtitle">{song ? <SongName title={title} /> : title}</span>
         {sub && <span className="cx-qsub">{sub}</span>}
       </span>
     </>

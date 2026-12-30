@@ -21,6 +21,7 @@ import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import type { ApiDisc } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { tick } from '@/art/pull';
+import { SongName } from '@/art/SongName';
 import { togetherWord, useGroupVolume, useVolumeControl, type VolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
@@ -633,7 +634,9 @@ export function Stage({
 
   /* The name is a nameplate, not a poster: three sizes by its length, so a long title steps down
      rather than filling the column. `Nothing playing` is a state, not a title, and is set smaller. */
-  const letters = mainTitle(cur.title).length;
+  const named = splitTitle(cur.title);
+  /* The edition behind it is small type and counts for less: enough to keep both on one line. */
+  const letters = named.main.length + named.tags.join(' · ').length * 0.4;
   const plate = !cur.hasTrack ? 56 : letters > 30 ? 44 : letters > 16 ? 56 : 72;
   /* At rest the name is read from across the room: the same three steps, at the size of a poster. */
   const fit = { size: Math.round(plate * (resting ? 1.6 : spread ? 1.34 : 1)) };
@@ -671,8 +674,7 @@ export function Stage({
   const albumText = albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
   const gone = {
     artist: useLeaving(cur.artist, cur.artist),
-    title: useLeaving(titleId, { text: mainTitle(cur.title), size: fit.size }),
-    tags: useLeaving(tagsText, tagsText),
+    title: useLeaving(titleId, { text: mainTitle(cur.title), size: fit.size, tags: tagsText }),
     album: useLeaving(albumText, albumText),
   };
 
@@ -999,41 +1001,22 @@ export function Stage({
            */}
           <div className="cx-titlebox">
             {gone.title && (
-              <h1
-                className="disp cx-title cx-out"
+              <div
+                className="cx-titleline cx-out"
                 key={gone.title.id}
                 style={{ '--fs': `${gone.title.value.size}px` } as React.CSSProperties}
                 aria-hidden="true"
               >
-                {gone.title.value.text}
-              </h1>
+                <h1 className="disp cx-title">{gone.title.value.text}</h1>
+                {gone.title.value.tags && <small className="cx-edition mono">{gone.title.value.tags}</small>}
+              </div>
             )}
-            <h1
-              className="disp cx-title cx-in cx-in-2"
-              key={titleId}
-              style={{ '--fs': `${fit.size}px` } as React.CSSProperties}
-            >
-              {mainTitle(cur.title)}
-            </h1>
+            <div className="cx-titleline cx-in cx-in-2" key={titleId} style={{ '--fs': `${fit.size}px` } as React.CSSProperties}>
+              <h1 className="disp cx-title">{mainTitle(cur.title)}</h1>
+              {/* Which edition, small behind the name as on the phone; a name that needs the line has it under it. */}
+              {tagsText && <small className="cx-edition mono">{tagsText}</small>}
+            </div>
           </div>
-          {/*
-           * The edition and the album, always drawn, empty or not.
-           *
-           * They are the two lines that come and go from one track to the next — one has `(Live)` after
-           * its name, the next does not — and the page below them was moving by their height every few
-           * minutes. Their rows are kept whether or not they have anything to say; empty type on black
-           * is nothing to look at, and the timeline, the transport and the house stand still.
-           */}
-          <span className="cx-title-tags mono">
-            {gone.tags && (
-              <i className="cx-line cx-out" key={gone.tags.id} aria-hidden="true">
-                {gone.tags.value}
-              </i>
-            )}
-            <i className="cx-line cx-in cx-in-3" key={tagsText}>
-              {tagsText}
-            </i>
-          </span>
 
           {/* The album, under the artist rather than folded into it with a dash: it is a place the
               track came from, not part of its name. */}
@@ -1153,7 +1136,7 @@ export function Stage({
                         >
                           <span className="cx-upnext-art" style={{ backgroundImage: entry.cover }} aria-hidden="true" />
                           <span className="cx-upnext-txt">
-                            <span className="cx-upnext-title">{entry.title}</span>
+                            <span className="cx-upnext-title">{entry.artist ? <SongName title={entry.title} /> : entry.title}</span>
                             {entry.artist && <i className="cx-upnext-artist">{entry.artist}</i>}
                           </span>
                           {'duration' in entry && typeof entry.duration === 'number' && entry.duration > 0 && <span className="cx-upnext-dur mono">{formatTime(entry.duration)}</span>}
