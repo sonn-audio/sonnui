@@ -34,7 +34,7 @@ import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
 import { RecordBands, RecordEdge, RecordRows, RecordShelf, RecordSpeed, useRecords } from '@/art/Records';
-import { Changer, DiscsInside, DiscSongs } from '@/art/Changer';
+import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -1417,7 +1417,11 @@ export function MobileStage({
        */}
       {isStill(cur) ? (
         <div className="cx-np-shelf">
-          <RecordShelf records={records} discs={changer && discs} onDisc={(number) => music && void api.playDisc(music.id, number)} />
+          {changer && music ? (
+            <ChangerShelf changer={changer} discs={discs} records={records} onDisc={(number) => api.playDisc(music.id, number)} />
+          ) : (
+            <RecordShelf records={records} />
+          )}
         </div>
       ) : (
       <div className="cx-np-art">
@@ -1536,7 +1540,7 @@ export function MobileStage({
         )}
 
         {/* The discs of a changer; they stand above the title, right under the sleeve (`order`). */}
-        {changer && music && (
+        {changer && music && !isStill(cur) && (
           <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(music.id, number)}>
             {ofDisc}
           </Changer>

@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ApiClient } from '@/api/client';
-import type { ApiChanger, ApiDisc } from '@/api/types';
+import type { ApiChanger, ApiDisc, ApiRecord } from '@/api/types';
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { itemCoverCss } from '@/art/cover';
@@ -79,7 +79,7 @@ export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
   return useMemo(() => {
     const said = plain.hasTrack ? plain.music?.source?.changer : undefined;
     if (said && isStill(plain)) {
-      return { ...plain, title: t('stage.changer.choose') };
+      return { ...plain, title: t('stage.changer.choose'), can: { ...plain.can, skip: false } };
     }
     const changer = said && placed(said, discs, plain.title, plain.album);
     const cur = changer && changer !== said && plain.music?.source ? { ...plain, music: { ...plain.music, source: { ...plain.music.source, changer } } } : plain;
@@ -328,5 +328,61 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The machine that stands still, on a phone: upright as on its stand, and past each disc what is on it. The
+ * CDs that do not lie in it go on below its frame.
+ */
+export function ChangerShelf({ changer, discs, records, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; /** The CDs that were ever heard. */ records: ApiRecord[]; onDisc: (disc: number) => Promise<void> }) {
+  const t = useT();
+  const [asked, ask] = useAsked(null, onDisc);
+  const inside = new Set(discs.map((disc) => bareAlbum(disc.album)));
+  const others = records.filter((record) => !inside.has(bareAlbum(record.album)));
+  const count = discs.filter((disc) => disc.album).length + others.length;
+  const words = (cd: Pick<ApiRecord, 'album' | 'artist' | 'coverUrl'> | undefined) => (
+    <>
+      <span className="cx-inside-words">
+        <span className="cx-inside-album" data-none={!cd?.album || undefined}>
+          {cd?.album ? bareAlbum(cd.album) : t('stage.changer.unheard')}
+        </span>
+        {cd?.artist && <span className="cx-inside-by">{cd.artist}</span>}
+      </span>
+      {cd?.coverUrl && <span className="cx-inside-cov" style={{ backgroundImage: itemCoverCss(cd.coverUrl) }} aria-hidden="true" />}
+    </>
+  );
+  return (
+    <>
+      <span className="cx-upnext-lbl mono">{count > 0 ? t('stage.foot.cdCollectionCount', { count }) : t('rail.cdCollection')}</span>
+      <ol className="cx-inside">
+        {Array.from({ length: changer.discs }, (_, index) => index + 1).map((number) => {
+          const disc = discs.find((one) => one.disc === number);
+          return (
+            <li key={number}>
+              <button
+                type="button"
+                className="cx-inside-row"
+                data-asked={number === asked || undefined}
+                aria-label={[t('stage.changer.play', { disc: number }), disc?.album, disc?.artist].filter(Boolean).join(' · ')}
+                onClick={() => ask(number)}
+              >
+                <span className="cx-inside-disc" aria-hidden="true" />
+                {words(disc)}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {others.length > 0 && (
+        <ol className="cx-inside" data-out="">
+          {others.map((record) => (
+            <li key={record.id} className="cx-inside-row">
+              {words(record)}
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
   );
 }
