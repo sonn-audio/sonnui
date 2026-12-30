@@ -2431,8 +2431,53 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-root .cx-chg[data-lying] {
   height: auto;
   aspect-ratio: var(--long) / 131;
-  margin: 14px 0 0;
+  margin: 12px 0 46px;
   box-shadow: 0 1px 0 rgb(255 255 255 / 20%);
+}
+
+/* Whose disc it is, under the carriage: as far along the line as the carriage is, so it never runs off
+   the page. It goes when the carriage lets go and is back where that takes hold. */
+.cx-chg-on {
+  position: absolute;
+  top: 100%;
+  left: var(--share);
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  max-width: 100%;
+  padding-top: 5px;
+  translate: calc(-1 * var(--share)) 0;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+
+.cx-chg-on[data-settled] {
+  opacity: 1;
+  transition: opacity 0.42s var(--cx-ease);
+}
+
+.cx-chg-on .cx-np-artist {
+  flex: none;
+  min-width: 0;
+  max-width: 64%;
+}
+
+.cx-chg-on .cx-np-album {
+  flex: 0 1 auto;
+}
+
+.cx-chg-hang {
+  stroke: #dfe1e4;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.cx-np[data-changer] .cx-np-titles {
+  min-height: 34px;
+}
+
+.cx-np[data-changer] .cx-np-ctl {
+  margin-top: 0;
 }
 
 .cx-root .cx-chg[data-lying] .cx-chg-disc {

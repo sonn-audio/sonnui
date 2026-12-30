@@ -1219,7 +1219,15 @@ export function MobileStage({
   /* The same measured fit the desk uses, in a box two lines tall: a long name is set smaller rather
      than cut off at an ellipsis, and the transport below it does not move from track to track. */
   const [tooLong, setTooLong] = useState('');
-  const npTags = tooLong === cur.title ? '' : splitTitle(cur.title).tags.join(' · ');
+  /* On a changer artist and album are the disc's, and stand at the disc: only the title is the song's. A
+     guest stands behind the title, and on a compilation every song has its own artist under it. */
+  const changer = cur.hasTrack ? music?.source?.changer : undefined;
+  const disc = changer && discs.find((one) => one.disc === changer.disc);
+  const discBy = disc ? (disc.artist ?? '') : cur.artist;
+  const discAlbum = disc?.album || cur.album;
+  const guest = disc?.artist && cur.artist !== disc.artist ? cur.artist : '';
+  const npArtist = changer && (discBy || !disc) ? '' : cur.artist;
+  const npTags = tooLong === cur.title ? '' : [...splitTitle(cur.title).tags, guest].filter(Boolean).join(' · ');
   const fit = useFitText(`${mainTitle(cur.title)}|${npTags}`, { max: 27, min: 17 });
   /* Which edition stands small behind the name, and the name gives a little for it, not a lot. */
   useLayoutEffect(() => {
@@ -1230,12 +1238,12 @@ export function MobileStage({
 
   /* The label that is leaving, kept whole — see the head below and `useLeaving`. */
   const npId = `${currentMusicId ?? 'none'}:${cur.title}`;
-  const npAlbum = albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
+  const npAlbum = !changer && albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
   const npGone = useLeaving(npId, {
     title: mainTitle(cur.title),
     size: fit.size,
     tags: npTags,
-    artist: cur.artist,
+    artist: npArtist,
     album: npAlbum,
   });
 
@@ -1309,8 +1317,6 @@ export function MobileStage({
     }
     settle();
   };
-
-  const changer = cur.hasTrack ? music?.source?.changer : undefined;
 
   const ownLevel = useVolumeControl(cur.zone);
   const group = cur.grouped ? (cur.zone?.group ?? null) : null;
@@ -1447,11 +1453,11 @@ export function MobileStage({
                 {npTags && <small className="cx-edition mono">{npTags}</small>}
               </span>
             </span>
-            {cur.artist && (
+            {npArtist && (
               <Origin
                 className="cx-np-artist cx-in cx-in-2"
                 key={`a:${npId}`}
-                text={cur.artist}
+                text={npArtist}
                 item={origin?.artist}
                 onOpen={onOpenOrigin}
                 title={t('stage.everythingBy', { artist: cur.artist })}
@@ -1494,7 +1500,28 @@ export function MobileStage({
         )}
 
         {/* A changer has no position to show; which disc it is on stands in that place. */}
-        {changer && music && <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(disc) => api.playDisc(music.id, disc)} />}
+        {changer && music && (
+          <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(music.id, number)}>
+            {discBy && (
+              <Origin
+                className="cx-np-artist"
+                text={discBy}
+                item={discBy === cur.artist ? origin?.artist : undefined}
+                onOpen={onOpenOrigin}
+                title={t('stage.everythingBy', { artist: discBy })}
+              />
+            )}
+            {discAlbum && (
+              <Origin
+                className="cx-np-album"
+                text={bareAlbum(discAlbum)}
+                item={discAlbum === cur.album ? origin?.album : undefined}
+                onOpen={onOpenOrigin}
+                title={t('stage.open', { album: bareAlbum(discAlbum) })}
+              />
+            )}
+          </Changer>
+        )}
 
         {/*
          * The position, as a hairline with its two clocks under it.

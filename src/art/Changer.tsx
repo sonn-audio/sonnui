@@ -10,7 +10,7 @@
  * there is a track: then the carriage dims and goes there, and it lights again once the machine
  * names a track. Between two changes nothing here moves.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ApiChanger, ApiDisc } from '@/api/types';
 import { formatTime } from '@/lib/format';
@@ -241,11 +241,18 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** Only the discs and the carriage, in a row with the first at the left. */ lying?: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false, children }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** Only the discs and the carriage, in a row with the first at the left. */ lying?: boolean; /** Lying down: whose disc the carriage is on, hung from it. */ children?: ReactNode; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
   const holds = !moving && at !== null && at === changer.disc && changer.track !== null;
+
+  /* Those words belong to a disc, so they stay as they were until the carriage is on another. */
+  const settled = !moving && at !== null && at === changer.disc;
+  const said = useRef(children);
+  if (settled) {
+    said.current = children;
+  }
 
   const frame = FIRST * 2 + 100 * (changer.discs - 1);
   const panel = frame - 46;
@@ -306,9 +313,15 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
           <g className="cx-chg-carriage">
             <path fillRule="evenodd" d={`M92 ${FIRST - 53}H168A53 53 0 0 1 168 ${FIRST + 53}H92ZM128 ${FIRST}A40 40 0 0 0 208 ${FIRST}A40 40 0 0 0 128 ${FIRST}Z`} />
             <path className="cx-chg-tick" d={`M92 ${FIRST}H128`} />
+            {lying && <path className="cx-chg-hang" d={`M92 ${FIRST}H68`} />}
           </g>
           </g>
         </svg>
+      )}
+      {lying && at !== null && (
+        <div className="cx-chg-on" data-settled={settled || undefined} style={{ '--share': `${((at - 1) / Math.max(1, changer.discs - 1)) * 100}%` } as CSSProperties}>
+          {said.current}
+        </div>
       )}
     </div>
   );
