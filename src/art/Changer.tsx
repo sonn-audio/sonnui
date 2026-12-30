@@ -235,7 +235,7 @@ const ASKED_MS = 8000;
  * The disc that was pressed, lit until the carriage leaves for it. The carriage does not go there on the
  * press: it follows the machine, which may be asked from its own buttons at the same time.
  */
-function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [number | null, (disc: number) => void] {
+export function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [number | null, (disc: number) => void] {
   const [asked, setAsked] = useState<number | null>(null);
   useEffect(() => setAsked(null), [at]);
   useEffect(() => {
@@ -263,9 +263,9 @@ const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
  */
 const LYING = { pitch: 120, side: 22, margin: 50, middle: 67, panel: 134, ribs: [148, 162, 176], high: 190 };
 
-export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false, children }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** On its side, with the first at the left. */ lying?: boolean; /** Lying down: whose disc the carriage is on, hung from it. */ children?: ReactNode; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false, choosing = false, children }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** On its side, with the first at the left. */ lying?: boolean; /** It stands still: every disc says its number, and any can be pressed. */ choosing?: boolean; /** Lying down: whose disc the carriage is on, hung from it. */ children?: ReactNode; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
-  const { at, ms, moving } = useCarriage(changer.disc);
+  const { at, ms, moving } = useCarriage(choosing ? null : changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
   const holds = !moving && at !== null && at === changer.disc && changer.track !== null;
 
@@ -290,6 +290,7 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
     <div
       className="cx-chg"
       data-lying={lying || undefined}
+      data-choosing={choosing || undefined}
       data-holds={holds || undefined}
       data-playing={playing || undefined}
       style={{ '--high': lying ? LYING.high : foot, '--long': long, '--pitch': `${pitch}px`, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
@@ -328,6 +329,7 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
             onPointerEnter={() => onPoint?.(number)}
             onPointerLeave={() => onPoint?.(null)}
           >
+            {choosing && <i className="cx-chg-nr mono">{number}</i>}
             {/* What is thought to be in it, beside the machine while the hand is on it. */}
             <span className="cx-chg-say" data-none={!album || undefined} aria-hidden="true">
               {album ? bareAlbum(album.album) : t('stage.changer.unheard')}
@@ -364,24 +366,23 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
 }
 
 /**
- * The machine that stands still, on a phone: upright as on its stand, and past each disc what is on it. The
- * CDs that do not lie in it go on below its frame.
+ * What there is to choose from while the machine stands still, on a phone: over the machine, a line for every
+ * disc that lies in it with the number it has there. The CDs that do not lie in it follow, without one.
  */
-export function ChangerShelf({ changer, discs, records, onDisc, onOpen }: { changer: ApiChanger; discs: ApiDisc[]; /** The CDs that were ever heard. */ records: ApiRecord[]; onDisc: (disc: number) => Promise<void>; onOpen?: ((record: ApiRecord) => void) | undefined }) {
+export function ChangerShelf({ changer, discs, records, asked, onAsk, onOpen }: { changer: ApiChanger; discs: ApiDisc[]; /** The CDs that were ever heard. */ records: ApiRecord[]; /** The disc that was pressed, here or on the machine. */ asked: number | null; onAsk: (disc: number) => void; onOpen?: ((record: ApiRecord) => void) | undefined }) {
   const t = useT();
-  const [asked, ask] = useAsked(null, onDisc);
   const inside = new Set(discs.map((disc) => bareAlbum(disc.album)));
   const others = records.filter((record) => !inside.has(bareAlbum(record.album)));
   const count = discs.filter((disc) => disc.album).length + others.length;
   const words = (cd: Pick<ApiRecord, 'album' | 'artist' | 'coverUrl'> | undefined) => (
     <>
+      <span className="cx-inside-cov" style={{ backgroundImage: itemCoverCss(cd?.coverUrl ?? undefined) }} aria-hidden="true" />
       <span className="cx-inside-words">
         <span className="cx-inside-album" data-none={!cd?.album || undefined}>
           {cd?.album ? bareAlbum(cd.album) : t('stage.changer.unheard')}
         </span>
         {cd?.artist && <span className="cx-inside-by">{cd.artist}</span>}
       </span>
-      {cd?.coverUrl && <span className="cx-inside-cov" style={{ backgroundImage: itemCoverCss(cd.coverUrl) }} aria-hidden="true" />}
     </>
   );
   return (
@@ -397,26 +398,22 @@ export function ChangerShelf({ changer, discs, records, onDisc, onOpen }: { chan
                 className="cx-inside-row"
                 data-asked={number === asked || undefined}
                 aria-label={[t('stage.changer.play', { disc: number }), disc?.album, disc?.artist].filter(Boolean).join(' · ')}
-                onClick={() => ask(number)}
+                onClick={() => onAsk(number)}
               >
-                <span className="cx-inside-disc" aria-hidden="true" />
                 {words(disc)}
+                <span className="cx-inside-no mono">{number}</span>
               </button>
             </li>
           );
         })}
+        {others.map((record) => (
+          <li key={record.id}>
+            <button type="button" className="cx-inside-row" title={t('rail.openRecord', { album: record.album })} onClick={() => onOpen?.(record)}>
+              {words(record)}
+            </button>
+          </li>
+        ))}
       </ol>
-      {others.length > 0 && (
-        <ol className="cx-inside" data-out="">
-          {others.map((record) => (
-            <li key={record.id}>
-              <button type="button" className="cx-inside-row" title={t('rail.openRecord', { album: record.album })} onClick={() => onOpen?.(record)}>
-                {words(record)}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
     </>
   );
 }

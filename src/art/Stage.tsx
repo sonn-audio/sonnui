@@ -34,7 +34,7 @@ import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
 import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordFacts, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import type { HeldRecord } from '@/art/Collection';
-import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
+import { Changer, ChangerShelf, DiscsInside, DiscSongs, useAsked } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
@@ -1225,6 +1225,8 @@ export function MobileStage({
      guest stands behind the title, and on a compilation every song has its own artist under it. The same
      for the record on a turntable. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
+  /* Pressed in the list or on the machine: both show it. */
+  const [asked, ask] = useAsked(changer?.disc ?? null, (disc) => (music ? api.playDisc(music.id, disc) : Promise.resolve()));
   const turntable = turntableOf(cur);
   const onRadio = cur.hasTrack && music?.source?.kind === 'radio';
   const records = useRecords(api, turntable || changer ? music : null);
@@ -1422,7 +1424,7 @@ export function MobileStage({
       {isStill(cur) ? (
         <div className="cx-np-shelf">
           {changer && music ? (
-            <ChangerShelf changer={changer} discs={discs} records={records} onDisc={(number) => api.playDisc(music.id, number)} onOpen={recordDoor(music.source, onOpenRecord)} />
+            <ChangerShelf changer={changer} discs={discs} records={records} asked={asked} onAsk={ask} onOpen={recordDoor(music.source, onOpenRecord)} />
           ) : (
             <RecordShelf records={records} onOpen={recordDoor(music?.source, onOpenRecord)} />
           )}
@@ -1554,8 +1556,8 @@ export function MobileStage({
         )}
 
         {/* The discs of a changer; they stand above the title, right under the sleeve (`order`). */}
-        {changer && music && !isStill(cur) && (
-          <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(music.id, number)}>
+        {changer && music && (
+          <Changer lying choosing={isStill(cur)} changer={changer} discs={discs} pointed={asked} playing={cur.isPlaying} onDisc={(number) => (isStill(cur) ? Promise.resolve(ask(number)) : api.playDisc(music.id, number))}>
             {ofDisc}
           </Changer>
         )}
