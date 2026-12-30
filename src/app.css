@@ -7554,6 +7554,15 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 44px;
 }
 
+/* Of a changer only the title stands here, so it is on that line. */
+.cx-np-side[data-title] {
+  top: -5px;
+}
+
+.cx-np-head:has(.cx-np-side[data-title]) .cx-np-titlebox {
+  margin-right: 36px;
+}
+
 .cx-np-side .cx-fav {
   width: 44px;
   height: 44px;

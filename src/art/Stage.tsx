@@ -44,6 +44,7 @@ import {
   ChevronGlyph,
   QueueGlyph,
   HeartGlyph,
+  PowerGlyph,
   PlayGlyph,
   ControlGlyph,
   RepeatGlyph,
@@ -333,6 +334,22 @@ function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
       {ok && t('stage.wire.bitPerfect')}
       <b>{wireLabel(cur)}</b>
       <ForwardGlyph size={11} />
+    </button>
+  );
+}
+
+/** A changer goes on turning in a pause. This switches the machine off, where the heart is on other music. */
+function ChangerOff({ cur }: { cur: Cur }) {
+  const api = useApi();
+  const t = useT();
+  const music = cur.music;
+
+  if (!cur.hasTrack || !music?.source?.changer || isStill(cur)) {
+    return null;
+  }
+  return (
+    <button type="button" className="cx-fav" aria-label={t('stage.changer.off')} title={t('stage.changer.off')} onClick={() => void api.stop(music.id)}>
+      <PowerGlyph size={17} />
     </button>
   );
 }
@@ -992,6 +1009,7 @@ export function Stage({
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
                 it stands still while the name behind it changes. */}
             {cur.hasTrack && !cur.isLineIn && <Favourite cur={cur} />}
+            <ChangerOff cur={cur} />
             {onMove && (
               <button type="button" className="cx-stage-move mono" data-rooms-door title={t('channels.moveWhole')} onClick={onMove}>
                 {t('channels.move')}
@@ -1541,6 +1559,11 @@ export function MobileStage({
             <span className="cx-np-side">
               {cur.isLive && !onRadio && <Live />}
               <Favourite cur={cur} />
+            </span>
+          )}
+          {changer && !isStill(cur) && (
+            <span className="cx-np-side" data-title>
+              <ChangerOff cur={cur} />
             </span>
           )}
         </div>
