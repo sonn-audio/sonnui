@@ -110,6 +110,8 @@ export interface ApiRecord {
   /** Empty when none has more than half of its songs. */
   artist: string;
   coverUrl: string | null;
+  /** The same album at Apple Music; absent without that service. */
+  itemId?: string;
   /** In order. `duration` in seconds, 0 when it is not known. */
   tracks: ApiDisc['tracks'];
 }

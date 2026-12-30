@@ -117,6 +117,15 @@ function pickRecord(items: ContentItem[], { album, artist }: Pick<ApiRecord, 'al
   return [...named].sort((a, b) => worth(a) - worth(b))[0] ?? null;
 }
 
+/** By its number at Apple Music, for what no search finds, a compilation say. Not every country has every album. */
+async function atApple(content: ReturnType<typeof useServer>['content'], { itemId, album, artist, coverUrl }: ApiRecord): Promise<ContentItem | null> {
+  if (!itemId) {
+    return null;
+  }
+  const { items } = await content.browse(itemId, 0, 1);
+  return items.length > 0 ? { id: itemId, name: album, kind: 'album', browsable: true, playable: true, service: 'applemusic', artist, ...(coverUrl ? { coverUrl } : {}) } : null;
+}
+
 /**
  * Opens what stood on the turntable or lay in the changer as the album it is in the catalogue, from where it plays
  * like any other. Looked up when it is pressed, or a collection would search for every sleeve it has.
@@ -146,6 +155,8 @@ export function useRecordDoor(onOpen: ((item: ContentItem) => void) | undefined)
       void content
         .search([record.artist, bareAlbum(record.album)].filter(Boolean).join(' '), { kinds: ['album'], limit: 12 })
         .then((result) => pickRecord(result.items.album ?? [], record))
+        .catch(() => null)
+        .then((item) => item ?? atApple(content, record))
         .catch(() => null)
         .then((item) => {
           /* Another was pressed since, or the page is gone. */
