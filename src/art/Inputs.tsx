@@ -189,6 +189,7 @@ export function Piece({
   sounds = playing,
   label,
   name,
+  mark,
   line,
   cover,
   glyph,
@@ -206,6 +207,8 @@ export function Piece({
   sounds?: boolean;
   label: string;
   name: string;
+  /** Its own mark, small before the name, while the cover is of something else. */
+  mark?: string | undefined;
   line: string;
   cover: string | undefined;
   /** What stands there without a cover. */
@@ -241,7 +244,10 @@ export function Piece({
             {sounds && <Bars />}
             {label}
           </span>
-          <span className="disp cx-wired-name">{name}</span>
+          <span className="disp cx-wired-name">
+            {mark && <span className="cx-wired-mark" style={{ backgroundImage: mark }} aria-hidden="true" />}
+            {name}
+          </span>
           {line && <span className="cx-wired-song">{line}</span>}
           {room && (
             <span className="cx-wired-put mono">

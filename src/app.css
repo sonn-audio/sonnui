@@ -11246,6 +11246,17 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
+/* As high as the capitals and a little more, and whole: a station's mark is no picture to crop. */
+.cx-wired-mark {
+  display: inline-block;
+  width: 0.94em;
+  height: 0.94em;
+  margin-right: 0.3em;
+  border-radius: 4px;
+  background: center / contain no-repeat;
+  vertical-align: -0.12em;
+}
+
 .cx-wired-song {
   max-width: 100%;
   margin-top: 8px;
