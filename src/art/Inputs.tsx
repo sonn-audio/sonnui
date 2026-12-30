@@ -3,9 +3,10 @@
  *
  * An input was a line in a list, a name and what it can do. But what one looks for there is not a
  * socket: it is the record on the turntable and the disc in the player. So each has a piece of the
- * page, a band of its own: what lies on it large, as a record is shown anywhere else, its name, the room
- * it plays in and the way to put it on, and on the same line the records or the CDs that were ever on it,
- * to play from the library or a service when the machine is off. What sounds has its colour behind it.
+ * page, a band of its own: what sounds on it large, as a record is shown anywhere else, and an empty
+ * sleeve while it is off; its name, the room it plays in and the way to listen to it; and on the same line
+ * the records or the CDs that were ever on it, to play from the library or a service. What sounds has its
+ * colour behind it. An input is listened to and not played: what comes out of it is not ours to say.
  *
  * Last what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
  * those: it is read off the rooms, so it says what the house receives now and not what it could.
@@ -14,7 +15,7 @@ import { useEffect, useState } from 'react';
 import type { ContentItem } from '@/api/content';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
-import { Bars, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
+import { Bars, ForwardGlyph, PlayGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { isUnheard } from '@/art/Unheard';
 import { RecordEdge, RecordShelf } from '@/art/Records';
 import { useT } from '@/i18n';
@@ -120,12 +121,14 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
   const turntable = input.icon === 'turntable';
 
   const records = inside?.records ?? [];
-  /* What lies on it: what the room shows, else the disc the machine is on or the last record that was. */
-  const last = changer
-    ? inside?.discs.find((one) => one.disc === changer.disc)
-    : (records.find((one) => playing && one.id === on?.source?.record?.id) ?? records[0]);
-  const cover = (playing && on.track?.coverUrl ? zoneSleeveCss(api, on, 640) : undefined) ?? itemCoverCss(last?.coverUrl ?? undefined);
-  const song = playing && on.track?.title && on.track.title !== input.name ? on.track : null;
+  /* A record goes on turning when nobody listens, and is put on by hand. */
+  const unheard = isUnheard(input, rooms);
+  const sounds = unheard || (playing && input.signal !== false);
+  /* What sounds: as the room shows it, else the disc or the record that is known to be on. Off, there is nothing. */
+  const record = on?.source?.record?.id ?? inside?.record?.id;
+  const lies = !sounds ? undefined : changer ? inside?.discs.find((one) => one.disc === changer.disc) : records.find((one) => one.id === record);
+  const cover = sounds ? ((playing && on.track?.coverUrl ? zoneSleeveCss(api, on, 640) : undefined) ?? itemCoverCss(lies?.coverUrl ?? undefined)) : undefined;
+  const song = sounds && playing && on.track?.title && on.track.title !== input.name ? on.track : null;
 
   /* In this room already: there is nothing to put on, only to look at. */
   const here = playing && on.id === zone?.id;
@@ -135,8 +138,6 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
     }
     onDone();
   };
-  /* A record goes on turning when nobody listens, and is put on by hand. */
-  const unheard = isUnheard(input, rooms);
   /* A changer that stands still does not start for being chosen: that is what a disc is for. */
   const waits = !playing && changer !== undefined;
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
@@ -144,7 +145,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
   return (
     <Piece
       playing={playing}
-      sounds={unheard || (playing && input.signal !== false)}
+      sounds={sounds}
       label={
         unheard
           ? t('browse.sources.unheard')
@@ -154,9 +155,11 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
       line={
         song
           ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ')
-          : last?.album
-            ? [bareAlbum(last.album), last.artist].filter(Boolean).join(' — ')
-            : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')
+          : lies?.album
+            ? [bareAlbum(lies.album), lies.artist].filter(Boolean).join(' — ')
+            : input.signal === false
+              ? t('browse.sources.off')
+              : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')
       }
       cover={cover}
       glyph={<InputGlyph icon={input.icon} size={96} />}
@@ -164,7 +167,8 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
       room={zone?.name}
       here={here}
       disabled={!zone}
-      go={unheard && zone ? t('house.listenIn', { room: zone.name }) : waits ? t('browse.sources.chooseDisc') : undefined}
+      go={here || !zone ? undefined : waits ? t('browse.sources.chooseDisc') : t('house.listenIn', { room: zone.name })}
+      goes={waits ? <ForwardGlyph size={15} /> : <SpeakerGlyph size={17} waves />}
       onPress={put}
     >
       {records.length > 0 && (
@@ -193,6 +197,7 @@ export function Piece({
   here = false,
   disabled = false,
   go,
+  goes = <PlayGlyph size={15} />,
   onPress,
   children,
 }: {
@@ -214,6 +219,8 @@ export function Piece({
   disabled?: boolean;
   /** What a press does, when that is something else than to play it in the room. */
   go?: string | undefined;
+  /** Its figure, in the ring. */
+  goes?: React.ReactNode;
   onPress: () => void;
   /** What stands past it on the same line. */
   children?: React.ReactNode;
@@ -239,7 +246,7 @@ export function Piece({
           {room && (
             <span className="cx-wired-put mono">
               <i className="cx-wired-ring" aria-hidden="true">
-                {here ? <ForwardGlyph size={15} /> : <PlayGlyph size={15} />}
+                {here ? <ForwardGlyph size={15} /> : goes}
               </i>
               {go ?? (here ? t('browse.sources.open') : t('browse.sources.playIn', { room }))}
             </span>

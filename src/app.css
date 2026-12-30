@@ -11332,6 +11332,16 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: none;
 }
 
+/* Off: an empty sleeve, with the machine drawn on it as thin as its edge. */
+.cx-wired[data-bands] .cx-wired-cov[data-none] {
+  color: var(--t6);
+}
+
+.cx-root .cx-wired[data-bands] .cx-wired-cov svg > * {
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+}
+
 .cx-wired-shelf {
   min-width: 0;
 }

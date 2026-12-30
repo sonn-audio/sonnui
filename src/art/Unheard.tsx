@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { ApiInput, ApiZoneState } from '@/api/types';
-import { Bars, PlayGlyph } from '@/art/glyphs';
+import { Bars, SpeakerGlyph } from '@/art/glyphs';
 import { useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
 
@@ -68,7 +68,7 @@ export function UnheardLines({ zone }: { zone: { id: number; name: string } | nu
         <span className="cx-hroom-track">{t('house.listenIn', { room: zone.name })}</span>
       </span>
       <span className="cx-hplay-pause" aria-hidden="true">
-        <PlayGlyph size={18} />
+        <SpeakerGlyph size={20} waves />
       </span>
     </button>
   ));
