@@ -27,6 +27,7 @@
   "restartManual": "Restart the Sonn service afterwards to load it.",
   "update": "Update",
   "cancel": "Cancel",
+  "notChecked": "Not checked for updates",
   "feedSilent": "The release feed did not answer",
   "lookingHead": "Looking for updates",
   "checkNow": "Check now",

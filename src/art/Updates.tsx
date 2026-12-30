@@ -19,7 +19,7 @@
  * word Server from anywhere.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { CoreVersions, LatestVersions, ServerInfo } from '@/api/client';
+import { ApiError, type CoreVersions, type LatestVersions, type ServerInfo } from '@/api/client';
 import { bundleOffer, chooseDevBuilds, compareVersions, devBuildsChosen, isDevBuild, isPrerelease, isStepBack, lessSteady, readVersion, withoutDevBuilds } from '@/api/versions';
 import { refused } from '@/art/FirstMusic';
 import { Btn, Item, Lead, SettingsPanel, SubPage } from '@/art/settings/Panel';
@@ -120,25 +120,26 @@ function standing(info: ServerInfo | null, found: LatestVersions | null, devBuil
 }
 
 /** The release feed as the server last read it, and the way to read it again; `active`: for an admin. */
-function useUpdates(info: ServerInfo | null, active: boolean) {
+function useUpdates(info: ServerInfo | null, active: boolean, rights: number) {
   const api = useApi();
   const [found, setFound] = useState<LatestVersions | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /* `rights`: the server wanted the admin's password first. */
+  const [failed, setFailed] = useState<'feed' | 'rights' | null>(null);
   const [devBuilds, setDevBuilds] = useState<boolean | null>(devBuildsChosen);
 
   const check = useCallback(
     async (fresh: boolean, quiet = false): Promise<void> => {
       if (!quiet) setChecking(true);
-      if (!quiet) setFailed(false);
+      if (!quiet) setFailed(null);
       try {
-        const answer = await api.latestVersions(fresh);
+        const answer = await api.latestVersions(fresh, fresh);
         setFound(answer.latest);
         setCheckedAt(answer.checkedAt ?? new Date().toISOString());
-      } catch {
+      } catch (err) {
         // A quiet ask that fails keeps what was found; only one asked for says so.
-        if (!quiet) setFailed(true);
+        if (!quiet) setFailed(err instanceof ApiError && err.status === 401 ? 'rights' : 'feed');
       } finally {
         if (!quiet) setChecking(false);
       }
@@ -153,7 +154,7 @@ function useUpdates(info: ServerInfo | null, active: boolean) {
       if (document.visibilityState === 'visible') void check(false, true);
     }, RECHECK_MS);
     return () => window.clearInterval(every);
-  }, [active, check]);
+  }, [active, check, rights]);
 
   const showDev = devBuilds ?? isDevBuild(info?.version);
   const stand = useMemo(() => standing(info, found, showDev), [info, found, showDev]);
@@ -178,11 +179,15 @@ const UpdatesContext = createContext<ServerUpdates | null>(null);
 /** What the server says of itself and what is newer, for an admin, read once for the whole player. */
 export function UpdatesProvider({ children }: { children: ReactNode }) {
   const api = useApi();
-  const admin = useSession()?.admin === true;
+  const session = useSession();
+  const admin = session?.admin === true;
+  const rights = session?.rights ?? 0;
   const [info, setInfo] = useState<ServerInfo | null>(null);
   const readInfo = useCallback(async (): Promise<ServerInfo | null> => {
     try {
       const found = await api.serverInfo();
+      // Without the rights to manage, the server only says whether it is set up: that is not how it stands.
+      if (!found.version && !found.apiVersion) return null;
       setInfo(found);
       return found;
     } catch {
@@ -191,8 +196,8 @@ export function UpdatesProvider({ children }: { children: ReactNode }) {
   }, [api]);
   useEffect(() => {
     if (admin) void readInfo();
-  }, [admin, readInfo]);
-  const updates = useUpdates(info, admin);
+  }, [admin, readInfo, rights]);
+  const updates = useUpdates(info, admin, rights);
   return <UpdatesContext.Provider value={{ info, readInfo, updates }}>{children}</UpdatesContext.Provider>;
 }
 
@@ -348,7 +353,7 @@ export function UpdatesDialog({
         ? t('updates.ready', { count: ready.length })
         : found
           ? t('updates.upToDate')
-          : t(updates.failed ? 'updates.feedSilent' : 'updates.lookingHead');
+          : t(updates.failed === 'rights' ? 'updates.notChecked' : updates.failed ? 'updates.feedSilent' : 'updates.lookingHead');
 
   /** Under a part's name: the version it runs, what the newer one changed, and a way to take it alone. */
   const newer = (part: ReadyPart | undefined, repo?: string): ReactNode => {

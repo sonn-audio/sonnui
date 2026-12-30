@@ -92,6 +92,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const { info, readInfo, updates } = useServerUpdates();
   const waiting = useUpdateCount();
+  const rights = useSession()?.rights;
 
   const readConfig = useCallback(async (): Promise<void> => {
     try {
@@ -101,7 +102,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
     }
   }, [api]);
   const readAccounts = useCallback(async (): Promise<void> => setAccounts(await api.accounts()), [api]);
-  /* Each part says how it stands once it is known; one that cannot be read stays empty. */
+  /* Each part says how it stands once it is known; one that cannot be read stays empty, until the rights to are back. */
   useEffect(() => {
     void readInfo();
     void readConfig();
@@ -110,7 +111,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
     api.accessWays().then(setWays, () => undefined);
     api.mqtt().then(setMqtt, () => undefined);
     api.listeningKept().then((next) => setKept(next.enabled), () => undefined);
-  }, [api, readInfo, readConfig, readAccounts]);
+  }, [api, readInfo, readConfig, readAccounts, rights]);
 
   const close = (): void => setOpen(null);
   const opens = (what: Open): { opened: boolean; onOpen: () => void } => ({ opened: open === what, onOpen: () => setOpen(what) });

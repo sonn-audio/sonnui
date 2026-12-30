@@ -1,4 +1,12 @@
 {
+  "rights": {
+    "title": "",
+    "say": "",
+    "label": "",
+    "placeholder": "",
+    "goOn": "",
+    "checking": ""
+  },
   "close": "",
   "stepDone": "",
   "stepToDo": ""

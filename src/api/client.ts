@@ -98,6 +98,12 @@ export class ApiClient {
   /** Absolute base without a trailing slash, e.g. `http://host:7090`. */
   private readonly origin: string;
 
+  /**
+   * Asks for the admin's password when the rights to manage the server ran out, which they do some
+   * hours after it was given while the player stays signed in. Answers whether it was given. `Root`'s.
+   */
+  askRights: (() => Promise<boolean>) | null = null;
+
   constructor(origin: string) {
     this.origin = origin.replace(/\/+$/, '');
   }
@@ -896,12 +902,14 @@ export class ApiClient {
   }
 
   /** The newest of every part, as the server last looked them up; `fresh` makes it look again now. */
-  async latestVersions(fresh = false): Promise<{ latest: LatestVersions; checkedAt: string | null }> {
+  /** `ask`: whether the admin's password may be asked for it, see `askRights`. */
+  async latestVersions(fresh = false, ask = false): Promise<{ latest: LatestVersions; checkedAt: string | null }> {
     const answer = await this.admin<{ latest?: Partial<LatestVersions>; checkedAt?: string }>(
       'GET',
       `/updates/check${fresh ? '?force=1' : ''}`,
       undefined,
       TRYING_TIMEOUT_MS,
+      ask,
     );
     return { latest: { ...NO_LATEST, ...answer.latest }, checkedAt: answer.checkedAt ?? null };
   }
@@ -1363,8 +1371,15 @@ export class ApiClient {
   }
 
   /** The admin API, under `/admin/api`; it answers errors in the same `{"error": …}` shape. */
-  private admin<T>(method: string, path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
-    return this.send(`${this.origin}/admin/api${path}`, method, body, undefined, timeoutMs);
+  private async admin<T>(method: string, path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS, ask = true): Promise<T> {
+    const send = (): Promise<T> => this.send(`${this.origin}/admin/api${path}`, method, body, undefined, timeoutMs);
+    try {
+      return await send();
+    } catch (err) {
+      // What was asked waits for the password and then goes on, whatever it was. Not for what nobody pressed for (`ask`).
+      if (ask && err instanceof ApiError && err.status === 401 && err.code === 'auth-required' && (await this.askRights?.())) return send();
+      throw err;
+    }
   }
 
   private async send<T>(url: string, method: string, body?: unknown, extraHeaders?: Record<string, string>, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {

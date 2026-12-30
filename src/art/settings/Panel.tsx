@@ -34,6 +34,7 @@ export function SettingsPanel({
   sub,
   acts,
   foot,
+  asks,
   children,
 }: {
   open: boolean;
@@ -49,6 +50,8 @@ export function SettingsPanel({
   acts?: ReactNode;
   /** What a page asks at its foot, where it is saved as a whole. Closing is the head's. */
   foot?: ReactNode;
+  /** It asks something first, in the place of the panel that waits for it. */
+  asks?: boolean;
   children: ReactNode;
 }) {
   const { host, alone } = useContext(SideHost);
@@ -66,7 +69,7 @@ export function SettingsPanel({
 
   if (!shown || !host) return null;
   const panel = (
-    <div className="cx-sx" role="dialog" aria-label={label} data-leaving={leaving || undefined} data-alone={alone || undefined}>
+    <div className="cx-sx" role="dialog" aria-label={label} data-leaving={leaving || undefined} data-alone={alone || undefined} data-asks={asks || undefined}>
       <header className="cx-sx-head">
         {mark && (
           <span className="cx-sx-mark" aria-hidden="true">

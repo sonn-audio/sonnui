@@ -38,6 +38,7 @@ import { Gallery, Wall } from '@/art/Wall';
 import { useEdges, useEscape } from '@/art/useEdges';
 import { RoomSheet, roomTabFor, roomTabShown, type RoomTab } from '@/art/Rail';
 import { SideHost } from '@/art/settings/Panel';
+import { RightsPanel } from '@/art/settings/RightsPanel';
 import { EarlierAside, useClearEarlier } from '@/art/useClearEarlier';
 import { KeptAside, KeptList, useKept } from '@/art/Kept';
 import { Browse, MiniBar, type BrowseNode } from '@/art/Browse';
@@ -1406,6 +1407,7 @@ export function ArtApp() {
         </div>
       </Sheet>
       {phone && <div ref={setSideHost} />}
+      <RightsPanel />
       </SideHost.Provider>
       </ItemMenuProvider>
     </div>

@@ -11,6 +11,10 @@ export type Session = {
   username: string;
   /** The account manages this house. Not whether the admin's rights are open right now. */
   admin: boolean;
+  /** Counts the times the admin's password was given again, so what was read without rights is read anew. */
+  rights: number;
+  /** The rights to manage ran out and something needs them: what answers the question (`RightsPanel`), else null. */
+  asking: { give: (password: string) => Promise<string | null>; leave: () => void } | null;
   /** Ends the session in this browser and starts the player again, at the door. */
   signOut: () => void;
   /**

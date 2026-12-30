@@ -1,4 +1,12 @@
 {
+  "rights": {
+    "title": "Your password again",
+    "say": "Managing the server asks for the password of {name} every 12 hours.",
+    "label": "Password of {name}",
+    "placeholder": "Password",
+    "goOn": "Continue",
+    "checking": "Checking"
+  },
   "close": "Close",
   "stepDone": "done",
   "stepToDo": "to do"

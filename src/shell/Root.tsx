@@ -27,7 +27,7 @@
  * machinery that kept two shells in step is gone. What it protected is not: the sleeve still flies,
  * between the stage and the deck, through the same `coverMorph`.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '@/api/client';
 import type { ApiPaired, ApiSession, ApiSetup } from '@/api/types';
 import { ArtApp } from '@/art/ArtApp';
@@ -274,6 +274,41 @@ export function Root() {
   );
 
   /*
+   * An admin's rights run out some hours after the password, and the session does not. What then needs
+   * them waits here for the password (`RightsPanel`) and goes on. Left without it, nothing asks again
+   * until something is pressed: a panel that keeps reading by itself would bring the question back.
+   */
+  const [rights, setRights] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const waitingForRights = useRef<((given: boolean) => void)[]>([]);
+  const left = useRef(false);
+  const answer = useCallback((given: boolean): void => {
+    left.current = !given;
+    if (given) setRights((times) => times + 1);
+    setAsking(false);
+    waitingForRights.current.splice(0).forEach((go) => go(given));
+  }, []);
+  const manages = who?.admin === true;
+  useEffect(() => {
+    if (!manages) return undefined;
+    api.askRights = () => {
+      if (left.current) return Promise.resolve(false);
+      setAsking(true);
+      return new Promise((resolve) => waitingForRights.current.push(resolve));
+    };
+    const pressed = (): void => {
+      left.current = false;
+    };
+    window.addEventListener('pointerdown', pressed, true);
+    window.addEventListener('keydown', pressed, true);
+    return () => {
+      api.askRights = null;
+      window.removeEventListener('pointerdown', pressed, true);
+      window.removeEventListener('keydown', pressed, true);
+    };
+  }, [api, manages]);
+
+  /*
    * Leaving starts the player again, at the door: the intro comes back and asks. Again rather than
    * closing the app behind a form, so nothing of the house is left standing after it. Whatever the
    * server said, the reload asks it anew and shows the truth: the door if the session ended, the
@@ -283,6 +318,21 @@ export function Root() {
     () =>
       who && {
         ...who,
+        rights,
+        asking: asking
+          ? {
+              give: async (password) => {
+                try {
+                  await api.signIn(who.username, password);
+                } catch (err) {
+                  return err instanceof ApiError && err.code === 'invalid-credentials' ? t('root.refused.notYourPassword') : refusal(err);
+                }
+                answer(true);
+                return null;
+              },
+              leave: () => answer(false),
+            }
+          : null,
         signOut: () => {
           void api
             .signOut()
@@ -316,7 +366,7 @@ export function Root() {
             }
           : {}),
       },
-    [who, api],
+    [who, api, rights, asking, answer],
   );
 
   /*

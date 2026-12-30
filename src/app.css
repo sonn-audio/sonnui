@@ -611,6 +611,16 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   animation: cx-sx-out var(--m-side-out) var(--m-ease) both;
 }
 
+/* The password asked in between (`RightsPanel`) stands where the panel that waits for it stood. */
+.cx-sx:not([data-asks]):has(~ .cx-sx[data-asks]:not([data-leaving])),
+.cx-sx:not([data-asks]) ~ .cx-sx[data-asks][data-leaving] {
+  display: none;
+}
+
+.cx-sx:not([data-asks]) ~ .cx-sx[data-asks] {
+  animation: none;
+}
+
 @keyframes cx-sx-in {
   from {
     width: 0;
