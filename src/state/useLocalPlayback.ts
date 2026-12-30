@@ -18,7 +18,7 @@
  * which is what lets the browser be **selected and controlled** through the same components as
  * the hardware rooms instead of a read-only lookalike.
  *
- * Four things make it more than a `new SendspinPlayer()` call:
+ * Five things make it more than a `new SendspinPlayer()` call:
  *
  *  - **`clientId` must be reclaimed across reloads.** Registering fresh on every refresh leaves
  *    an orphan destination behind until it times out, and those are visible to everyone else
@@ -32,6 +32,9 @@
  *    pointerdown or keydown anywhere on the page, which covers pressing play, clicking a search
  *    result, tapping a favourite, and any route added later. Tying it to the play button meant
  *    the browse path reported `playing` and stayed silent.
+ *  - **The registration outlives neither an idle page nor a server restart.** The server lets go of
+ *    one nobody connected to within half a minute, and after a restart it knows none. The socket
+ *    alone does not bring it back, so it is made again whenever the socket opens.
  *  - **The registration has to be released.** `DELETE /destinations/local/{id}` on teardown, so
  *    closing the tab does not leave a phantom speaker in the list.
  */
@@ -298,6 +301,13 @@ function setLive(patch: Partial<LiveState>): void {
   }
 }
 
+/** The player and the registration it plays under, before and after it is connected. */
+type Prepared = {
+  player: SendspinPlayer;
+  registered: ApiLocalDestination;
+  /** Registers this browser again under its own key; the server answers with what it had, if it still has it. */
+  register: () => Promise<void>;
+};
 
 export function useLocalPlayback(): LocalPlaybackState {
   const api = useApi();
@@ -312,10 +322,7 @@ export function useLocalPlayback(): LocalPlaybackState {
    * click — can reach `unlock()` without awaiting anything first. `ready` is what the button
    * waits for; until it resolves there is nothing to unlock.
    */
-  const [ready, setReady] = useState<{
-    player: SendspinPlayer;
-    registered: ApiLocalDestination;
-  } | null>(null);
+  const [ready, setReady] = useState<Prepared | null>(null);
 
   /**
    * Holds the latest `enable`, so the gesture listener below does not have to be re-registered
@@ -338,7 +345,8 @@ export function useLocalPlayback(): LocalPlaybackState {
    * once at the document covers every route into playback, including ones not written yet.
    */
   useEffect(() => {
-    if (live.connected || live.busy) {
+    // Not before there is something to connect: a tap on a page still loading would be spent on nothing.
+    if (!ready || live.connected || live.busy) {
       return;
     }
     const onGesture = (): void => {
@@ -352,11 +360,11 @@ export function useLocalPlayback(): LocalPlaybackState {
       document.removeEventListener('pointerdown', onGesture);
       document.removeEventListener('keydown', onGesture);
     };
-  }, [snapshot.connected, snapshot.busy]);
+  }, [ready, snapshot.connected, snapshot.busy]);
 
   useEffect(() => {
     let cancelled = false;
-    let created: { player: SendspinPlayer; registered: ApiLocalDestination } | null = null;
+    let created: Prepared | null = null;
 
     // One registration, shared by every mount rather than made per mount.
     //
@@ -373,7 +381,17 @@ export function useLocalPlayback(): LocalPlaybackState {
         if (cancelled) {
           return;
         }
+        const register = async (): Promise<void> => {
+          registration = api.registerLocalDestination(defaultName(), identityId());
+          const again = await registration;
+          if (!cancelled) {
+            setLive({ destination: again });
+            setReady((current) => current && { ...current, registered: again });
+          }
+        };
         const player = new SendspinPlayer({
+          // A socket that came back may have come back to a server that restarted.
+          reconnect: { onReconnected: () => void register().catch(() => undefined) },
           // The client announces its identity key, which the registration asked to be known by
           // (`identityId`), from the same storage, so the two are the same key.
           storage: sendspinStorage(),
@@ -459,7 +477,7 @@ export function useLocalPlayback(): LocalPlaybackState {
                 : null });
           },
         });
-        created = { player, registered };
+        created = { player, registered, register };
         setReady(created);
       } catch (err) {
         if (!cancelled) {
@@ -501,7 +519,7 @@ export function useLocalPlayback(): LocalPlaybackState {
   /**
    * Starts playing here. **Must be called straight from a click handler.**
    *
-   * `unlock()` is the first awaited call, which is the whole point of the split above: a browser
+   * `unlock()` is the first call, which is the whole point of the split above: a browser
    * honours the gesture only until the handler awaits something else, so a registration fetch in
    * front of it produces a connected player that receives frames and makes no sound.
    */
@@ -512,12 +530,14 @@ export function useLocalPlayback(): LocalPlaybackState {
     setLive({ busy: true });
     setLive({ error: null });
     try {
-      await ready.player.unlock();
+      const unlocked = ready.player.unlock();
+      // At once beside the unlock, so that the zone is there again for the play this gesture asks for.
+      await Promise.all([unlocked, ready.register()]);
       // Bounded: a socket that never answers (a missing proxy, a firewalled port) would
       // otherwise leave this stuck on "Connecting…" with no way back.
       await withTimeout(ready.player.connect(), CONNECT_TIMEOUT_MS, 'sendspin-connect-timeout');
       activePlayer = ready.player;
-      setLive({ destination: ready.registered, connected: ready.player.isConnected });
+      setLive({ connected: ready.player.isConnected });
     } catch (err) {
       setLive({ error: err instanceof ApiError ? err.code : (err as Error).message });
     } finally {
