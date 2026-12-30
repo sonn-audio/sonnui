@@ -8756,6 +8756,17 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
+/* The radio's shelves, on a phone: each a door, a thumb tall, and nothing to choose between. */
+.cx-root .cx-dials {
+  min-height: 44px;
+}
+
+.cx-root .cx-dials button {
+  gap: 7px;
+  min-height: 44px;
+  color: var(--t3);
+}
+
 /* The chosen source opens on a second press: the arrow after its name says so, in the space after it. */
 .cx-narrow-door {
   position: absolute;

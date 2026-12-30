@@ -47,7 +47,7 @@ import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
 import { SourceDoor } from '@/art/setup/SourcesSetup';
-import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
+import { CATALOGUE_TABS, MUSIC_TABS, useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
 import {
   BackGlyph,
   Bars,
@@ -924,11 +924,8 @@ export function Browse({
   const { content } = useServer();
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
-  const cat = useCatalogue(root.tab, root.sort);
-  /* On a phone what is wired in has a tab of its own along the foot, so it is a page of its own here
-     and no kind of music. */
   const phone = !search;
-  const wired = phone && root.tab === 'inputs';
+  const cat = useCatalogue(root.tab, root.sort, phone ? MUSIC_TABS : CATALOGUE_TABS);
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
   const [configuring, setConfiguring] = useState(false);
@@ -1022,6 +1019,9 @@ export function Browse({
   });
   /** The front of the catalogue: nothing to browse, the collection itself. */
   const atRoot = stack.length === 1 && !here.id;
+  /* On a phone the radio and what is wired in are pages of their own, not kinds of music: each has a
+     tab along the foot. */
+  const own = phone && atRoot && (root.tab === 'radio' || root.tab === 'inputs') ? root.tab : null;
 
   // Re-browse whenever the top of the stack changes. A search takes over the pane without touching
   // the stack, so clearing the field returns you to exactly where you were browsing.
@@ -1158,6 +1158,7 @@ export function Browse({
 
   /* Do the results come from more than one service? Only then does a sleeve need to say whose it is. */
   const mixed = useMemo(() => new Set(results.flatMap((section) => section.items.map((item) => item.service))).size > 1, [results]);
+  const radio = services.find((service) => service.id === 'radio');
   /* The radio, when the server has one and it declares nothing searchable. */
   const radioService = useMemo(
     () => services.find((service) => service.id === 'radio' && service.searchableKinds.length === 0) ?? null,
@@ -1679,11 +1680,14 @@ export function Browse({
             <div className="cx-browse-title-row">
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}
-              {wired ? (
-                <h1 className="disp cx-browse-title">{t('catalogue.tabs.inputs')}</h1>
+              {own ? (
+                <>
+                  <h1 className="disp cx-browse-title">{t(own === 'radio' ? 'catalogue.radio' : 'catalogue.tabs.inputs')}</h1>
+                  {own === 'radio' && radio && <Dials root={radio.rootId} onOpen={open} />}
+                </>
               ) : atRoot && !query ? (
                 <>
-                  <CatalogueKinds cat={cat} music={phone} />
+                  <CatalogueKinds cat={cat} />
                   <div className="cx-cat-side" ref={setCatSide} />
                 </>
               ) : <h1 className="disp cx-browse-title">{title}</h1>}
@@ -1693,7 +1697,7 @@ export function Browse({
                 <span className="mono cx-browse-count">{listing.total}</span>
               ) : null}
 
-              {phone && !wired && (
+              {phone && !own && (
                 <div className="cx-search">
                   <SearchGlyph size={15} />
                   <input
@@ -2196,6 +2200,35 @@ function InputGlyph({ icon }: { icon: string }) {
         </svg>
       );
   }
+}
+
+/** Where more stations are, over the ones the house keeps: the radio's own shelves, in the line and the
+    type the sources have over the music. The line is there before its words, or the page would move. */
+function Dials({ root, onOpen }: { root: string; onOpen: (item: ContentItem) => void }) {
+  const { content } = useServer();
+  const [doors, setDoors] = useState<ContentItem[]>([]);
+  useEffect(() => {
+    let current = true;
+    void content
+      .browse(root)
+      .then((listing) => current && setDoors(listing.items.filter((item) => item.browsable)))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [content, root]);
+  return (
+    <div className="cx-narrow mono">
+      <div className="cx-narrow-sources cx-dials">
+        {doors.map((door) => (
+          <button type="button" key={door.id} onClick={() => onOpen(door)}>
+            {door.name}
+            <ForwardGlyph size={9} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /**

@@ -73,6 +73,7 @@ import {
   GridGlyph,
   HomeGlyph,
   LineInGlyph,
+  RadioGlyph,
   MoreGlyph,
 } from '@/art/glyphs';
 import type { ContentItem, ContentService } from '@/api/content';
@@ -110,7 +111,7 @@ function useIsPhone(): boolean {
  */
 /**
  * What makes one visit to the catalogue a different visit from another: the place it starts at, and
- * at the front, the kind a door asked for — the phone's tab `inputs` has to arrive on Inputs
+ * at the front, the kind a door asked for — the phone's tabs `radio` and `inputs` have to arrive there
  * even when Music was already open three records deep.
  */
 function browseKey(node: BrowseNode): string {
@@ -1262,13 +1263,23 @@ export function ArtApp() {
           </NavTab>
           <NavTab
             label={t('artApp.nav.music')}
-            on={view.kind === 'browse' && view.node.tab !== 'inputs' && !playerOpen}
+            on={view.kind === 'browse' && view.node.tab !== 'inputs' && view.node.tab !== 'radio' && !playerOpen}
             onClick={() => {
               setPlayerOpen(false);
               openBrowse();
             }}
           >
             <GridGlyph size={19} />
+          </NavTab>
+          <NavTab
+            label={t('artApp.nav.radio')}
+            on={view.kind === 'browse' && view.node.tab === 'radio' && !playerOpen}
+            onClick={() => {
+              setPlayerOpen(false);
+              openBrowse({ tab: 'radio' });
+            }}
+          >
+            <RadioGlyph size={19} />
           </NavTab>
           <NavTab
             label={t('artApp.nav.inputs')}
@@ -1283,8 +1294,8 @@ export function ArtApp() {
           {/*
            * No queue tab: the queue belongs to the record, one swipe up from the player. No rooms tab
            * either: the room's name at the top of every screen opens the same sheet, and two doors to
-           * one place made the rooms look like two things. Four: where you start, what there is, what is
-           * wired in, the rest.
+           * one place made the rooms look like two things. Five: where you start, what there is, the
+           * stations, what is wired in, the rest.
            */}
           <NavTab label={t('artApp.nav.more')} on={sheet === 'more'} onClick={() => setSheet('more')} figure={<UpdateFigure />}>
             <MoreGlyph size={19} />
@@ -1696,9 +1707,9 @@ function Welcome({
         </section>
       )}
 
-      {/* The ways in, as words. */}
+      {/* The ways in, as words. The radio has its tab. */}
       <div className="cx-welcome-shortcuts mono">
-        {services.map((service) => (
+        {services.filter((service) => service.id !== 'radio').map((service) => (
           <button type="button" key={service.id} onClick={() => onBrowse({ id: service.rootId, label: service.name })}>
             {service.name}
           </button>

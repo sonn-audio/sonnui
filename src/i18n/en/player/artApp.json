@@ -4,7 +4,7 @@
   "nameMoment": "Name this moment",
   "upNext": "up next",
   "rooms": "rooms",
-  "nav": { "home": "home", "music": "music", "inputs": "inputs", "more": "more" },
+  "nav": { "home": "home", "music": "music", "radio": "radio", "inputs": "inputs", "more": "more" },
   "signedIn": "Signed in",
   "roomsTitle": "Rooms",
   "thisRoom": "This room",

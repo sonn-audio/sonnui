@@ -77,12 +77,11 @@ function side<T>(row: T[], open: T, to: T): 1 | -1 {
  * The kinds *are* what the page is called — it is the albums, or the artists — so together they are
  * its heading, one size, the open one lit. The open one was larger, and every turn moved the rest.
  */
-export function CatalogueKinds({ cat, music = false }: { cat: CatalogueState; /** Without what is wired in, where that has a page of its own. */ music?: boolean }) {
+export function CatalogueKinds({ cat }: { cat: CatalogueState }) {
   const t = useT();
-  const tabs = music ? cat.tabs.filter((entry) => entry.tab !== 'inputs') : cat.tabs;
   return (
     <nav className="cx-kinds" aria-label={t('catalogue.music')}>
-      {tabs.map(({ tab }) => {
+      {cat.tabs.map(({ tab }) => {
         const count = cat.count(tab);
         return (
           <button
@@ -91,7 +90,7 @@ export function CatalogueKinds({ cat, music = false }: { cat: CatalogueState; /*
             key={tab}
             data-on={cat.tab === tab || undefined}
             aria-current={cat.tab === tab ? 'page' : undefined}
-            onClick={() => cat.tab !== tab && swap(() => cat.setTab(tab), 'inner', side(tabs.map((entry) => entry.tab), cat.tab, tab))}
+            onClick={() => cat.tab !== tab && swap(() => cat.setTab(tab), 'inner', side(cat.tabs.map((entry) => entry.tab), cat.tab, tab))}
           >
             <span className="cx-kind-name disp">{t(`catalogue.tabs.${tab}`)}</span>
             <span className="cx-kind-fig">{count === null ? '\u00a0' : figure(count)}</span>
