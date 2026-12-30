@@ -40,8 +40,7 @@ import type { ApiGroup, ApiGroupResult, ApiZoneState } from '@/api/types';
 const ARMED_MS = 3200;
 
 /** What the house says when it will not move a room, in terms of the equipment. */
-const REFUSED: Record<string, 'mismatch' | 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'nothingPlaying' | 'roomGone' | 'groupGone'> = {
-  'protocol-mismatch': 'mismatch',
+const REFUSED: Record<string, 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'nothingPlaying' | 'roomGone' | 'groupGone'> = {
   'fixed-group': 'fixedGroup',
   'speaker-group': 'speakerGroup',
   'leads-group': 'leadsGroup',

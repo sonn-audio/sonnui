@@ -546,11 +546,6 @@ export class ApiClient {
     return this.admin('POST', '/config/system', { audioserver: change });
   }
 
-  /** Whether rooms on different speaker systems may play in one group. */
-  setMixedGroups(on: boolean): Promise<void> {
-    return this.admin('POST', '/config/groups', { mixedGroupEnabled: on });
-  }
-
   /**
    * Puts a configuration exported earlier in place. `dropped` names the accounts it held that this
    * server cannot open, because their passwords were sealed by the installation that exported them.
@@ -1272,10 +1267,10 @@ export class ApiClient {
 
   /**
    * Puts a room with the music another room plays: in that room's group, or in a new group with its
-   * music when it plays alone. Without `room`, the music that last started and this room can play with.
+   * music when it plays alone. Without `room`, the music that last started.
    *
    * Returns the room's group as it now is. A 409 says why nothing moved (`nothing-playing`,
-   * `protocol-mismatch`, `fixed-group`, `speaker-group`, `leads-group`) as `ApiError.code`.
+   * `fixed-group`, `speaker-group`, `leads-group`) as `ApiError.code`.
    */
   join(zoneId: number, room?: number): Promise<ApiGroupResult> {
     return this.request('POST', room === undefined ? `/zones/${zoneId}/join` : `/zones/${zoneId}/join/${room}`);
@@ -1715,7 +1710,7 @@ export type RoomsConfig = {
     };
   };
   content?: { spotify?: { accounts?: unknown[] }; tts?: VoiceConfig; radio?: RadioConfig };
-  groups?: { powerGroups?: PowerGroup[]; mixedGroupEnabled?: boolean };
+  groups?: { powerGroups?: PowerGroup[] };
   zones?: RoomConfig[];
 };
 

@@ -124,7 +124,6 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
   };
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
-  const mixed = config?.groups?.mixedGroupEnabled === true;
 
   return (
     <div className="cx-home cx-server">
@@ -181,7 +180,6 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
             line={t('server.playing.betweenFor')}
             {...opens('between')}
           />
-          <Part label={t('server.playing.mixedName')} stands={config && t(mixed ? 'server.on' : 'server.off')} off={config !== null && !mixed} line={t('server.playing.mixedFor')} {...opens('between')} />
           <Part label={t('server.playing.alerts')} stands={config && voiceWord(config.content?.tts)} line={t('server.playing.alertsFor')} {...opens('alerts')} />
           {kept !== null && <Part label={t('server.listening.name')} stands={t(kept ? 'server.listening.kept' : 'server.listening.notKept')} off={!kept} line={t('server.listening.for')} {...opens('listening')} />}
         </Subject>
@@ -423,8 +421,7 @@ function Backup() {
 }
 
 /**
- * How it plays, in every room: from one track into the next, and whether rooms on different speaker
- * systems may share a group. Each saved as it is changed.
+ * How it plays, in every room: from one track into the next. Each saved as it is changed.
  */
 function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfig: () => Promise<void> }) {
   const api = useApi();
@@ -433,7 +430,6 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
   const [wrong, setWrong] = useState<string | null>(null);
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
-  const mixed = config?.groups?.mixedGroupEnabled === true;
 
   const change = async (what: string, does: () => Promise<void>): Promise<void> => {
     if (await run(what, does)) await readConfig();
@@ -456,14 +452,7 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
         note={t(fade > 0 ? 'server.playing.gaplessFade' : 'server.playing.gaplessNote')}
         act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={!config || busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.gaplessName') })} />}
       >
-        <Said text={wrong ?? (said?.what === 'mixed' ? null : said?.text)} />
-      </Row>
-      <Row
-        name={t('server.playing.mixedName')}
-        note={t('server.playing.mixedNote')}
-        act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={!config || busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={t(mixed ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.mixedName') })} />}
-      >
-        {said?.what === 'mixed' && <Said text={said.text} />}
+        <Said text={wrong ?? said?.text} />
       </Row>
     </Group>
   );

@@ -494,13 +494,12 @@ export interface ApiRecents {
 
 /**
  * The result of a group change — 200 with a body, not 204, because what you asked for
- * is not always what you get: grouping needs matching output protocols unless the
- * server allows mixed groups, and a member that could not join says why.
+ * is not always what you get: a member that could not join says why.
  */
 export interface ApiGroupResult {
   /** The room's group afterwards, or null when it plays alone. */
   group: ApiGroup | null;
-  rejected: Array<{ id: number; reason: 'protocol-mismatch' | 'zone-not-found' | 'speaker-group' }>;
+  rejected: Array<{ id: number; reason: 'zone-not-found' | 'speaker-group' }>;
 }
 
 /** A configured physical input any zone can be switched to. */

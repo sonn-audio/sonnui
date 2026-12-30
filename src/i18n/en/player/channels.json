@@ -1,6 +1,5 @@
 {
   "refused": {
-    "mismatch": "these speakers can’t stay in step with that room",
     "fixedGroup": "a fixed group — only Loxone Config changes it",
     "speakerGroup": "grouped in the speakers’ own app — change it there",
     "leadsGroup": "the music started there — split up the group instead",
