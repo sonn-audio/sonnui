@@ -36,9 +36,10 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
 
   const paradise = radio?.radioParadise?.enabled !== false;
   const soma = radio?.somaFm?.enabled === true;
+  const covers = radio?.songCovers?.enabled === true;
   const user = radio?.tuneInUsername?.trim() ?? '';
 
-  const toggle = (key: 'radioParadise' | 'somaFm', enabled: boolean): Promise<boolean> =>
+  const toggle = (key: 'radioParadise' | 'somaFm' | 'songCovers', enabled: boolean): Promise<boolean> =>
     run(key, async () => {
       await api.saveRadio({ [key]: { enabled } });
       await read();
@@ -74,6 +75,9 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
       <Group label={t('radioPanel.comesWith')}>
         <Row name="Radio Paradise" note={t('radioPanel.paradiseNote')} on={paradise} act={<Toggle on={paradise} busy={busy === 'radioParadise'} onChange={(next) => void toggle('radioParadise', next)} title="Radio Paradise" />} />
         <Row name="SomaFM" note={t('radioPanel.somaNote')} on={soma} act={<Toggle on={soma} busy={busy === 'somaFm'} onChange={(next) => void toggle('somaFm', next)} title="SomaFM" />} />
+      </Group>
+      <Group label={t('radioPanel.whilePlaying')}>
+        <Row name={t('radioPanel.songCovers')} note={t('radioPanel.songCoversNote')} on={covers} act={<Toggle on={covers} busy={busy === 'songCovers'} onChange={(next) => void toggle('songCovers', next)} title={t('radioPanel.songCovers')} />} />
       </Group>
       <Group label="TuneIn">
         <Field name={t('radioPanel.account')} note={t('radioPanel.accountNote')} value={user} placeholder={t('radioPanel.accountPlaceholder')} onSave={(value) => void saveTuneIn(value)} />

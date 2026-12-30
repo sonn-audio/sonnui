@@ -732,7 +732,7 @@ export class ApiClient {
   }
 
   /** The radio that comes with the server; what is left out stays as it is. */
-  saveRadio(radio: { tuneInUsername?: string | null; radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean } }): Promise<void> {
+  saveRadio(radio: { tuneInUsername?: string | null; radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean }; songCovers?: { enabled: boolean } }): Promise<void> {
     return this.admin('POST', '/config/content', { radio });
   }
 
@@ -1801,7 +1801,7 @@ export type YtMusicStatus = {
 };
 
 /** The radio that comes with the server: TuneIn's presets of an account, Radio Paradise, SomaFM. */
-export type RadioConfig = { tuneInUsername?: string; radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean } };
+export type RadioConfig = { tuneInUsername?: string; radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean }; songCovers?: { enabled?: boolean } };
 
 /** A station of one's own; `source` when it was picked from the station index. */
 export type OwnStation = { id: string; name: string; stream: string; coverurl?: string; source?: { provider: 'radiobrowser'; stationId: string } };
