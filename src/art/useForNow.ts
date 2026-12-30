@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ApiForNowItem } from '@/api/types';
 import type { CatalogueItem } from '@/api/content';
+import { called } from '@/art/stations';
 import { nameOf, type HouseLate } from '@/art/useHouseLately';
 import { addedWhen } from '@/art/useHouseAdded';
 import { locale, t, useT } from '@/i18n';
@@ -74,7 +75,7 @@ export function useForNow(lately: HouseLate[], added: CatalogueItem[]): ForNow[]
       put({ uri: item.uri, title: item.kind === 'album' ? bareAlbum(item.title) : mainTitle(item.title), artist: item.artist, coverUrl: item.coverUrl ?? undefined, why: whyOf(item.reason) });
     }
     /* Half of what is left each, so neither fills the row by itself. */
-    const last = lately.map((item): ForNow => ({ uri: item.source, title: mainTitle(nameOf(item)), artist: item.artist, coverUrl: item.coverUrl, why: t('forNow.why.lately', { room: item.room }) }));
+    const last = lately.map((item): ForNow => ({ uri: item.source, title: called(mainTitle(nameOf(item))), artist: item.artist, coverUrl: item.coverUrl, why: t('forNow.why.lately', { room: item.room }) }));
     const fresh = added.map((item): ForNow => ({ uri: item.id, title: bareAlbum(item.name), artist: item.artist ?? '', coverUrl: item.coverUrl, why: t('forNow.why.added', { when: addedWhen(item.addedAt!) }) }));
     const half = Math.ceil((COUNT - row.length) / 2);
     [...last.slice(0, half), ...fresh.slice(0, half), ...last.slice(half), ...fresh.slice(half)].forEach(put);
