@@ -2349,6 +2349,12 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t5);
 }
 
+.cx-record-shelf .cx-record-fact {
+  margin-top: 4px;
+  font-size: var(--f-12);
+  color: var(--t5);
+}
+
 /* What lies in the changer is put on from here, and says on which disc it is. */
 .cx-record-shelf .cx-pick-item {
   display: block;

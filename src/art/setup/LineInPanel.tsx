@@ -9,6 +9,7 @@
  * and the script that works the gear, is the box's and saved the moment it is picked.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ApiInputDetail } from '@/api/types';
 import type { BeolinkSource, LineIn, RoomsConfig, SendspinSource, SonnDevice, SonnSource } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
 import { Btn, Group, SettingsPanel, SubPage } from '@/art/settings/Panel';
@@ -275,6 +276,17 @@ function LineInForm({
   const kind: Kind = source.type ?? 'ingest';
   const sonn = sonnInputOf(devices, source.clientId);
   const device = useChange();
+  /* How its two sides differ; undefined for one that is no turntable, or a server that does not tell. */
+  const [sides, setSides] = useState<ApiInputDetail['balance']>(undefined);
+  const { id, type } = editing.entry;
+  useEffect(() => {
+    if (editing.isNew || type !== 'turntable') return undefined;
+    let live = true;
+    api.getInput(id).then(({ balance }) => live && setSides(balance), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, editing.isNew, id, type]);
 
   const set = (change: Partial<LineIn>): void => setDraft((now) => ({ ...now, ...change }));
   const setSource = (change: Partial<LineIn['source']>): void => setDraft((now) => ({ ...now, source: { ...now.source, ...change } }));
@@ -452,6 +464,13 @@ function LineInForm({
       )}
 
       <Group label={t('lineInPanel.whatItDoes')}>
+        {sides !== undefined && (
+          <Row
+            name={t('lineInPanel.sides')}
+            note={sides ? t('lineInPanel.sidesNote', { records: sides.records }) : t('lineInPanel.sidesUnknown')}
+            value={sides && (sides.difference === 0 ? t('lineInPanel.sidesEven') : t(sides.difference > 0 ? 'lineInPanel.rightLouder' : 'lineInPanel.leftLouder', { difference: Math.abs(sides.difference).toFixed(1) }))}
+          />
+        )}
         <Row
           name={t('lineInPanel.recognize')}
           note={t('lineInPanel.recognizeNote')}

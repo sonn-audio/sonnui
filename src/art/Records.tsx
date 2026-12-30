@@ -10,6 +10,7 @@ import type { ApiClient } from '@/api/client';
 import type { ContentItem } from '@/api/content';
 import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
+import { addedWhen } from '@/art/useHouseAdded';
 import { useRecordDoor } from '@/art/useOrigin';
 import { useT, type Translate } from '@/i18n';
 import { bareAlbum } from '@/lib/title';
@@ -64,6 +65,28 @@ export function byOf(t: Translate, record: ApiRecord, { looking, missing }: Pick
   return record.id === looking ? t('rail.looking') : record.id === missing ? t('rail.notInMusic') : record.artist;
 }
 
+/** How often it was put on and when last. */
+function playedOf(t: Translate, { played }: ApiRecord): string {
+  if (!played) return '';
+  return `${t('rail.timesPlayed', { count: played.times })} · ${addedWhen(new Date(played.last).toISOString())}`;
+}
+
+/** What is known of a record from playing it, small under its name. */
+function RecordFacts({ record }: { record: ApiRecord | undefined }) {
+  const t = useT();
+  const played = record && playedOf(t, record);
+  return (
+    <>
+      {played && <span className="cx-record-fact">{played}</span>}
+      {record?.loudnessRange !== undefined && (
+        <span className="cx-record-fact" title={t('rail.dynamicsNote')}>
+          {t('rail.dynamics', { range: record.loudnessRange })}
+        </span>
+      )}
+    </>
+  );
+}
+
 /**
  * The records or the CDs as a shelf, each its sleeve: what there is to see while none of them plays. What lies in
  * the changer stands first, in its order, and is put on from here; the others open as the album they are.
@@ -114,6 +137,7 @@ export function RecordShelf({
                 onPointerLeave={() => onPoint?.(null)}
               >
                 {words(disc, t('stage.changer.disc', { disc: disc.disc }))}
+                <RecordFacts record={records.find((record) => bareAlbum(record.album) === bareAlbum(disc.album))} />
               </button>
             </li>
           ))}
@@ -121,6 +145,7 @@ export function RecordShelf({
             <li key={record.id}>
               <button type="button" className="cx-pick-item" title={t('rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
                 {words({ ...record, artist: byOf(t, record, door) })}
+                <RecordFacts record={record} />
               </button>
             </li>
           ))}

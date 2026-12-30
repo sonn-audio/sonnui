@@ -114,6 +114,10 @@ export interface ApiRecord {
   coverUrl: string | null;
   /** The same album at Apple Music; absent without that service. */
   itemId?: string;
+  /** How often it was put on and when it was last heard, in Unix milliseconds; absent when that is not known. */
+  played?: { times: number; last: number };
+  /** How far its quiet and its loud passages are apart, in LU; absent until enough of it was heard. */
+  loudnessRange?: number;
   /** In order. `duration` in seconds, 0 when it is not known. */
   tracks: ApiDisc['tracks'];
 }
@@ -541,6 +545,8 @@ export interface ApiInput {
 export interface ApiInputDetail extends ApiInput {
   changer: ApiChanger | null;
   record: { id: string | null; track: number | null } | null;
+  /** How much louder the right side of a turntable is, in dB, over its last records; null until there are enough. */
+  balance?: { difference: number; records: number } | null;
   discs: ApiDisc[];
   /** The last one played first. */
   records: ApiRecord[];
