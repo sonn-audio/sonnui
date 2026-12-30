@@ -268,8 +268,9 @@ export function Intro({
       const dy = to.top - from.top - (own.top - from.top) * scale;
       lockup.style.transformOrigin = '0 0';
       run(lockup, [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }], { duration: FLIGHT_MS, easing: EASE });
-      // A phone's header carries the mark alone: the word has nowhere to land there.
-      if (!desk) {
+
+      // A narrow top line has the mark alone: the word has nowhere to land there.
+      if (!visible(document.querySelector('.cx-top-word'))) {
         run(word, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease' });
       }
 

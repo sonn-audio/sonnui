@@ -126,7 +126,7 @@ export function Updating({ update }: { update: Update }) {
       const dy = from.top - here.top - (own.top - here.top) * scale;
       lockup.style.transformOrigin = '0 0';
       run(lockup, [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }], { duration: FLIGHT_MS, delay: FLIGHT_AT, easing: EASE });
-      /* A phone's header, and a narrow top line, have the mark alone: the word comes up on the way. */
+      /* A narrow top line has the mark alone: the word comes up on the way. */
       if (!visible(document.querySelector('.cx-top-word'))) {
         run(part('word'), comes, { duration: 420, delay: FLIGHT_AT + 240, easing: 'ease' });
       }

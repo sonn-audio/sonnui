@@ -7553,19 +7553,24 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   flex: none;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
   padding: calc(env(safe-area-inset-top) + 8px) 22px 0;
 }
 
+/* The brand as on the desk's top line: the mark in its green and the name beside it. */
 .cx-brand {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
   height: 44px;
-  color: var(--accent);
+  color: var(--t1);
 }
 
 .cx-brand-mark {
   width: 26px;
-  height: auto;
+  height: 21px;
+  color: var(--accent);
 }
 
 /* Which room the controls are for, and the way to the others. */

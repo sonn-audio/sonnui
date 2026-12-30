@@ -326,7 +326,7 @@ html:not([data-updating]) .intro[data-standing] .intro-you-row {
 
 /* The brand is the one that left; the one it left from is not seen under it. */
 html[data-updating] .cx-top-brand,
-html[data-updating] .cx-brand-mark {
+html[data-updating] .cx-brand {
   visibility: hidden;
 }
 

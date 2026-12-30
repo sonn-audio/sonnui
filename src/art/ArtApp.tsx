@@ -1106,8 +1106,9 @@ export function ArtApp() {
        */}
       {phone && (
         <header className="cx-mhead">
-          <span className="cx-brand">
+          <span className="cx-brand" aria-label="Sonn">
             <Mark className="cx-brand-mark" />
+            <span className="cx-top-word disp">Sonn</span>
           </span>
           {!firstRun && !roomless && (
             <button type="button" className="cx-room-btn" onClick={() => setSheet('rooms')}>
