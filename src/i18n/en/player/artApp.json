@@ -24,7 +24,7 @@
     "footReconnecting": { "one": "{count} room · reconnecting", "other": "{count} rooms · reconnecting" }
   },
   "welcome": {
-    "greeting": "{greeting}.",
+    "greeting": "{greeting}",
     "house": "the house",
     "off": "off",
     "quiet": "quiet",

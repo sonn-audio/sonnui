@@ -130,7 +130,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
       <header className="cx-home-head">
         <div className="cx-home-head-words">
           <h1 className="cx-home-greet" title={t('server.nameTitle')}>
-            {info?.name ? `${info.name}.` : '\u00a0'}
+            {info?.name || '\u00a0'}
           </h1>
           {waiting > 0 && <p className="cx-cfg-lead">{t('server.ready', { count: waiting, what: new Intl.ListFormat(locale()).format(readyNames(updates)) })}</p>}
         </div>

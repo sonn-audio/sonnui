@@ -3,7 +3,7 @@
   "groupSpeakers": "speakers’ app",
   "play": "Play {title}",
   "playIn": "Play {title} in {room}",
-  "greeting": "{greeting}.",
+  "greeting": "{greeting}",
   "roomlessLately": "played lately · press one to play it here",
   "roomlessNothing": "nothing played here yet",
   "empty": "Everything Sonn has is under {music}: the services you signed in to, radio and your own.",
