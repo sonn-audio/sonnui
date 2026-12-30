@@ -1234,14 +1234,13 @@ export function MobileStage({
      than cut off at an ellipsis, and the transport below it does not move from track to track. */
   const fit = useFitText(mainTitle(cur.title), { max: 27, min: 17 });
 
+  /* The name without its edition: that is a line for the desk (`cx-title-tags`), a phone has none to spare. */
   /* The label that is leaving, kept whole — see the head below and `useLeaving`. */
   const npId = `${currentMusicId ?? 'none'}:${cur.title}`;
-  const npTags = splitTitle(cur.title).tags.join(' · ');
   const npAlbum = albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
   const npGone = useLeaving(npId, {
     title: mainTitle(cur.title),
     size: fit.size,
-    tags: npTags,
     artist: cur.artist,
     album: npAlbum,
   });
@@ -1445,7 +1444,6 @@ export function MobileStage({
                     {npGone.value.title}
                   </span>
                 </span>
-                {npGone.value.tags && <span className="cx-np-tags mono">{npGone.value.tags}</span>}
                 {npGone.value.artist && <span className="cx-np-artist">{npGone.value.artist}</span>}
                 {npGone.value.album && <span className="cx-np-album">{npGone.value.album}</span>}
               </span>
@@ -1455,11 +1453,6 @@ export function MobileStage({
                 {mainTitle(cur.title)}
               </span>
             </span>
-            {npTags && (
-              <span className="cx-np-tags mono cx-in cx-in-2" key={`v:${npId}`}>
-                {npTags}
-              </span>
-            )}
             {cur.artist && (
               <Origin
                 className="cx-np-artist cx-in cx-in-2"

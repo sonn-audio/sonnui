@@ -46,6 +46,20 @@ export function mainTitle(title: string): string {
   return splitTitle(title).main;
 }
 
+/**
+ * The names in one list without their edition, except where two of them would then read the same:
+ * a single with its remixes is told apart by exactly that.
+ */
+export function namesInList(titles: string[]): string[] {
+  const bare = titles.map(mainTitle);
+  const seen = new Map<string, Set<string>>();
+  bare.forEach((name, index) => {
+    const key = name.toLowerCase();
+    seen.set(key, (seen.get(key) ?? new Set()).add(titles[index]!.trim().toLowerCase()));
+  });
+  return bare.map((name, index) => (seen.get(name.toLowerCase())!.size > 1 ? titles[index]! : name));
+}
+
 /** `Single` and `EP` are what a store calls a record with one track on it: not a name, a shape. */
 export function bareAlbum(album: string): string {
   return splitTitle(album.replace(/\s+-\s+(single|ep)$/i, '')).main;

@@ -20,7 +20,7 @@ import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
 import type { Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
-import { mainTitle } from '@/lib/title';
+import { mainTitle, namesInList } from '@/lib/title';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
 import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
 
@@ -356,6 +356,7 @@ export function RoomSheet({
   const at = queue.currentIndex ?? -1;
   const ahead = at >= 0 ? queue.items.slice(at + 1) : queue.items;
   const numbered = oneRecord(queue.items);
+  const names = namesInList(queue.items.map(entryTitleOf));
   const lead = cur.music ?? zone;
   const toggle = (): void => {
     void (cur.isPlaying ? api.pause(zone.id) : api.play(zone.id));
@@ -458,7 +459,7 @@ export function RoomSheet({
               cover={item.coverUrl}
               index={at + offset + 2}
               numbered={numbered}
-              title={entryTitleOf(item)}
+              title={names[at + offset + 1]!}
               sub={numbered ? '' : [item.artist, item.album].filter(Boolean).join(' — ')}
               {...(item.duration > 0 ? { meta: formatTime(item.duration) } : {})}
               onPlay={() => void api.queuePlay(zone.id, item.id)}
@@ -509,7 +510,7 @@ export function RoomSheet({
                 cover={item.coverUrl}
                 index={index + 1}
                 numbered={numbered}
-                title={entryTitleOf(item)}
+                title={names[index]!}
                 sub={numbered ? '' : [item.artist, item.album].filter(Boolean).join(' — ')}
                 {...(item.duration > 0 ? { meta: formatTime(item.duration) } : {})}
                 past
@@ -533,7 +534,7 @@ export function RoomSheet({
             <Row
               key={`${item.source}-${index}`}
               cover={item.coverUrl}
-              title={item.title || item.album || item.source}
+              title={item.title && item.artist ? mainTitle(item.title) : item.title || item.album || item.source}
               sub={[item.artist, item.album].filter(Boolean).join(' — ')}
               onPlay={() => void api.play(zone.id, item.source)}
             />

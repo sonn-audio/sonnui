@@ -2470,7 +2470,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   min-height: 72px;
 }
 
-.cx-np[data-changer] .cx-np-meta :is(.cx-np-titlebox, .cx-np-tags, .cx-np-ghost) {
+.cx-np[data-changer] .cx-np-meta :is(.cx-np-titlebox, .cx-np-ghost) {
   grid-column: 1 / -1;
 }
 
@@ -6382,14 +6382,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--t1);
-}
-
-.cx-np-tags {
-  margin-top: 6px;
-  font-size: var(--f-9h5);
-  letter-spacing: calc(0.2em * var(--engrave));
-  text-transform: uppercase;
-  color: var(--t5);
 }
 
 .cx-np-artist,

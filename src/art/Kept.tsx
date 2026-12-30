@@ -16,6 +16,7 @@
  * a hook, and the sheet's two parts — `KeptAside` for the head, `KeptList` for the body — read it.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mainTitle } from '@/lib/title';
 import { useApi } from '@/state/ServerContext';
 import { Row, useRowDrag, type Landing } from '@/art/Rail';
 import type { ApiFavorite } from '@/api/types';
@@ -164,7 +165,8 @@ export function KeptList({ kept, onPlay }: { kept: Kept; onPlay: (item: ApiFavor
         <Row
           key={item.id}
           cover={item.coverUrl}
-          title={item.name}
+          /* A song without its edition; a station or a list keeps its name as it is. */
+          title={item.artist ? mainTitle(item.name) : item.name}
           /* The second line a recent has: whose it is and what it is from, where that says more
              than the name already does. */
           sub={[item.artist, item.album].filter((part) => part && part !== item.name).join(' — ')}

@@ -71,7 +71,7 @@ export function useForNow(lately: HouseLate[], added: CatalogueItem[]): ForNow[]
       }
     };
     for (const item of items) {
-      put({ uri: item.uri, title: item.kind === 'album' ? bareAlbum(item.title) : item.title, artist: item.artist, coverUrl: item.coverUrl ?? undefined, why: whyOf(item.reason) });
+      put({ uri: item.uri, title: item.kind === 'album' ? bareAlbum(item.title) : mainTitle(item.title), artist: item.artist, coverUrl: item.coverUrl ?? undefined, why: whyOf(item.reason) });
     }
     /* Half of what is left each, so neither fills the row by itself. */
     const last = lately.map((item): ForNow => ({ uri: item.source, title: mainTitle(nameOf(item)), artist: item.artist, coverUrl: item.coverUrl, why: t('forNow.why.lately', { room: item.room }) }));
