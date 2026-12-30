@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Bars, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
+import { isUnheard } from '@/art/Unheard';
 import { RecordEdge } from '@/art/Records';
 import { useT } from '@/i18n';
 import { bareAlbum, mainTitle } from '@/lib/title';
@@ -126,7 +127,7 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
     onDone();
   };
   /* A record goes on turning when nobody listens, and is put on by hand. */
-  const unheard = !playing && input.signal === true;
+  const unheard = isUnheard(input, rooms);
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
 
   return (
@@ -152,6 +153,7 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
       room={zone?.name}
       here={here}
       disabled={!zone}
+      go={unheard && zone ? t('house.listenIn', { room: zone.name }) : undefined}
       onPress={put}
     />
   );
@@ -173,6 +175,7 @@ export function Piece({
   room,
   here = false,
   disabled = false,
+  go,
   onPress,
 }: {
   playing?: boolean;
@@ -191,6 +194,8 @@ export function Piece({
   /** It plays there already: there is only to look at it. */
   here?: boolean;
   disabled?: boolean;
+  /** What a press does, when that is something else than to play it in the room. */
+  go?: string | undefined;
   onPress: () => void;
 }) {
   const t = useT();
@@ -215,7 +220,7 @@ export function Piece({
               <i className="cx-wired-ring" aria-hidden="true">
                 {here ? <ForwardGlyph size={15} /> : <PlayGlyph size={15} />}
               </i>
-              {here ? t('browse.sources.open') : t('browse.sources.playIn', { room })}
+              {go ?? (here ? t('browse.sources.open') : t('browse.sources.playIn', { room }))}
             </span>
           )}
         </span>

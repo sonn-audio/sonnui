@@ -16,6 +16,8 @@
   "quiet": "Quiet",
   "scenes": "scenes",
   "saveMoment": "save this moment",
+  "unheard": "{input} is playing",
+  "listenIn": "listen in {room}",
   "playsIn": "plays in {room}",
   "configure": "configure"
 }

@@ -22,6 +22,7 @@ import type { ApiClient } from '@/api/client';
 import type { Catalogue, CatalogueItem, CatalogueKind, CatalogueLetter, Discover, DiscoverShelf } from '@/api/content';
 import type { ApiInput } from '@/api/types';
 import { useServer } from '@/state/ServerContext';
+import { useInputs } from '@/art/Unheard';
 
 /** What a front can show: what the services put forward, the kinds, and what is wired in. */
 export type CatalogueTab = 'discover' | CatalogueKind | 'inputs';
@@ -167,7 +168,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
   const [chosen, setChosen] = useState<string | null>(null);
   const [order, setOrder] = useState<CatalogueSort>(initialSort ?? 'name');
   const [summary, setSummary] = useState<Catalogue | null | undefined>(undefined);
-  const [inputs, setInputs] = useState<ApiInput[]>([]);
+  const inputs = useInputs();
   const [views, setViews] = useState<Record<string, View>>({});
   const [paging, setPaging] = useState(false);
   const [sought, setSought] = useState<{ letter: string; n: number } | null>(null);
@@ -207,14 +208,6 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
       current = false;
     };
   }, [api, revision]);
-
-  useEffect(() => {
-    const read = (): void => {
-      void api.getInputs().then(setInputs, () => undefined);
-    };
-    read();
-    return store.subscribeInputs(read);
-  }, [api, store]);
 
   /* One answer of the discover page, kept if it would draw another page than the one held. */
   const keepFront = useCallback(

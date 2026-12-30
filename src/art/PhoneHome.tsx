@@ -11,6 +11,7 @@
 import { zoneSleeveCss } from '@/art/cover';
 import { PauseGlyph } from '@/art/glyphs';
 import { greeting, partOfDay } from '@/art/Stage';
+import { UnheardLines } from '@/art/Unheard';
 import { houseTally, isLit, lengthOf, type HouseRoom } from '@/art/useCur';
 import { locale, useT } from '@/i18n';
 import { mainTitle } from '@/lib/title';
@@ -52,6 +53,7 @@ export function PhoneHome({
 
       <section className="cx-hsec">
         <Head label={t('artApp.welcome.house')} right={houseTally(rooms)} />
+        <UnheardLines zone={rooms.find(({ room }) => room.id === currentId)?.room ?? null} />
         {music.map((together) => (
           <Playing key={together[0]!.key} together={together} currentId={currentId} onOpen={onOpen} />
         ))}

@@ -47,6 +47,7 @@ import { PhoneHome } from '@/art/PhoneHome';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
+import { UnheardFigure } from '@/art/Unheard';
 import { UpdateFigure } from '@/art/Updates';
 import { useDiscAhead, useDiscs } from '@/art/Changer';
 import { channelsOf, houseRooms, musicOf, useCur } from '@/art/useCur';
@@ -1260,6 +1261,7 @@ export function ArtApp() {
             onClick={() => {
               goFront('inputs');
             }}
+            figure={<UnheardFigure />}
           >
             <LineInGlyph size={19} />
           </NavTab>

@@ -32,6 +32,7 @@ import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
 import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { greeting, partOfDay } from '@/art/Stage';
+import { UnheardLines } from '@/art/Unheard';
 import { mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
 
@@ -106,9 +107,12 @@ export function House({
         </div>
         {/* Where the house's tally stands, and as quiet: what the row is, without rooms. In the head,
             so the row costs no more height than the rooms do and Home stays one screen. */}
-        <span className="cx-home-lbl mono" data-dim>
-          {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
-        </span>
+        <div className="cx-home-head-far">
+          <UnheardLines zone={rooms.find(({ room }) => room.id === currentId)?.room ?? null} />
+          <span className="cx-home-lbl mono" data-dim>
+            {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
+          </span>
+        </div>
       </header>
 
       {roomless && lately.length === 0 ? (

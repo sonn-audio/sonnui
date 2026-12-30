@@ -22,6 +22,7 @@ import { useApi, useServer } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { useSession, type Session } from '@/state/SessionContext';
 import { useZoneFavorite } from '@/state/useZoneFavorite';
+import { UnheardFigure } from '@/art/Unheard';
 import { UpdateFigure } from '@/art/Updates';
 import { Mark } from '@/components/Mark';
 import { Crossfade } from '@/art/Crossfade';
@@ -157,6 +158,7 @@ export function TopLine({
           </button>
           <button type="button" className="cx-top-place" data-on={at === 3 || undefined} onClick={() => onBrowse({ tab: 'inputs' })} disabled={setup}>
             {t('shell.inputs')}
+            <UnheardFigure />
           </button>
           {session?.admin && (
             <button type="button" className="cx-top-place" data-on={view === 'server' || undefined} onClick={onServer} disabled={setup}>
