@@ -83,17 +83,33 @@
     "nothingWired": "",
     "wireSomething": "",
     "setOneUp": "",
+    "kinds": {
+      "changer": "",
+      "turntable": "",
+      "cd-player": "",
+      "computer": "",
+      "imac": "",
+      "ipod": "",
+      "mobile": "",
+      "radio": "",
+      "screen": "",
+      "line-in": ""
+    },
+    "nowIn": "",
+    "open": "",
+    "inside": "",
+    "before": {
+      "one": "",
+      "other": ""
+    },
     "controllable": "",
-    "controllableNowIn": "",
     "uncontrollable": "",
-    "uncontrollableNowIn": "",
     "playIn": "",
     "arriving": "",
     "state": {
       "playing": "",
       "paused": "",
       "stopped": ""
-    },
-    "receiversNote": ""
+    }
   }
 }

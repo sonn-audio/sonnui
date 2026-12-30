@@ -71,13 +71,26 @@
     "nothingWired": "nothing wired in yet",
     "wireSomething": "A turntable, a line-in, a phone over Bluetooth — wire something into a room and it appears here, ready to play in any of them.",
     "setOneUp": "set one up",
+    "kinds": {
+      "changer": "cd changer",
+      "turntable": "turntable",
+      "cd-player": "cd player",
+      "computer": "computer",
+      "imac": "computer",
+      "ipod": "music player",
+      "mobile": "phone",
+      "radio": "radio",
+      "screen": "television",
+      "line-in": "line-in"
+    },
+    "nowIn": "playing in {rooms}",
+    "open": "open",
+    "inside": "in the changer",
+    "before": { "one": "played on it before", "other": "played on it before · {count}" },
     "controllable": "pause and skip work",
-    "controllableNowIn": "pause and skip work · now in {rooms}",
     "uncontrollable": "plays whenever it is on",
-    "uncontrollableNowIn": "plays whenever it is on · now in {rooms}",
     "playIn": "play in {room}",
     "arriving": "arriving on their own",
-    "state": { "playing": "playing", "paused": "paused", "stopped": "stopped" },
-    "receiversNote": "Receivers are set up per room in admin and appear here while something plays into them."
+    "state": { "playing": "playing", "paused": "paused", "stopped": "stopped" }
   }
 }

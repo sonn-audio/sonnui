@@ -40,6 +40,7 @@ import type {
   ApiGroupResult,
   ApiHealthReport,
   ApiInput,
+  ApiInputDetail,
   ApiQueue,
   ApiReadyReport,
   ApiRecents,
@@ -124,6 +125,11 @@ export class ApiClient {
   async getInputs(): Promise<ApiInput[]> {
     const { inputs } = await this.request<{ inputs: ApiInput[] }>('GET', '/inputs');
     return inputs;
+  }
+
+  /** One input with what lies in or on it, also while nothing listens to it. */
+  getInput(id: string): Promise<ApiInputDetail> {
+    return this.request<ApiInputDetail>('GET', `/inputs/${encodeURIComponent(id)}`);
   }
 
   // --- destinations ----------------------------------------------------------

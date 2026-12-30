@@ -45,6 +45,7 @@ import { ArtistWork, artistLine, useArtistRecords } from '@/art/Artist';
 import { LetterIndex, alphabetical } from '@/art/Index';
 import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
+import { Inputs } from '@/art/Inputs';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
 import { SourceDoor } from '@/art/setup/SourcesSetup';
 import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
@@ -60,12 +61,11 @@ import {
   QueueGlyph,
   SearchGlyph,
   ShuffleGlyph,
-  SpeakerGlyph,
 } from '@/art/glyphs';
 import { formatTime } from '@/lib/format';
 import { mainTitle, splitTitle } from '@/lib/title';
 import type { ContentAbout, ContentItem, ContentListing, ContentSection, ContentService, ContentSource } from '@/api/content';
-import type { ApiInput, ApiZoneState } from '@/api/types';
+import type { ApiZoneState } from '@/api/types';
 import type { Cur } from '@/art/useCur';
 import { t, useT } from '@/i18n';
 
@@ -2000,7 +2000,7 @@ export function Browse({
               returning={returning}
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
-              inputs={<Sources zone={zone} zones={zones} inputs={cat.inputs} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
+              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}
               onOpenService={(service) => enter({ id: service.rootId, label: service.name })}
@@ -2150,77 +2150,6 @@ export function Browse({
  * (a turntable, a bare jack) means selecting it *is* the whole interaction, and saying so is more
  * use than offering transport buttons that will do nothing.
  */
-/** The kinds of source that arrive on a room by themselves — a receiver someone cast to, not a thing picked here. */
-const RECEIVER_KINDS = new Set(['airplay', 'spotify', 'bluetooth', 'linein']);
-
-/**
- * An input's icon, from the server's hint.
- *
- * The hint is an open set, so the switch has a default rather than an exhaustive list; a value this build
- * has never seen gets the plain jack. Drawn inline like every glyph in this face, so they take the ink
- * around them.
- */
-function InputGlyph({ icon }: { icon: string }) {
-  const common = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
-  switch (icon) {
-    case 'turntable':
-      return (
-        <svg {...common}>
-          <circle cx="11" cy="12" r="7.5" />
-          <circle cx="11" cy="12" r="1.6" />
-          <path d="M19 5v9" />
-          <circle cx="19" cy="15.5" r="1.5" />
-        </svg>
-      );
-    case 'cd-player':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="8.5" />
-          <circle cx="12" cy="12" r="2.4" />
-          <path d="M12 3.5v4M12 16.5v4" />
-        </svg>
-      );
-    case 'screen':
-      return (
-        <svg {...common}>
-          <rect x="3" y="5" width="18" height="12" rx="1.5" />
-          <path d="M8 21h8" />
-        </svg>
-      );
-    case 'computer':
-    case 'imac':
-      return (
-        <svg {...common}>
-          <rect x="3" y="4" width="18" height="13" rx="2" />
-          <path d="M3 13h18M10 21h4M12 17v4" />
-        </svg>
-      );
-    case 'mobile':
-    case 'ipod':
-      return (
-        <svg {...common}>
-          <rect x="7" y="2" width="10" height="20" rx="2" />
-          <path d="M11 18h2" />
-        </svg>
-      );
-    case 'radio':
-      return (
-        <svg {...common}>
-          <rect x="3" y="8" width="18" height="12" rx="2" />
-          <path d="M7 8l10-5" />
-          <circle cx="8.5" cy="14" r="2.5" />
-          <path d="M14 12h4M14 16h4" />
-        </svg>
-      );
-    default:
-      return (
-        <svg {...common}>
-          <path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4" />
-        </svg>
-      );
-  }
-}
-
 /** Where more stations are, over the ones the house keeps: the radio's own shelves, in the line and the
     type the sources have over the music. The line is there before its words, or the page would move. */
 function Dials({ root, onOpen }: { root: string; onOpen: (item: ContentItem) => void }) {
@@ -2247,131 +2176,6 @@ function Dials({ root, onOpen }: { root: string; onOpen: (item: ContentItem) => 
         ))}
       </div>
     </div>
-  );
-}
-
-/**
- * The inputs page: what is wired into the server, playable from any room — and, under it, what is
- * arriving on rooms by itself.
- *
- * Two different things, kept apart on purpose. An input (`GET /inputs`) is a server-wide jack you *pick*
- * for a room; a receiver — AirPlay, Spotify Connect, Bluetooth — is set up per room in admin and shows
- * up only as that room's `source` once something is cast to it. The contract has no list of receivers,
- * so the second section is read off the zones: it says what the house is receiving right now, and
- * nothing about what it could.
- */
-export function Sources({
-  zone,
-  zones,
-  inputs,
-  onDone,
-  onSetUp,
-}: {
-  zone: ApiZoneState | null;
-  zones: ApiZoneState[];
-  inputs: ApiInput[];
-  onDone: () => void;
-  /** An admin's way to wire one in, the line-in panel; none for anyone else. */
-  onSetUp?: (() => void) | undefined;
-}) {
-  const api = useApi();
-  const t = useT();
-
-  /* Which rooms are on which input, so a jack that is already playing somewhere says so. */
-  const onInput = new Map<string, string[]>();
-  for (const candidate of zones) {
-    const id = candidate.source?.id;
-    if (candidate.source?.kind === 'linein' && id) {
-      onInput.set(id, [...(onInput.get(id) ?? []), candidate.name]);
-    }
-  }
-  const receiving = zones.filter(
-    (candidate) => candidate.source && RECEIVER_KINDS.has(candidate.source.kind) && !(candidate.source.id && onInput.has(candidate.source.id)),
-  );
-
-  return (
-    <>
-        {inputs.length === 0 ? (
-          /* An empty room, not an empty page: say what would appear here and where it is set up. */
-          <div className="cx-inputs-empty">
-            <p className="cx-browse-empty mono">{t('browse.sources.nothingWired')}</p>
-            <p className="cx-inputs-empty-txt">{t('browse.sources.wireSomething')}</p>
-            {onSetUp && (
-              <button type="button" className="cx-inputs-empty-go mono" onClick={onSetUp}>
-                {t('browse.sources.setOneUp')}
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="cx-inputs">
-            {inputs.map((input) => {
-              const rooms = onInput.get(input.id) ?? [];
-              return (
-                <button
-                  type="button"
-                  className="cx-input"
-                  key={input.id}
-                  data-on={rooms.length > 0 || undefined}
-                  onClick={() => {
-                    if (zone) {
-                      void api.selectInput(zone.id, input.id);
-                      onDone();
-                    }
-                  }}
-                >
-                  <span className="cx-input-ic">
-                    <InputGlyph icon={input.icon} />
-                  </span>
-                  <span className="cx-input-meta">
-                    <span className="cx-input-name">{input.name}</span>
-                    {/* In the words of the person standing next to the turntable, not the person who
-                        wrote the driver: `transport works` names a category of API call. */}
-                    <span className="cx-input-sub mono">
-                      {rooms.length > 0
-                        ? t(input.controllable ? 'browse.sources.controllableNowIn' : 'browse.sources.uncontrollableNowIn', { rooms: rooms.join(', ') })
-                        : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')}
-                    </span>
-                  </span>
-                  {zone && (
-                    <span className="cx-input-go mono">
-                      {t('browse.sources.playIn', { room: zone.name })}
-                      <ForwardGlyph size={12} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {receiving.length > 0 && (
-          <section className="cx-receivers">
-            <div className="cx-hsec-head">
-              <span className="cx-hsec-lbl mono">{t('browse.sources.arriving')}</span>
-              <span className="cx-hsec-rule" aria-hidden="true" />
-            </div>
-            <div className="cx-inputs">
-              {receiving.map((candidate) => (
-                <div className="cx-input" key={candidate.id} data-receiver>
-                  <span className="cx-input-ic">
-                    <SpeakerGlyph size={18} waves={candidate.state === 'playing'} />
-                  </span>
-                  <span className="cx-input-meta">
-                    <span className="cx-input-name">
-                      {candidate.name}
-                      <i className="cx-input-via"> · {candidate.source?.name || candidate.source?.kind}</i>
-                    </span>
-                    <span className="cx-input-sub mono">
-                      {candidate.track?.title ? `${candidate.track.title}${candidate.track.artist ? ` — ${candidate.track.artist}` : ''}` : t(`browse.sources.state.${candidate.state}`)}
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="cx-inputs-note">{t('browse.sources.receiversNote')}</p>
-          </section>
-        )}
-    </>
   );
 }
 

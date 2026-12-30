@@ -10399,6 +10399,309 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /* ==========================================================================================
+ * What is wired in: each player with what lies on it — see `Inputs`.
+ * ========================================================================================== */
+
+.cx-wired {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  margin-top: 26px;
+}
+
+.cx-wired-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 24px 48px;
+}
+
+.cx-wired-go {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-items: center;
+  gap: 44px;
+  min-width: 0;
+  text-align: left;
+}
+
+.cx-wired-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+.cx-root .cx-wired-art .cx-record-edge {
+  animation: none;
+}
+
+.cx-wired-art[data-turntable] + .cx-wired-words {
+  padding-left: 32px;
+}
+
+.cx-wired-cov {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: var(--cx-cover) center / cover;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+  color: var(--t5);
+}
+
+.cx-root .cx-wired-cov svg {
+  width: 96px;
+  height: 96px;
+}
+
+.cx-wired-cov[data-none] {
+  background: none;
+}
+
+/* Lying still it is there, and quieter than what plays. */
+.cx-wired-one:not([data-on]) .cx-wired-cov:not([data-none]) {
+  filter: brightness(0.72);
+}
+
+.cx-wired-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.cx-root .cx-wired-lbl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--f-10);
+  font-weight: 500;
+  letter-spacing: calc(0.24em * var(--engrave));
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--t5);
+}
+
+.cx-root .cx-wired-name {
+  margin-top: 10px;
+  font-size: clamp(28px, 3vw, 44px);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: var(--t1);
+}
+
+.cx-wired-song {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: var(--f-15);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t4);
+}
+
+.cx-wired-put {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t4);
+  transition: color 0.18s;
+}
+
+.cx-wired-ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+  color: var(--t1);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+
+.cx-wired-go:hover .cx-wired-put {
+  color: var(--t1);
+}
+
+.cx-wired-go:hover .cx-wired-ring {
+  background: var(--t1);
+  color: var(--cx-bg);
+}
+
+.cx-root .cx-wired .cx-chg[data-lying] {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  animation: none;
+}
+
+.cx-wired-machine {
+  max-width: 460px;
+}
+
+.cx-wired-machine[inert] {
+  opacity: 0.6;
+}
+
+.cx-root .cx-wired-in {
+  margin: 30px 0 14px;
+}
+
+/* The places of the changer beside each other; more records than fit run on past the edge. */
+.cx-wired-row {
+  display: grid;
+  grid-auto-columns: minmax(132px, 172px);
+  grid-auto-flow: column;
+  gap: 22px;
+  margin: 0;
+  padding: 1px 1px 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.cx-wired-row::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-wired-row > li > * {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+}
+
+.cx-wired-sleeve {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 11px;
+  border-radius: 2px;
+  background: var(--cx-sleeve) center / cover;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+  transition: box-shadow 0.2s;
+}
+
+.cx-wired-sleeve[data-none] {
+  opacity: 0.45;
+}
+
+.cx-wired-row button:hover .cx-wired-sleeve,
+.cx-wired-row [data-here] .cx-wired-sleeve {
+  box-shadow: 0 0 0 1px var(--t2);
+}
+
+.cx-wired-album {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+  font-size: var(--f-13);
+  color: var(--t3);
+}
+
+.cx-wired-album > i {
+  flex: none;
+  min-width: 10px;
+  font-size: var(--f-11);
+  font-style: normal;
+  color: var(--t5);
+}
+
+.cx-wired-album > span,
+.cx-wired-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-wired-row [data-here] .cx-wired-album {
+  color: var(--t1);
+}
+
+.cx-wired-artist {
+  margin-top: 3px;
+  font-size: var(--f-12);
+  color: var(--t5);
+}
+
+.cx-wired-album:has(> i) + .cx-wired-artist {
+  padding-left: 19px;
+}
+
+.cx-wired-got {
+  max-width: 560px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1180px) {
+  .cx-wired-head[data-machine] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+  }
+}
+
+@media (max-width: 979px) {
+  .cx-wired {
+    gap: 44px;
+    margin-top: 14px;
+  }
+
+  .cx-wired-go {
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .cx-wired-art[data-turntable] + .cx-wired-words {
+    padding-left: 18px;
+  }
+
+  .cx-root .cx-wired-cov svg {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cx-root .cx-wired-name {
+    margin-top: 4px;
+    font-size: 24px;
+  }
+
+  .cx-wired-song {
+    margin-top: 4px;
+    font-size: var(--f-13);
+  }
+
+  .cx-wired-put {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .cx-wired-row {
+    grid-auto-columns: 132px;
+    gap: 14px;
+    margin-inline: calc(var(--browse-pad) * -1);
+    padding-inline: var(--browse-pad);
+    scroll-padding: 0 var(--browse-pad);
+    scroll-snap-type: x proximity;
+  }
+
+  .cx-wired-row > li {
+    scroll-snap-align: start;
+  }
+}
+
+/* ==========================================================================================
  * On a phone.
  *
  * The desk's page at the desk's sizes is read from an arm's length and worked with a point. In the

@@ -519,6 +519,15 @@ export interface ApiInput {
   reportsMetadata: boolean;
 }
 
+/** One input with what lies in or on it, whether a zone listens to it or not. */
+export interface ApiInputDetail extends ApiInput {
+  changer: ApiChanger | null;
+  record: { id: string | null; track: number | null } | null;
+  discs: ApiDisc[];
+  /** The last one played first. */
+  records: ApiRecord[];
+}
+
 export type ApiInputIcon =
   | 'line-in'
   | 'cd-player'

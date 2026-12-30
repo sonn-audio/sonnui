@@ -2913,72 +2913,6 @@
   transition: opacity 0.15s;
 }
 
-/* --- inputs --------------------------------------------------------------- */
-
-/*
- * The sockets, in the same voice as the doors.
- *
- * They were a grid of outlined, filled cards with an icon in a rounded well — the furniture of a settings
- * page, on the screen where you choose the turntable. A socket is a name and what it can do, so it is set
- * the way a door is: type on a rule, the glyph reduced to a mark on the left rather than a box of its own.
- */
-.cx-inputs {
-  display: flex;
-  flex-direction: column;
-  max-width: 720px;
-}
-
-.cx-input {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--hair-soft);
-  text-align: left;
-  transition: padding-left 0.28s var(--cx-ease);
-}
-
-.cx-input:hover {
-  padding-left: 8px;
-}
-
-.cx-input-ic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  color: var(--t7);
-  transition: color 0.2s;
-}
-
-.cx-input:hover .cx-input-ic {
-  color: var(--gb);
-}
-
-.cx-input-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.cx-input-name {
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  color: var(--t3);
-  transition: color 0.18s;
-}
-
-.cx-input:hover .cx-input-name {
-  color: var(--t1);
-}
-
-.cx-input-sub {
-  font-size: var(--f-8h5);
-  letter-spacing: calc(0.16em * var(--engrave));
-  color: var(--t6);
-}
-
 /* --- lining the rooms up -------------------------------------------------- */
 
 /*
@@ -6450,61 +6384,6 @@
     min-height: 0;
   }
 
-}
-
-/* ==========================================================================================
- * Inputs, again: an icon per jack, the room it would play in, and what arrives by itself.
- * ========================================================================================== */
-
-.cx-input-ic {
-  width: 28px;
-}
-
-.cx-input[data-on] .cx-input-ic {
-  color: var(--gb);
-}
-
-.cx-input-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  padding-left: 18px;
-  font-size: var(--f-9);
-  letter-spacing: calc(0.18em * var(--engrave));
-  white-space: nowrap;
-  color: var(--t7);
-  transition: color 0.18s;
-}
-
-.cx-input:hover .cx-input-go {
-  color: var(--t2);
-}
-
-.cx-input[data-receiver] {
-  cursor: default;
-}
-
-.cx-input[data-receiver]:hover {
-  padding-left: 0;
-}
-
-.cx-input-via {
-  font-style: normal;
-  font-weight: 500;
-  color: var(--t5);
-}
-
-.cx-receivers {
-  max-width: 720px;
-  margin-top: 44px;
-}
-
-.cx-inputs-note {
-  margin: 18px 0 0;
-  font-size: var(--f-12h5);
-  line-height: 1.5;
-  color: var(--t6);
 }
 
 /* --- what a search cannot say for itself --- */
