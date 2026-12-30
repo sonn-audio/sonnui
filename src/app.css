@@ -3400,28 +3400,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t1);
 }
 
-/* What the house is doing and what it did, one under the other, on the greeting's own line. */
-.cx-home-head-facts {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  padding-bottom: 6px;
-  text-align: right;
-}
-
-.cx-root .cx-heard-line {
-  font-size: 15px;
-  font-weight: 300;
-  color: var(--t4);
-  text-align: inherit;
-  transition: color 0.18s;
-}
-
-.cx-root .cx-heard-line:hover {
-  color: var(--t1);
-}
-
 .cx-home-greet {
   margin: 0;
   font-family: var(--font-display);
@@ -5004,54 +4982,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
     width var(--m-in) var(--m-ease);
 }
 
-/*
- * The turn between the two lists, in one place: the one that was open goes sideways away from the
- * word now lit, and the other's rows come in after it from that side, one after another.
- */
-.cx-home-late-turn {
-  display: grid;
-}
-
-.cx-home-late-turn > .cx-home-late-list {
-  grid-area: 1 / 1;
-}
-
-.cx-home-late-list[data-leaving] {
-  pointer-events: none;
-  animation: cx-home-late-out 200ms var(--m-ease) both;
-}
-
-.cx-home-late-list[data-turned] > li {
-  animation: cx-home-late-row-in 420ms var(--m-ease) both;
-  animation-delay: calc(110ms + var(--i, 0) * 30ms);
-}
-
-@keyframes cx-home-late-out {
-  to {
-    opacity: 0;
-    translate: calc(var(--dir) * -16px) 0;
-  }
-}
-
-@keyframes cx-home-late-row-in {
-  from {
-    opacity: 0;
-    translate: calc(var(--dir) * 22px) 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .cx-home-lately-lit {
     transition: none;
-  }
-
-  .cx-home-late-list[data-leaving] {
-    display: none;
-  }
-
-  .cx-home-late-list[data-turned] > li {
-    animation: cx-room-part-in 200ms linear both;
-    animation-delay: 0ms;
   }
 }
 
@@ -5068,22 +5001,27 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   padding: 10px 0;
 }
 
-.cx-root .cx-home-late-room {
-  flex: none;
-  max-width: 40%;
+/* Why it is there, over its name, as a room's name stands over its record. */
+.cx-home-late-list .cx-upnext-txt {
+  gap: 3px;
+}
+
+.cx-root .cx-home-why {
+  max-width: 100%;
   overflow: hidden;
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  line-height: 14px;
+  letter-spacing: 0.18em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--t7);
+  color: var(--t5);
   transition: color 0.18s;
 }
 
-.cx-upnext-item:hover .cx-home-late-room {
-  color: var(--t5);
+.cx-upnext-item:hover .cx-home-why {
+  color: var(--t2);
 }
 
 @media (max-height: 899px) {
@@ -5106,6 +5044,15 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   .cx-home-late-list > li:nth-child(n + 3) {
     display: none;
   }
+}
+
+/* On a phone the page scrolls: one under the other, and all of them. */
+.cx-welcome .cx-home-late-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cx-welcome .cx-home-late-list > li:nth-child(n) {
+  display: block;
 }
 
 @keyframes cx-home-late-in {
@@ -10304,11 +10251,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-heard-lists .cx-upnext-item {
   padding-right: 0;
-}
-
-.cx-welcome > .cx-heard-line {
-  align-self: flex-start;
-  margin-top: 8px;
 }
 
 .cx-heard-none {

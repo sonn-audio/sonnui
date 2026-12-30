@@ -80,7 +80,7 @@ function Part({ label, stands, line, off, opened, onOpen }: { label: string; sta
   );
 }
 
-export function ServerPlace() {
+export function ServerPlace({ onHeard }: { onHeard: () => void }) {
   const api = useApi();
   const t = useT();
   const [open, setOpen] = useState<Open | null>(null);
@@ -214,7 +214,7 @@ export function ServerPlace() {
         <Playing config={config} readConfig={readConfig} />
       </SettingsPanel>
       <SettingsPanel open={open === 'listening'} onClose={close} label={t('server.listening.name')} title={t('server.listening.title')} sub={t('server.listening.sub')}>
-        <Listening kept={kept} setKept={setKept} />
+        <Listening kept={kept} setKept={setKept} onHeard={onHeard} />
       </SettingsPanel>
       <AlertsDialog open={open === 'alerts'} onClose={close} tts={config?.content?.tts} saved={readConfig} />
     </div>
@@ -470,7 +470,7 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
 }
 
 /** Whether the house's listening is kept, and clearing it: asked under the row first, since it does not come back. */
-function Listening({ kept, setKept }: { kept: boolean | null; setKept: (kept: boolean) => void }) {
+function Listening({ kept, setKept, onHeard }: { kept: boolean | null; setKept: (kept: boolean) => void; onHeard: () => void }) {
   const api = useApi();
   const t = useT();
   const { busy, said, run } = useChange();
@@ -499,6 +499,7 @@ function Listening({ kept, setKept }: { kept: boolean | null; setKept: (kept: bo
       >
         {said?.what === 'keep' && <Said text={said.text} />}
       </Row>
+      <Row name={t('server.listening.see')} note={t('server.listening.seeNote')} onOpen={onHeard} />
       <Row
         name={t('server.listening.clear')}
         note={t(cleared ? 'server.listening.cleared' : 'server.listening.clearNote')}

@@ -26,6 +26,7 @@ import type {
   SearchOptions,
 } from './content';
 import type {
+  ApiForNowItem,
   ApiListening,
   ApiListeningPeriod,
   ApiAlertRequest,
@@ -341,6 +342,16 @@ export class ApiClient {
 
   getRecents(zoneId: number, start = 0, limit = 50): Promise<ApiRecents> {
     return this.request('GET', `/zones/${zoneId}/recents?start=${start}&limit=${limit}`);
+  }
+
+  /** What the house would want to hear now. None from a server that does not say. */
+  async forNow(): Promise<ApiForNowItem[]> {
+    try {
+      return (await this.request<{ items: ApiForNowItem[] }>('GET', '/for-now')).items;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return [];
+      throw err;
+    }
   }
 
   /** What the house listened to. Null from a server that does not keep it. */

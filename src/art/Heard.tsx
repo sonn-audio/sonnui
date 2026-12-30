@@ -1,5 +1,5 @@
 /**
- * What the house listened to: one line on Home (`useHeardLine`), and this page behind it.
+ * What the house listened to: the page behind `Listening` on the server's page.
  *
  * The page says it in the order it is asked: how long, how much of a day, who and what, in which room,
  * from where. Its lists are the rows records stand in everywhere else, with the time at the end. The
@@ -17,9 +17,6 @@ import { bareAlbum } from '@/lib/title';
 import { useApi } from '@/state/ServerContext';
 
 const PERIODS: ApiListeningPeriod[] = ['week', 'month', 'year'];
-
-/** Less than this says nothing yet about a house. */
-const WORTH_SAYING = 3600;
 
 /** While it is shown it goes on being true: what plays now counts along. */
 const AGAIN_MS = 60_000;
@@ -39,37 +36,6 @@ function span(t: T, seconds: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return [h > 0 && t('heard.h', { h }), m > 0 && t('heard.m', { m })].filter(Boolean).join(' ');
-}
-
-/** The one line Home has of it, and the period it speaks of; null while there is nothing worth it. */
-export function useHeardLine(): { text: string; period: ApiListeningPeriod } | null {
-  const api = useApi();
-  const t = useT();
-  const [heard, setHeard] = useState<ApiListening | null>(null);
-  useEffect(() => {
-    let live = true;
-    const read = async (): Promise<void> => {
-      const week = await api.listening('week');
-      /* A Monday has no week yet: the month then. */
-      const said = week && week.enabled && week.seconds < WORTH_SAYING ? await api.listening('month') : week;
-      if (live) setHeard(said);
-    };
-    const go = (): void => void read().catch(() => undefined);
-    go();
-    const every = window.setInterval(go, AGAIN_MS * 5);
-    return () => {
-      live = false;
-      window.clearInterval(every);
-    };
-  }, [api]);
-  if (!heard?.enabled || heard.seconds < WORTH_SAYING) return null;
-  const [most] = heard.rooms;
-  const all = heard.rooms.reduce((sum, room) => sum + room.seconds, 0);
-  const text = t(`heard.line.${heard.period}`, { hours: hours(t, heard.seconds) });
-  return {
-    text: most && heard.rooms.length > 1 && most.seconds * 2 > all ? t('heard.line.mostly', { line: text, room: most.name }) : text,
-    period: heard.period,
-  };
 }
 
 export function Heard({ opened, onBack }: { opened: ApiListeningPeriod; onBack: () => void }) {

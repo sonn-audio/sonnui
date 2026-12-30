@@ -1,0 +1,26 @@
+{
+  "for": {
+    "night": "for tonight",
+    "morning": "for this morning",
+    "afternoon": "for this afternoon",
+    "evening": "for this evening"
+  },
+  "why": {
+    "unfinished": "you stopped halfway",
+    "night": "often at night",
+    "morning": "often in the morning",
+    "afternoon": "often in the afternoon",
+    "evening": "often in the evening",
+    "day": {
+      "night": "often on {day} nights",
+      "morning": "often on {day} mornings",
+      "afternoon": "often on {day} afternoons",
+      "evening": "often on {day} evenings"
+    },
+    "forgotten": "not since {month}",
+    "new": "new, by a favourite",
+    "artist": "by a favourite",
+    "lately": "lately in {room}",
+    "added": "added {when}"
+  }
+}

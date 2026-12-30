@@ -1,19 +1,8 @@
 {
   "groupFixed": "",
   "groupSpeakers": "",
-  "word": {
-    "played": "",
-    "added": "",
-    "foryou": ""
-  },
-  "alone": {
-    "played": "",
-    "added": "",
-    "foryou": ""
-  },
   "play": "",
   "playIn": "",
-  "open": "",
   "greeting": "",
   "roomlessLately": "",
   "roomlessNothing": "",
@@ -31,8 +20,6 @@
   "quiet": "",
   "scenes": "",
   "saveMoment": "",
-  "lately": "",
-  "all": "",
   "playsIn": "",
   "configure": ""
 }

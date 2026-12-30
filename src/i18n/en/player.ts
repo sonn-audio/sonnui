@@ -1,6 +1,7 @@
 /** The English texts of player; one JSON file per screen. */
 import artApp from './player/artApp.json';
 import channels from './player/channels.json';
+import forNow from './player/forNow.json';
 import heard from './player/heard.json';
 import house from './player/house.json';
 import rail from './player/rail.json';
@@ -11,4 +12,4 @@ import useCur from './player/useCur.json';
 import vu from './player/vu.json';
 import wall from './player/wall.json';
 
-export default { artApp, channels, heard, house, rail, shell, stage, useClearEarlier, useCur, vu, wall };
+export default { artApp, channels, forNow, heard, house, rail, shell, stage, useClearEarlier, useCur, vu, wall };

@@ -55,11 +55,12 @@ import type { Cur } from '@/art/useCur';
 import type { ContentItem } from '@/api/content';
 
 /** Greeting by hour — the welcome screen's line, reused as the stage's eyebrow. */
-export function greeting(hour = new Date().getHours()): string {
-  if (hour < 6) return translate('stage.greeting.night');
-  if (hour < 12) return translate('stage.greeting.morning');
-  if (hour < 18) return translate('stage.greeting.afternoon');
-  return translate('stage.greeting.evening');
+export function partOfDay(hour = new Date().getHours()): 'night' | 'morning' | 'afternoon' | 'evening' {
+  return hour < 6 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+}
+
+export function greeting(): string {
+  return translate(`stage.greeting.${partOfDay()}`);
 }
 
 /**

@@ -1,0 +1,26 @@
+{
+  "for": {
+    "night": "",
+    "morning": "",
+    "afternoon": "",
+    "evening": ""
+  },
+  "why": {
+    "unfinished": "",
+    "night": "",
+    "morning": "",
+    "afternoon": "",
+    "evening": "",
+    "day": {
+      "night": "",
+      "morning": "",
+      "afternoon": "",
+      "evening": ""
+    },
+    "forgotten": "",
+    "new": "",
+    "artist": "",
+    "lately": "",
+    "added": ""
+  }
+}

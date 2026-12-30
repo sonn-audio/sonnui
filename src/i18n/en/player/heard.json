@@ -1,15 +1,15 @@
 {
-  "back": "‹ home",
-  "hours": { "one": "{count} hour", "other": "{count} hours" },
-  "minutes": { "one": "{count} minute", "other": "{count} minutes" },
+  "back": "‹ server",
+  "hours": {
+    "one": "{count} hour",
+    "other": "{count} hours"
+  },
+  "minutes": {
+    "one": "{count} minute",
+    "other": "{count} minutes"
+  },
   "h": "{h} h",
   "m": "{m} m",
-  "line": {
-    "week": "{hours} of music this week",
-    "month": "{hours} of music this month",
-    "year": "{hours} of music this year",
-    "mostly": "{line}, mostly in {room}"
-  },
   "title": {
     "week": "{hours} of music this week.",
     "month": "{hours} of music this month.",
@@ -20,7 +20,11 @@
     "month": "Quiet so far this month.",
     "year": "Quiet so far this year."
   },
-  "word": { "week": "this week", "month": "this month", "year": "this year" },
+  "word": {
+    "week": "this week",
+    "month": "this month",
+    "year": "this year"
+  },
   "perDay": "{time} a day.",
   "since": "{day} Kept since {date}.",
   "artists": "artists",

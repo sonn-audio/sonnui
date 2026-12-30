@@ -29,7 +29,7 @@ import { sceneable, useScenes } from '@/state/useScenes';
 import { useWakeLock } from '@/state/useWakeLock';
 import { InstallHint } from '@/shell/InstallHint';
 import { Mark } from '@/components/Mark';
-import { Stage, MobileStage, greeting } from '@/art/Stage';
+import { Stage, MobileStage, greeting, partOfDay } from '@/art/Stage';
 import { Signal } from '@/art/Signal';
 import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
@@ -43,7 +43,7 @@ import { EarlierAside, useClearEarlier } from '@/art/useClearEarlier';
 import { KeptAside, KeptList, useKept } from '@/art/Kept';
 import { Browse, MiniBar, type BrowseNode } from '@/art/Browse';
 import { FirstRun } from '@/art/FirstRun';
-import { House } from '@/art/House';
+import { ForNowRows, House } from '@/art/House';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
@@ -54,10 +54,10 @@ import { channelsOf, houseRooms, houseTally, musicOf, useCur } from '@/art/useCu
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
 import type { ApiListeningPeriod } from '@/api/types';
-import { Heard, useHeardLine } from '@/art/Heard';
+import { Heard } from '@/art/Heard';
 import { useHouseLately } from '@/art/useHouseLately';
-import { addedWhen, useHouseAdded } from '@/art/useHouseAdded';
-import { useHouseForYou } from '@/art/useHouseForYou';
+import { useHouseAdded } from '@/art/useHouseAdded';
+import { useForNow } from '@/art/useForNow';
 import { ItemMenuProvider } from '@/art/ItemMenu';
 import { mainTitle } from '@/lib/title';
 import { artKeyOf } from '@/art/artKey';
@@ -122,7 +122,7 @@ type View =
   | { kind: 'signal' }
   /* The house as light: every room a window — the desk's home. See `House`. */
   | { kind: 'house' }
-  /* What the house listened to, behind Home's line of it. See `Heard`. */
+  /* What the house listened to, behind the server's page. See `Heard`. */
   | { kind: 'heard'; period: ApiListeningPeriod }
   /* The server, an admin's place. See `ServerPlace`. */
   | { kind: 'server' };
@@ -262,19 +262,21 @@ export function ArtApp() {
   /* Cleared from its list or the room's sheet, the history is gone at once and can be taken back. */
   const earlier = useClearEarlier(zone?.id ?? null, serverRecents);
   const recents = earlier.shown;
-  /* The house's own history, for Home; a phone's Home is the list of rooms and asks for none. */
-  const lately = useHouseLately(zones, !phone);
-  /* What came into the house lately: under the rooms on both, beside what it played on a desk. */
+  /* The house's own history, for a Home that is not known well enough yet. */
+  const lately = useHouseLately(zones, true);
   const added = useHouseAdded(true);
-  /* What the services put forward, as Home's third list; a phone's Home has the rooms only. */
-  const forYou = useHouseForYou(!phone);
+  /* What the house would want to hear now, for Home on both. */
+  const forNow = useForNow(lately, added);
   /* The light under the page, as the page shown sets it (`PaneLight`). */
   const [light, setLight] = useState<Light | null>(null);
-  const openRecord = useCallback(
-    (item: ContentItem) => setView({ kind: 'browse', node: { id: item.id, label: item.name, kind: item.kind, ...(item.coverUrl ? { seed: item } : {}) } }),
-    [],
-  );
-  const openAdded = useCallback(() => setView({ kind: 'browse', node: { tab: 'album', sort: 'added' } }), []);
+  const putForward = forNow.map((item) => ({
+    key: item.uri,
+    title: item.title,
+    sub: item.artist,
+    cover: itemCoverCss(item.coverUrl),
+    why: item.why,
+    play: () => zone && void api.play(zone.id, item.uri),
+  }));
   const { favorites, refresh: refreshFavorites } = useFavorites(zone?.id ?? null);
   /*
    * The room's sheet, and which of its lists is up: what follows, what was, what the room keeps.
@@ -703,7 +705,7 @@ export function ArtApp() {
   /* The one shortcut a view that covers the player owes you. The door in the band is the discoverable
      half; this is for the hand already on the keyboard. */
   useEscape(view.kind === 'signal' && pop === null, leaveSignal);
-  const leaveHeard = useCallback((): void => setView({ kind: phone ? 'home' : 'house' }), [setView, phone]);
+  const leaveHeard = useCallback((): void => setView({ kind: 'server' }), [setView]);
   useEscape(view.kind === 'heard' && pop === null && sheet === null, leaveHeard);
 
   /*
@@ -836,9 +838,9 @@ export function ArtApp() {
                   {firstRun ? (
                     <FirstRun zones={serverZones} />
                   ) : place.kind === 'server' ? (
-                    <ServerPlace />
+                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} />
                   ) : place.kind === 'heard' ? (
-                    <Heard opened={place.period} onBack={() => setView({ kind: 'house' })} />
+                    <Heard opened={place.period} onBack={leaveHeard} />
                   ) : place.kind === 'house' && configure && admin ? (
                     <Configure
                       zones={serverZones}
@@ -849,7 +851,6 @@ export function ArtApp() {
                     />
                   ) : place.kind === 'house' ? (
                     <House
-                      onHeard={(period) => setView({ kind: 'heard', period })}
                       onConfigure={admin ? startConfigure : undefined}
                       trouble={admin && houseTrouble(serverZones)}
                       rooms={rooms}
@@ -874,25 +875,7 @@ export function ArtApp() {
                       }))}
                       roomless={roomless}
                       onMusic={() => openBrowse()}
-                      added={added.map((item) => ({
-                        key: item.id,
-                        title: item.name,
-                        ...(item.artist ? { sub: item.artist } : {}),
-                        cover: itemCoverCss(item.coverUrl),
-                        when: addedWhen(item.addedAt!),
-                        open: () => openRecord(item),
-                      }))}
-                      onAllAdded={openAdded}
-                      forYou={forYou.map((item) => ({
-                        key: item.id,
-                        title: item.name,
-                        ...(item.artist ? { sub: item.artist } : {}),
-                        cover: itemCoverCss(item.coverUrl),
-                        /* What it is, only where the list holds more than one kind: eight times `playlist` says nothing. */
-                        what: forYou.some((other) => other.kind !== item.kind) ? item.kind : '',
-                        open: () => openRecord(item),
-                      }))}
-                      onAllForYou={() => openBrowse()}
+                      forNow={putForward}
                       heldRoom={zone?.name}
                       onSelect={select}
                       onOpen={(zoneId) => {
@@ -996,9 +979,9 @@ export function ArtApp() {
                 )}
               </>
             ) : view.kind === 'server' ? (
-              <ServerPlace />
+              <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} />
             ) : view.kind === 'heard' ? (
-              <Heard opened={view.period} onBack={goHome} />
+              <Heard opened={view.period} onBack={leaveHeard} />
             ) : view.kind === 'browse' ? (
               <Browse
                 zone={zone}
@@ -1026,14 +1009,13 @@ export function ArtApp() {
                 <FirstRun zones={serverZones} />
               ) : (
                 <Welcome
-                  onHeard={(period) => setView({ kind: 'heard', period })}
                   greetingText={greeting()}
                   tally={houseTally(rooms)}
                   services={services}
                   onBrowse={openBrowse}
                   onInputs={() => openBrowse({ tab: 'inputs' })}
-                  added={added.map((item) => ({ key: item.id, title: item.name, cover: item.coverUrl ?? '', play: () => openRecord(item) }))}
-                  onAllAdded={openAdded}
+                  forNow={putForward.slice(0, 6)}
+                  heldRoom={zone?.name}
                   // A quiet house is exactly when a saved moment earns its place: scenes carry
                   // their own rooms and volumes, so they work from this screen with nothing
                   // selected — unlike the recents beside them, which need a room to land in.
@@ -1186,7 +1168,7 @@ export function ArtApp() {
       ) : (
         <div className="cx-shell">
           <TopLine
-            view={view.kind === 'heard' ? 'house' : view.kind}
+            view={view.kind === 'heard' ? 'server' : view.kind}
             sheet={sheet}
             cur={cur}
             onRooms={openRooms}
@@ -1269,7 +1251,7 @@ export function ArtApp() {
         <nav className="cx-bnav">
           <NavTab
             label={t('artApp.nav.home')}
-            on={(view.kind === 'home' || view.kind === 'heard') && !playerOpen}
+            on={view.kind === 'home' && !playerOpen}
             onClick={() => {
               setPlayerOpen(false);
               goHome();
@@ -1622,9 +1604,8 @@ function Welcome({
   onBrowse,
   onInputs,
   scenes,
-  added,
-  onAllAdded,
-  onHeard,
+  forNow,
+  heldRoom,
   house = [],
 }: {
   greetingText: string;
@@ -1635,12 +1616,9 @@ function Welcome({
   onInputs: () => void;
   /** Saved moments: a scene brings its own rooms and volumes, so it belongs to the house. */
   scenes: Array<{ key: string; title: string; cover: string; play: () => void }>;
-  /** What came into the house lately, newest first; a press opens the record. */
-  added: Array<{ key: string; title: string; cover: string; play: () => void }>;
-  /** The albums, newest first. */
-  onAllAdded: () => void;
-  /** To what the house listened to. */
-  onHeard: (period: ApiListeningPeriod) => void;
+  /** What the house would want to hear now, each with why. */
+  forNow: React.ComponentProps<typeof ForNowRows>['items'];
+  heldRoom?: string | undefined;
   /** Every room, for the shelf that is this product rather than this genre of app. */
   house?: Array<{
     key: string;
@@ -1658,18 +1636,12 @@ function Welcome({
   }>;
 }) {
   const t = useT();
-  const heard = useHeardLine();
   return (
     <div className="cx-welcome">
       {/* The day, above the greeting, in the eyebrow's voice: a home screen is also the thing on the
           wall you glance at in the morning. */}
       <span className="cx-welcome-date mono">{todayLabel()}</span>
       <h1 className="disp cx-welcome-greet">{t('artApp.welcome.greeting', { greeting: greetingText })}</h1>
-      {heard && (
-        <button type="button" className="cx-heard-line" onClick={() => onHeard(heard.period)}>
-          {heard.text}
-        </button>
-      )}
 
       {/*
        * The house, first: every room on a line of its own. A room with a record shows its sleeve, the
@@ -1712,8 +1684,13 @@ function Welcome({
         </section>
       )}
 
-      {/* What came into the house lately, under the house: the house's too, and nobody's room. */}
-      <Shelf label={t('artApp.welcome.addedLately')} items={added} all={onAllAdded} />
+      {/* Under the house what it would want to hear now, each with why: see `House`. */}
+      {forNow.length > 0 && (
+        <section className="cx-hsec">
+          <HomeSec label={t(`forNow.for.${partOfDay()}`)} {...(heldRoom ? { right: t('house.playsIn', { room: heldRoom }) } : {})} />
+          <ForNowRows items={forNow} heldRoom={heldRoom} />
+        </section>
+      )}
 
       {/* The ways in, as words. */}
       <div className="cx-welcome-shortcuts mono">

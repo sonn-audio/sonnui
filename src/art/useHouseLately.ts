@@ -19,6 +19,9 @@ export type HouseLate = ApiRecentItem & {
   room: string;
 };
 
+/** What it is called on Home: the song that was put on. */
+export const nameOf = (item: ApiRecentItem): string => item.title || item.album || item.source;
+
 /** One room's list is five long on the server; a few more cost nothing if that grows. */
 const PER_ROOM = 8;
 

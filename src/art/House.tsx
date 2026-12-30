@@ -12,29 +12,27 @@
  *
  * Nothing on this page belongs to one room. What a room played lately and what it keeps are on its
  * own page, the record (`Stage`); the way to the catalogue is the frame's. What is left under the
- * row is the house's as well: the scenes, which are rooms and levels together, what the house
- * played lately, which is every room's history read as one, and what came into it lately.
+ * row is the house's as well: the scenes, which are rooms and levels together, and what the house
+ * would want to hear now, read off what it listened to, each with why.
  *
  * Press a room with something on to stand in it and look at its record; press a quiet one to stand
  * in it. Pull one onto another and they play together — the same gesture and payload the room sheet has.
  *
  * A server without rooms, a music server, has no house to show: this browser is where it plays. The
  * row is then what was played lately, sleeves where the rooms would stand, each with the service it
- * came from, and a press plays it here. Under it only what came in: the scenes are rooms and levels,
- * the tally counts rooms, and played lately is the row already.
+ * came from, and a press plays it here. The scenes are rooms and levels and the tally counts rooms, so
+ * neither is there.
 
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
-import { useHeardLine } from '@/art/Heard';
-import type { ApiListeningPeriod } from '@/api/types';
 import { useLight } from '@/art/PaneLight';
 import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
-import { greeting } from '@/art/Stage';
-import { bareAlbum, mainTitle } from '@/lib/title';
+import { greeting, partOfDay } from '@/art/Stage';
+import { mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
 
 /** `Wednesday 11 November` */
@@ -44,40 +42,18 @@ function dayLine(now = new Date()): string {
 
 export type Shelf = { key: string; title: string; sub?: string; cover: string | undefined; play: () => void }[];
 
-/** Which of the house's lists is open under the rooms; remembered, as a reader leaves it. */
-type Lately = 'played' | 'added' | 'foryou';
-/** In the order their words stand, which is the order a turn goes. */
-const LISTS: Lately[] = ['played', 'added', 'foryou'];
-const LATELY_KEY = 'sonn.player.homeLately';
-
-/* How long the list that was open takes to go, while the other one's rows come in after it. */
-const LATE_OUT_MS = 200;
-
-function heldLately(): Lately {
-  try {
-    const held = localStorage.getItem(LATELY_KEY);
-    return LISTS.find((which) => which === held) ?? 'played';
-  } catch {
-    return 'played';
-  }
-}
-
 export function House({
   rooms,
   currentId,
   scenes,
   lately,
-  added,
-  onAllAdded,
-  forYou = [],
-  onAllForYou,
+  forNow,
   heldRoom,
   onSelect,
   onOpen,
   onSaveScene,
   roomless = false,
   onMusic,
-  onHeard,
   onConfigure,
   trouble = false,
 }: {
@@ -87,14 +63,8 @@ export function House({
   scenes: Shelf;
   /** What the house played lately, across its rooms, newest first. See `useHouseLately`. */
   lately: (Shelf[number] & { room: string; service?: string })[];
-  /** What came into the house lately, newest first, with when. See `useHouseAdded`. */
-  added: (Omit<Shelf[number], 'play'> & { when: string; open: () => void })[];
-  /** The albums, newest first: the rest of what came in. */
-  onAllAdded: () => void;
-  /** What the services put forward, from the head of Discover, with what each is. See `useHouseForYou`. */
-  forYou?: (Omit<Shelf[number], 'play'> & { what: string; open: () => void })[];
-  /** To Discover, where the rest of it stands. */
-  onAllForYou?: (() => void) | undefined;
+  /** What the house would want to hear now, each with why. See `useForNow`. */
+  forNow: (Shelf[number] & { why: string })[];
   /** The room a press plays in: the one held, by its name. Undefined when none is. */
   heldRoom?: string | undefined;
   /** Stand in this room. */
@@ -107,8 +77,6 @@ export function House({
   roomless?: boolean;
   /** To the catalogue, from a row with nothing played yet. */
   onMusic?: () => void;
-  /** To what the house listened to, from the head's line of it. */
-  onHeard: (period: ApiListeningPeriod) => void;
   /** An admin's way to set the rooms up (`Configure`); absent for anyone else. */
   onConfigure?: (() => void) | undefined;
   /** A room of the house cannot play: `configure` carries a mark. */
@@ -116,96 +84,7 @@ export function House({
 }) {
   const api = useApi();
   const t = useT();
-  const [picked, setPicked] = useState<Lately>(heldLately);
-  /*
-   * A turn between the two lists: the one that was open stays a moment while it goes, sideways away
-   * from the word now lit, and the other's rows come in after it from that side, one after another.
-   */
-  const [leaving, setLeaving] = useState<Lately | null>(null);
-  /* Which way the last turn went; none before the first, so Home's own arrival is not a turn. */
-  const [dir, setDir] = useState<1 | -1 | null>(null);
-  const turning = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(turning.current), []);
-  const pick = (which: Lately): void => {
-    if (shown && which !== shown) {
-      setLeaving(shown);
-      setDir(LISTS.indexOf(which) > LISTS.indexOf(shown) ? 1 : -1);
-      window.clearTimeout(turning.current);
-      turning.current = window.setTimeout(() => setLeaving(null), LATE_OUT_MS);
-    }
-    setPicked(which);
-    try {
-      localStorage.setItem(LATELY_KEY, which);
-    } catch {
-      /* Not remembered, then; it still turns. */
-    }
-  };
-  /* The lists there are — a house without rooms has what it played as its row above, not here —
-     and the open one, or the first there is when that one is empty. */
-  const lists = LISTS.filter((which) =>
-    which === 'played' ? !roomless && lately.length > 0 : which === 'added' ? added.length > 0 : forYou.length > 0,
-  );
-  const shown: Lately | null = lists.includes(picked) ? picked : (lists[0] ?? null);
-
-  /* The lit stretch under the open word, one for both, so it moves to the word chosen. */
-  const words = useRef<HTMLSpanElement>(null);
-  const [lit, setLit] = useState<{ x: number; w: number } | null>(null);
-  useLayoutEffect(() => {
-    const on = words.current?.querySelector<HTMLElement>('.cx-home-lately-word[data-on]');
-    setLit(on ? { x: on.offsetLeft, w: on.offsetWidth } : null);
-    /* `t`: in another language the words are another width, so they are measured again. */
-  }, [shown, lists.length, t]);
-
-  /* One list's rows: what was played, to play again, or what came in, to open. */
-  const rows = (which: Lately): ReactNode =>
-    which === 'played'
-      ? lately.map((item, index) => (
-          <li key={item.key} style={{ '--i': index } as React.CSSProperties}>
-            <button
-              type="button"
-              className="cx-upnext-item"
-              onClick={item.play}
-              title={heldRoom ? t('house.playIn', { title: item.title, room: heldRoom }) : t('house.play', { title: item.title })}
-            >
-              <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
-              <span className="cx-upnext-txt">
-                {/* By its name, as the rooms above have it: the edition is not what you look for here. */}
-                <span className="cx-upnext-title">{mainTitle(item.title)}</span>
-                {item.sub && <i className="cx-upnext-artist">{item.sub}</i>}
-              </span>
-              <span className="cx-home-late-room mono">{item.room}</span>
-            </button>
-          </li>
-        ))
-      : which === 'foryou'
-        ? forYou.map((item, index) => (
-            <li key={item.key} style={{ '--i': index } as React.CSSProperties}>
-              <button type="button" className="cx-upnext-item" onClick={item.open} title={t('house.open', { title: item.title })}>
-                <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
-                <span className="cx-upnext-txt">
-                  <span className="cx-upnext-title">{bareAlbum(item.title)}</span>
-                  {item.sub && <i className="cx-upnext-artist">{item.sub}</i>}
-                </span>
-                {item.what && <span className="cx-home-late-room mono">{item.what}</span>}
-              </button>
-            </li>
-          ))
-      : added.map((item, index) => (
-          <li key={item.key} style={{ '--i': index } as React.CSSProperties}>
-            <button type="button" className="cx-upnext-item" onClick={item.open} title={t('house.open', { title: item.title })}>
-              <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
-              <span className="cx-upnext-txt">
-                {/* A record by its name, as its own page has it: `- Single` is its shape, not its name. */}
-                <span className="cx-upnext-title">{bareAlbum(item.title)}</span>
-                {item.sub && <i className="cx-upnext-artist">{item.sub}</i>}
-              </span>
-              <span className="cx-home-late-room mono">{item.when}</span>
-            </button>
-          </li>
-        ));
-
   const count = roomless ? lately.length : rooms.length;
-  const heard = useHeardLine();
 
   const row = useRef<HTMLDivElement>(null);
   useSliding(row, orderOf(rooms));
@@ -219,7 +98,7 @@ export function House({
   const glow = playing ? zoneSleeveCss(api, playing.music, 640) : undefined;
   useLight(playing && glow && lightOf(playing.music) > 0.3 ? { key: `${playing.music.id}|${artKeyOf(playing.music.track)}`, cover: glow } : null);
   return (
-    <div className="cx-home" data-lately={shown !== null || undefined}>
+    <div className="cx-home" data-lately={forNow.length > 0 || undefined}>
       <header className="cx-home-head">
         <div className="cx-home-head-words">
           <span className="cx-home-lbl mono">{dayLine()}</span>
@@ -227,16 +106,9 @@ export function House({
         </div>
         {/* Where the house's tally stands, and as quiet: what the row is, without rooms. In the head,
             so the row costs no more height than the rooms do and Home stays one screen. */}
-        <div className="cx-home-head-facts">
-          <span className="cx-home-lbl mono" data-dim>
-            {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
-          </span>
-          {heard && (
-            <button type="button" className="cx-heard-line" onClick={() => onHeard(heard.period)}>
-              {heard.text}
-            </button>
-          )}
-        </div>
+        <span className="cx-home-lbl mono" data-dim>
+          {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
+        </span>
       </header>
 
       {roomless && lately.length === 0 ? (
@@ -342,73 +214,51 @@ export function House({
       )}
 
       {/*
-       * What the house played lately, and what came into it.
-       *
-       * The one thing Home has that no room's page has: the rooms' histories as one. A press plays
-       * it in the room that is held, which the head of the list names, because a list of the whole
-       * house does not say by itself where a press will be heard.
-       *
-       * Beside it, in the same place, what the house took in: the collection's newest records, each
-       * with when; and what the services put forward, the head of Discover, each with what it is.
-       * Lists under words rather than blocks, so Home stays one screen at every height — the house
-       * is an overview, and an overview that scrolls is a page.
+       * What the house would want to hear now: the one part of Home that knows the house. Each says
+       * why it is there, over its name as a room stands over its record, and a press plays it in the
+       * room that is held, which the head names. One row of them and no lists to choose from: what
+       * came in and what the services put forward are Music's, and here only when they fit.
        */}
-      {shown && (
+      {forNow.length > 0 && (
         <section className="cx-home-sec cx-home-lately">
           <div className="cx-home-sec-head">
-            {lists.length > 1 ? (
-              <span className="cx-home-lately-words" ref={words}>
-                <span className="cx-home-lbl mono">{t('house.lately')}</span>
-                {lists.map((which) => (
-                  <button
-                    type="button"
-                    key={which}
-                    className="cx-home-lbl mono cx-home-lately-word"
-                    data-on={shown === which || undefined}
-                    aria-pressed={shown === which}
-                    onClick={() => pick(which)}
-                  >
-                    {t(`house.word.${which}`)}
-                  </button>
-                ))}
-                {lit && (
-                  <i
-                    className="cx-home-lately-lit"
-                    aria-hidden="true"
-                    style={{ '--x': `${lit.x}px`, '--w': `${lit.w}px` } as React.CSSProperties}
-                  />
-                )}
+            <span className="cx-home-lbl mono">{t(`forNow.for.${partOfDay()}`)}</span>
+            {heldRoom && (
+              <span className="cx-home-lbl mono" data-dim>
+                {t('house.playsIn', { room: heldRoom })}
               </span>
-            ) : (
-              <span className="cx-home-lbl mono">{t(`house.alone.${shown}`)}</span>
-            )}
-            {shown !== 'played' ? (
-              (shown === 'added' || onAllForYou) && (
-                <button type="button" className="cx-home-lbl mono" data-act onClick={shown === 'added' ? onAllAdded : onAllForYou}>
-                  {t('house.all')}
-                </button>
-              )
-            ) : (
-              heldRoom && (
-                <span className="cx-home-lbl mono" data-dim>
-                  {t('house.playsIn', { room: heldRoom })}
-                </span>
-              )
             )}
           </div>
-          <div className="cx-home-late-turn" style={{ '--dir': dir ?? 1 } as React.CSSProperties}>
-            {leaving && leaving !== shown && (
-              <ol className="cx-home-late-list" data-leaving aria-hidden="true">
-                {rows(leaving)}
-              </ol>
-            )}
-            <ol className="cx-home-late-list" key={shown} data-turned={dir ? '' : undefined}>
-              {rows(shown)}
-            </ol>
-          </div>
+          <ForNowRows items={forNow} heldRoom={heldRoom} />
         </section>
       )}
     </div>
+  );
+}
+
+/** What Home puts forward, as rows: on a desk and on a phone. */
+export function ForNowRows({ items, heldRoom }: { items: (Shelf[number] & { why: string })[]; heldRoom?: string | undefined }) {
+  const t = useT();
+  return (
+    <ol className="cx-home-late-list">
+      {items.map((item) => (
+        <li key={item.key}>
+          <button
+            type="button"
+            className="cx-upnext-item"
+            onClick={item.play}
+            title={heldRoom ? t('house.playIn', { title: item.title, room: heldRoom }) : t('house.play', { title: item.title })}
+          >
+            <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />
+            <span className="cx-upnext-txt">
+              <span className="cx-home-why mono">{item.why}</span>
+              <span className="cx-upnext-title">{item.title}</span>
+              {item.sub && <i className="cx-upnext-artist">{item.sub}</i>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }
 

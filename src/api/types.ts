@@ -429,6 +429,24 @@ export interface ApiFavorites {
   total: number;
 }
 
+type DayPart = 'night' | 'morning' | 'afternoon' | 'evening';
+
+/** Something the house would want to hear now, and why. `uri` goes to `play`. */
+export interface ApiForNowItem {
+  uri: string;
+  title: string;
+  artist: string;
+  kind: string;
+  service: string;
+  coverUrl: string | null;
+  reason:
+    | { kind: 'unfinished' }
+    | { kind: 'moment'; part: DayPart; weekday?: number }
+    | { kind: 'forgotten'; lastPlayed: number }
+    | { kind: 'new'; artist: string }
+    | { kind: 'artist'; artist: string };
+}
+
 export type ApiListeningPeriod = 'week' | 'month' | 'year';
 
 /** What the house listened to in the period so far; the lists longest first. */
