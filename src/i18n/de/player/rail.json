@@ -5,6 +5,8 @@
     "next": "",
     "disc": "",
     "changer": "",
+    "record": "",
+    "records": "",
     "earlier": "",
     "kept": ""
   },
@@ -14,6 +16,7 @@
   "shuffle": "",
   "repeat": "",
   "clear": "",
+  "noRecords": "",
   "nothingAfterAdd": "",
   "addFromMusic": "",
   "thenMoreLikeThis": "",

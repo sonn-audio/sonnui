@@ -5,7 +5,7 @@
  * A turntable takes no orders, so nothing here is pressed. The server finds out which record it is from
  * the songs it recognizes.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ApiRecord, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
@@ -46,6 +46,22 @@ export function RecordRows({ records }: { records: ApiRecord[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * The record from its edge inwards, laid out as a line: a stretch for every song, as long as the song
+ * lasts, and the one that plays lit. Until it is known which record it is, one line without partings.
+ */
+export function RecordBands({ record, track }: { record: ApiRecord | undefined; track: number | null }) {
+  const songs = record?.tracks ?? [];
+  return (
+    <span className="cx-bands" aria-hidden="true">
+      {songs.length === 0 && <i />}
+      {songs.map((song) => (
+        <i key={song.track} data-on={song.track === track || undefined} style={{ '--long': song.duration || 200 } as CSSProperties} />
+      ))}
+    </span>
   );
 }
 

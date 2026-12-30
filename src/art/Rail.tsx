@@ -23,6 +23,7 @@ import { entryTitleOf, formatTime } from '@/lib/format';
 import { SongName } from '@/art/SongName';
 import { mainTitle } from '@/lib/title';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
+import { RecordRows, useRecords } from '@/art/Records';
 import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
 
 /**
@@ -208,7 +209,7 @@ function oneRecord(items: ApiQueue['items']): boolean {
 }
 
 /** What the room's sheet can show under the record that is on. */
-export type RoomTab = 'next' | 'disc' | 'changer' | 'earlier' | 'kept';
+export type RoomTab = 'next' | 'disc' | 'changer' | 'record' | 'records' | 'earlier' | 'kept';
 
 /** Which of them this room has something to show for, in the order they stand. */
 export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[] {
@@ -218,6 +219,13 @@ export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[
   }
   if (cur.hasTrack && cur.music?.source?.changer) {
     tabs.push('changer');
+  }
+  // What lies on a turntable, once it was recognized, and what lay on it before.
+  if (cur.hasTrack && cur.music?.source?.record) {
+    if (cur.music.source.record.id) {
+      tabs.push('record');
+    }
+    tabs.push('records');
   }
   // A stream has no running order: nothing follows it, so there is nothing to choose there.
   if (!cur.isLive) {
@@ -240,6 +248,9 @@ export function roomTabShown(cur: Cur, earlier: boolean, tab: RoomTab, discs: Ap
 export function roomTabFor(cur: Cur): RoomTab {
   if (cur.hasTrack && cur.music?.source?.changer) {
     return 'changer';
+  }
+  if (cur.hasTrack && cur.music?.source?.record) {
+    return cur.music.source.record.id ? 'record' : 'records';
   }
   return cur.hasTrack && !cur.isLive ? 'next' : 'kept';
 }
@@ -385,6 +396,9 @@ export function RoomSheet({
   const shown = roomTabShown(cur, recents.length > 0 || earlierHeld, tab, discs);
   const disc = discOn(cur, discs);
   const changer = lead.source?.changer;
+  const turntable = cur.hasTrack ? lead.source?.record : undefined;
+  const records = useRecords(api, turntable ? lead : null);
+  const record = turntable && records.find((one) => one.id === turntable.id);
 
   return (
     <div className="cx-qsheet">
@@ -532,6 +546,9 @@ export function RoomSheet({
 
       {shown === 'disc' && disc && <DiscSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} />}
       {shown === 'changer' && changer && <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(lead.id, number)} />}
+
+      {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />}
+      {shown === 'records' && (records.length > 0 ? <RecordRows records={records} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
 
       {shown === 'earlier' && (
         <div className="cx-rail-sec cx-qearlier">

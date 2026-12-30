@@ -2507,7 +2507,76 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   padding-top: 22px;
 }
 
-.cx-np[data-changer] .cx-np-titles {
+/* The record on a turntable a little way out of its sleeve; the two together are as wide as the page. */
+.cx-np[data-turntable] .cx-np-art {
+  --sleeve: min(100cqw / 1.12, 100cqh);
+}
+
+.cx-np[data-turntable] .cx-np-art > * {
+  position: relative;
+  left: calc(var(--sleeve) * -0.06);
+  grid-area: 1 / 1;
+  width: var(--sleeve);
+  height: var(--sleeve);
+}
+
+.cx-root .cx-np[data-turntable] .cx-record-edge {
+  left: calc(var(--sleeve) * 0.06);
+}
+
+.cx-np-record {
+  order: -1;
+  margin-bottom: 22px;
+}
+
+/* Kept while nothing is known, so nothing moves when it is. */
+.cx-np-record-of {
+  display: flex;
+  gap: 12px;
+  height: 38px;
+  margin-bottom: 10px;
+}
+
+.cx-np-record-of .cx-np-artist {
+  flex: none;
+  min-width: 0;
+  max-width: 64%;
+}
+
+.cx-np-record-of .cx-np-album {
+  flex: 0 1 auto;
+}
+
+.cx-qnone {
+  margin: 22px 0 0;
+  font-size: var(--f-14);
+  line-height: 1.5;
+  color: var(--t5);
+}
+
+/* The record as a line, where a song's own would be: a stretch for every song, and the one that plays lit. */
+.cx-bands {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  height: 12px;
+}
+
+.cx-bands i {
+  flex: var(--long, 1) 1 0;
+  height: 1px;
+  background: rgb(255 255 255 / 24%);
+  transition:
+    height 0.42s var(--cx-ease),
+    background 0.42s var(--cx-ease);
+}
+
+.cx-bands i[data-on] {
+  height: 3px;
+  background: var(--t1);
+}
+
+.cx-np:is([data-changer], [data-turntable]) .cx-np-titles {
   min-height: 34px;
 }
 
@@ -2531,8 +2600,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: none;
 }
 
-/* The discs say which machine it is. */
-.cx-np[data-changer] .cx-np-meta .cx-outside-line {
+/* The discs say which machine it is, and the record. */
+.cx-np:is([data-changer], [data-turntable]) .cx-np-meta .cx-outside-line {
   display: none;
 }
 

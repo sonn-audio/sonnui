@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordEdge, RecordRows, useRecords } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordRows, useRecords } from '@/art/Records';
 import { Changer, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -1212,13 +1212,39 @@ export function MobileStage({
      than cut off at an ellipsis, and the transport below it does not move from track to track. */
   const [tooLong, setTooLong] = useState('');
   /* On a changer artist and album are the disc's, and stand at the disc: only the title is the song's. A
-     guest stands behind the title, and on a compilation every song has its own artist under it. */
+     guest stands behind the title, and on a compilation every song has its own artist under it. The same
+     for the record on a turntable. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
-  const disc = changer && discs.find((one) => one.disc === changer.disc);
+  const turntable = cur.hasTrack ? music?.source?.record : undefined;
+  const records = useRecords(api, turntable ? music : null);
+  const record = turntable && records.find((one) => one.id === turntable.id);
+  const disc = record ?? (changer && discs.find((one) => one.disc === changer.disc));
   const discBy = disc ? (disc.artist ?? '') : cur.artist;
   const discAlbum = disc?.album || cur.album;
   const guest = disc?.artist && cur.artist !== disc.artist ? cur.artist : '';
-  const npArtist = changer && (discBy || !disc) ? '' : cur.artist;
+  const npArtist = (changer || turntable) && (discBy || !disc) ? '' : cur.artist;
+  const ofDisc = (
+    <>
+      {discBy && (
+        <Origin
+          className="cx-np-artist"
+          text={discBy}
+          item={discBy === cur.artist ? origin?.artist : undefined}
+          onOpen={onOpenOrigin}
+          title={t('stage.everythingBy', { artist: discBy })}
+        />
+      )}
+      {discAlbum && (
+        <Origin
+          className="cx-np-album"
+          text={bareAlbum(discAlbum)}
+          item={discAlbum === cur.album ? origin?.album : undefined}
+          onOpen={onOpenOrigin}
+          title={t('stage.open', { album: bareAlbum(discAlbum) })}
+        />
+      )}
+    </>
+  );
   const npTags = tooLong === cur.title ? '' : [...splitTitle(cur.title).tags, guest].filter(Boolean).join(' · ');
   const fit = useFitText(`${mainTitle(cur.title)}|${npTags}`, { max: 27, min: 17 });
   /* Which edition stands small behind the name, and the name gives a little for it, not a lot. */
@@ -1230,7 +1256,7 @@ export function MobileStage({
 
   /* The label that is leaving, kept whole — see the head below and `useLeaving`. */
   const npId = `${currentMusicId ?? 'none'}:${cur.title}`;
-  const npAlbum = !changer && albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
+  const npAlbum = !changer && !turntable && albumWorthShowing(cur.title, cur.album) ? bareAlbum(cur.album) : '';
   const npGone = useLeaving(npId, {
     title: mainTitle(cur.title),
     size: fit.size,
@@ -1341,7 +1367,7 @@ export function MobileStage({
   );
 
   return (
-    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined}>
+    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined}>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
@@ -1380,6 +1406,7 @@ export function MobileStage({
        * player shows, and it leaves the type below a clean edge to start from.
        */}
       <div className="cx-np-art">
+        {turntable && <RecordEdge />}
         {cur.hasTrack ? (
           <div
             className="cx-np-cover"
@@ -1494,25 +1521,15 @@ export function MobileStage({
         {/* The discs of a changer; they stand above the title, right under the sleeve (`order`). */}
         {changer && music && (
           <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(music.id, number)}>
-            {discBy && (
-              <Origin
-                className="cx-np-artist"
-                text={discBy}
-                item={discBy === cur.artist ? origin?.artist : undefined}
-                onOpen={onOpenOrigin}
-                title={t('stage.everythingBy', { artist: discBy })}
-              />
-            )}
-            {discAlbum && (
-              <Origin
-                className="cx-np-album"
-                text={bareAlbum(discAlbum)}
-                item={discAlbum === cur.album ? origin?.album : undefined}
-                onOpen={onOpenOrigin}
-                title={t('stage.open', { album: bareAlbum(discAlbum) })}
-              />
-            )}
+            {ofDisc}
           </Changer>
+        )}
+        {/* The record on a turntable the same: whose it is, and which of its songs. */}
+        {turntable && (
+          <div className="cx-np-record">
+            <span className="cx-np-record-of">{ofDisc}</span>
+            <RecordBands record={record} track={turntable.track} />
+          </div>
         )}
 
         {/*
