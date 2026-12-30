@@ -11482,7 +11482,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-wired-wash {
   position: absolute;
   z-index: -1;
-  inset: 0 -40px;
+  inset: 0 calc(-1 * var(--browse-pad));
   overflow: hidden;
   background: center / cover;
   filter: blur(70px) saturate(1.5) brightness(0.55);
@@ -11565,8 +11565,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 
   .cx-wired-shelf .cx-record-shelf {
-    margin: 20px -40px 0 0;
-    padding: 1px 40px 1px 1px;
+    margin: 20px calc(-1 * var(--browse-pad)) 0 0;
+    padding: 1px var(--browse-pad) 1px 1px;
   }
 
   .cx-wired-shelf .cx-record-shelf .cx-record-album {
@@ -11730,9 +11730,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
   .cx-wired-shelf .cx-record-shelf {
     gap: 14px;
-    margin: 0 -22px;
-    padding: 1px 22px;
-    scroll-padding-left: 22px;
+    margin: 0 calc(-1 * var(--browse-pad));
+    padding: 1px var(--browse-pad);
+    scroll-padding-left: var(--browse-pad);
   }
 
   .cx-wired-shelf .cx-record-shelf .cx-record-album {
