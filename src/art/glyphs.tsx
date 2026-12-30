@@ -115,6 +115,17 @@ export function SpeakerGlyph({ size = 16, waves = false, className }: GlyphProps
   );
 }
 
+/** A speaker to put beside this one: the rooms, and who plays along. */
+export function AddRoomGlyph({ size = 16, className }: GlyphProps) {
+  return (
+    <Svg size={size} className={className}>
+      <rect {...stroke} x="3" y="3" width="11" height="18" rx="1.5" />
+      <circle {...stroke} cx="8.5" cy="14.5" r="3" />
+      <path {...stroke} d="M8.5 7h.01M20 9v6M17 12h6" />
+    </Svg>
+  );
+}
+
 export function GripGlyph({ size = 16, className }: GlyphProps) {
   return (
     <Svg size={size} className={className}>

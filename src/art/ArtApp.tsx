@@ -73,6 +73,7 @@ import {
   LineInGlyph,
   RadioGlyph,
   MoreGlyph,
+  SpeakerGlyph,
 } from '@/art/glyphs';
 import type { ContentItem, ContentService } from '@/api/content';
 
@@ -1144,9 +1145,12 @@ export function ArtApp() {
             <Mark className="cx-brand-mark" />
           </span>
           {!firstRun && !roomless && (
-            <button type="button" className="cx-room-btn mono" onClick={() => setSheet('rooms')}>
-              {cur.name || t('artApp.rooms')}
-              {cur.grouped && <i className="cx-top-room-plus"> +{cur.groupExtra}</i>}
+            <button type="button" className="cx-room-btn" onClick={() => setSheet('rooms')}>
+              <SpeakerGlyph size={15} />
+              <span>
+                {cur.name || t('artApp.rooms')}
+                {cur.grouped && <i> + {cur.groupExtra === 1 && cur.rooms[1] ? cur.rooms[1] : t('artApp.moreRooms', { count: cur.groupExtra })}</i>}
+              </span>
               <ChevronGlyph size={13} />
             </button>
           )}

@@ -6,6 +6,7 @@
   "rooms": "rooms",
   "nav": { "home": "home", "music": "music", "radio": "radio", "inputs": "inputs", "more": "more" },
   "signedIn": "Signed in",
+  "moreRooms": { "one": "{count} room", "other": "{count} rooms" },
   "roomsTitle": "Rooms",
   "thisRoom": "This room",
   "toCome": { "one": "{count} to come", "other": "{count} to come" },

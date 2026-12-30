@@ -68,6 +68,8 @@ export type Cur = {
   grouped: boolean;
   /** How many *other* rooms are playing along. */
   groupExtra: number;
+  /** Every room the music plays in, this one first. */
+  rooms: string[];
   shuffle: boolean;
   repeat: boolean;
   /** Why the last attempt failed, when it did. */
@@ -158,12 +160,13 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       volumeMax: max,
       grouped: members.length > 1,
       groupExtra: Math.max(0, members.length - 1),
+      rooms: zone ? [zone.name, ...zones.filter(({ id }) => id !== zone.id && members.includes(id)).map(({ name }) => name)] : [],
       motion: track?.animatedCoverUrl,
       shuffle: music?.shuffle ?? false,
       repeat: (music?.repeat ?? 'off') !== 'off',
       error: music?.error ?? zone?.error ?? null,
     };
-  }, [zone, music, elapsedSec, t]);
+  }, [zone, zones, music, elapsedSec, t]);
 }
 
 /**

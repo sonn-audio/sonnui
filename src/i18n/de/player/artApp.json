@@ -12,6 +12,10 @@
     "more": ""
   },
   "signedIn": "",
+  "moreRooms": {
+    "one": "",
+    "other": ""
+  },
   "roomsTitle": "",
   "thisRoom": "",
   "toCome": {

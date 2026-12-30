@@ -37,6 +37,7 @@ import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
 import {
+  AddRoomGlyph,
   ChevronGlyph,
   QueueGlyph,
   ForwardGlyph,
@@ -380,11 +381,22 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
  * The phone's fader: speaker, a short rail, the number. The number is always there rather than in a
  * bubble while dragging, because on a phone the thumb covers the rail and the number is the readout.
  */
-function PhoneVolume({ cur }: { cur: Cur }) {
-  const control = useVolumeControl(cur.zone);
+/*
+ * In a group it is the level of all its rooms, as pause and next are theirs together, and says so;
+ * each by itself is in the rooms' sheet. That word, or alone the speaker with a plus, is the way there:
+ * where a hand looks for which speaker this plays on, and for one more.
+ */
+function PhoneVolume({ cur, onOpenRooms }: { cur: Cur; onOpenRooms: () => void }) {
+  const t = useT();
+  const own = useVolumeControl(cur.zone);
+  const group = cur.grouped ? (cur.zone?.group ?? null) : null;
+  const all = useGroupVolume(group);
+  const control = group ? all : own;
   return (
     <span className="cx-np-vol">
-      <SpeakerGlyph size={16} />
+      <button type="button" className="cx-np-vol-rooms mono" onClick={onOpenRooms} aria-label={t('stage.whoPlaysAlong')}>
+        {group ? togetherWord(group.members.length) : <AddRoomGlyph size={22} />}
+      </button>
       <span className="cx-vol-slider" onPointerDown={control.onPointerDownH}>
         <span className="cx-vol-rail">
           <span className="cx-vol-fill" style={{ width: control.pct }} />
@@ -1314,9 +1326,17 @@ export function MobileStage({
             <ChevronGlyph size={22} />
           </button>
         )}
-        <button type="button" className="cx-np-room mono" onClick={onOpenRooms}>
-          {cur.name || t('stage.rooms')}
-          {cur.grouped && <i>+{cur.groupExtra}</i>}
+        {/* Named as what it is, a room, with all that play along: a name alone read as a title. */}
+        <button type="button" className="cx-np-room" onClick={onOpenRooms}>
+          <span className="cx-np-room-lbl mono">
+            {cur.hasTrack && cur.isPlaying
+              ? t('stage.playingIn', { count: Math.max(1, cur.groupExtra + 1) })
+              : t('stage.roomCount', { count: Math.max(1, cur.groupExtra + 1) })}
+          </span>
+          <span className="cx-np-room-name">
+            <span>{cur.rooms.join(' + ') || t('stage.rooms')}</span>
+            <ChevronGlyph size={12} />
+          </span>
         </button>
         {/* The room's sheet: what follows, what was, what it keeps — so a stream has the door too. */}
         {cur.zone && (
@@ -1471,7 +1491,7 @@ export function MobileStage({
 
         <Transport cur={cur} size="phone" flanks={flanked ? { left: !cur.outside && <WireLegend cur={cur} onSignal={onSignal} />, right: <Live /> } : undefined} />
 
-        <PhoneVolume cur={cur} />
+        <PhoneVolume cur={cur} onOpenRooms={onOpenRooms} />
       </div>
     </div>
   );
