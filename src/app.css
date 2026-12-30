@@ -2302,6 +2302,43 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   filter: brightness(0.82);
 }
 
+/* How fast it turns, engraved under its edge, in the box of the record itself (`RecordSpeed`). */
+.cx-root .cx-record-speed {
+  position: absolute;
+  top: 0;
+  left: 18%;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: cx-chg-in 520ms var(--m-ease) backwards;
+}
+
+.cx-record-speed > span {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  display: flex;
+  gap: 12px;
+  font-size: var(--f-10);
+  font-weight: 500;
+  letter-spacing: calc(0.2em * var(--engrave));
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--t4);
+  font-variant-numeric: tabular-nums;
+}
+
+.cx-record-speed i {
+  font-style: normal;
+  color: var(--t6);
+}
+
+/* At rest there is only the picture. */
+.cx-root[data-idle] .cx-record-speed {
+  display: none;
+}
+
 .cx-record-rim {
   fill: none;
   stroke: #2a2c30;
@@ -2324,7 +2361,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cx-root .cx-record-edge {
+  .cx-root :is(.cx-record-edge, .cx-record-speed) {
     animation: none;
   }
 }
@@ -2520,7 +2557,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   height: var(--sleeve);
 }
 
-.cx-root .cx-np[data-turntable] .cx-record-edge {
+.cx-root .cx-np[data-turntable] :is(.cx-record-edge, .cx-record-speed) {
   left: calc(var(--sleeve) * 0.06);
 }
 

@@ -5,6 +5,7 @@
   "showRemaining": "Show time remaining",
   "showLength": "Show the length",
   "live": "live",
+  "rpm": "{rpm} rpm",
   "wire": { "title": "What is happening to the audio", "bitPerfect": "Bit-perfect", "signal": "signal" },
   "favourite": { "remove": "Remove from favourites", "add": "Add to favourites" },
   "foot": {

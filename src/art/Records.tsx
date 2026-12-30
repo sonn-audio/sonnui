@@ -7,8 +7,9 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
-import type { ApiRecord, ApiZoneState } from '@/api/types';
+import type { ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
+import { useT } from '@/i18n';
 import { bareAlbum } from '@/lib/title';
 
 /** The records that are known, or of a CD changer the CDs, the last one played first. Asked again with every song and every record. */
@@ -78,5 +79,22 @@ export function RecordEdge() {
       ))}
       <circle className="cx-record-rim" r={98} />
     </svg>
+  );
+}
+
+/** Under the edge of the record how fast it turns, and how far off it is. Nothing until it was heard. */
+export function RecordSpeed({ speed }: { speed: ApiPlatterSpeed | null | undefined }) {
+  const t = useT();
+  if (!speed) {
+    return null;
+  }
+  const { rpm, deviation } = speed;
+  return (
+    <span className="cx-record-speed">
+      <span className="mono">
+        {t('stage.rpm', { rpm: rpm.toFixed(2) })}
+        <i>{`${deviation > 0 ? '+' : deviation < 0 ? '−' : ''}${Math.abs(deviation).toFixed(2)}%`}</i>
+      </span>
+    </span>
   );
 }

@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordRows, useRecords } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordRows, RecordSpeed, useRecords } from '@/art/Records';
 import { Changer, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -805,6 +805,7 @@ export function Stage({
           {cur.hasTrack ? (
             <>
               {turntable && <RecordEdge />}
+              {turntable && <RecordSpeed speed={turntable.speed} />}
               <button
                 type="button"
                 className="cx-cover"
@@ -1407,6 +1408,7 @@ export function MobileStage({
        */}
       <div className="cx-np-art">
         {turntable && <RecordEdge />}
+        {turntable && <RecordSpeed speed={turntable.speed} />}
         {cur.hasTrack ? (
           <div
             className="cx-np-cover"

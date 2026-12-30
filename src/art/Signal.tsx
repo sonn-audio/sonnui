@@ -55,31 +55,6 @@ function caps(format: ApiStreamFormat | null | undefined): string {
 }
 
 /**
- * Where the sound of a record begins: the platter. The speed it is meant to have is what is read; what
- * was measured moves by a hundredth all the time, and stands under it. No stage for a server that
- * does not measure it, nor for anything but a turntable.
- */
-function platterOf(zone: ApiZoneState, t: Translate): Stage[] {
-  const speed = zone.source?.record?.speed;
-  if (speed === undefined || (!speed && zone.state !== 'playing')) {
-    return [];
-  }
-  const label = t('signal.platter.name');
-  if (!speed) {
-    return [{ label, value: t('signal.platter.unknown'), detail: t('signal.platter.unknownNote'), state: 'idle' }];
-  }
-  const off = `${speed.deviation > 0 ? '+' : speed.deviation < 0 ? '−' : ''}${Math.abs(speed.deviation).toFixed(2)}%`;
-  return [
-    {
-      label,
-      value: t('signal.platter.rpm', { speed: speed.nominal === 33.33 ? '33⅓' : String(speed.nominal) }),
-      detail: t('signal.platter.measured', { rpm: speed.rpm.toFixed(2), off }),
-      state: 'on',
-    },
-  ];
-}
-
-/**
  * The path, read downwards: what was decoded, every stage it passed, what was handed off.
  *
  * The two ends are stated in the same notation on purpose: identical figures mean nothing happened to
@@ -95,7 +70,7 @@ function Path({ zone }: { zone: ApiZoneState }) {
     value: caps(format),
     state: format ? 'on' : 'off',
   });
-  const steps = [...platterOf(zone, t), end(t('signal.decodedIn'), zone.format?.source), ...stagesOf(zone), end(t('signal.handedOff'), zone.format?.output)];
+  const steps = [end(t('signal.decodedIn'), zone.format?.source), ...stagesOf(zone), end(t('signal.handedOff'), zone.format?.output)];
   return (
     <ol
       className="cx-sig-chain"
