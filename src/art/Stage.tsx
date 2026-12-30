@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordRows, RecordShelf, RecordSpeed, sideOf, useRecords } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordRows, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -641,6 +641,10 @@ export function Stage({
   const turntable = turntableOf(cur);
   const records = useRecords(api, cur.hasTrack ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
+  /* Which side is up and when to turn it, in the word over its songs: the list itself is scrolled along. */
+  const up = record && record.tracks.find((song) => song.track === turntable.track)?.side;
+  const sideUp = record && up ? sideOf(t, record.tracks, up) : '';
+  const sideLeft = useSideLeftSaid(turntable?.side);
   /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
   const shelf = isStill(cur) && !resting;
   const landed = useCallback(
@@ -731,7 +735,9 @@ export function Stage({
       : list === 'disc' && disc
         ? t('stage.foot.discCount', { count: disc.tracks.length })
         : list === 'record' && record
-          ? t('stage.foot.recordCount', { count: record.tracks.length })
+          ? sideUp
+            ? [t('stage.foot.record'), sideUp, sideLeft].filter(Boolean).join(' · ')
+            : t('stage.foot.recordCount', { count: record.tracks.length })
           : list === 'records'
             ? t(turntable?.silent ? 'stage.foot.collectionCount' : 'stage.foot.recordsCount', { count: records.length })
             : list === 'cds'
@@ -1570,7 +1576,7 @@ export function MobileStage({
               {ofDisc}
               {side && record && <span className="cx-np-face mono">{sideOf(t, record.tracks, side)}</span>}
             </span>
-            <RecordBands record={record} track={turntable.track} />
+            <RecordBands record={record} track={turntable.track} up={turntable.side} />
           </div>
         )}
 

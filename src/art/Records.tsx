@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ContentItem } from '@/api/content';
-import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
+import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiRecordSide, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
 import { addedWhen } from '@/art/useHouseAdded';
 import { useRecordDoor } from '@/art/useOrigin';
@@ -261,6 +261,34 @@ export function sideOf(t: Translate, tracks: ApiRecord['tracks'], side: string):
   return sides.length > 2 ? t('stage.sideOfSet', { record: Math.floor(sides.indexOf(side) / 2) + 1, side }) : t('stage.side', { side });
 }
 
+/** After this long past its end nobody knows what the side is at. */
+const OVER_MS = 90_000;
+
+/**
+ * What is left of the side that is up, before it has to be turned: whole minutes, as the pauses between the songs
+ * are not known, or that its last song plays. Null while nothing can be said.
+ */
+export function useSideLeft(side: ApiRecordSide | null | undefined): number | 'last' | null {
+  const [now, setNow] = useState(Date.now);
+  const ends = side?.ends ?? null;
+  useEffect(() => {
+    if (ends === null) return undefined;
+    setNow(Date.now());
+    const clock = window.setInterval(() => setNow(Date.now()), 10_000);
+    return () => window.clearInterval(clock);
+  }, [ends]);
+  if (!side || (ends !== null && now > ends + OVER_MS)) return null;
+  if (side.last) return 'last';
+  return ends === null ? null : Math.max(1, Math.round((ends - now) / 60_000));
+}
+
+/** The same in words. */
+export function useSideLeftSaid(side: ApiRecordSide | null | undefined): string {
+  const t = useT();
+  const left = useSideLeft(side);
+  return left === null ? '' : left === 'last' ? t('stage.lastSong') : t('stage.minutesLeft', { count: left });
+}
+
 /** How long a side plays; nothing while the length of one of its songs is not known. */
 export function lengthOf(tracks: ApiRecord['tracks'], side: string): string {
   const lengths = tracks.filter((song) => song.side === side).map(({ duration }) => duration);
@@ -272,16 +300,20 @@ export function lengthOf(tracks: ApiRecord['tracks'], side: string): string {
  * lasts, and the one that plays lit. Where its sides are known it is the one that is up, by its letter. Until it is
  * known which record it is, one line without partings.
  */
-export function RecordBands({ record, track }: { record: ApiRecord | undefined; track: number | null }) {
+export function RecordBands({ record, track, up }: { record: ApiRecord | undefined; track: number | null; up?: ApiRecordSide | null | undefined }) {
+  const left = useSideLeftSaid(up);
   const all = record?.tracks ?? [];
   const side = all.find((song) => song.track === track)?.side;
   const songs = side ? all.filter((song) => song.side === side) : all;
   return (
-    <span className="cx-bands" aria-hidden="true">
-      {songs.length === 0 && <i />}
-      {songs.map((song) => (
-        <i key={song.track} data-on={song.track === track || undefined} style={{ '--long': song.duration || 200 } as CSSProperties} />
-      ))}
+    <span className="cx-bands-line">
+      <span className="cx-bands" aria-hidden="true">
+        {songs.length === 0 && <i />}
+        {songs.map((song) => (
+          <i key={song.track} data-on={song.track === track || undefined} style={{ '--long': song.duration || 200 } as CSSProperties} />
+        ))}
+      </span>
+      {left && <span className="cx-bands-left mono">{left}</span>}
     </span>
   );
 }

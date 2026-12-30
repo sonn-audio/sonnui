@@ -42,5 +42,8 @@
   "closePlayer": "Close the player",
   "roomSheet": "This room: queue and favourites",
   "side": "side {side}",
-  "sideOfSet": "lp {record} · side {side}"
+  "sideOfSet": "lp {record} · side {side}",
+  "minutesLeft": "{count} min left",
+  "minutes": "{count} min",
+  "lastSong": "last song"
 }

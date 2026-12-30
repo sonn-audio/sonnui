@@ -79,5 +79,8 @@
   "closePlayer": "",
   "roomSheet": "",
   "side": "",
-  "sideOfSet": ""
+  "sideOfSet": "",
+  "minutesLeft": "",
+  "minutes": "",
+  "lastSong": ""
 }

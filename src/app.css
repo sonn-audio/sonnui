@@ -3011,8 +3011,28 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 /* The record as a line, where a song's own would be: a stretch for every song, and the one that plays lit. */
+/* What is left of the side, past the line it is laid out in. */
+.cx-bands-line {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  height: 12px;
+}
+
+.cx-root .cx-bands-left {
+  flex: none;
+  font-size: var(--f-11);
+  letter-spacing: calc(0.16em * var(--engrave));
+  line-height: 12px;
+  color: var(--t4);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .cx-bands {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 4px;
   align-items: center;
   height: 12px;

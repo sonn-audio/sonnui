@@ -10,6 +10,7 @@ import { From } from '@/art/From';
 import { SpeakerGlyph } from '@/art/glyphs';
 import { isOutside } from '@/art/outside';
 import { albumWorthShowing } from '@/art/Stage';
+import { useSideLeft } from '@/art/Records';
 import { useQueue } from '@/art/useCollections';
 import { isLit, lengthOf, type HouseRoom } from '@/art/useCur';
 import { bareAlbum, mainTitle } from '@/lib/title';
@@ -126,6 +127,9 @@ export function RoomMore({ channel, said }: { channel: HouseRoom; said: boolean 
   const { queue } = useQueue(queued ? music.id : null, source?.id);
   const next = queued && queue.zoneId === music.id && queue.currentIndex !== null ? queue.items[queue.currentIndex + 1] : undefined;
   const at = source?.changer;
+  /* A record has to be turned by hand, also when it is heard in another room. The minutes first: a narrow tile cuts the end. */
+  const side = channel.playing ? source?.record?.side : undefined;
+  const left = useSideLeft(side);
   /* Switched off with its last record still up. */
   const off = !channel.playing && room.powerState?.power === 'off';
   const word = ((): string => {
@@ -133,6 +137,7 @@ export function RoomMore({ channel, said }: { channel: HouseRoom; said: boolean 
     if (off) return t('house.off');
     if (said) return '';
     if (at?.disc) return at.track ? t('house.discSong', { disc: at.disc, song: at.track }) : t('house.disc', { disc: at.disc });
+    if (side) return [left === 'last' ? t('stage.lastSong') : left !== null && t('stage.minutes', { count: left }), t('stage.side', { side: side.name })].filter(Boolean).join(' · ');
     if (source?.kind === 'radio' && channel.playing) return t('house.live');
     return next ? t('house.next') : '';
   })();

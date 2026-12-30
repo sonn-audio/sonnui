@@ -86,7 +86,19 @@ export interface ApiSource {
   /** Only on radio: the station itself, whose logo gives way to the cover of a song. */
   station?: { name: string; logoUrl: string | null };
   /** Only on a line-in that is a turntable: the record on it, both null while that is not known. */
-  record?: { id: string | null; track: number | null; speed?: ApiPlatterSpeed | null };
+  record?: { id: string | null; track: number | null; speed?: ApiPlatterSpeed | null; side?: ApiRecordSide | null };
+}
+
+/** The side of a record that is up. */
+export interface ApiRecordSide {
+  /** Its letter, on over the records of a set. */
+  name: string;
+  /** Which record of the set, from 1; null for a single one. */
+  disc: number | null;
+  /** Its last song plays. */
+  last: boolean;
+  /** When it is over, in Unix milliseconds and good for minutes; null while that is not known. */
+  ends: number | null;
 }
 
 /** How fast a platter turns, heard from the record on it over the last minute. */
