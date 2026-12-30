@@ -128,33 +128,84 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
 
   return (
+    <Piece
+      playing={playing}
+      label={[t(`browse.sources.kinds.${kind}`), playing ? t('browse.sources.nowIn', { rooms: rooms.map((room) => room.name).join(' + ') }) : ''].filter(Boolean).join(' · ')}
+      name={input.name}
+      line={
+        song
+          ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ')
+          : last?.album
+            ? [bareAlbum(last.album), last.artist].filter(Boolean).join(' — ')
+            : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')
+      }
+      cover={cover}
+      glyph={<InputGlyph icon={input.icon} size={96} />}
+      turntable={turntable}
+      room={zone?.name}
+      here={here}
+      disabled={!zone}
+      onPress={put}
+    />
+  );
+}
+
+/**
+ * One thing that sounds, or could: what is on it large, what it is and where it plays, its name, and
+ * the way to put it on in the room you are in. An input here, a station on the page of the radio.
+ */
+export function Piece({
+  playing = false,
+  label,
+  name,
+  line,
+  cover,
+  glyph,
+  turntable = false,
+  room,
+  here = false,
+  disabled = false,
+  onPress,
+}: {
+  playing?: boolean;
+  label: string;
+  name: string;
+  line: string;
+  cover: string | undefined;
+  /** What stands there without a cover. */
+  glyph: React.ReactNode;
+  /** A record comes out of its sleeve. */
+  turntable?: boolean;
+  /** The room it would be put on in. */
+  room: string | undefined;
+  /** It plays there already: there is only to look at it. */
+  here?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const t = useT();
+  return (
     <section className="cx-wired-one" data-on={playing || undefined}>
-      <button type="button" className="cx-wired-go" onClick={put} disabled={!zone}>
+      <button type="button" className="cx-wired-go" onClick={onPress} disabled={disabled}>
         <span className="cx-wired-art" data-turntable={(turntable && Boolean(cover)) || undefined}>
           {turntable && cover && <RecordEdge />}
           <span className="cx-wired-cov" data-none={!cover || undefined} style={{ backgroundImage: cover }}>
-            {!cover && <InputGlyph icon={input.icon} size={96} />}
+            {!cover && glyph}
           </span>
         </span>
         <span className="cx-wired-words">
           <span className="cx-wired-lbl mono">
             {playing && <Bars />}
-            {[t(`browse.sources.kinds.${kind}`), playing ? t('browse.sources.nowIn', { rooms: rooms.map((room) => room.name).join(' + ') }) : ''].filter(Boolean).join(' · ')}
+            {label}
           </span>
-          <span className="disp cx-wired-name">{input.name}</span>
-          <span className="cx-wired-song">
-            {song
-              ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ')
-              : last?.album
-                ? [bareAlbum(last.album), last.artist].filter(Boolean).join(' — ')
-                : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')}
-          </span>
-          {zone && (
+          <span className="disp cx-wired-name">{name}</span>
+          {line && <span className="cx-wired-song">{line}</span>}
+          {room && (
             <span className="cx-wired-put mono">
               <i className="cx-wired-ring" aria-hidden="true">
                 {here ? <ForwardGlyph size={15} /> : <PlayGlyph size={15} />}
               </i>
-              {here ? t('browse.sources.open') : t('browse.sources.playIn', { room: zone.name })}
+              {here ? t('browse.sources.open') : t('browse.sources.playIn', { room })}
             </span>
           )}
         </span>

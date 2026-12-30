@@ -8817,17 +8817,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-/* The radio's shelves, beside its name: each a door, a thumb tall, and nothing to choose between. */
-.cx-root .cx-dials {
-  min-height: 44px;
-}
-
-.cx-root .cx-dials button {
-  gap: 7px;
-  min-height: 44px;
-  color: var(--t3);
-}
-
 /* The chosen source opens on a second press: the arrow after its name says so, in the space after it. */
 .cx-narrow-door {
   position: absolute;
@@ -10577,6 +10566,79 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   list-style: none;
 }
 
+/* The radio: what is on over the stations, a line of them for each place they come from. A logo is
+   no sleeve: smaller, its name under it, and what plays has the light edge. */
+.cx-radio-on {
+  margin-top: 0;
+}
+
+.cx-radio-shelf {
+  margin-top: 48px;
+}
+
+.cx-radio-shelf .cx-wired-lbl button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+}
+
+.cx-radio-shelf .cx-wired-lbl button:hover {
+  color: var(--t1);
+}
+
+.cx-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 26px 20px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-station {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.cx-station-logo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--cx-cover) center / cover;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+  color: var(--t6);
+  transition: box-shadow 0.2s;
+}
+
+.cx-station:hover .cx-station-logo,
+.cx-station[data-on] .cx-station-logo {
+  box-shadow: 0 0 0 1px var(--t1);
+}
+
+.cx-station-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+  font-size: var(--f-13);
+  color: var(--t3);
+  transition: color 0.18s;
+}
+
+.cx-station-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-station:hover .cx-station-name,
+.cx-station[data-on] .cx-station-name {
+  color: var(--t1);
+}
+
 @media (min-width: 1180px) {
   .cx-wired {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -10620,6 +10682,20 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-wired-put {
     gap: 12px;
     margin-top: 12px;
+  }
+
+  .cx-radio-shelf {
+    margin-top: 36px;
+  }
+
+  .cx-stations {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 20px 14px;
+    margin-top: 12px;
+  }
+
+  .cx-station-name {
+    margin-top: 8px;
   }
 }
 

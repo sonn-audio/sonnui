@@ -67,6 +67,11 @@
   "allShelf": "all",
   "more": "more…",
   "besideThis": "beside this",
+  "radio": {
+    "onIn": "on the air in {rooms}",
+    "wasIn": "last on in {room}",
+    "none": "no stations yet"
+  },
   "sources": {
     "nothingWired": "nothing wired in yet",
     "wireSomething": "A turntable, a line-in, a phone over Bluetooth — wire something into a room and it appears here, ready to play in any of them.",

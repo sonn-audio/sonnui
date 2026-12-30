@@ -46,6 +46,7 @@ import { LetterIndex, alphabetical } from '@/art/Index';
 import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
 import { Inputs } from '@/art/Inputs';
+import { Radio } from '@/art/Radio';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
 import { SourceDoor } from '@/art/setup/SourcesSetup';
 import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
@@ -1698,10 +1699,7 @@ export function Browse({
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}
               {own ? (
-                <>
-                  <h1 className="disp cx-browse-title">{t(own === 'radio' ? 'catalogue.radio' : 'catalogue.tabs.inputs')}</h1>
-                  {own === 'radio' && radio && <Dials root={radio.rootId} onOpen={open} />}
-                </>
+                <h1 className="disp cx-browse-title">{t(own === 'radio' ? 'catalogue.radio' : 'catalogue.tabs.inputs')}</h1>
               ) : atRoot && !query ? (
                 <>
                   <CatalogueKinds cat={cat} />
@@ -2000,6 +1998,7 @@ export function Browse({
               returning={returning}
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
+              radio={<Radio root={radio?.rootId} zone={zone} zones={zones} onOpen={open} onPlay={play} onDone={onExit} />}
               inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}
@@ -2150,35 +2149,6 @@ export function Browse({
  * (a turntable, a bare jack) means selecting it *is* the whole interaction, and saying so is more
  * use than offering transport buttons that will do nothing.
  */
-/** Where more stations are, over the ones the house keeps: the radio's own shelves, in the line and the
-    type the sources have over the music. The line is there before its words, or the page would move. */
-function Dials({ root, onOpen }: { root: string; onOpen: (item: ContentItem) => void }) {
-  const { content } = useServer();
-  const [doors, setDoors] = useState<ContentItem[]>([]);
-  useEffect(() => {
-    let current = true;
-    void content
-      .browse(root)
-      .then((listing) => current && setDoors(listing.items.filter((item) => item.browsable)))
-      .catch(() => undefined);
-    return () => {
-      current = false;
-    };
-  }, [content, root]);
-  return (
-    <div className="cx-narrow mono">
-      <div className="cx-narrow-sources cx-dials">
-        {doors.map((door) => (
-          <button type="button" key={door.id} onClick={() => onOpen(door)}>
-            {door.name}
-            <ForwardGlyph size={9} />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
  * The mini bar: what is playing, while you are looking at something else.
  *

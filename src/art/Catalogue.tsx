@@ -110,6 +110,7 @@ export function Catalogue({
   nowPlaying,
   paused,
   inputs,
+  radio,
   onOpen,
   onPlay,
   onOpenService,
@@ -132,6 +133,8 @@ export function Catalogue({
   paused: boolean;
   /** What is wired in, drawn by whoever knows the rooms. */
   inputs: React.ReactNode;
+  /** The stations, by the same hand. */
+  radio: React.ReactNode;
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
   onOpenService: (service: ContentService) => void;
@@ -229,7 +232,7 @@ export function Catalogue({
     }
   }, [sought, arrived]);
 
-  const listing = cat.tab !== 'inputs';
+  const listing = cat.tab !== 'inputs' && cat.tab !== 'radio';
   /* The one service in effect, chosen or simply the only one that holds this kind. */
   const sole = cat.source ?? (cat.holders.length === 1 ? cat.holders[0]!.service : null);
   const door = sole ? services.find((service) => service.id === sole) : undefined;
@@ -459,6 +462,8 @@ export function Catalogue({
 
       {cat.tab === 'inputs' ? (
         inputs
+      ) : cat.tab === 'radio' ? (
+        radio
       ) : cat.tab === 'discover' ? (
         <DiscoverSheet
           shelves={cat.discover.shelves}

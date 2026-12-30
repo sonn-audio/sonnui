@@ -79,6 +79,11 @@
   "allShelf": "",
   "more": "",
   "besideThis": "",
+  "radio": {
+    "onIn": "",
+    "wasIn": "",
+    "none": ""
+  },
   "sources": {
     "nothingWired": "",
     "wireSomething": "",
