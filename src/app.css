@@ -6223,10 +6223,14 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-queue {
+  position: relative;
   grid-column: 3;
 }
 
+/* Beside the glyph and not in its row: the glyph stands where it stands, with a count or without. */
 .cx-np-queue b {
+  position: absolute;
+  right: calc(50% + 19px);
   font-size: var(--f-10);
   font-weight: 400;
   color: var(--t5);
@@ -6446,10 +6450,19 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 /* The clock: a hairline between its two figures. */
-.cx-np-prog {
-  display: flex;
+/* The time and the level are two lines between the same two edges, figures at the ends. */
+:is(.cx-np-prog, .cx-np-vol) {
+  display: grid;
+  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) minmax(44px, auto);
   align-items: center;
-  gap: 14px;
+  column-gap: 6px;
+}
+
+.cx-np-prog > span:last-child {
+  text-align: right;
+}
+
+.cx-np-prog {
   margin-top: 10px;
   font-size: var(--f-10);
   letter-spacing: 0.04em;
@@ -6622,9 +6635,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* The level along the foot. */
 .cx-np-vol {
-  display: flex;
-  align-items: center;
-  gap: 16px;
   height: 52px;
   margin-top: 22px;
   color: var(--t5);
@@ -6632,6 +6642,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* Whose level it is, and the way to the rooms; its glyph stands on the page's edge. */
 .cx-np-vol-rooms {
+  padding-right: 8px;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -6768,10 +6779,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-vol-num {
-  min-width: 30px;
-  font-size: var(--f-12);
+  font-size: var(--f-10);
+  letter-spacing: 0.04em;
   text-align: right;
-  color: var(--t2);
+  color: var(--t3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -9681,6 +9692,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-root .cx-np-prog,
+.cx-root .cx-np-vol-num,
 .cx-root .cx-np-queue,
 .cx-root .cx-qnum,
 .cx-root .cx-qdur,
