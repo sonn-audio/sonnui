@@ -25,7 +25,7 @@ import { SongName } from '@/art/SongName';
 import { mainTitle } from '@/lib/title';
 import type { ContentItem } from '@/api/content';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
-import { RecordRows, useRecords } from '@/art/Records';
+import { RecordEditionEdit, RecordRows, useRecords } from '@/art/Records';
 import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
 
 /**
@@ -570,6 +570,12 @@ export function RoomSheet({
       {shown === 'disc' && disc && <DiscSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} />}
       {shown === 'changer' && changer && <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(lead.id, number)} />}
 
+      {shown === 'record' && record && lead.source?.id && (
+        <div className="cx-edition-row">
+          <span className="cx-edition-is">{record.edition ?? ''}</span>
+          <RecordEditionEdit api={api} inputId={lead.source.id} record={record} />
+        </div>
+      )}
       {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />}
       {shown === 'stations' && (dial ? <DialStations dial={dial} /> : <p className="cx-qnone">{t('browse.radio.none')}</p>)}
 

@@ -1192,6 +1192,11 @@ export class ApiClient {
     return records;
   }
 
+  /** Says which edition a record is; null for the album as anyone knows it. */
+  setRecordEdition(inputId: string, recordId: string, edition: string | null): Promise<void> {
+    return this.command('PATCH', `/inputs/${encodeURIComponent(inputId)}/records/${encodeURIComponent(recordId)}`, { edition });
+  }
+
   /** Sends the CD changer a zone listens to to another disc. Only with a `source.changer`. */
   playDisc(zoneId: number, disc: number): Promise<void> {
     return this.command('PUT', `/zones/${zoneId}/disc`, { disc });

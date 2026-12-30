@@ -2604,6 +2604,108 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: none;
 }
 
+/* Which edition it is, across from the speed. */
+.cx-root .cx-record-edition {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cx-record-edition > span {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 0;
+  max-width: 56%;
+  overflow: hidden;
+  font-size: var(--f-10);
+  font-weight: 500;
+  letter-spacing: calc(0.2em * var(--engrave));
+  line-height: 1.2;
+  color: var(--t4);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cx-root[data-idle] .cx-record-edition {
+  display: none;
+}
+
+/* Written where the words of the lists stand, which make way for it. */
+.cx-upnext-head:has(> .cx-edition) > :is(.cx-upnext-words, .cx-upnext-lbl) {
+  display: none;
+}
+
+.cx-edition {
+  display: flex;
+  flex: 1;
+  gap: 18px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.cx-root .cx-edition input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 5px;
+  margin-block: -6px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 0;
+  outline: none;
+  background: none;
+  font-size: var(--f-14);
+  line-height: 18px;
+  color: var(--t1);
+}
+
+.cx-root .cx-edition input:is(:focus, :focus-visible) {
+  border-color: var(--t2);
+  outline: none;
+  box-shadow: none;
+}
+
+.cx-edition input::placeholder {
+  color: var(--t6);
+}
+
+.cx-edition > span {
+  font-size: var(--f-12);
+  color: var(--t4);
+}
+
+.cx-edition-row {
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-top: 18px;
+}
+
+.cx-edition-is {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--f-13);
+  color: var(--t3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-edition-row:has(> .cx-edition) > .cx-edition-is {
+  display: none;
+}
+
+@media (max-width: 979px) {
+  .cx-root .cx-edition input {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
 .cx-record-rim {
   fill: none;
   stroke: #2a2c30;

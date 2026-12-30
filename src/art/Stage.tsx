@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordRows, RecordShelf, RecordSpeed, sideOf, useRecords } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordRows, RecordShelf, RecordSpeed, sideOf, useRecords } from '@/art/Records';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -806,6 +806,7 @@ export function Stage({
             <>
               {turntable && <RecordEdge />}
               {turntable && <RecordSpeed speed={turntable.speed} />}
+              {turntable && <RecordEdition record={record} />}
               <button
                 type="button"
                 className="cx-cover"
@@ -1105,6 +1106,7 @@ export function Stage({
                       {t('stage.foot.all')}
                     </button>
                   )}
+                  {footShown === 'record' && record && music?.source?.id && <RecordEditionEdit api={api} inputId={music.source.id} record={record} />}
                   {footShown === 'earlier' && earlier && <EarlierAside held={earlier.held} onClear={earlier.clear} onUndo={earlier.undo} />}
                   {footShown === 'kept' && onEditKept && (
                     <button type="button" className="cx-qsec-act mono" onClick={onEditKept}>
@@ -1432,6 +1434,7 @@ export function MobileStage({
       <div className="cx-np-art">
         {turntable && <RecordEdge />}
         {turntable && <RecordSpeed speed={turntable.speed} />}
+        {turntable && <RecordEdition record={record} />}
         {cur.hasTrack ? (
           <div
             className="cx-np-cover"

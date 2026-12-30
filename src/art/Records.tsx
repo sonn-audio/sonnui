@@ -5,7 +5,7 @@
  * A turntable takes no orders: a record that is pressed opens as the album it is in the catalogue. The server
  * finds out which record it is from the songs it recognizes.
  */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ContentItem } from '@/api/content';
 import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
@@ -16,6 +16,13 @@ import { useT, type Translate } from '@/i18n';
 import { formatTime } from '@/lib/format';
 import { bareAlbum } from '@/lib/title';
 
+/** Counts what was said of a record here, so every list of them on the page is asked again. */
+const told = { times: 0, lists: new Set<() => void>() };
+const onTold = (list: () => void): (() => void) => {
+  told.lists.add(list);
+  return () => told.lists.delete(list);
+};
+
 /** The records that are known, or of a CD changer the CDs, the last one played first. Asked again with every song and every record. */
 export function useRecords(api: ApiClient, music: ApiZoneState | null): ApiRecord[] {
   const [records, setRecords] = useState<ApiRecord[]>([]);
@@ -23,6 +30,7 @@ export function useRecords(api: ApiClient, music: ApiZoneState | null): ApiRecor
   const on = music?.source?.record;
   const changer = music?.source?.changer;
   const there = on !== undefined || changer !== undefined;
+  const times = useSyncExternalStore(onTold, () => told.times);
   useEffect(() => {
     if (zoneId === undefined || !there) {
       setRecords([]);
@@ -34,8 +42,93 @@ export function useRecords(api: ApiClient, music: ApiZoneState | null): ApiRecor
     return () => {
       live = false;
     };
-  }, [api, zoneId, there, on?.id, changer?.disc, music?.track?.title]);
+  }, [api, zoneId, there, on?.id, changer?.disc, music?.track?.title, times]);
   return records;
+}
+
+/**
+ * Which edition a record is. A mix that never came out on CD is recognized as the album it is a mix of, so only
+ * its owner can say it: a word that turns into a line to write on, in the place where it stands.
+ */
+export function RecordEditionEdit({ api, inputId, record }: { api: ApiClient; inputId: string; record: ApiRecord }) {
+  const t = useT();
+  const [writing, setWriting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const sending = useRef(false);
+  useEffect(() => {
+    setWriting(false);
+    setFailed(false);
+  }, [record.id]);
+  if (!writing) {
+    return (
+      <button type="button" className="cx-qsec-act mono" onClick={() => setWriting(true)}>
+        {t('rail.edition')}
+      </button>
+    );
+  }
+  const send = (text: string): void => {
+    const edition = text.trim();
+    if (sending.current) return;
+    if (edition === (record.edition ?? '')) {
+      setWriting(false);
+      return;
+    }
+    sending.current = true;
+    setFailed(false);
+    api
+      .setRecordEdition(inputId, record.id, edition || null)
+      .then(
+        () => {
+          told.times += 1;
+          told.lists.forEach((list) => list());
+          setWriting(false);
+        },
+        () => setFailed(true),
+      )
+      .finally(() => {
+        sending.current = false;
+      });
+  };
+  return (
+    <form
+      className="cx-edition"
+      onSubmit={(event) => {
+        event.preventDefault();
+        send(String(new FormData(event.currentTarget).get('edition') ?? ''));
+      }}
+    >
+      <input
+        name="edition"
+        type="text"
+        maxLength={80}
+        defaultValue={record.edition ?? ''}
+        placeholder={t('rail.editionHint')}
+        aria-label={t('rail.edition')}
+        autoComplete="off"
+        autoFocus
+        enterKeyHint="done"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            setWriting(false);
+          }
+        }}
+      />
+      {failed && <span role="status">{t('rail.editionFailed')}</span>}
+      <button type="submit" className="cx-qsec-act mono">
+        {t('rail.editionKeep')}
+      </button>
+    </form>
+  );
+}
+
+/** Under the sleeve, across from how fast it turns. */
+export function RecordEdition({ record }: { record: ApiRecord | undefined | null | false }) {
+  return record && record.edition ? (
+    <span className="cx-record-edition">
+      <span className="mono">{record.edition}</span>
+    </span>
+  ) : null;
 }
 
 export function RecordRows({ records, onOpen }: { records: ApiRecord[]; onOpen?: ((item: ContentItem) => void) | undefined }) {
@@ -44,10 +137,10 @@ export function RecordRows({ records, onOpen }: { records: ApiRecord[]; onOpen?:
   return (
     <ol className="cx-disc-songs cx-list-turn" data-sleeves>
       {records.map((record) => {
-        const by = byOf(t, record, door);
+        const by = [byOf(t, record, door), record.edition].filter(Boolean).join(' · ');
         return (
           <li key={record.id}>
-            <button type="button" className="cx-upnext-item" title={t('rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
+            <button type="button" className="cx-upnext-item" title={t(record.edition ? 'rail.openEdition' : 'rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
               <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
               <span className="cx-upnext-txt">
                 <span className="cx-upnext-title">{bareAlbum(record.album)}</span>
@@ -85,6 +178,7 @@ function RecordFacts({ record }: { record: ApiRecord | undefined }) {
   const dynamics = dynamicsOf(record?.loudnessRange);
   return (
     <>
+      {record?.edition && <span className="cx-record-fact">{record.edition}</span>}
       {played && <span className="cx-record-fact">{played}</span>}
       {dynamics && <span className="cx-record-fact">{t(`rail.${dynamics}`)}</span>}
     </>
@@ -147,7 +241,7 @@ export function RecordShelf({
           ))}
           {others.map((record) => (
             <li key={record.id}>
-              <button type="button" className="cx-pick-item" title={t('rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
+              <button type="button" className="cx-pick-item" title={t(record.edition ? 'rail.openEdition' : 'rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
                 {words({ ...record, artist: byOf(t, record, door) })}
                 <RecordFacts record={record} />
               </button>
