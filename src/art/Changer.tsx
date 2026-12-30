@@ -3,8 +3,8 @@
  *
  * A machine that shows its discs is looked at for one thing: the carriage letting go of a disc,
  * sliding along the others and taking the next. So on a line-in that is such a changer it stands
- * past the words, on the playing page and at rest, and pressing a disc sends it there. A phone has its
- * discs alone, lying in a row under the sleeve.
+ * past the words, on the playing page and at rest, and pressing a disc sends it there. On a phone
+ * it lies on its side under the sleeve.
  *
  * It follows the machine and never plays ahead of it. The machine names the disc it goes to before
  * there is a track: then the carriage dims and goes there, and it lights again once the machine
@@ -257,7 +257,13 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false, children }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** Only the discs and the carriage, in a row with the first at the left. */ lying?: boolean; /** Lying down: whose disc the carriage is on, hung from it. */ children?: ReactNode; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+/*
+ * Lying down it is the machine as on its mark (`ChangerGlyph`): the case, the ribbed panel along its foot, and
+ * the carriage standing on that panel over the discs, with a margin at either end. That way up its first disc is at the left.
+ */
+const LYING = { pitch: 120, side: 22, margin: 50, middle: 67, panel: 134, ribs: [148, 162, 176], high: 190 };
+
+export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false, children }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** On its side, with the first at the left. */ lying?: boolean; /** Lying down: whose disc the carriage is on, hung from it. */ children?: ReactNode; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -275,19 +281,25 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
   const middle = frame / 2;
   const foot = frame + 317;
   const rib = (x: number): string => `M${x} 50V${middle - 1.5}M${x} ${middle + 1.5}V${panel}`;
-  const pitch = lying ? 136 : 100;
-  const row = pitch * (changer.discs - 1) + 98;
-  const box = lying ? `${FIRST - 48} -223 ${row} 131` : `-6 0 253 ${foot}`;
-  const turned = lying ? 'rotate(-90)' : undefined;
+  const pitch = lying ? LYING.pitch : 100;
+  const row = LYING.pitch * (changer.discs - 1) + 98 + 2 * LYING.side;
+  const long = row + 2 * LYING.margin;
+  const box = lying ? `${-LYING.margin} 0 ${long} ${LYING.high}` : `-6 0 253 ${foot}`;
+  const first = LYING.side + 49;
   return (
     <div
       className="cx-chg"
       data-lying={lying || undefined}
       data-holds={holds || undefined}
       data-playing={playing || undefined}
-      style={{ '--high': foot, '--long': row, '--pitch': `${pitch}px`, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
+      style={{ '--high': lying ? LYING.high : foot, '--long': long, '--pitch': `${pitch}px`, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
     >
-      {!lying && (
+      {lying ? (
+        <svg viewBox={box} aria-hidden="true">
+          <path className="cx-chg-frame" d={`M14 162H0V0H${row}V162H${row - 14}M14 ${LYING.panel}H${row - 14}V${LYING.high}H14Z`} />
+          <path className="cx-chg-ribs" d={LYING.ribs.map((y) => `M14 ${y}H${row - 14}`).join('')} />
+        </svg>
+      ) : (
         <svg viewBox={box} aria-hidden="true">
           <path className="cx-chg-ribs" d={RIBS.map(rib).join('')} />
           <path className="cx-chg-ribs" data-wide d={rib(34)} />
@@ -307,7 +319,7 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
             className="cx-chg-disc"
             key={number}
             data-asked={number === asked || (number === pointed && !here) || undefined}
-            style={lying ? { left: `${((pitch * index) / row) * 100}%` } : { top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
+            style={lying ? { left: `${((LYING.margin + LYING.side + pitch * index) / long) * 100}%`, top: `${((LYING.middle - 49) / LYING.high) * 100}%` } : { top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
             aria-current={here || undefined}
             aria-label={label}
             /* Pausing stays the sleeve's. */
@@ -325,17 +337,20 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
       })}
       {at !== null && (
         <svg viewBox={box} aria-hidden="true">
-          <g transform={turned}>
-          <g className="cx-chg-carriage">
-            <path fillRule="evenodd" d={`M92 ${FIRST - 53}H168A53 53 0 0 1 168 ${FIRST + 53}H92ZM128 ${FIRST}A40 40 0 0 0 208 ${FIRST}A40 40 0 0 0 128 ${FIRST}Z`} />
-            <path className="cx-chg-tick" d={`M92 ${FIRST}H128`} />
-            {lying && (
-              <text className="cx-chg-no mono" data-settled={holds || undefined} transform={`translate(168 ${FIRST}) rotate(90)`}>
+          {lying ? (
+            <g className="cx-chg-carriage">
+              <path fillRule="evenodd" d={`M${first - 53} ${LYING.panel}V${LYING.middle}a53 53 0 0 1 106 0V${LYING.panel}ZM${first - 40} ${LYING.middle}a40 40 0 0 0 80 0a40 40 0 0 0 -80 0Z`} />
+              <path className="cx-chg-tick" d={`M${first} ${LYING.panel}V${LYING.middle + 40}`} />
+              <text className="cx-chg-no mono" data-settled={holds || undefined} x={first} y={LYING.middle}>
                 {at}
               </text>
-            )}
-          </g>
-          </g>
+            </g>
+          ) : (
+            <g className="cx-chg-carriage">
+              <path fillRule="evenodd" d={`M92 ${FIRST - 53}H168A53 53 0 0 1 168 ${FIRST + 53}H92ZM128 ${FIRST}A40 40 0 0 0 208 ${FIRST}A40 40 0 0 0 128 ${FIRST}Z`} />
+              <path className="cx-chg-tick" d={`M92 ${FIRST}H128`} />
+            </g>
+          )}
         </svg>
       )}
       {lying && at !== null && (

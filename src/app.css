@@ -3166,14 +3166,17 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t6);
 }
 
-/* On a phone the discs alone, as wide as the page, right under the sleeve: from what stays to what
+/* On a phone the machine lies on its side, as wide as the page, right under the sleeve: from what stays to what
    changes, so the song's title comes last, over the controls that change it. */
 .cx-root .cx-chg[data-lying] {
   height: auto;
-  aspect-ratio: var(--long) / 131;
+  aspect-ratio: var(--long) / var(--high);
   order: -1;
   margin: 0 0 56px;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 20%);
+}
+
+.cx-chg[data-lying] .cx-chg-carriage {
+  transform: translateX(calc(var(--at) * var(--pitch)));
 }
 
 /* Whose disc it is, on the title's own edge, and at the end of the line the figure in the carriage again.
@@ -3353,7 +3356,6 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-root .cx-chg[data-lying] .cx-chg-disc {
-  top: 0;
   width: calc(98% / var(--long) * 100);
 }
 

@@ -414,7 +414,7 @@ export function Bars({
 }
 
 /**
- * A BeoSound 9000 lying down: its case under the lid, the discs, and the carriage that hangs over
+ * A BeoSound 9000 lying down: its case on the ribbed bar, the discs from the left, and the carriage that stands over
  * one of them. The carriage is a lit plate over the disc that plays, and a line like the rest while
  * nothing does; where it stands is not always known, and then it is parked at the last.
  */
@@ -423,13 +423,13 @@ export function ChangerGlyph({ discs, disc, lit = false }: { discs: number; disc
   const under = disc ?? discs;
   const at = (number: number): number => number * 7.5 - 0.25;
   return (
-    <svg className="cx-changer-mark" viewBox={`0 0 ${wide} 18`} style={{ aspectRatio: `${wide} / 18` }} aria-hidden="true">
-      <path d={`M2.5 3.5H.5V17.5H${wide - 0.5}V3.5H${wide - 2.5}M2.5 .5H${wide - 2.5}V5.5H2.5Z`} />
-      {Array.from({ length: discs }, (_, index) => index + 1 !== under && <circle key={index} cx={at(index + 1)} cy={11.5} r={2.9} />)}
+    <svg className="cx-changer-mark" viewBox={`0 0 ${wide} 20.5`} style={{ aspectRatio: `${wide} / 20.5` }} aria-hidden="true">
+      <path d={`M2.5 16.25H.5V.5H${wide - 0.5}V16.25H${wide - 2.5}M2.5 12.5H${wide - 2.5}V20H2.5ZM2.5 16.25H${wide - 2.5}`} />
+      {Array.from({ length: discs }, (_, index) => index + 1 !== under && <circle key={index} cx={at(index + 1)} cy={6.5} r={2.9} />)}
       {lit ? (
-        <path data-on fillRule="evenodd" d={`M${at(under) - 3.4} 5.5V11.5a3.4 3.4 0 0 0 6.8 0V5.5ZM${at(under) - 1.9} 11.5a1.9 1.9 0 0 0 3.8 0a1.9 1.9 0 0 0-3.8 0Z`} />
+        <path data-on fillRule="evenodd" d={`M${at(under) - 3.4} 12.5V6.5a3.4 3.4 0 0 1 6.8 0V12.5ZM${at(under) - 1.9} 6.5a1.9 1.9 0 0 0 3.8 0a1.9 1.9 0 0 0-3.8 0Z`} />
       ) : (
-        <path d={`M${at(under) - 2.9} 5.5V11.5a2.9 2.9 0 0 0 5.8 0V5.5`} />
+        <path d={`M${at(under) - 2.9} 12.5V6.5a2.9 2.9 0 0 1 5.8 0V12.5`} />
       )}
     </svg>
   );
