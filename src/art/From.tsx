@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { OWN, SERVICES } from '@/art/FirstMusic';
-import { LineInGlyph, LoudspeakerGlyph } from '@/art/glyphs';
+import { ChangerGlyph, LineInGlyph, LoudspeakerGlyph } from '@/art/glyphs';
 import { itemCoverCss } from '@/art/cover';
 import { systemOf } from '@/art/outside';
 import { sourceMark } from '@/art/setup/SourcesSetup';
@@ -15,21 +15,8 @@ import { t, useT } from '@/i18n';
 
 const NAMED = [...SERVICES, ...OWN];
 
-/** The changer lying down, as small as a mark: its case under the lid, the discs, and the carriage over the one it is on. */
-function ChangerMark({ discs, disc }: { discs: number; disc: number }) {
-  const wide = discs * 7.5 + 7;
-  const at = (number: number): number => number * 7.5 - 0.25;
-  return (
-    <svg className="cx-from-changer" viewBox={`0 0 ${wide} 18`} style={{ width: wide }}>
-      <path d={`M2.5 3.5H.5V17.5H${wide - 0.5}V3.5H${wide - 2.5}M2.5 .5H${wide - 2.5}V5.5H2.5Z`} />
-      {Array.from({ length: discs }, (_, index) => index + 1 !== disc && <circle key={index} cx={at(index + 1)} cy={11.5} r={2.9} />)}
-      <path data-on fillRule="evenodd" d={`M${at(disc) - 3.4} 5.5V11.5a3.4 3.4 0 0 0 6.8 0V5.5ZM${at(disc) - 1.9} 11.5a1.9 1.9 0 0 0 3.8 0a1.9 1.9 0 0 0-3.8 0Z`} />
-    </svg>
-  );
-}
-
 /** Null where the server does not say. A kind it never named before goes by its name, without a mark. */
-function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string } | null {
+function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string; drawn?: boolean } | null {
   const { source, track } = zone;
   if (!source) {
     return null;
@@ -40,8 +27,10 @@ function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string } | null {
     case 'external':
       return { mark: <LoudspeakerGlyph size={14} />, name: own || systemOf(zone) || t('house.from.speaker') };
     case 'linein':
-      if (source.changer?.disc) {
-        return { mark: <ChangerMark discs={source.changer.discs} disc={source.changer.disc} />, name: own || t('house.from.linein') };
+      /* The machine itself, which nobody needs the name of beside it. */
+      if (source.changer) {
+        const { discs, disc } = source.changer;
+        return { mark: <ChangerGlyph discs={discs} disc={disc} lit={disc !== null} />, name: own || t('house.from.linein'), drawn: true };
       }
       return { mark: <LineInGlyph size={14} />, name: own || t('house.from.linein') };
     case 'radio':
@@ -69,9 +58,9 @@ export function From({ zone }: { zone: ApiZoneState }) {
   useT();
   const from = fromOf(zone);
   return from ? (
-    <span className="cx-from" title={from.name}>
+    <span className="cx-from" title={from.name} role={from.drawn ? 'img' : undefined} aria-label={from.drawn ? from.name : undefined}>
       {from.mark && <i aria-hidden="true">{from.mark}</i>}
-      <span>{from.name}</span>
+      {!from.drawn && <span>{from.name}</span>}
     </span>
   ) : null;
 }

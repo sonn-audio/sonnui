@@ -412,3 +412,25 @@ export function Bars({
     </span>
   );
 }
+
+/**
+ * A BeoSound 9000 lying down: its case under the lid, the discs, and the carriage that hangs over
+ * one of them. The carriage is a lit plate over the disc that plays, and a line like the rest while
+ * nothing does; where it stands is not always known, and then it is parked at the last.
+ */
+export function ChangerGlyph({ discs, disc, lit = false }: { discs: number; disc: number | null; lit?: boolean }) {
+  const wide = discs * 7.5 + 7;
+  const under = disc ?? discs;
+  const at = (number: number): number => number * 7.5 - 0.25;
+  return (
+    <svg className="cx-changer-mark" viewBox={`0 0 ${wide} 18`} style={{ aspectRatio: `${wide} / 18` }} aria-hidden="true">
+      <path d={`M2.5 3.5H.5V17.5H${wide - 0.5}V3.5H${wide - 2.5}M2.5 .5H${wide - 2.5}V5.5H2.5Z`} />
+      {Array.from({ length: discs }, (_, index) => index + 1 !== under && <circle key={index} cx={at(index + 1)} cy={11.5} r={2.9} />)}
+      {lit ? (
+        <path data-on fillRule="evenodd" d={`M${at(under) - 3.4} 5.5V11.5a3.4 3.4 0 0 0 6.8 0V5.5ZM${at(under) - 1.9} 11.5a1.9 1.9 0 0 0 3.8 0a1.9 1.9 0 0 0-3.8 0Z`} />
+      ) : (
+        <path d={`M${at(under) - 2.9} 5.5V11.5a2.9 2.9 0 0 0 5.8 0V5.5`} />
+      )}
+    </svg>
+  );
+}

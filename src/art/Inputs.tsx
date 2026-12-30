@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import type { ContentItem } from '@/api/content';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { largeItemCoverCss, zoneSleeveCss } from '@/art/cover';
-import { Bars, ForwardGlyph, PlayGlyph, SpeakerGlyph } from '@/art/glyphs';
+import { Bars, ChangerGlyph, ForwardGlyph, PlayGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { isUnheard } from '@/art/Unheard';
 import { RecordEdge, RecordShelf } from '@/art/Records';
 import { useT } from '@/i18n';
@@ -162,7 +162,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
               : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')
       }
       cover={cover}
-      glyph={<InputGlyph icon={input.icon} size={96} />}
+      glyph={changer ? <ChangerGlyph discs={changer.discs} disc={changer.disc} /> : <InputGlyph icon={input.icon} size={96} />}
       turntable={turntable}
       room={zone?.name}
       here={here}

@@ -4394,29 +4394,34 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 /* A changer, and a station's logo: as wide as they are, and the logo in its own colours. */
-.cx-root .cx-from:has(.cx-from-changer) {
+.cx-root .cx-from:has(.cx-changer-mark) {
   height: 18px;
   margin: -2px 0;
   line-height: 18px;
 }
 
-.cx-root .cx-from i:has(.cx-from-changer) {
+.cx-root .cx-from i:has(.cx-changer-mark) {
   width: auto;
   height: 18px;
   opacity: 1;
 }
 
-.cx-root .cx-from .cx-from-changer {
+.cx-root .cx-from .cx-changer-mark {
+  width: auto;
   height: 18px;
 }
 
-.cx-root .cx-from-changer * {
+.cx-changer-mark {
+  color: var(--t5);
+}
+
+.cx-root .cx-changer-mark * {
   fill: none;
-  stroke: var(--t5);
+  stroke: currentcolor;
   stroke-width: 1px;
 }
 
-.cx-root .cx-from-changer [data-on] {
+.cx-root .cx-changer-mark [data-on] {
   fill: var(--t1);
   stroke: none;
 }
@@ -11355,6 +11360,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   height: 96px;
 }
 
+.cx-root .cx-wired-cov .cx-changer-mark {
+  width: 58%;
+  height: auto;
+  color: inherit;
+}
+
 .cx-wired-cov[data-none] {
   background: none;
 }
@@ -11668,7 +11679,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     padding-left: 18px;
   }
 
-  .cx-root .cx-wired-cov svg {
+  .cx-root .cx-wired-cov svg:not(.cx-changer-mark) {
     width: 56px;
     height: 56px;
   }
