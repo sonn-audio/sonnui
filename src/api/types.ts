@@ -84,7 +84,16 @@ export interface ApiSource {
   /** Only on a line-in that is a CD changer: where the machine is. */
   changer?: ApiChanger;
   /** Only on a line-in that is a turntable: the record on it, both null while that is not known. */
-  record?: { id: string | null; track: number | null };
+  record?: { id: string | null; track: number | null; speed?: ApiPlatterSpeed | null };
+}
+
+/** How fast a platter turns, heard from the record on it over the last minute. */
+export interface ApiPlatterSpeed {
+  rpm: number;
+  /** The speed it is meant to have. */
+  nominal: 33.33 | 45 | 78;
+  /** How far it is off that, in percent; above zero is too fast. */
+  deviation: number;
 }
 
 /** A `disc` without a `track` is the machine on its way to it; both null, it has not told yet. */

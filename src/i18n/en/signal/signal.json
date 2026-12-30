@@ -7,6 +7,13 @@
   "thePath": "The path",
   "decodedIn": "Decoded in",
   "handedOff": "Handed off",
+  "platter": {
+    "name": "Platter",
+    "rpm": "{speed} rpm",
+    "measured": "{rpm} measured · {off}",
+    "unknown": "Speed not known yet",
+    "unknownNote": "takes some 40 seconds, if the record lets it be heard"
+  },
   "reading": {
     "integrated": "Integrated",
     "range": "Range",
