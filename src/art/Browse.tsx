@@ -1113,11 +1113,20 @@ export function Browse({
    * was — taken when a record is opened from the front, and put back before the front paints.
    */
   const frontScroll = useRef(0);
+  const depth = useRef(stack.length);
   useLayoutEffect(() => {
-    if (atRoot && scroller.current) {
-      scroller.current.scrollTop = frontScroll.current;
+    const deeper = stack.length > depth.current;
+    depth.current = stack.length;
+    if (!scroller.current) {
+      return;
     }
-  }, [atRoot]);
+    if (atRoot) {
+      scroller.current.scrollTop = frontScroll.current;
+    } else if (deeper) {
+      /* A page that is opened starts at its top, however far down the one before it was. */
+      scroller.current.scrollTop = 0;
+    }
+  }, [atRoot, stack.length]);
 
   /* Search, debounced. Two characters is the floor — a one-letter search asks every provider for
      everything and then throws it away. */
