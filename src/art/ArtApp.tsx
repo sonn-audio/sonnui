@@ -1225,10 +1225,6 @@ export function ArtApp() {
               openBrowse();
             }}
             /* The reading is a view under the player layer, so the layer goes first. */
-            onSignal={() => {
-              setPlayerOpen(false);
-              openSignal();
-            }}
             upNextTotal={upNextTotal}
             origin={origin}
             onOpenOrigin={openOrigin}

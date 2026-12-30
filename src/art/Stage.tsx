@@ -80,12 +80,9 @@ function out(can: boolean): { 'data-off'?: ''; disabled?: true; tabIndex?: -1 } 
 export function Transport({
   cur,
   size,
-  flanks,
 }: {
   cur: Cur;
   size: 'phone' | 'bar';
-  /** What stands in the outer two places where there is nothing to shuffle or repeat. */
-  flanks?: { left: React.ReactNode; right: React.ReactNode } | undefined;
 }) {
   const api = useApi();
   const t = useT();
@@ -117,23 +114,17 @@ export function Transport({
        * Left out of sight and out of reach, not out of the row: each keeps its place, so play does
        * not move when the others go, and they go and come back evenly instead of at once (`out`).
        */}
-      {flanks ? (
-        <span className="cx-tr-flank" data-place="1">
-          {flanks.left}
-        </span>
-      ) : (
-        <button
-          type="button"
-          className="cx-tr-side"
-          data-place="1"
-          {...out(cur.can.shuffle)}
-          data-on={cur.shuffle || undefined}
-          aria-label={t('stage.transport.shuffle')}
-          onClick={() => music && void api.setShuffle(music.id, !cur.shuffle)}
-        >
-          <ShuffleGlyph size={19} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="cx-tr-side"
+        data-place="1"
+        {...out(cur.can.shuffle)}
+        data-on={cur.shuffle || undefined}
+        aria-label={t('stage.transport.shuffle')}
+        onClick={() => music && void api.setShuffle(music.id, !cur.shuffle)}
+      >
+        <ShuffleGlyph size={19} />
+      </button>
       <button
         type="button"
         className="cx-tr-skip"
@@ -157,23 +148,17 @@ export function Transport({
       >
         <NextGlyph size={23} />
       </button>
-      {flanks ? (
-        <span className="cx-tr-flank" data-place="5">
-          {flanks.right}
-        </span>
-      ) : (
-        <button
-          type="button"
-          className="cx-tr-side"
-          data-place="5"
-          {...out(cur.can.repeat)}
-          data-on={cur.repeat || undefined}
-          aria-label={t('stage.transport.repeat')}
-          onClick={() => music && void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
-        >
-          <RepeatGlyph size={19} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="cx-tr-side"
+        data-place="5"
+        {...out(cur.can.repeat)}
+        data-on={cur.repeat || undefined}
+        aria-label={t('stage.transport.repeat')}
+        onClick={() => music && void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
+      >
+        <RepeatGlyph size={19} />
+      </button>
     </div>
   );
 }
@@ -292,21 +277,6 @@ function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
       {ok && t('stage.wire.bitPerfect')}
       <b>{wireLabel(cur)}</b>
       <ForwardGlyph size={11} />
-    </button>
-  );
-}
-
-/** The same as a legend beside the controls: the figures over the verdict, and the way to the reading. */
-function WireLegend({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
-  const t = useT();
-  const ok = Boolean(cur.music?.format?.bitPerfect);
-  return (
-    <button type="button" className="cx-wire cx-np-legend mono" data-ok={ok || undefined} onClick={onSignal} title={t('stage.wire.title')}>
-      <span>
-        <i className="cx-wire-lamp" aria-hidden="true" />
-        <b>{wireFigures(cur)}</b>
-      </span>
-      {ok && <span>{t('stage.wire.bitPerfect')}</span>}
     </button>
   );
 }
@@ -1166,7 +1136,6 @@ export function MobileStage({
   onOpenRooms,
   onOpenQueue,
   onBrowse,
-  onSignal,
   onDismiss,
   upNextTotal = 0,
   origin,
@@ -1181,8 +1150,6 @@ export function MobileStage({
   /** Raised by swiping up on the canvas, and by the row along the bottom. */
   onOpenQueue: () => void;
   onBrowse: () => void;
-  /** The reading, from the format chip — the same door the desk's eyebrow carries. */
-  onSignal: () => void;
   /** How many entries follow the one playing; the foot's `up next` carries the number. */
   upNextTotal?: number;
   /** The album and the artist this record belongs to — see `useOrigin`. */
@@ -1203,7 +1170,7 @@ export function MobileStage({
   const music = cur.music;
   /* The same measured fit the desk uses, in a box two lines tall: a long name is set smaller rather
      than cut off at an ellipsis, and the transport below it does not move from track to track. */
-  const fit = useFitText(mainTitle(cur.title), { max: 38, min: 17 });
+  const fit = useFitText(mainTitle(cur.title), { max: 27, min: 17 });
 
   /* The label that is leaving, kept whole — see the head below and `useLeaving`. */
   const npId = `${currentMusicId ?? 'none'}:${cur.title}`;
@@ -1288,12 +1255,6 @@ export function MobileStage({
     settle();
   };
 
-  /*
-   * A live source has nothing to shuffle or repeat, so the outer places beside the controls are free:
-   * the signal and LIVE stand there as the legends of a machine do, and the line they had is height
-   * for the sleeve. The heart stands at the end of the names then.
-   */
-  const flanked = cur.hasTrack && cur.isLive && !cur.can.shuffle && !cur.can.repeat;
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
 
   const ownLevel = useVolumeControl(cur.zone);
@@ -1309,7 +1270,7 @@ export function MobileStage({
   );
 
   return (
-    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-flanked={flanked || undefined} data-changer={changer ? '' : undefined}>
+    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined}>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
@@ -1445,12 +1406,11 @@ export function MobileStage({
               />
             )}
           </span>
-          {cur.hasTrack && <Favourite cur={cur} />}
-          {/* What is on the line and that it is live: at the end of the names, where the line is free. */}
-          {cur.hasTrack && !flanked && (
+          {/* At the end of the names, on the artist's line: that it is live, and the heart. */}
+          {cur.hasTrack && (
             <span className="cx-np-side">
               {cur.isLive && <Live />}
-              {!cur.outside && <WireLegend cur={cur} onSignal={onSignal} />}
+              <Favourite cur={cur} />
             </span>
           )}
         </div>
@@ -1480,7 +1440,7 @@ export function MobileStage({
           </div>
         )}
 
-        <Transport cur={cur} size="phone" flanks={flanked ? { left: !cur.outside && <WireLegend cur={cur} onSignal={onSignal} />, right: <Live /> } : undefined} />
+        <Transport cur={cur} size="phone" />
 
         <PhoneVolume control={level} together={together} onOpenRooms={onOpenRooms} />
       </div>

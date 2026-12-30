@@ -2467,7 +2467,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-np[data-changer] .cx-np-meta .cx-np-titles {
-  min-height: 82px;
+  min-height: 72px;
 }
 
 .cx-np[data-changer] .cx-np-meta :is(.cx-np-titlebox, .cx-np-tags, .cx-np-ghost) {
@@ -2476,6 +2476,9 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-np[data-changer] .cx-np-meta .cx-np-album {
   margin-block: -1px -5px;
+}
+
+.cx-np[data-changer] .cx-np-meta :is(.cx-np-artist, .cx-np-album) {
   font-size: 17px;
 }
 
@@ -6378,17 +6381,17 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-np-titlebox {
   display: block;
-  height: 44px;
+  height: 34px;
 }
 
 .cx-root .cx-np-title {
   display: block;
   height: 100%;
   overflow: hidden;
-  font-size: 36px;
+  font-size: 27px;
   font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.16;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   color: var(--t1);
 }
 
@@ -6416,8 +6419,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-np-artist {
   min-height: 44px;
   margin-block: -1px -5px;
-  font-size: 17px;
-  color: var(--t3);
+  font-size: 20px;
+  color: var(--t2);
 }
 
 .cx-np-album {
@@ -6466,71 +6469,52 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-live {
-  margin-left: 14px;
   font-size: var(--f-10);
   letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t4);
 }
 
-/* The heart at the end of the names, on the line under the title; the names stop short of it. */
+/* LIVE and the heart at the end of the names, on the artist's line, which stops short of them. */
 .cx-np-head {
   position: relative;
 }
 
-.cx-np-head > .cx-fav {
+.cx-np-side {
   position: absolute;
-  top: 41px;
+  top: 33px;
   right: -13px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.cx-np-side .cx-fav {
   width: 44px;
   height: 44px;
 }
 
-/* With a legend under the heart, both hang from the foot of the names: the artist's line and the album's. */
-.cx-np:not([data-flanked]) .cx-np-titles {
-  min-height: 118px;
+/* Without a heart LIVE stands on the page's edge itself. */
+.cx-np-side .cx-np-live:last-child {
+  margin-right: 13px;
 }
 
-.cx-np:not([data-flanked]) .cx-np-head > .cx-fav {
-  top: auto;
-  bottom: 35px;
-  z-index: 1;
+.cx-np-titles {
+  min-height: 98px;
 }
 
-.cx-np:not([data-flanked]) .cx-np-artist {
+.cx-np-head:has(.cx-np-side > *) .cx-np-artist {
   max-width: calc(100% - 44px);
 }
 
-.cx-np:not([data-flanked]) .cx-np-album {
-  max-width: calc(100% - 118px);
+.cx-np-head:has(.cx-np-live) .cx-np-artist {
+  max-width: calc(100% - 84px);
 }
 
-.cx-np-side {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 44px;
+.cx-np[data-changer] .cx-np-meta :is(.cx-np-titles, .cx-np-ghost) {
+  grid-template-columns: fit-content(50%) minmax(0, 1fr) 72px;
 }
 
-.cx-root .cx-np-side .cx-np-legend {
-  align-items: flex-end;
-}
-
-.cx-np[data-flanked] :is(.cx-np-titles, .cx-np-ghost) {
-  min-height: 82px;
-}
-
-.cx-np[data-flanked] :is(.cx-np-artist, .cx-np-album) {
-  max-width: calc(100% - 44px);
-}
-
-.cx-np[data-flanked][data-changer] :is(.cx-np-titles, .cx-np-ghost) {
-  grid-template-columns: fit-content(55%) minmax(0, 1fr) 24px;
-}
-
-.cx-np[data-flanked][data-changer] :is(.cx-np-artist, .cx-np-album) {
+.cx-np[data-changer] .cx-np-head :is(.cx-np-artist, .cx-np-album) {
   max-width: 100%;
 }
 
@@ -6539,40 +6523,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
     display: block;
     line-height: 44px;
   }
-}
-
-/* The legends beside the controls, at the page's own edges. */
-.cx-tr-flank {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  height: 56px;
-  padding: 0 8px;
-}
-
-.cx-tr-flank[data-place='5'] {
-  justify-content: flex-end;
-}
-
-.cx-root .cx-np-legend {
-  flex: none;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 5px;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.cx-np-legend > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cx-tr-flank .cx-np-live {
-  margin: 0;
 }
 
 /* Five places, and each control keeps its own: one the room cannot use is left out (`cur.can`), and
@@ -11129,9 +11079,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 }
 
-/* No room for the word beside the controls: the green lamp says it. */
+/* The narrowest phone: who plays keeps the line, and through what gives way. */
 @media (max-width: 370px) {
-  .cx-np-legend > span + span {
+  .cx-np[data-changer] .cx-np-meta .cx-outside-line {
     display: none;
   }
 }
