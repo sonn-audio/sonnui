@@ -9913,21 +9913,21 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 /* --- the house sleeve ------------------------------------------------------------------------
  *
  * Everything that is a sleeve wears the house's own until a picture is set on it. It was an
- * empty dark square: a room playing the games console stood on Home as a hole in the row. A room
- * with nothing on has no sleeve at all, only the mark, faint.
+ * empty dark square: a room playing the games console stood on Home as a hole in the row.
  *
  * Not the room keys on the desk (`.cx-rk-cov`): a key without a picture says what the room is
  * with a glyph of its own, and two marks in 40px is one too many.
  */
 
-.cx-root .cx-cover:where(:not(.cx-cover-empty)),
+.cx-root .cx-cover,
 .cx-root .cx-tile-cov,
 .cx-root .cx-tthumb,
 .cx-root .cx-detail-cover,
 .cx-root .cx-qcov,
 .cx-root .cx-qnow-cov,
 .cx-root .cx-upnext-art,
-.cx-root .cx-pbar-cov:where(:not([data-empty])),
+.cx-root .cx-pbar-cov,
+.cx-root .cx-np-cover-empty,
 .cx-root .cx-np-cover-art,
 .cx-root .cx-mini-cov,
 .cx-root .cx-home-room:not([data-quiet]) .cx-home-room-cov:not(.cx-home-room-own),
