@@ -125,12 +125,19 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
     }
     onDone();
   };
+  /* A record goes on turning when nobody listens, and is put on by hand. */
+  const unheard = !playing && input.signal === true;
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
 
   return (
     <Piece
       playing={playing}
-      label={[t(`browse.sources.kinds.${kind}`), playing ? t('browse.sources.nowIn', { rooms: rooms.map((room) => room.name).join(' + ') }) : ''].filter(Boolean).join(' · ')}
+      sounds={unheard || (playing && input.signal !== false)}
+      label={
+        unheard
+          ? t('browse.sources.unheard')
+          : [t(`browse.sources.kinds.${kind}`), playing ? t('browse.sources.nowIn', { rooms: rooms.map((room) => room.name).join(' + ') }) : ''].filter(Boolean).join(' · ')
+      }
       name={input.name}
       line={
         song
@@ -156,6 +163,7 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
  */
 export function Piece({
   playing = false,
+  sounds = playing,
   label,
   name,
   line,
@@ -168,6 +176,8 @@ export function Piece({
   onPress,
 }: {
   playing?: boolean;
+  /** There is sound on it, whether a room plays it or not. */
+  sounds?: boolean;
   label: string;
   name: string;
   line: string;
@@ -195,7 +205,7 @@ export function Piece({
         </span>
         <span className="cx-wired-words">
           <span className="cx-wired-lbl mono">
-            {playing && <Bars />}
+            {sounds && <Bars />}
             {label}
           </span>
           <span className="disp cx-wired-name">{name}</span>

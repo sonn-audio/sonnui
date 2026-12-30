@@ -38,6 +38,7 @@ export class ZoneStore {
   private readonly listeners = new Set<ZoneStoreListener>();
   private readonly collectionListeners = new Set<CollectionListener>();
   private readonly catalogueListeners = new Set<() => void>();
+  private readonly inputListeners = new Set<() => void>();
 
   /** The current zones, ordered by id so the UI never reshuffles on an update. */
   get snapshot(): ApiZoneState[] {
@@ -77,6 +78,14 @@ export class ZoneStore {
     };
   }
 
+  /** Notified when something began to sound on an input or it went quiet, and after a connection was lost. */
+  subscribeInputs(listener: () => void): () => void {
+    this.inputListeners.add(listener);
+    return () => {
+      this.inputListeners.delete(listener);
+    };
+  }
+
   /**
    * Applies one event.
    *
@@ -91,6 +100,7 @@ export class ZoneStore {
         const { zones } = event as { zones: ApiZoneState[] };
         this.zones = new Map(zones.map((zone) => [zone.id, zone]));
         this.publish();
+        this.inputListeners.forEach((listener) => listener());
         return;
       }
       case 'zone.changed': {
@@ -110,6 +120,10 @@ export class ZoneStore {
         // full zone.changed instead.
         this.zones.set(id, { ...current, position });
         this.publish();
+        return;
+      }
+      case 'inputs.changed': {
+        this.inputListeners.forEach((listener) => listener());
         return;
       }
       case 'collection.changed': {

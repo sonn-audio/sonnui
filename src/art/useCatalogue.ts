@@ -209,11 +209,12 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
   }, [api, revision]);
 
   useEffect(() => {
-    void api
-      .getInputs()
-      .then(setInputs)
-      .catch(() => setInputs([]));
-  }, [api]);
+    const read = (): void => {
+      void api.getInputs().then(setInputs, () => undefined);
+    };
+    read();
+    return store.subscribeInputs(read);
+  }, [api, store]);
 
   /* One answer of the discover page, kept if it would draw another page than the one held. */
   const keepFront = useCallback(

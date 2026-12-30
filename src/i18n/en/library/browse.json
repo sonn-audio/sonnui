@@ -89,6 +89,7 @@
       "line-in": "line-in"
     },
     "nowIn": "playing in {rooms}",
+    "unheard": "playing unheard",
     "open": "open",
     "controllable": "pause and skip work",
     "uncontrollable": "plays whenever it is on",
