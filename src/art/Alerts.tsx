@@ -9,7 +9,7 @@
  * A voice is a few fields that only work together, so it is changed as a whole and saved with its
  * button; a sound is a file, done the moment it is chosen.
  */
-import { PauseGlyph, PlayGlyph } from '@/art/glyphs';
+import { ControlGlyph } from '@/art/glyphs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AlertSound, VoiceConfig, VoiceFormat } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
@@ -433,7 +433,7 @@ function Sounds({ open }: { open: boolean }) {
               disabled={busy !== null}
               aria-label={t(playing === sound.filename ? 'alerts.alertSounds.stopName' : 'alerts.alertSounds.playName', { name: soundName(sound.id) })}
             >
-              {playing === sound.filename ? <PauseGlyph size={15} /> : <PlayGlyph size={15} />}
+              <ControlGlyph kind={playing === sound.filename ? 'pause' : 'play'} />
             </button>
           }
           name={soundName(sound.id)}

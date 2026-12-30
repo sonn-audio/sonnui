@@ -17,7 +17,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ContentItem, DiscoverShelf } from '@/api/content';
 import { DAY, Tile, Waiting } from '@/art/Browse';
 import { itemCoverCss } from '@/art/cover';
-import { PlayGlyph } from '@/art/glyphs';
+import { ControlGlyph } from '@/art/glyphs';
 import { useItemMenu } from '@/art/ItemMenu';
 import { Motion } from '@/art/Motion';
 import { sourceMark } from '@/art/setup/SourcesSetup';
@@ -139,10 +139,10 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
         </button>
         <span className="cx-disc-lead-who">{whoOf(item, form)}</span>
         <span className="cx-disc-lead-acts">
-          {/* The record page's play, the bar's ring: one figure for play wherever a record is put forward. */}
+          {/* The record page's play, which is the bar's: one figure for play wherever a record is put forward. */}
           {item.playable && (
             <button type="button" className="cx-play-btn" aria-label={t('discover.play')} title={t('discover.play')} onClick={() => onPlay(item)}>
-              <PlayGlyph size={16} />
+              <ControlGlyph kind="play" />
             </button>
           )}
           {item.browsable && (

@@ -9,7 +9,7 @@
  * by their picture.
  */
 import { zoneSleeveCss } from '@/art/cover';
-import { PauseGlyph } from '@/art/glyphs';
+import { ControlGlyph } from '@/art/glyphs';
 import { greeting, partOfDay } from '@/art/Stage';
 import { UnheardLines } from '@/art/Unheard';
 import { houseTally, isLit, lengthOf, type HouseRoom } from '@/art/useCur';
@@ -114,7 +114,7 @@ function Playing({ together, currentId, onOpen }: { together: HouseRoom[]; curre
         </span>
       </button>
       <button type="button" className="cx-hplay-pause" aria-label={t('stage.transport.pause')} onClick={() => void api.pause(music.id)}>
-        <PauseGlyph size={18} />
+        <ControlGlyph kind="pause" />
       </button>
       {lengthOf(music) > 0 && (
         <span className="cx-hplay-prog" aria-hidden="true">

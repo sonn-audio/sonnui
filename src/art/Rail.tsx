@@ -15,7 +15,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { itemCoverCss } from '@/art/cover';
-import { Bars, CloseGlyph, EmptyArtGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
+import { Bars, CloseGlyph, ControlGlyph, EmptyArtGlyph, GripGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
 import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
 import { called, type Dial } from '@/art/stations';
@@ -432,7 +432,7 @@ export function RoomSheet({
             {cur.artist && <span className="cx-qnow-sub">{cur.artist}</span>}
           </span>
           <button type="button" className="cx-qnow-ring" aria-label={cur.isPlaying ? t('rail.pause') : t('rail.play')} onClick={toggle}>
-            {cur.isPlaying ? <PauseGlyph size={18} /> : <PlayGlyph size={19} />}
+            <ControlGlyph kind={cur.isPlaying ? 'pause' : 'play'} />
           </button>
           {cur.showBar && (
             <span className="cx-qnow-bar">

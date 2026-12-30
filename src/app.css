@@ -957,25 +957,20 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   display: none;
 }
 
-/* A sound's own play, where a sleeve would stand: the player's round button, small. */
+/* A sound's own play, where a sleeve would stand: the player's own figure, small. */
 .cx-root .cx-sx-play {
   display: grid;
   flex: none;
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  color: var(--t2);
-  box-shadow: inset 0 0 0 1px var(--t7);
+  color: var(--t3);
   cursor: pointer;
-  transition:
-    color 0.18s,
-    box-shadow 0.18s;
+  transition: color 0.18s;
 }
 
 .cx-root .cx-sx-play:hover:not(:disabled) {
   color: var(--t1);
-  box-shadow: inset 0 0 0 1px var(--t4);
 }
 
 /*
@@ -1702,8 +1697,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 /*
  * The catalogue's actions were 40px capsules with 0.22em tracking; the bar's room and lamp are 30px chips
  * with 0.16em. Side by side on one screen they were two generations of the same idea, so the pane takes
- * the bar's. Play is the one ring — the one action here with a consequence, the same figure as
- * the bar's play ring.
+ * the bar's. Play is the bar's own figure, the one that is lit.
  */
 .cx-root .cx-play-btn,
 .cx-root .cx-shuffle-btn,
@@ -1723,25 +1717,25 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t1);
 }
 
-/* Play is no capsule: it mirrors the bar's play, the same ring, filled only under the pointer. */
+/* Play is no capsule: it is the bar's play, the same line at the same size. The figure, not the box
+   the hand has around it, begins on the margin of the name above. */
 .cx-root .cx-play-btn {
   justify-content: center;
   width: 44px;
   height: 44px;
+  margin-left: -14px;
   padding: 0;
   border-color: transparent;
-  border-radius: 50%;
   background: none;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
   color: var(--t1);
 }
 
-/* A triangle's weight sits left of its box; it goes right by a hair to look centred. */
-.cx-root .cx-play-btn svg {
-  translate: 1.5px 0;
+.cx-root :is(.cx-play-btn, .cx-hplay-pause, .cx-mini-play, .cx-qnow-ring) .cx-control {
+  width: 32px;
+  height: 32px;
 }
 
-/* The figures beside it: bare glyphs, as in the bar, where only play wears a ring. The play's
+/* The figures beside it: bare glyphs, as in the bar. The play's
    height for the hand, nothing drawn around them. */
 .cx-root .cx-shuffle-btn[data-round] {
   justify-content: center;
@@ -1759,8 +1753,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-root .cx-play-btn:hover {
-  background: #fff;
-  color: #0b0b0d;
+  border-color: transparent;
+  color: #fff;
 }
 
 /* --- one head for every view: the name small in the display face, the search beside it --- */
@@ -4047,14 +4041,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   width: auto;
   padding: 0;
   border: 0;
-}
-
-.cx-unheard .cx-hplay-pause {
-  transition: box-shadow 0.18s;
-}
-
-.cx-unheard:hover .cx-hplay-pause {
-  box-shadow: inset 0 0 0 1px var(--t1);
 }
 
 .cx-home-head-far > .cx-unheard ~ * {
@@ -8019,13 +8005,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-.cx-mini-play svg {
-  box-sizing: content-box;
-  padding: 10px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
-}
-
 .cx-root:has(.cx-mini) .cx-body {
   padding-bottom: calc(var(--nav-h) + var(--mini-h));
 }
@@ -8144,8 +8123,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
   color: var(--t1);
 }
 
@@ -11585,7 +11562,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-wired-put {
   display: inline-flex;
   align-items: center;
-  gap: 16px;
+  min-height: 32px;
+  gap: 14px;
   margin-top: 22px;
   font-size: var(--f-10);
   letter-spacing: calc(0.2em * var(--engrave));
@@ -11594,27 +11572,53 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   transition: color 0.18s;
 }
 
-.cx-wired-ring {
+/* The figure in the bar's line, begun where the name above it begins. */
+.cx-wired-fig {
   display: grid;
   flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+  place-items: center start;
+  min-width: 24px;
+  height: 32px;
   color: var(--t1);
-  transition:
-    background 0.18s,
-    color 0.18s;
+}
+
+.cx-root .cx-hplay-pause svg:not(.cx-control) {
+  width: 24px;
+  height: 24px;
+}
+
+.cx-hplay-pause path {
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.cx-root .cx-wired-fig svg {
+  width: 24px;
+  height: 24px;
+  margin-left: -2px;
+  overflow: visible;
+}
+
+.cx-root .cx-wired-fig .cx-control {
+  width: 32px;
+  height: 32px;
+  margin: 0 -4px 0 -9px;
+}
+
+.cx-wired-fig path {
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* What leads on has no figure: its words begin on the margin, the arrow after them. */
+.cx-root .cx-wired-put > svg {
+  width: 12px;
+  height: 12px;
+  margin-left: -4px;
 }
 
 .cx-wired-go:hover .cx-wired-put {
   color: var(--t1);
-}
-
-.cx-wired-go:hover .cx-wired-ring {
-  background: var(--t1);
-  color: var(--cx-bg);
 }
 
 /*
@@ -11977,10 +11981,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     height: 56px;
   }
 
-  .cx-mini-play svg {
-    padding: 13px;
-  }
-
   /* The player: what a thumb looks for without looking. */
   .cx-np-prog .cx-bar {
     height: 44px;
@@ -12007,9 +12007,14 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-root .cx-detail .cx-play-btn {
     width: 56px;
     height: 56px;
+    margin-left: -20px;
   }
 
-  .cx-root .cx-detail .cx-play-btn svg,
+  .cx-root .cx-detail .cx-play-btn .cx-control {
+    width: 38px;
+    height: 38px;
+  }
+
   .cx-root .cx-detail .cx-shuffle-btn svg {
     width: 22px;
     height: 22px;

@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import type { ContentItem } from '@/api/content';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { largeItemCoverCss, zoneSleeveCss } from '@/art/cover';
-import { Bars, ChangerGlyph, ForwardGlyph, PlayGlyph, SpeakerGlyph } from '@/art/glyphs';
+import { Bars, ChangerGlyph, ControlGlyph, ForwardGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { isUnheard } from '@/art/Unheard';
 import { RecordEdge, RecordShelf } from '@/art/Records';
 import { useT } from '@/i18n';
@@ -168,7 +168,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
       here={here}
       disabled={!zone}
       go={here || !zone ? undefined : waits ? t('browse.sources.chooseDisc') : t('house.listenIn', { room: zone.name })}
-      goes={waits ? <ForwardGlyph size={15} /> : <SpeakerGlyph size={17} waves />}
+      goes={waits ? null : <SpeakerGlyph size={24} waves />}
       onPress={put}
     >
       {records.length > 0 && (
@@ -198,7 +198,7 @@ export function Piece({
   here = false,
   disabled = false,
   go,
-  goes = <PlayGlyph size={15} />,
+  goes = <ControlGlyph kind="play" />,
   onPress,
   children,
 }: {
@@ -222,7 +222,7 @@ export function Piece({
   disabled?: boolean;
   /** What a press does, when that is something else than to play it in the room. */
   go?: string | undefined;
-  /** Its figure, in the ring. */
+  /** Its figure, before the words; without one the press only leads on, and the arrow stands after them. */
   goes?: React.ReactNode;
   onPress: () => void;
   /** What stands past it on the same line. */
@@ -251,10 +251,13 @@ export function Piece({
           {line && <span className="cx-wired-song">{line}</span>}
           {room && (
             <span className="cx-wired-put mono">
-              <i className="cx-wired-ring" aria-hidden="true">
-                {here ? <ForwardGlyph size={15} /> : goes}
-              </i>
+              {!here && goes && (
+                <i className="cx-wired-fig" aria-hidden="true">
+                  {goes}
+                </i>
+              )}
               {go ?? (here ? t('browse.sources.open') : t('browse.sources.playIn', { room }))}
+              {(here || !goes) && <ForwardGlyph size={12} />}
             </span>
           )}
         </span>

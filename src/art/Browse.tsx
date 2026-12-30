@@ -58,8 +58,8 @@ import {
   ChevronGlyph,
   EmptyArtGlyph,
   ForwardGlyph,
-  PauseGlyph,
   PlayGlyph,
+  ControlGlyph,
   GripGlyph,
   QueueGlyph,
   SearchGlyph,
@@ -293,7 +293,7 @@ export function Billboard({
         <span className="cx-bill-actions">
           {item.playable && (
             <button type="button" className="cx-play-btn" aria-label={t('browse.play')} title={t('browse.play')} onClick={onPlay}>
-              <PlayGlyph size={16} />
+              <ControlGlyph kind="play" />
             </button>
           )}
           {item.browsable && (
@@ -828,7 +828,7 @@ function Actions({
   return (
     <div className="cx-browse-actions">
       <button type="button" className="cx-play-btn" aria-label={t('browse.play')} title={t('browse.play')} onClick={() => onPlay(container)}>
-        <PlayGlyph size={16} />
+        <ControlGlyph kind="play" />
       </button>
       {/* The other two are the bar's figures, bare and without words: quieter than the one that
           plays, with the name of what they do on the pointer. */}
@@ -2239,7 +2239,7 @@ export function MiniBar({ cur, onOpen }: { cur: Cur; onOpen: () => void }) {
         aria-label={cur.isPlaying ? t('browse.pause') : t('browse.play')}
         onClick={() => void (cur.isPlaying ? api.pause(music.id) : api.play(music.id))}
       >
-        {cur.isPlaying ? <PauseGlyph size={15} /> : <PlayGlyph size={15} />}
+        <ControlGlyph kind={cur.isPlaying ? 'pause' : 'play'} />
       </button>
     </div>
   );
