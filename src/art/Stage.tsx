@@ -39,10 +39,10 @@ import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
 import {
+  ForwardGlyph,
   AddRoomGlyph,
   ChevronGlyph,
   QueueGlyph,
-  ForwardGlyph,
   HeartGlyph,
   PlayGlyph,
   ControlGlyph,
@@ -53,6 +53,7 @@ import {
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle, splitTitle } from '@/lib/title';
 import { isStill, turntableOf, type Cur } from '@/art/useCur';
+import { called, type Dial } from '@/art/stations';
 import type { ContentItem } from '@/api/content';
 
 /** Greeting by hour — the welcome screen's line, reused as the stage's eyebrow. */
@@ -543,7 +544,7 @@ export function Stage({
   onOpenOrigin,
   spread = true,
   upNextRows = 3,
-  live,
+  dial,
   lately,
   kept,
   onEditKept,
@@ -568,15 +569,10 @@ export function Stage({
    */
   lately?: { key: string; title: string; artist: string; cover: string | undefined; play: () => void }[] | undefined;
   /**
-   * What a station has instead of a running order: the radio service's own shelves. Drawn in the
-   * foot where the queue would be. See `ArtApp` for where it comes from.
+   * What a station has instead of a running order: the stations beside it, in the foot where the
+   * queue would be. See `useDialStations`.
    */
-  live?:
-    | {
-        doors: ContentItem[];
-        onOpen: (item: ContentItem) => void;
-      }
-    | undefined;
+  dial?: Dial | undefined;
   /**
    * What this room was told to keep: its favourites, as one of the lists under the record. They are
    * the room's, so they stand on the room's page and not on Home, which is the house's. A station
@@ -707,7 +703,7 @@ export function Stage({
   const hasEarlier = !(cur.hasTrack && cur.isLive) && ((lately !== undefined && lately.length > laterFrom) || earlier?.held === true);
   const hasKept = !spread && kept !== undefined && kept.length > 0;
   /* Only a station has a dial around it: a line-in is as live, and has none. */
-  const hasRadio = cur.hasTrack && cur.isLive && music?.source?.kind === 'radio' && live !== undefined && live.doors.length > 0;
+  const hasRadio = cur.hasTrack && cur.isLive && dial !== undefined;
   const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
   /* A disc and a record have their own running order; the queue, the dial and the favourites have nothing to do with it. */
   const lists: FootList[] = changer
@@ -929,7 +925,8 @@ export function Stage({
            */}
           <span className="mono cx-eyebrow">
             {cur.name || greeting()}
-            {cur.hasTrack && cur.source && <i className="cx-eyebrow-src">{cur.source}</i>}
+            {/* A station stands under it with its logo, or is the title itself. */}
+            {cur.hasTrack && cur.source && music?.source?.kind !== 'radio' && <i className="cx-eyebrow-src">{cur.source}</i>}
             {/*
              * The one measurement this face carries, and it is a door.
              *
@@ -1103,6 +1100,11 @@ export function Stage({
                       {t('stage.foot.all')}
                     </button>
                   )}
+                  {footShown === 'radio' && dial && (
+                    <button type="button" className="cx-qsec-act mono" onClick={dial.onAll}>
+                      {t('stage.foot.all')}
+                    </button>
+                  )}
                   {footShown === 'earlier' && earlier && <EarlierAside held={earlier.held} onClear={earlier.clear} onUndo={earlier.undo} />}
                   {footShown === 'kept' && onEditKept && (
                     <button type="button" className="cx-qsec-act mono" onClick={onEditKept}>
@@ -1118,13 +1120,10 @@ export function Stage({
                   <RecordRows records={records} onOpen={onOpenOrigin} />
                 ) : footShown === 'changer' && changer ? (
                   <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} onPoint={setPointed} />
-                ) : footShown === 'radio' && live ? (
-                  <div className="cx-onradio-doors cx-list-turn" key="radio">
-                    {live.doors.map((door) => (
-                      <button type="button" className="cx-onradio-door" key={door.id} onClick={() => live.onOpen(door)}>
-                        <span className="cx-onradio-name">{door.name}</span>
-                        <ForwardGlyph size={11} />
-                      </button>
+                ) : footShown === 'radio' && dial ? (
+                  <div className="cx-dial cx-list-turn" key="radio">
+                    {dial.stations.map((station) => (
+                      <StationKey key={station.id} station={station} dial={dial} />
                     ))}
                   </div>
                 ) : (
@@ -1184,6 +1183,7 @@ export function MobileStage({
   cur,
   discs,
   artKey,
+  dial,
   currentMusicId,
   onOpenRooms,
   onOpenQueue,
@@ -1197,6 +1197,8 @@ export function MobileStage({
   /** What is known to be in the changer that plays. */
   discs: ApiDisc[];
   artKey: string;
+  /** The stations beside the one that is on. */
+  dial: Dial | undefined;
   currentMusicId: number | null;
   onOpenRooms: () => void;
   /** Raised by swiping up on the canvas, and by the row along the bottom. */
@@ -1511,7 +1513,7 @@ export function MobileStage({
                 {cur.via}
               </span>
             )}
-            {cur.station && <OnStation station={cur.station} />}
+            {cur.station && !dial && <OnStation station={cur.station} />}
             {npAlbum && (
               <Origin
                 className="cx-np-album cx-in cx-in-3"
@@ -1532,6 +1534,19 @@ export function MobileStage({
             </span>
           )}
         </div>
+
+        {/* The station first, then the others beside it, pushed along with the thumb. */}
+        {dial && (
+          <div className="cx-np-dial">
+            {cur.station && <OnStation key={cur.station.name} station={cur.station} />}
+            {[
+              ...dial.stations.filter((station) => !cur.station && station.id === dial.on),
+              ...dial.stations.filter((station) => station.id !== dial.on),
+            ].map((station) => (
+              <StationKey key={station.id} station={station} dial={dial} />
+            ))}
+          </div>
+        )}
 
         {cur.error && <p className="cx-error">{cur.error}</p>}
 
@@ -1592,5 +1607,25 @@ function OnStation({ station }: { station: NonNullable<Cur['station']> }) {
       {station.logoUrl && <span className="cx-onair-logo" style={{ backgroundImage: itemCoverCss(station.logoUrl) }} aria-hidden="true" />}
       <span className="cx-onair-name">{station.name}</span>
     </span>
+  );
+}
+
+/** One station on the dial: its logo, lit while it is on. A press goes there. */
+function StationKey({ station, dial }: { station: ContentItem; dial: Dial }) {
+  const t = useT();
+  const on = station.id === dial.on;
+  return (
+    <button
+      type="button"
+      className="cx-dial-key"
+      data-on={on || undefined}
+      aria-pressed={on}
+      aria-label={t('browse.playItem', { name: station.name })}
+      title={called(station.name)}
+      style={{ backgroundImage: itemCoverCss(station.coverUrl) }}
+      onClick={() => !on && dial.onPlay(station)}
+    >
+      {!station.coverUrl && <span>{called(station.name)}</span>}
+    </button>
   );
 }

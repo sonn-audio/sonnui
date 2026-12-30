@@ -7300,53 +7300,82 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* --- a station has no running order; it has the dial ------------------------------------- */
 
-.cx-onradio {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+/* The stations beside the one that is on: logos in the order the house keeps them, the one on lit. */
+.cx-dial {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  /* Two lines of them; the rest is on the page of the radio. */
+  grid-template-rows: auto auto;
+  grid-auto-rows: 0;
+  gap: 0 12px;
+  margin: 4px -1px 0;
+  padding: 1px;
+  overflow: hidden;
 }
 
-.cx-onradio-doors {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 18px;
-}
-
-.cx-onradio-door {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--hair);
-  font-size: var(--f-14);
-  text-align: left;
-  color: var(--t3);
-  transition: color 0.18s;
-}
-
-.cx-onradio-door svg {
-  flex: none;
-  color: var(--t7);
-  transition: color 0.18s, translate 0.18s;
-}
-
-.cx-onradio-door:hover,
-.cx-onradio-door:focus-visible {
-  color: var(--t1);
-}
-
-.cx-onradio-door:hover svg,
-.cx-onradio-door:focus-visible svg {
-  color: var(--t1);
-  translate: 2px 0;
-}
-
-.cx-onradio-name {
+.cx-dial-key {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: 3px;
+  background: var(--cx-cover) center / cover;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  font-size: var(--f-11);
+  color: var(--t3);
+  opacity: 0.62;
+  transition: opacity 0.2s, box-shadow 0.2s;
+}
+
+.cx-dial .cx-dial-key {
+  margin-bottom: 12px;
+}
+
+.cx-dial-key:is(:hover, :focus-visible, [data-on]) {
+  opacity: 1;
+}
+
+.cx-dial-key[data-on] {
+  box-shadow: 0 0 0 1px var(--t1);
+}
+
+/* On the phone one line, from the station that is on to the edge of the glass. */
+.cx-np-dial {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px calc(-1 * var(--np-gutter, 22px)) 0 -1px;
+  padding: 1px var(--np-gutter, 22px) 1px 1px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+/* Nothing of it comes off the sleeve, which keeps the width of the words. */
+.cx-np-meta:has(.cx-np-dial) {
+  padding-top: 18px;
+}
+
+.cx-np-dial .cx-onair {
+  flex: none;
+  max-width: 60%;
+  margin: 0 10px 0 0;
+}
+
+.cx-np-dial .cx-onair .cx-onair-logo {
+  width: 44px;
+  height: 44px;
+}
+
+.cx-np-dial::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-np-dial .cx-dial-key {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: var(--f-11);
 }
 
 /*

@@ -11,7 +11,7 @@
   "foot": {
     "next": "up next",
     "nextCount": "up next · {count}",
-    "radio": "on radio",
+    "radio": "stations",
     "disc": "on this cd",
     "discCount": "on this cd · {count}",
     "changer": "cds in changer",

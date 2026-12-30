@@ -29,6 +29,7 @@ import { sceneable, useScenes } from '@/state/useScenes';
 import { useWakeLock } from '@/state/useWakeLock';
 import { Mark } from '@/components/Mark';
 import { Stage, MobileStage } from '@/art/Stage';
+import { useDialStations, type Dial } from '@/art/stations';
 import { Signal } from '@/art/Signal';
 import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
@@ -557,24 +558,8 @@ export function ArtApp() {
     [],
   );
 
-  /*
-   * The dial, for a room on a station.
-   *
-   * The radio service's own shelves (Radio Paradise, the TuneIn presets, custom streams) are read once,
-   * the first time a room is heard playing live, and the room's favourites are sifted for stations —
-   * the contract has no kind on a favourite, so a station is known by the shape of its id.
-   */
-  const radio = services.find((service) => service.id === 'radio');
-  const [radioDoors, setRadioDoors] = useState<ContentItem[]>([]);
-  useEffect(() => {
-    if (!cur.isLive || !radio || radioDoors.length > 0 || !content.available) {
-      return;
-    }
-    void content
-      .browse(radio.rootId)
-      .then((listing) => setRadioDoors(listing.items.filter((item) => item.browsable)))
-      .catch(() => undefined);
-  }, [cur.isLive, radio, radioDoors.length, content]);
+  /* The dial, for a room on a station: the others beside it, read the first time a room plays the radio. */
+  const dialStations = useDialStations(services.find((service) => service.id === 'radio')?.rootId, cur.hasTrack ? music?.source : null);
   const goHome = (): void => setView({ kind: 'home' });
   /*
    * The record on a desk: opened from the bar, and closed back to the place it stands over.
@@ -650,6 +635,11 @@ export function ArtApp() {
       openBrowse(tab ? { tab } : {});
     }
   };
+
+  const dial: Dial | undefined =
+    music && dialStations.stations.length > 0
+      ? { ...dialStations, onPlay: (station) => void api.play(music.id, station.id), onAll: () => goFront('radio') }
+      : undefined;
 
   /*
    * Search: the question at the head of Music, asked from anywhere by the glass in the top line or
@@ -943,14 +933,7 @@ export function ArtApp() {
                                 cover: itemCoverCss(item.coverUrl),
                                 play: () => zone && void api.play(zone.id, item.source),
                               }))}
-                            live={
-                              cur.isLive
-                                ? {
-                                    doors: radioDoors,
-                                    onOpen: (item) => setView({ kind: 'browse', node: { id: item.id, label: item.name } }),
-                                  }
-                                : undefined
-                            }
+                            dial={dial}
                             kept={kept.shown.slice(0, 12).map((item) => ({
                               key: String(item.id),
                               title: item.name,
@@ -1199,6 +1182,7 @@ export function ArtApp() {
             cur={cur}
             discs={discs}
             artKey={artKey}
+            dial={dial}
             currentMusicId={musicOf(zone, zones)?.id ?? null}
             onOpenRooms={() => setSheet('rooms')}
             onOpenQueue={() => openRoom()}
