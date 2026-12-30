@@ -1236,16 +1236,6 @@ export function ArtApp() {
             <HomeGlyph size={19} />
           </NavTab>
           <NavTab
-            label={t('artApp.nav.music')}
-            on={view.kind === 'browse' && view.node.tab !== 'inputs' && view.node.tab !== 'radio' && !playerOpen}
-            onClick={() => {
-              setPlayerOpen(false);
-              openBrowse();
-            }}
-          >
-            <GridGlyph size={19} />
-          </NavTab>
-          <NavTab
             label={t('artApp.nav.radio')}
             on={view.kind === 'browse' && view.node.tab === 'radio' && !playerOpen}
             onClick={() => {
@@ -1254,6 +1244,16 @@ export function ArtApp() {
             }}
           >
             <RadioGlyph size={19} />
+          </NavTab>
+          <NavTab
+            label={t('artApp.nav.music')}
+            on={view.kind === 'browse' && view.node.tab !== 'inputs' && view.node.tab !== 'radio' && !playerOpen}
+            onClick={() => {
+              setPlayerOpen(false);
+              openBrowse();
+            }}
+          >
+            <GridGlyph size={19} />
           </NavTab>
           <NavTab
             label={t('artApp.nav.inputs')}
@@ -1268,8 +1268,8 @@ export function ArtApp() {
           {/*
            * No queue tab: the queue belongs to the record, one swipe up from the player. No rooms tab
            * either: the room's name at the top of every screen opens the same sheet, and two doors to
-           * one place made the rooms look like two things. Five: where you start, what there is, the
-           * stations, what is wired in, the rest.
+           * one place made the rooms look like two things. Five: where you start, the stations, what
+           * there is, what is wired in, the rest.
            */}
           <NavTab label={t('artApp.nav.more')} on={sheet === 'more'} onClick={() => setSheet('more')} figure={<UpdateFigure />}>
             <MoreGlyph size={19} />
