@@ -6194,11 +6194,12 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   pointer-events: none;
 }
 
+/* With the margin Home and the bar have. */
 .cx-np {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: max(10px, env(safe-area-inset-top)) 28px max(20px, env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom));
 }
 
 /* The head: down, the room, what follows. Three 44px reaches on one line. */
@@ -6577,6 +6578,11 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-np[data-changer] .cx-np-ctl {
   margin-top: 0;
+}
+
+/* The machine needs the height to be as wide as the page. */
+.cx-np[data-changer] .cx-np-ctl button {
+  height: 58px;
 }
 
 @media (max-height: 700px) {
