@@ -177,7 +177,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
   const inFlight = useRef(false);
   const seeking = useRef(0);
 
-  // A page reached by a door that names its tab — "inputs" from the phone's menu — opens there.
+  // A page reached by a door that names its tab — the phone's tab for inputs — opens there.
   useEffect(() => setTab(initial), [initial]);
   // …and in the order it names: "all" under what came in lately is the albums, newest first.
   useEffect(() => {

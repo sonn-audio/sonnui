@@ -7,6 +7,7 @@
   "nav": {
     "home": "",
     "music": "",
+    "inputs": "",
     "more": ""
   },
   "signedIn": "",
@@ -24,8 +25,6 @@
     "shuffleSub": "",
     "repeat": "",
     "repeatSub": "",
-    "inputs": "",
-    "inputsSub": "",
     "signal": "",
     "signalSub": "",
     "server": "",
@@ -47,7 +46,6 @@
     "off": "",
     "quiet": "",
     "addedLately": "",
-    "inputs": "",
     "setScene": "",
     "all": ""
   }

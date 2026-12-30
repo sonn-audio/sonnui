@@ -4,7 +4,7 @@
   "nameMoment": "Name this moment",
   "upNext": "up next",
   "rooms": "rooms",
-  "nav": { "home": "home", "music": "music", "more": "more" },
+  "nav": { "home": "home", "music": "music", "inputs": "inputs", "more": "more" },
   "signedIn": "Signed in",
   "roomsTitle": "Rooms",
   "thisRoom": "This room",
@@ -17,8 +17,6 @@
     "shuffleSub": "play the queue out of order",
     "repeat": "Repeat",
     "repeatSub": "start again at the end",
-    "inputs": "Inputs",
-    "inputsSub": "line-in, turntable, anything wired",
     "signal": "Signal",
     "signalSub": "what happened to the audio on its way here",
     "server": "Server",
@@ -34,7 +32,6 @@
     "off": "off",
     "quiet": "quiet",
     "addedLately": "added lately",
-    "inputs": "inputs",
     "setScene": "set the scene",
     "all": "all ›"
   }

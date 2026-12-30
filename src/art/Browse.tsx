@@ -925,6 +925,10 @@ export function Browse({
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
   const cat = useCatalogue(root.tab, root.sort);
+  /* On a phone what is wired in has a tab of its own along the foot, so it is a page of its own here
+     and no kind of music. */
+  const phone = !search;
+  const wired = phone && root.tab === 'inputs';
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
   const [configuring, setConfiguring] = useState(false);
@@ -1675,9 +1679,11 @@ export function Browse({
             <div className="cx-browse-title-row">
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}
-              {atRoot && !query ? (
+              {wired ? (
+                <h1 className="disp cx-browse-title">{t('catalogue.tabs.inputs')}</h1>
+              ) : atRoot && !query ? (
                 <>
-                  <CatalogueKinds cat={cat} />
+                  <CatalogueKinds cat={cat} music={phone} />
                   <div className="cx-cat-side" ref={setCatSide} />
                 </>
               ) : <h1 className="disp cx-browse-title">{title}</h1>}
@@ -1687,7 +1693,7 @@ export function Browse({
                 <span className="mono cx-browse-count">{listing.total}</span>
               ) : null}
 
-              {!search && (
+              {phone && !wired && (
                 <div className="cx-search">
                   <SearchGlyph size={15} />
                   <input

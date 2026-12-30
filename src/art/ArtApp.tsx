@@ -72,6 +72,7 @@ import {
   ForwardGlyph,
   GridGlyph,
   HomeGlyph,
+  LineInGlyph,
   MoreGlyph,
 } from '@/art/glyphs';
 import type { ContentItem, ContentService } from '@/api/content';
@@ -109,7 +110,7 @@ function useIsPhone(): boolean {
  */
 /**
  * What makes one visit to the catalogue a different visit from another: the place it starts at, and
- * at the front, the kind a door asked for — `inputs` from the phone's menu has to arrive on Inputs
+ * at the front, the kind a door asked for — the phone's tab `inputs` has to arrive on Inputs
  * even when Music was already open three records deep.
  */
 function browseKey(node: BrowseNode): string {
@@ -1013,7 +1014,6 @@ export function ArtApp() {
                   tally={houseTally(rooms)}
                   services={services}
                   onBrowse={openBrowse}
-                  onInputs={() => openBrowse({ tab: 'inputs' })}
                   forNow={putForward.slice(0, 6)}
                   heldRoom={zone?.name}
                   // A quiet house is exactly when a saved moment earns its place: scenes carry
@@ -1262,7 +1262,7 @@ export function ArtApp() {
           </NavTab>
           <NavTab
             label={t('artApp.nav.music')}
-            on={view.kind === 'browse' && !playerOpen}
+            on={view.kind === 'browse' && view.node.tab !== 'inputs' && !playerOpen}
             onClick={() => {
               setPlayerOpen(false);
               openBrowse();
@@ -1270,10 +1270,21 @@ export function ArtApp() {
           >
             <GridGlyph size={19} />
           </NavTab>
+          <NavTab
+            label={t('artApp.nav.inputs')}
+            on={view.kind === 'browse' && view.node.tab === 'inputs' && !playerOpen}
+            onClick={() => {
+              setPlayerOpen(false);
+              openBrowse({ tab: 'inputs' });
+            }}
+          >
+            <LineInGlyph size={19} />
+          </NavTab>
           {/*
            * No queue tab: the queue belongs to the record, one swipe up from the player. No rooms tab
            * either: the room's name at the top of every screen opens the same sheet, and two doors to
-           * one place made the rooms look like two things. Three: where you start, what there is, the rest.
+           * one place made the rooms look like two things. Four: where you start, what there is, what is
+           * wired in, the rest.
            */}
           <NavTab label={t('artApp.nav.more')} on={sheet === 'more'} onClick={() => setSheet('more')} figure={<UpdateFigure />}>
             <MoreGlyph size={19} />
@@ -1408,13 +1419,6 @@ export function ArtApp() {
             </>
           )}
 
-          <button type="button" className="cx-more-row" onClick={() => { setSheet(null); openBrowse({ tab: 'inputs' }); }}>
-            <span className="cx-more-name">{t('artApp.more.inputs')}</span>
-            <span className="cx-more-sub mono">{t('artApp.more.inputsSub')}</span>
-            <span className="cx-more-go">
-              <ForwardGlyph size={15} />
-            </span>
-          </button>
           {/*
            * The reading, on a phone too.
            *
@@ -1604,7 +1608,6 @@ function Welcome({
   tally,
   services,
   onBrowse,
-  onInputs,
   scenes,
   forNow,
   heldRoom,
@@ -1615,7 +1618,6 @@ function Welcome({
   tally: string;
   services: ContentService[];
   onBrowse: (node?: BrowseNode) => void;
-  onInputs: () => void;
   /** Saved moments: a scene brings its own rooms and volumes, so it belongs to the house. */
   scenes: Array<{ key: string; title: string; cover: string; play: () => void }>;
   /** What the house would want to hear now, each with why. */
@@ -1701,9 +1703,6 @@ function Welcome({
             {service.name}
           </button>
         ))}
-        <button type="button" onClick={onInputs}>
-          {t('artApp.welcome.inputs')}
-        </button>
       </div>
 
       {/* Nothing of one room here: what a room keeps and what it played are in that room's sheet
