@@ -18,7 +18,7 @@ import { itemCoverCss } from '@/art/cover';
 import { Bars, CloseGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
 import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
-import type { Cur } from '@/art/useCur';
+import { turntableOf, type Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
 import { SongName } from '@/art/SongName';
 import { mainTitle } from '@/lib/title';
@@ -221,8 +221,9 @@ export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[
     tabs.push('changer');
   }
   // What lies on a turntable, once it was recognized, and what lay on it before.
-  if (cur.hasTrack && cur.music?.source?.record) {
-    if (cur.music.source.record.id) {
+  const turntable = turntableOf(cur);
+  if (turntable) {
+    if (turntable.id) {
       tabs.push('record');
     }
     tabs.push('records');
@@ -249,8 +250,9 @@ export function roomTabFor(cur: Cur): RoomTab {
   if (cur.hasTrack && cur.music?.source?.changer) {
     return 'changer';
   }
-  if (cur.hasTrack && cur.music?.source?.record) {
-    return cur.music.source.record.id ? 'record' : 'records';
+  const turntable = turntableOf(cur);
+  if (turntable) {
+    return turntable.id ? 'record' : 'records';
   }
   return cur.hasTrack && !cur.isLive ? 'next' : 'kept';
 }
@@ -265,11 +267,14 @@ function Tabs({
   tabs,
   at,
   onTab,
+  collection = false,
   children,
 }: {
   tabs: RoomTab[];
   at: RoomTab;
   onTab: (tab: RoomTab) => void;
+  /** Nothing lies on the turntable: its records are all there is. */
+  collection?: boolean | undefined;
   /** What can be done to the list that is showing, at the far end of the line. */
   children?: React.ReactNode;
 }) {
@@ -295,7 +300,7 @@ function Tabs({
     watch.observe(line);
     return () => watch.disconnect();
     /* `t`: in another language the words are another width, so they are measured again. */
-  }, [index, tabs.length, t]);
+  }, [index, tabs.length, collection, t]);
 
   return (
     <div className="cx-qtabs" role="tablist" ref={row}>
@@ -309,7 +314,7 @@ function Tabs({
           data-on={tab === at || undefined}
           onClick={() => onTab(tab)}
         >
-          {t(`rail.tabs.${tab}`)}
+          {t(tab === 'records' && collection ? 'rail.collection' : `rail.tabs.${tab}`)}
         </button>
       ))}
       <span className="cx-qtabs-acts">{children}</span>
@@ -396,7 +401,7 @@ export function RoomSheet({
   const shown = roomTabShown(cur, recents.length > 0 || earlierHeld, tab, discs);
   const disc = discOn(cur, discs);
   const changer = lead.source?.changer;
-  const turntable = cur.hasTrack ? lead.source?.record : undefined;
+  const turntable = turntableOf(cur);
   const records = useRecords(api, turntable ? lead : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
 
@@ -406,7 +411,7 @@ export function RoomSheet({
         <div className="cx-qnow">
           <span className="cx-qnow-cov" style={{ backgroundImage: itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, cur.music, 160) }} />
           <span className="cx-qnow-txt">
-            <span className="cx-qnow-lbl mono">{t('rail.nowPlaying')}</span>
+            {!turntable?.silent && <span className="cx-qnow-lbl mono">{t('rail.nowPlaying')}</span>}
             <span className="cx-qnow-title">{mainTitle(cur.title)}</span>
             {cur.artist && <span className="cx-qnow-sub">{cur.artist}</span>}
           </span>
@@ -421,7 +426,7 @@ export function RoomSheet({
         </div>
       )}
 
-      <Tabs tabs={tabs} at={shown} onTab={onTab}>
+      <Tabs tabs={tabs} at={shown} onTab={onTab} collection={turntable?.silent}>
         {!phone && shown === 'next' && ahead.length > 0 && (
           <>
             <button

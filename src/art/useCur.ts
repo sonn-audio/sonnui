@@ -211,6 +211,19 @@ export function isLit(channel: Channel): boolean {
   return channel.hasTrack && (channel.playing || Boolean(channel.music.track?.coverUrl));
 }
 
+/**
+ * The turntable that is on here, with the record that lies on it. Without a signal that is not known:
+ * the last one was taken off, or it is the other side. Then it is `silent`, and there is only the collection.
+ */
+export function turntableOf(cur: Cur): (NonNullable<NonNullable<ApiZoneState['source']>['record']> & { silent: boolean }) | undefined {
+  const { hasTrack, isPlaying, music } = cur;
+  const on = hasTrack ? music?.source?.record : undefined;
+  if (!on) {
+    return undefined;
+  }
+  return isPlaying || music?.track?.coverUrl ? { ...on, silent: false } : { id: null, track: null, silent: true };
+}
+
 /** What the house is doing, as one line: "2 playing · 1 paused · 4 quiet". Empty for no rooms. */
 export function houseTally(rooms: HouseRoom[]): string {
   const lit = rooms.filter(isLit);

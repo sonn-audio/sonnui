@@ -2,6 +2,7 @@
   "removeFromQueue": "Remove from queue",
   "dragToReorder": "Drag to reorder",
   "tabs": { "next": "up next", "disc": "this cd", "changer": "changer", "record": "this record", "records": "records", "earlier": "earlier", "kept": "favourites" },
+  "collection": "your record collection",
   "nowPlaying": "now playing",
   "play": "Play",
   "pause": "Pause",

@@ -52,7 +52,7 @@ import {
 } from '@/art/glyphs';
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle, splitTitle } from '@/lib/title';
-import type { Cur } from '@/art/useCur';
+import { turntableOf, type Cur } from '@/art/useCur';
 import type { ContentItem } from '@/api/content';
 
 /** Greeting by hour — the welcome screen's line, reused as the stage's eyebrow. */
@@ -642,7 +642,7 @@ export function Stage({
   const disc = lying && lying.tracks.length > 0 ? lying : undefined;
   const [pointed, setPointed] = useState<number | null>(null);
   /* A turntable has the record that lies on it, once the server found out which, and those before it. */
-  const turntable = cur.hasTrack ? music?.source?.record : undefined;
+  const turntable = turntableOf(cur);
   const records = useRecords(api, cur.hasTrack ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   const landed = useCallback(
@@ -735,7 +735,7 @@ export function Stage({
         : list === 'record' && record
           ? t('stage.foot.recordCount', { count: record.tracks.length })
           : list === 'records'
-            ? t('stage.foot.recordsCount', { count: records.length })
+            ? t(turntable?.silent ? 'stage.foot.collectionCount' : 'stage.foot.recordsCount', { count: records.length })
             : list === 'cds'
               ? t('stage.foot.cdsCount', { count: records.length })
               : t(`stage.foot.${list}`);
@@ -1216,7 +1216,7 @@ export function MobileStage({
      guest stands behind the title, and on a compilation every song has its own artist under it. The same
      for the record on a turntable. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
-  const turntable = cur.hasTrack ? music?.source?.record : undefined;
+  const turntable = turntableOf(cur);
   const records = useRecords(api, turntable ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   const disc = record ?? (changer && discs.find((one) => one.disc === changer.disc));
