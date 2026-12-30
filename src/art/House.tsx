@@ -31,7 +31,8 @@ import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
 import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
-import { greeting, partOfDay } from '@/art/Stage';
+import { greeting, partOfDay, StationKey } from '@/art/Stage';
+import { stationKey, useShelves, type Dial } from '@/art/stations';
 import { UnheardLines } from '@/art/Unheard';
 import { mainTitle } from '@/lib/title';
 import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
@@ -54,6 +55,8 @@ export function House({
   onOpen,
   onSaveScene,
   roomless = false,
+  radio,
+  onRadio,
   onMusic,
   onConfigure,
   trouble = false,
@@ -76,6 +79,10 @@ export function House({
   onSaveScene?: (() => void) | undefined;
   /** No rooms on this server: the row is what was played lately, played here. */
   roomless?: boolean;
+  /** The radio service's own top, for the stations beside the rooms; none, no stations. */
+  radio?: string | undefined;
+  /** To the page of the radio. */
+  onRadio: () => void;
   /** To the catalogue, from a row with nothing played yet. */
   onMusic?: () => void;
   /** An admin's way to set the rooms up (`Configure`); absent for anyone else. */
@@ -193,6 +200,7 @@ export function House({
             </button>
           );
         })}
+        {!roomless && radio && <Stations root={radio} held={rooms.find(({ room }) => room.id === currentId)} onAll={onRadio} />}
       </RoomsRow>
       )}
 
@@ -236,6 +244,48 @@ export function House({
           <ForNowRows items={forNow} heldRoom={heldRoom} />
         </section>
       )}
+    </div>
+  );
+}
+
+/** How many of them stand over one another: together as high as a sleeve. */
+const STATION_ROWS = 3;
+
+/**
+ * The house's own stations, past the last room where a small house leaves the page empty: their logos as
+ * high as a sleeve, and under them the words on the rooms' lines. A press plays one in the room that is
+ * held. Without the width for them they are not there; the page of the radio has them all.
+ */
+function Stations({ root, held, onAll }: { root: string; held: HouseRoom | undefined; onAll: () => void }) {
+  const api = useApi();
+  const t = useT();
+  const stations = useShelves(root)?.[0]?.items.filter((item) => item.playable).slice(0, STATION_ROWS * 6) ?? [];
+  if (!held || stations.length === 0) {
+    return null;
+  }
+  const { source } = held.music;
+  const on = held.playing && source?.kind === 'radio' ? stationKey(source.station?.name ?? source.name) : null;
+  const dial: Dial = {
+    stations,
+    on: stations.find((station) => stationKey(station.name) === on)?.id,
+    onPlay: (station) => void api.play(held.room.id, station.id),
+    onAll,
+  };
+  return (
+    <div className="cx-home-dial" style={{ '--cols': Math.ceil(stations.length / STATION_ROWS) } as React.CSSProperties}>
+      <div className="cx-home-dial-in">
+        <div className="cx-home-dial-keys">
+          {stations.map((station) => (
+            <StationKey key={station.id} station={station} dial={dial} />
+          ))}
+        </div>
+        <button type="button" className="cx-home-dial-words" onClick={onAll}>
+          <span className="cx-home-room-name mono">{t('house.from.radio')}</span>
+          <span className="cx-home-room-title">{t('house.stations')}</span>
+          <span className="cx-home-room-artist">{t('house.playsIn', { room: held.room.name })}</span>
+          <span className="cx-home-room-prog" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -303,8 +353,8 @@ export function RoomsRow({
   /** A room cannot play: `configure` carries a mark. */
   trouble?: boolean;
   row: RefObject<HTMLDivElement>;
-  /** Told how many stand side by side. */
-  children: (across: number) => ReactNode;
+  /** Told how many stand side by side; after them, what stands past the row. */
+  children: [(across: number) => ReactNode, ReactNode?] | ((across: number) => ReactNode);
 }) {
   const t = useT();
   const [{ across, lines }, setForm] = useState({ across: count, lines: false });
@@ -387,7 +437,8 @@ export function RoomsRow({
       )}
       <div className="cx-home-house" ref={house}>
         {/* As lines no room stands beside its group as one pane, so each says for itself what it plays. */}
-        {children(lines ? 1 : side)}
+        {(Array.isArray(children) ? children[0] : children)(lines ? 1 : side)}
+        {Array.isArray(children) && children[1]}
       </div>
     </div>
   );

@@ -12,6 +12,7 @@
   "noRoomsLately": "no rooms · played lately",
   "library": "Library",
   "from": { "speaker": "speaker", "linein": "line-in", "radio": "radio" },
+  "stations": "Your stations",
   "off": "Off",
   "quiet": "Quiet",
   "scenes": "scenes",

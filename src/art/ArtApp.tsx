@@ -559,7 +559,8 @@ export function ArtApp() {
   );
 
   /* The dial, for a room on a station: the others beside it, read the first time a room plays the radio. */
-  const dialStations = useDialStations(services.find((service) => service.id === 'radio')?.rootId, cur.hasTrack ? music?.source : null);
+  const radioRoot = services.find((service) => service.id === 'radio')?.rootId;
+  const dialStations = useDialStations(radioRoot, cur.hasTrack ? music?.source : null);
   const goHome = (): void => setView({ kind: 'home' });
   /*
    * The record on a desk: opened from the bar, and closed back to the place it stands over.
@@ -862,6 +863,8 @@ export function ArtApp() {
                         play: () => zone && void api.play(zone.id, item.source),
                       }))}
                       roomless={roomless}
+                      radio={radioRoot}
+                      onRadio={() => goFront('radio')}
                       onMusic={() => openBrowse()}
                       forNow={putForward}
                       heldRoom={zone?.name}

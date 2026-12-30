@@ -8,11 +8,23 @@ import type { ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { OWN, SERVICES } from '@/art/FirstMusic';
 import { LineInGlyph, LoudspeakerGlyph } from '@/art/glyphs';
+import { itemCoverCss } from '@/art/cover';
 import { systemOf } from '@/art/outside';
 import { sourceMark } from '@/art/setup/SourcesSetup';
 import { t, useT } from '@/i18n';
 
 const NAMED = [...SERVICES, ...OWN];
+
+/** A changer's discs, each a ring, and the one it is on filled: the machine as small as a mark. */
+function DiscsMark({ discs, disc }: { discs: number; disc: number }) {
+  return (
+    <svg className="cx-from-discs" viewBox={`0 0 ${discs * 8 - 1} 14`} style={{ aspectRatio: `${discs * 8 - 1} / 14` }}>
+      {Array.from({ length: discs }, (_, index) => (
+        <circle key={index} cx={index * 8 + 3.5} cy={7} r={2.8} data-on={index + 1 === disc || undefined} />
+      ))}
+    </svg>
+  );
+}
 
 /** Null where the server does not say. A kind it never named before goes by its name, without a mark. */
 function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string } | null {
@@ -26,8 +38,15 @@ function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string } | null {
     case 'external':
       return { mark: <LoudspeakerGlyph size={14} />, name: own || systemOf(zone) || t('house.from.speaker') };
     case 'linein':
+      if (source.changer?.disc) {
+        return { mark: <DiscsMark discs={source.changer.discs} disc={source.changer.disc} />, name: own || t('house.from.linein') };
+      }
       return { mark: <LineInGlyph size={14} />, name: own || t('house.from.linein') };
     case 'radio':
+      /* While a song has the sleeve, the station by its own logo. */
+      if (source.station?.logoUrl && own) {
+        return { mark: <span className="cx-from-logo" style={{ backgroundImage: itemCoverCss(source.station.logoUrl) }} />, name: source.station.name };
+      }
       return { mark: sourceMark('radio'), name: own || t('house.from.radio') };
     case 'airplay':
       return { mark: null, name: 'AirPlay' };

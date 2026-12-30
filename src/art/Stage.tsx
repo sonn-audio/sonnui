@@ -1605,7 +1605,7 @@ function OnStation({ station }: { station: NonNullable<Cur['station']> }) {
 }
 
 /** One station on the dial: its logo, lit while it is on. A press goes there. */
-function StationKey({ station, dial }: { station: ContentItem; dial: Dial }) {
+export function StationKey({ station, dial }: { station: ContentItem; dial: Dial }) {
   const t = useT();
   const on = station.id === dial.on;
   return (

@@ -4006,7 +4006,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-home-rooms-head + .cx-home-house {
-  padding-top: 28px;
+  --over: 28px;
+
+  padding-top: var(--over);
 }
 
 .cx-home-room {
@@ -4283,6 +4285,73 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t1);
 }
 
+/* Past the last room, in what the page has left (`Stations`): as wide as that, and not there when it is little. */
+.cx-home-rooms:has(.cx-home-dial) {
+  container: rooms / inline-size;
+}
+
+.cx-home-house:has(> .cx-home-dial) {
+  position: relative;
+}
+
+.cx-home-dial {
+  position: absolute;
+  top: var(--over, 8px);
+  bottom: 0;
+  left: calc(100% + 2 * var(--gap));
+  container-type: inline-size;
+  width: max(0px, 100cqw - var(--across) * var(--most) - (var(--across) + 1) * var(--gap));
+}
+
+.cx-home-dial-in {
+  --key: calc((var(--most) - 24px) / 3);
+
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--cols) * var(--key) + (var(--cols) - 1) * 12px);
+  margin-left: auto;
+  height: 100%;
+}
+
+@container (max-width: 239px) {
+  .cx-home-dial-in {
+    display: none;
+  }
+}
+
+.cx-home[data-fit='lines'] .cx-home-dial {
+  display: none;
+}
+
+.cx-home-dial-keys {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, var(--key));
+  grid-auto-rows: var(--key);
+  gap: 12px;
+  height: var(--most);
+  margin: 0 -1px 18px;
+  padding: 0 1px;
+  overflow: hidden;
+}
+
+.cx-home-dial-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.cx-root .cx-home-dial-words .cx-home-room-title {
+  color: var(--t4);
+  transition: color 0.18s;
+}
+
+.cx-root .cx-home-dial-words:hover .cx-home-room-title {
+  color: var(--t1);
+}
+
 /* What joins the names, quieter than they are. The space after a name's last letter is its tracking. */
 .cx-root .cx-room-plus {
   margin: 0 0.8em 0 0.6em;
@@ -4338,6 +4407,40 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   height: 100%;
 }
 
+/* A changer's discs, and a station's logo: as wide as they are, and the logo in its own colours. */
+.cx-root .cx-from i:has(.cx-from-discs) {
+  width: auto;
+  opacity: 1;
+}
+
+.cx-root .cx-from .cx-from-discs {
+  width: auto;
+  height: 14px;
+}
+
+.cx-root .cx-from-discs circle {
+  fill: none;
+  stroke: var(--t5);
+  stroke-width: 1px;
+}
+
+.cx-root .cx-from-discs circle[data-on] {
+  fill: var(--t1);
+  stroke: var(--t1);
+}
+
+.cx-root .cx-from i:has(.cx-from-logo) {
+  width: 20px;
+  opacity: 1;
+}
+
+.cx-from-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: center / contain no-repeat;
+}
+
 .cx-from > span {
   max-width: 100%;
   margin-right: -0.18em;
@@ -4381,7 +4484,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   }
 
   .cx-home[data-fit] .cx-home-rooms-head + .cx-home-house {
-    padding-top: 20px;
+    --over: 20px;
   }
 }
 
