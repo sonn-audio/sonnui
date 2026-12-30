@@ -1312,11 +1312,6 @@ export function MobileStage({
               render={(slot) => <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover }} />}
             />
             <Motion src={cur.motion} />
-            {!cur.isPlaying && (
-              <span className="cx-doek-play" aria-hidden="true">
-                <PlayGlyph size={20} />
-              </span>
-            )}
           </div>
         ) : (
           <div className="cx-np-cover cx-np-cover-empty">
