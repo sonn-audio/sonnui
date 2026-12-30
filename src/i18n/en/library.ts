@@ -2,6 +2,7 @@
 import artist from './library/artist.json';
 import browse from './library/browse.json';
 import catalogue from './library/catalogue.json';
+import collection from './library/collection.json';
 import content from './library/content.json';
 import discover from './library/discover.json';
 import houseAdded from './library/houseAdded.json';
@@ -9,4 +10,4 @@ import itemMenu from './library/itemMenu.json';
 import kept from './library/kept.json';
 import letterIndex from './library/letterIndex.json';
 
-export default { artist, browse, catalogue, content, discover, houseAdded, itemMenu, kept, letterIndex };
+export default { artist, browse, catalogue, collection, content, discover, houseAdded, itemMenu, kept, letterIndex };

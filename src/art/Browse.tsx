@@ -45,6 +45,7 @@ import { ArtistWork, artistLine, useArtistRecords } from '@/art/Artist';
 import { LetterIndex, alphabetical } from '@/art/Index';
 import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
+import { RecordPage, type HeldRecord, type Medium } from '@/art/Collection';
 import { Inputs } from '@/art/Inputs';
 import { pullUp } from '@/art/pull';
 import { Radio } from '@/art/Radio';
@@ -97,6 +98,10 @@ export type BrowseNode = {
   label?: string;
   /** At the front of the catalogue: which of its kinds to open on. */
   tab?: CatalogueTab;
+  /** Of the collection the LPs or the CDs alone. */
+  only?: Medium;
+  /** The page of a record of the house's own: no service has it, so it is not browsed. */
+  held?: HeldRecord;
   /** …and in what order, where the kind has more than one. */
   sort?: CatalogueSort;
   /**
@@ -811,16 +816,19 @@ export function TrackRow({
  * face whose stated rule is that nothing is boxed, and they sat directly under a heading that follows the
  * rule. `play` carries the accent because it is the one action here with a consequence.
  */
-function Actions({
+export function Actions({
   container,
   zone,
   onPlay,
   onOpenRooms,
+  children,
 }: {
   container: ContentItem;
   zone: ApiZoneState | null;
   onPlay: (item: ContentItem) => void;
   onOpenRooms?: (() => void) | undefined;
+  /** What else is to be said of it, at the end of the line. */
+  children?: React.ReactNode;
 }) {
   const api = useApi();
   const t = useT();
@@ -877,6 +885,7 @@ function Actions({
           })}
         </span>
       )}
+      {children}
     </div>
   );
 }
@@ -904,6 +913,7 @@ export function Browse({
   services = [],
   onExit,
   onOpenRooms,
+  onCollection,
   search,
 }: {
   zone: ApiZoneState | null;
@@ -917,6 +927,8 @@ export function Browse({
   onExit: () => void;
   /** The way to the desk, from the head of a record: "play in · this room" is a door, not a label. */
   onOpenRooms?: (() => void) | undefined;
+  /** To the records or the CDs in Music, from the machine they were on. */
+  onCollection: (medium: Medium) => void;
   /**
    * On a desk the question stands at the head of the page, in the title's place and the page's own
    * type, asked for by the top line's glass or `/` (`asked`). `onEnd` puts it away: back to where
@@ -931,7 +943,7 @@ export function Browse({
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
   const phone = !search;
-  const cat = useCatalogue(root.tab, root.sort);
+  const cat = useCatalogue(root.tab, root.sort, root.only);
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
   const [configuring, setConfiguring] = useState(false);
@@ -1026,7 +1038,7 @@ export function Browse({
     }
   });
   /** The front of the catalogue: nothing to browse, the collection itself. */
-  const atRoot = stack.length === 1 && !here.id;
+  const atRoot = stack.length === 1 && !here.id && !here.held;
   /* The radio and what is wired in are pages of their own, not kinds of music: each has its word in
      the top line, and on a phone its tab along the foot. */
   const own = atRoot && !query && (root.tab === 'radio' || root.tab === 'inputs') ? root.tab : null;
@@ -1034,8 +1046,8 @@ export function Browse({
   // Re-browse whenever the top of the stack changes. A search takes over the pane without touching
   // the stack, so clearing the field returns you to exactly where you were browsing.
   useEffect(() => {
-    if (atRoot) {
-      // The front is the catalogue's, which keeps its own pages — see `useCatalogue`.
+    if (atRoot || here.held) {
+      // The front is the catalogue's, which keeps its own pages — see `useCatalogue`; a record of the house has its own too.
       setListing(null);
       setRefused(null);
       setPeeks({});
@@ -1106,7 +1118,7 @@ export function Browse({
     return () => {
       cancelled = true;
     };
-  }, [content, here.id, attempt, atRoot]);
+  }, [content, here.id, here.held, attempt, atRoot]);
 
   /*
    * The catalogue is left where it was.
@@ -1192,7 +1204,7 @@ export function Browse({
     swap(() => {
       setQuery('');
       setStack((prev) => {
-        if (prev.length === 1 && !prev[0]?.id) {
+        if (prev.length === 1 && !prev[0]?.id && !prev[0]?.held) {
           frontScroll.current = scroller.current?.scrollTop ?? 0;
         }
         return [...prev, { id: item.id, label: item.name, kind: item.kind, ...(item.coverUrl ? { seed: item } : {}) }];
@@ -1209,6 +1221,7 @@ export function Browse({
       setStack((prev) => [...prev, node]);
     });
   }, []);
+  const openRecord = useCallback((held: HeldRecord) => enter({ held, label: held.record.album }), [enter]);
   /* Searching keeps the page and its field; what is under them changes when a search starts or ends. */
   const ask = useCallback((next: string) => {
     setTyped(next);
@@ -1478,6 +1491,8 @@ export function Browse({
    */
   /* The record itself, or — while it loads — what the tile that opened it already knew. */
   const hero = !query ? (container?.coverUrl ? container : (here.seed ?? null)) : null;
+  /* A record off the shelf of the house, which no service has a page for: `RecordPage`. */
+  const held = !query && !asking ? here.held : undefined;
   /* A record's own page names its artist, and that name is a door to everything by them — the same
      move the stage makes with the record it is playing. See `useOrigin`. */
   const heroArtist = useResolved('artist', hero?.artist, hero?.service);
@@ -1610,16 +1625,16 @@ export function Browse({
     <div className="cx-browse" ref={scroller} data-front={(atRoot && !query && !asking) || undefined}>
       {/* The container's own artwork, washed out behind its title — the one flourish in this view,
           and only when there is a picture to wash. */}
-      {hero && (
+      {(hero || held) && (
         <>
-          <span className="cx-browse-bg" style={{ backgroundImage: itemCoverCss(heroArt) }} />
+          <span className="cx-browse-bg" style={{ backgroundImage: itemCoverCss(hero ? heroArt : (held?.record.coverUrl ?? undefined)) }} />
           <span className="cx-browse-fade" />
         </>
       )}
 
       <div
         className="cx-browse-inner"
-        data-detail={hero ? '' : undefined}
+        data-detail={hero || held ? '' : undefined}
         data-search={query || asking ? '' : undefined}
         data-asking={(asking && !query) || undefined}
         data-root={(atRoot && !query && !asking) || undefined}
@@ -1662,6 +1677,8 @@ export function Browse({
               }}
             />
           </div>
+        ) : held ? (
+          <RecordPage held={held} collection={cat.collection} services={services} zone={zone} onOpen={open} onPlay={play} onOpenRooms={onOpenRooms} />
         ) : hero ? (
           /*
            * The thing itself, as the left half of the page.
@@ -1776,7 +1793,7 @@ export function Browse({
           layout has exactly three children to place — back, the hero, and this — instead of five
           auto-flowing blocks landing wherever the grid's cursor happens to be.
         */}
-        <div className="cx-browse-body" data-toc={(doors && !atRoot) || undefined}>
+        {!held && <div className="cx-browse-body" data-toc={(doors && !atRoot) || undefined}>
           {/*
            * Inside a service, the categories are a table of contents in the margin.
            *
@@ -2032,9 +2049,10 @@ export function Browse({
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
               radio={<Radio key={setUps} root={radio?.rootId} zone={zone} zones={zones} onOpen={open} onPlay={play} onDone={onExit} />}
-              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={open} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
+              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={openRecord} onCollection={onCollection} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}
+              onOpenRecord={openRecord}
               onOpenService={(service) => enter({ id: service.rootId, label: service.name })}
               onOpenFolder={(id, label) => enter({ id, label })}
               configuring={configuring}
@@ -2168,7 +2186,7 @@ export function Browse({
             </section>
           )}
 
-        </div>
+        </div>}
       </div>
     </div>
   );

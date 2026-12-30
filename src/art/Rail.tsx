@@ -23,9 +23,9 @@ import { isStill, turntableOf, type Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
 import { SongName } from '@/art/SongName';
 import { mainTitle } from '@/lib/title';
-import type { ContentItem } from '@/api/content';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
-import { RecordEditionEdit, RecordRows, useRecords } from '@/art/Records';
+import type { HeldRecord } from '@/art/Collection';
+import { recordDoor, RecordEditionEdit, RecordRows, useRecords } from '@/art/Records';
 import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
 
 /**
@@ -364,7 +364,7 @@ export function RoomSheet({
   tab,
   onTab,
   onBrowse,
-  onOpenAlbum,
+  onOpenRecord,
 }: {
   /** On a phone what is done to the list has a line of its own, with repeat: the player has neither. */
   phone: boolean;
@@ -385,7 +385,7 @@ export function RoomSheet({
   onTab: (tab: RoomTab) => void;
   /** The way to the catalogue, from an empty queue. */
   onBrowse: () => void;
-  onOpenAlbum: (item: ContentItem) => void;
+  onOpenRecord: (held: HeldRecord) => void;
 }) {
   const api = useApi();
   const t = useT();
@@ -579,7 +579,7 @@ export function RoomSheet({
       {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />}
       {shown === 'stations' && (dial ? <DialStations dial={dial} /> : <p className="cx-qnone">{t('browse.radio.none')}</p>)}
 
-      {shown === 'records' && (records.length > 0 ? <RecordRows records={records} onOpen={onOpenAlbum} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
+      {shown === 'records' && (records.length > 0 ? <RecordRows records={records} onOpen={recordDoor(lead.source, onOpenRecord)} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
 
       {shown === 'earlier' && (
         <div className="cx-rail-sec cx-qearlier">

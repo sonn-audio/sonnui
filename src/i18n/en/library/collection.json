@@ -1,0 +1,19 @@
+{
+  "all": "all",
+  "lp": "lps",
+  "cd": "cds",
+  "medium": { "lp": "lp", "cd": "cd" },
+  "sort": {
+    "played": { "word": "last played", "title": "Last played first. Press for the longest ago." },
+    "longest": { "word": "longest ago", "title": "Not played for the longest time first. Press for order of title." },
+    "name": { "word": "a – z", "title": "In order of title. Press for order of artist." },
+    "artist": { "word": "by artist", "title": "In order of artist. Press for last played first." }
+  },
+  "oneCd": "cd",
+  "lps": { "one": "lp", "other": "{count} lps" },
+  "from": "from {service}",
+  "albumFrom": "the album, from {service}",
+  "looking": "Looking for it in your music…",
+  "nowhere": "Not in your music, so only the machine itself plays it.",
+  "allOf": "all {count}"
+}

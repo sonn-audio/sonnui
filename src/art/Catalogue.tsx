@@ -25,6 +25,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CatalogueItem, ContentItem, ContentService } from '@/api/content';
 import { Tile, TrackRow } from '@/art/Browse';
+import { Collection, type HeldRecord } from '@/art/Collection';
 import { DiscoverSheet } from '@/art/Discover';
 import { Lists } from '@/art/Lists';
 import { Rack } from '@/art/Rack';
@@ -79,8 +80,20 @@ function side<T>(row: T[], open: T, to: T): 1 | -1 {
  */
 export function CatalogueKinds({ cat }: { cat: CatalogueState }) {
   const t = useT();
+  const row = useRef<HTMLElement>(null);
+  /* Where they do not all fit, the open one is in sight, also when a door elsewhere opened it. */
+  useLayoutEffect(() => {
+    const box = row.current;
+    const open = box?.querySelector<HTMLElement>('[data-on]');
+    if (box && open && box.scrollWidth > box.clientWidth) {
+      const [frame, word] = [box.getBoundingClientRect(), open.getBoundingClientRect()];
+      if (word.left < frame.left || word.right > frame.right) {
+        box.scrollLeft += word.left - frame.left - (frame.width - word.width) / 2;
+      }
+    }
+  }, [cat.tab, cat.tabs.length]);
   return (
-    <nav className="cx-kinds" aria-label={t('catalogue.music')}>
+    <nav className="cx-kinds" aria-label={t('catalogue.music')} ref={row}>
       {cat.tabs.map(({ tab }) => {
         const count = cat.count(tab);
         return (
@@ -113,6 +126,7 @@ export function Catalogue({
   radio,
   onOpen,
   onPlay,
+  onOpenRecord,
   onOpenService,
   onOpenFolder,
   configuring = false,
@@ -137,6 +151,7 @@ export function Catalogue({
   radio: React.ReactNode;
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
+  onOpenRecord: (held: HeldRecord) => void;
   onOpenService: (service: ContentService) => void;
   /** A shelf's own folder, opened under the shelf's name. */
   onOpenFolder: (id: string, label: string) => void;
@@ -232,7 +247,7 @@ export function Catalogue({
     }
   }, [sought, arrived]);
 
-  const listing = cat.tab !== 'inputs' && cat.tab !== 'radio';
+  const listing = cat.tab !== 'inputs' && cat.tab !== 'radio' && cat.tab !== 'collection';
   /* The one service in effect, chosen or simply the only one that holds this kind. */
   const sole = cat.source ?? (cat.holders.length === 1 ? cat.holders[0]!.service : null);
   const door = sole ? services.find((service) => service.id === sole) : undefined;
@@ -459,6 +474,8 @@ export function Catalogue({
         inputs
       ) : cat.tab === 'radio' ? (
         radio
+      ) : cat.tab === 'collection' ? (
+        <Collection state={cat.collection} side={place} onOpen={onOpenRecord} />
       ) : cat.tab === 'discover' ? (
         <DiscoverSheet
           shelves={cat.discover.shelves}

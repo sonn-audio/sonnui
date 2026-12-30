@@ -23,9 +23,10 @@ import type { Catalogue, CatalogueItem, CatalogueKind, CatalogueLetter, Discover
 import type { ApiInput } from '@/api/types';
 import { useServer } from '@/state/ServerContext';
 import { useInputs } from '@/art/Unheard';
+import { useCollection, type CollectionState, type Medium } from '@/art/Collection';
 
 /** What a front can show: what the services put forward, the kinds, and what is wired in. */
-export type CatalogueTab = 'discover' | CatalogueKind | 'inputs';
+export type CatalogueTab = 'discover' | CatalogueKind | 'collection' | 'inputs';
 
 /** Music's, in their order along the top; each one's word is `catalogue.tabs.<tab>`. The stations and
     what is wired in are no kinds of music but places beside it: see `Browse`'s `own`. */
@@ -35,6 +36,7 @@ export const CATALOGUE_TABS: ReadonlyArray<{ tab: CatalogueTab }> = [
   { tab: 'artist' },
   { tab: 'playlist' },
   { tab: 'track' },
+  { tab: 'collection' },
 ];
 
 /** By title, by artist, or newest first — by when it came into the house. */
@@ -119,6 +121,8 @@ export type CatalogueState = {
   /** How many of a kind there are, under the source in effect. Null when not known yet. */
   count: (tab: CatalogueTab) => number | null;
   inputs: ApiInput[];
+  /** The records and the CDs that were ever on the machines of the house. */
+  collection: CollectionState;
   /** Which list this is — kind, source and order — so what is remembered of one is not applied to another. */
   list: string;
   items: CatalogueItem[];
@@ -161,7 +165,7 @@ function sameLetters(a: CatalogueLetter[], b: CatalogueLetter[]): boolean {
   return a.length === b.length && a.every((entry, at) => entry.letter === b[at]!.letter && entry.start === b[at]!.start && entry.count === b[at]!.count);
 }
 
-export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: CatalogueSort): CatalogueState {
+export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: CatalogueSort, only?: Medium): CatalogueState {
   const { api, store } = useServer();
   const [picked, setTab] = useState<CatalogueTab>(initial);
   const [fronts, setFronts] = useState<Record<string, Discover | null>>(() => FRONTS.get(api) ?? {});
@@ -169,6 +173,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
   const [order, setOrder] = useState<CatalogueSort>(initialSort ?? 'name');
   const [summary, setSummary] = useState<Catalogue | null | undefined>(undefined);
   const inputs = useInputs();
+  const collection = useCollection(inputs, only);
   const [views, setViews] = useState<Record<string, View>>({});
   const [paging, setPaging] = useState(false);
   const [sought, setSought] = useState<{ letter: string; n: number } | null>(null);
@@ -244,13 +249,15 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
   /* A house with only its own files has nothing put forward to it. It gets no empty page and no
      word along the top for one: Music opens on its albums, as it did. */
   const discoverable = whole === undefined ? undefined : Boolean(whole?.shelves.length);
-  const tab: CatalogueTab = picked === 'discover' && discoverable === false ? 'album' : picked;
+  const tab: CatalogueTab = (picked === 'discover' && discoverable === false) || (picked === 'collection' && collection.read && collection.held.length === 0) ? 'album' : picked;
+  /* A house without a turntable or a CD player has no word for what was on them. */
+  const collects = collection.held.length > 0;
   const tabs = useMemo(
-    () => (discoverable === false ? CATALOGUE_TABS.filter((entry) => entry.tab !== 'discover') : CATALOGUE_TABS),
-    [discoverable],
+    () => CATALOGUE_TABS.filter((entry) => (entry.tab === 'discover' ? discoverable !== false : entry.tab === 'collection' ? collects : true)),
+    [discoverable, collects],
   );
 
-  const kind: CatalogueKind | null = tab === 'inputs' || tab === 'discover' ? null : tab;
+  const kind: CatalogueKind | null = tab === 'inputs' || tab === 'discover' || tab === 'collection' ? null : tab;
 
   const holders = useMemo(() => {
     if (tab === 'discover') {
@@ -272,7 +279,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
     const fronted = new Set((whole?.shelves ?? []).flatMap((shelf) => shelf.services));
     return [...names].flatMap(([service, name]) => {
       const kinds = summary?.services.find((entry) => entry.service === service)?.kinds;
-      const has = tabs.map((entry) => entry.tab).filter((to) => (to === 'discover' ? fronted.has(service) : to !== 'inputs' && (kinds?.[to] ?? 0) > 0));
+      const has = tabs.map((entry) => entry.tab).filter((to) => (to === 'discover' ? fronted.has(service) : to !== 'inputs' && to !== 'collection' && (kinds?.[to] ?? 0) > 0));
       const at = has.includes(tab) ? tab : has[0];
       return at ? [{ service, name, at }] : [];
     });
@@ -496,6 +503,9 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
       if (which === 'inputs') {
         return inputs.length;
       }
+      if (which === 'collection') {
+        return collection.held.length;
+      }
       // What is put forward is not a number of things the house has.
       if (which === 'discover' || !summary) {
         return null;
@@ -506,7 +516,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
         ? narrowed.kinds[which]
         : (summary.kinds.find((entry) => entry.kind === which)?.total ?? 0);
     },
-    [summary, chosen, inputs.length],
+    [summary, chosen, inputs.length, collection.held.length],
   );
 
   const indexed = Boolean(view) && worthIndexing(view!.total, view!.letters);
@@ -526,6 +536,7 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
     sources,
     count,
     inputs,
+    collection,
     list: key,
     items: view?.items ?? [],
     from: view?.from ?? 0,

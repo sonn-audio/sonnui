@@ -5,19 +5,19 @@
  * socket: it is the record on the turntable and the disc in the player. So each has a piece of the
  * page, a band of its own: what sounds on it large, as a record is shown anywhere else, and an empty
  * sleeve while it is off; its name, the room it plays in and the way to listen to it; and on the same line
- * the records or the CDs that were ever on it, to play from the library or a service. What sounds has its
- * colour behind it. An input is listened to and not played: what comes out of it is not ours to say.
+ * the last few records that were on it, or the discs that lie in it, to put on; all of them are in Music's
+ * collection. What sounds has its colour behind it. An input is listened to and not played: what comes out of it is not ours to say.
  *
  * Last what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
  * those: it is read off the rooms, so it says what the house receives now and not what it could.
  */
 import { useEffect, useState } from 'react';
-import type { ContentItem } from '@/api/content';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { largeItemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Bars, ChangerGlyph, ControlGlyph, ForwardGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { isUnheard } from '@/art/Unheard';
-import { RecordEdge, RecordShelf } from '@/art/Records';
+import { mediumOf, type HeldRecord, type Medium } from '@/art/Collection';
+import { DiscTile, RecordEdge, RecordTile } from '@/art/Records';
 import { useT } from '@/i18n';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { useApi } from '@/state/ServerContext';
@@ -31,6 +31,7 @@ export function Inputs({
   zones,
   inputs,
   onOpen,
+  onCollection,
   onDone,
   onSetUp,
 }: {
@@ -38,8 +39,10 @@ export function Inputs({
   /** Every room: an input says which it is already playing in. */
   zones: ApiZoneState[];
   inputs: ApiInput[];
-  /** To the page of an album. */
-  onOpen: (item: ContentItem) => void;
+  /** To the page of a record. */
+  onOpen: (held: HeldRecord) => void;
+  /** To all of them. */
+  onCollection: (medium: Medium) => void;
   onDone: () => void;
   /** An admin's way to wire one in, the line-in panel; none for anyone else. */
   onSetUp?: (() => void) | undefined;
@@ -68,7 +71,7 @@ export function Inputs({
   return (
     <div className="cx-wired" data-bands>
       {inputs.map((input) => (
-        <Player key={input.id} input={input} zone={zone} rooms={playedIn(input)} onOpen={onOpen} onDone={onDone} />
+        <Player key={input.id} input={input} zone={zone} rooms={playedIn(input)} onOpen={onOpen} onCollection={onCollection} onDone={onDone} />
       ))}
       {receiving.length > 0 && (
         <section className="cx-wired-one" data-wide>
@@ -111,7 +114,24 @@ function readFrom(rooms: ApiZoneState[], zone: ApiZoneState | null): ApiZoneStat
   return rooms.find((room) => room.id === zone?.id) ?? rooms.find((room) => room.state === 'playing') ?? rooms[0];
 }
 
-function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone: ApiZoneState | null; rooms: ApiZoneState[]; onOpen: (item: ContentItem) => void; onDone: () => void }) {
+/** How many of the last ones stand beside their machine; the rest is in Music. */
+const LATELY = 6;
+
+function Player({
+  input,
+  zone,
+  rooms,
+  onOpen,
+  onCollection,
+  onDone,
+}: {
+  input: ApiInput;
+  zone: ApiZoneState | null;
+  rooms: ApiZoneState[];
+  onOpen: (held: HeldRecord) => void;
+  onCollection: (medium: Medium) => void;
+  onDone: () => void;
+}) {
   const api = useApi();
   const t = useT();
   const on = readFrom(rooms, zone);
@@ -138,6 +158,15 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
     }
     onDone();
   };
+  /* A disc is chosen by pressing it, also from here: the room goes to the changer first, which waits for it. */
+  const toDisc = (disc: number): void => {
+    if (!zone) return;
+    const there = on?.id === zone.id ? Promise.resolve() : api.selectInput(zone.id, input.id);
+    void there.then(() => api.playDisc(zone.id, disc)).catch(() => undefined);
+    onDone();
+  };
+  const medium = changer ? 'cd' : mediumOf(input);
+  const lying = changer ? (inside?.discs ?? []).filter((disc) => disc.album) : [];
   /* A changer that stands still does not start for being chosen: that is what a disc is for. */
   const waits = !playing && changer !== undefined;
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.type) ?? KINDS.find((one) => one === input.icon) ?? 'line-in');
@@ -173,7 +202,26 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
     >
       {records.length > 0 && (
         <div className="cx-wired-shelf">
-          <RecordShelf records={records} discs={changer || input.type === 'cd-player' ? [] : undefined} onOpen={onOpen} />
+          <div className="cx-wired-shelf-head mono">
+            <span className="cx-upnext-lbl">{t(lying.length > 0 ? 'browse.sources.inChanger' : 'browse.sources.lately')}</span>
+            <button type="button" className="cx-wire mono" title={t(medium === 'cd' ? 'rail.cdCollection' : 'rail.collection')} onClick={() => onCollection(medium)}>
+              {t('collection.allOf', { count: records.length })}
+              <ForwardGlyph size={11} />
+            </button>
+          </div>
+          <ol className="cx-record-shelf">
+            {lying.length > 0
+              ? lying.map((disc) => (
+                  <li key={disc.disc}>
+                    <DiscTile disc={disc} onDisc={() => toDisc(disc.disc)} />
+                  </li>
+                ))
+              : records.slice(0, LATELY).map((one) => (
+                  <li key={one.id}>
+                    <RecordTile record={one} onOpen={() => onOpen({ record: one, inputId: input.id, medium })} />
+                  </li>
+                ))}
+          </ol>
         </div>
       )}
     </Piece>

@@ -99,6 +99,8 @@
     "playIn": "play in {room}",
     "off": "off",
     "chooseDisc": "choose a disc",
+    "lately": "last on it",
+    "inChanger": "in the changer",
     "arriving": "arriving on their own",
     "state": { "playing": "playing", "paused": "paused", "stopped": "stopped" }
   }

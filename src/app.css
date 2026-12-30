@@ -2349,6 +2349,40 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t5);
 }
 
+/* The page of all of them, in Music: under the line of what is shown and in which order. */
+.cx-record-shelf[data-page] {
+  margin-top: 26px;
+}
+
+/* A record's own page: its songs as long as they are, the page scrolls. */
+.cx-record-page .cx-disc-songs {
+  height: auto;
+  overflow: visible;
+}
+
+.cx-record-page .cx-edition-row {
+  align-items: center;
+  margin-bottom: 6px;
+  padding-top: 0;
+}
+
+.cx-wired-shelf-head .cx-upnext-lbl {
+  align-self: center;
+}
+
+@media (max-width: 979px) {
+  /* Where it plays and where from: two lines of one thing. */
+  .cx-browse-actions > .cx-browse-room + .cx-browse-room {
+    margin-top: -14px;
+  }
+}
+
+.cx-record-nowhere {
+  min-height: 44px;
+  font-size: var(--f-13);
+  color: var(--t4);
+}
+
 /* What lies in the changer is put on from here, and says on which disc it is. */
 .cx-record-shelf .cx-pick-item {
   display: block;
@@ -11671,8 +11705,11 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   min-width: 0;
 }
 
-.cx-wired-shelf .cx-upnext-lbl {
-  display: block;
+.cx-wired-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
 }
 
 .cx-wired-shelf .cx-record-shelf {

@@ -42,6 +42,7 @@ import { SideHost } from '@/art/settings/Panel';
 import { EarlierAside, useClearEarlier } from '@/art/useClearEarlier';
 import { KeptAside, KeptList, useKept } from '@/art/Kept';
 import { Browse, MiniBar, type BrowseNode } from '@/art/Browse';
+import type { HeldRecord, Medium } from '@/art/Collection';
 import { FirstRun } from '@/art/FirstRun';
 import { House } from '@/art/House';
 import { PhoneHome } from '@/art/PhoneHome';
@@ -110,13 +111,18 @@ function useMedia(query: string): boolean {
  * because that is all it ever was: one room's chain, meters and clock, which needs a room with
  * something playing in it and no shell of its own. See `art/Signal`.
  */
+/** The radio and the inputs have a word of their own in the top line; every other front is Music's. */
+function besideMusic({ tab }: BrowseNode): 'radio' | 'inputs' | undefined {
+  return tab === 'radio' || tab === 'inputs' ? tab : undefined;
+}
+
 /**
  * What makes one visit to the catalogue a different visit from another: the place it starts at, and
  * at the front, the kind a door asked for — the phone's tabs `radio` and `inputs` have to arrive there
  * even when Music was already open three records deep.
  */
 function browseKey(node: BrowseNode): string {
-  return node.id ?? `front:${node.tab ?? ''}`;
+  return node.held ? `record:${node.held.inputId}:${node.held.record.id}` : (node.id ?? `front:${node.tab ?? ''}`);
 }
 
 type View =
@@ -558,6 +564,17 @@ export function ArtApp() {
     [],
   );
 
+  /* What stood on the turntable of a room, as its page among the records of the house. */
+  const openRecord = useCallback(
+    (held: HeldRecord) => {
+      setPlayerOpen(false);
+      setSheet(null);
+      setView({ kind: 'browse', node: { held, label: held.record.album } });
+    },
+    [],
+  );
+  const openCollection = useCallback((only: Medium) => setView({ kind: 'browse', node: { tab: 'collection', only } }), []);
+
   /* The dial, for a room on a station: the others beside it, read the first time a room plays the radio. */
   const dialStations = useDialStations(services.find((service) => service.id === 'radio')?.rootId, cur.hasTrack ? music?.source : null);
   const goHome = (): void => setView({ kind: 'home' });
@@ -629,7 +646,7 @@ export function ArtApp() {
     const under = phone ? view : place;
     const covered = phone ? playerOpen : view.kind !== 'browse';
     setPlayerOpen(false);
-    if (covered && under.kind === 'browse' && !under.node.id && under.node.tab === tab) {
+    if (covered && under.kind === 'browse' && !under.node.id && !under.node.held && besideMusic(under.node) === tab) {
       setView(under);
     } else {
       openBrowse(tab ? { tab } : {});
@@ -887,6 +904,7 @@ export function ArtApp() {
                         zone={zone}
                         zones={zones}
                         root={place.node}
+                        onCollection={openCollection}
                         services={services}
                         onExit={goHome}
                         onOpenRooms={openRooms}
@@ -949,6 +967,7 @@ export function ArtApp() {
                             onOpenRooms={openRooms}
                             onOpenQueue={() => openRoom()}
                             onBrowse={() => openBrowse()}
+                            onOpenRecord={openRecord}
                             upNext={upNext}
                             upNextTotal={upNextTotal}
                             elsewhere={elsewhere}
@@ -968,6 +987,7 @@ export function ArtApp() {
                 zone={zone}
                 zones={zones}
                 root={view.node}
+                onCollection={openCollection}
                 services={services}
                 onExit={goHome}
                 onOpenRooms={() => setSheet('rooms')}
@@ -1194,6 +1214,7 @@ export function ArtApp() {
             upNextTotal={upNextTotal}
             origin={origin}
             onOpenOrigin={openOrigin}
+            onOpenRecord={openRecord}
             onDismiss={() => setPlayerOpen(false)}
           />
         </PlayerSheet>
@@ -1333,7 +1354,7 @@ export function ArtApp() {
       >
         {zone && (
           <RoomSheet
-            onOpenAlbum={openOrigin}
+            onOpenRecord={openRecord}
             phone={phone}
             zone={zone}
             cur={cur}

@@ -33,7 +33,8 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordRows, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
+import type { HeldRecord } from '@/art/Collection';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -542,6 +543,7 @@ export function Stage({
   elsewhere,
   origin,
   onOpenOrigin,
+  onOpenRecord,
   spread = true,
   upNextRows = 3,
   dial,
@@ -612,6 +614,8 @@ export function Stage({
   /** The album and the artist this record belongs to, once the catalogue has answered. See `useOrigin`. */
   origin?: { album: ContentItem | null; artist: ContentItem | null } | undefined;
   onOpenOrigin?: ((item: ContentItem) => void) | undefined;
+  /** To the page of a record in the collection. */
+  onOpenRecord?: ((held: HeldRecord) => void) | undefined;
 }) {
   const api = useApi();
   const t = useT();
@@ -1077,7 +1081,7 @@ export function Stage({
           <div className="cx-stage-foot">
             {shelf ? (
               <div className="cx-upnext">
-                <RecordShelf records={records} discs={changer && discs} onDisc={(number) => void toDisc(number)} onPoint={setPointed} onOpen={onOpenOrigin} />
+                <RecordShelf records={records} discs={changer && discs} onDisc={(number) => void toDisc(number)} onPoint={setPointed} onOpen={recordDoor(music?.source, onOpenRecord)} />
               </div>
             ) : footShown && (
               <div className="cx-upnext">
@@ -1125,7 +1129,7 @@ export function Stage({
                 ) : footShown === 'record' && record ? (
                   <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />
                 ) : footShown === 'records' || footShown === 'cds' ? (
-                  <RecordRows records={records} onOpen={onOpenOrigin} />
+                  <RecordRows records={records} onOpen={recordDoor(music?.source, onOpenRecord)} />
                 ) : footShown === 'changer' && changer ? (
                   <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} onPoint={setPointed} />
                 ) : footShown === 'radio' && dial ? (
@@ -1199,6 +1203,7 @@ export function MobileStage({
   upNextTotal = 0,
   origin,
   onOpenOrigin,
+  onOpenRecord,
 }: {
   cur: Cur;
   /** What is known to be in the changer that plays. */
@@ -1214,6 +1219,8 @@ export function MobileStage({
   /** The album and the artist this record belongs to — see `useOrigin`. */
   origin?: { album: ContentItem | null; artist: ContentItem | null } | undefined;
   onOpenOrigin?: ((item: ContentItem) => void) | undefined;
+  /** To the page of a record in the collection. */
+  onOpenRecord?: ((held: HeldRecord) => void) | undefined;
   /**
    * Put the player away — it is a layer over the app now, not the app's home screen.
    *
@@ -1431,9 +1438,9 @@ export function MobileStage({
       {isStill(cur) ? (
         <div className="cx-np-shelf">
           {changer && music ? (
-            <ChangerShelf changer={changer} discs={discs} records={records} onDisc={(number) => api.playDisc(music.id, number)} onOpen={onOpenOrigin} />
+            <ChangerShelf changer={changer} discs={discs} records={records} onDisc={(number) => api.playDisc(music.id, number)} onOpen={recordDoor(music.source, onOpenRecord)} />
           ) : (
-            <RecordShelf records={records} onOpen={onOpenOrigin} />
+            <RecordShelf records={records} onOpen={recordDoor(music?.source, onOpenRecord)} />
           )}
         </div>
       ) : (

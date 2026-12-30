@@ -12,7 +12,7 @@
  * there is somewhere to go: a door that leads nowhere is worse than plain type. A live source has no
  * album to go to, and a service that cannot search simply answers nothing.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useServer } from '@/state/ServerContext';
 import type { ContentItem, ContentKind, ContentService } from '@/api/content';
 import type { ApiRecord, ApiZoneState } from '@/api/types';
@@ -127,53 +127,31 @@ async function atApple(content: ReturnType<typeof useServer>['content'], { itemI
 }
 
 /**
- * Opens what stood on the turntable or lay in the changer as the album it is in the catalogue, from where it plays
- * like any other. Looked up when it is pressed, or a collection would search for every sleeve it has.
+ * What stood on the turntable or lay in the changer as the album it is in the catalogue, from where it plays like
+ * any other. Undefined while it is looked up, null when no source has it.
  */
-export function useRecordDoor(onOpen: ((item: ContentItem) => void) | undefined): {
-  open: (record: ApiRecord) => void;
-  /** The one that is being looked up. */
-  looking: string | null;
-  /** The last one that no source has. */
-  missing: string | null;
-} {
+export function useRecordAlbum(record: ApiRecord): ContentItem | null | undefined {
   const { content } = useServer();
-  const [looking, setLooking] = useState<string | null>(null);
-  const [missing, setMissing] = useState<string | null>(null);
-  const asked = useRef<string | null>(null);
-  useEffect(
-    () => () => {
-      asked.current = null;
-    },
-    [],
-  );
-  const open = useCallback(
-    (record: ApiRecord) => {
-      asked.current = record.id;
-      setMissing(null);
-      setLooking(record.id);
-      void content
-        .search([record.artist, bareAlbum(record.album)].filter(Boolean).join(' '), { kinds: ['album'], limit: 12 })
-        .then((result) => pickRecord(result.items.album ?? [], record))
-        .catch(() => null)
-        .then((item) => item ?? atApple(content, record))
-        .catch(() => null)
-        .then((item) => {
-          /* Another was pressed since, or the page is gone. */
-          if (asked.current !== record.id) {
-            return;
-          }
-          setLooking(null);
-          if (item) {
-            onOpen?.(item);
-          } else {
-            setMissing(record.id);
-          }
-        });
-    },
-    [content, onOpen],
-  );
-  return { open, looking, missing };
+  const [album, setAlbum] = useState<ContentItem | null | undefined>(undefined);
+  const asked = useRef(record);
+  asked.current = record;
+  const { id } = record;
+  useEffect(() => {
+    let live = true;
+    const { current } = asked;
+    setAlbum(undefined);
+    void content
+      .search([current.artist, bareAlbum(current.album)].filter(Boolean).join(' '), { kinds: ['album'], limit: 12 })
+      .then((result) => pickRecord(result.items.album ?? [], current))
+      .catch(() => null)
+      .then((item) => item ?? atApple(content, current))
+      .catch(() => null)
+      .then((item) => live && setAlbum(item));
+    return () => {
+      live = false;
+    };
+  }, [content, id]);
+  return album;
 }
 
 /**

@@ -1,0 +1,37 @@
+{
+  "all": "",
+  "lp": "",
+  "cd": "",
+  "medium": {
+    "lp": "",
+    "cd": ""
+  },
+  "sort": {
+    "played": {
+      "word": "",
+      "title": ""
+    },
+    "longest": {
+      "word": "",
+      "title": ""
+    },
+    "name": {
+      "word": "",
+      "title": ""
+    },
+    "artist": {
+      "word": "",
+      "title": ""
+    }
+  },
+  "oneCd": "",
+  "lps": {
+    "one": "",
+    "other": ""
+  },
+  "from": "",
+  "albumFrom": "",
+  "looking": "",
+  "nowhere": "",
+  "allOf": ""
+}
