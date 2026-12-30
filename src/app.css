@@ -2427,11 +2427,13 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t6);
 }
 
-/* On a phone the discs alone, as wide as the page, on the line a song's position would be on. */
+/* On a phone the discs alone, as wide as the page, right under the sleeve: from what stays to what
+   changes, so the song's title comes last, over the controls that change it. */
 .cx-root .cx-chg[data-lying] {
   height: auto;
   aspect-ratio: var(--long) / 131;
-  margin: 12px 0 46px;
+  order: -1;
+  margin: 0 0 56px;
   box-shadow: 0 1px 0 rgb(255 255 255 / 20%);
 }
 
@@ -2470,6 +2472,10 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   stroke: #dfe1e4;
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
+}
+
+.cx-np[data-changer] .cx-np-meta {
+  padding-top: 22px;
 }
 
 .cx-np[data-changer] .cx-np-titles {

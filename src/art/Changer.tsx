@@ -4,7 +4,7 @@
  * A machine that shows its discs is looked at for one thing: the carriage letting go of a disc,
  * sliding along the others and taking the next. So on a line-in that is such a changer it stands
  * past the words, on the playing page and at rest, and pressing a disc sends it there. A phone has its
- * discs alone, lying in a row where a song's timeline is, which a line-in does not have.
+ * discs alone, lying in a row under the sleeve.
  *
  * It follows the machine and never plays ahead of it. The machine names the disc it goes to before
  * there is a track: then the carriage dims and goes there, and it lights again once the machine

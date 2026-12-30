@@ -1499,7 +1499,7 @@ export function MobileStage({
           </span>
         )}
 
-        {/* A changer has no position to show; which disc it is on stands in that place. */}
+        {/* The discs of a changer; they stand above the title, right under the sleeve (`order`). */}
         {changer && music && (
           <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(music.id, number)}>
             {discBy && (
