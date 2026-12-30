@@ -115,6 +115,23 @@
     "mixedFor": "",
     "alertsFor": ""
   },
+  "listening": {
+    "name": "",
+    "title": "",
+    "kept": "",
+    "notKept": "",
+    "for": "",
+    "sub": "",
+    "keep": "",
+    "keepNote": "",
+    "clear": "",
+    "clearNote": "",
+    "cleared": "",
+    "clearIt": "",
+    "leave": "",
+    "ask": "",
+    "clearNow": ""
+  },
   "restart": {
     "name": "",
     "restarted": "",

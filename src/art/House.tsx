@@ -29,6 +29,8 @@ import { useApi } from '@/state/ServerContext';
 import { locale, useT } from '@/i18n';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
+import { useHeardLine } from '@/art/Heard';
+import type { ApiListeningPeriod } from '@/api/types';
 import { useLight } from '@/art/PaneLight';
 import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { greeting } from '@/art/Stage';
@@ -75,6 +77,7 @@ export function House({
   onSaveScene,
   roomless = false,
   onMusic,
+  onHeard,
   onConfigure,
   trouble = false,
 }: {
@@ -104,6 +107,8 @@ export function House({
   roomless?: boolean;
   /** To the catalogue, from a row with nothing played yet. */
   onMusic?: () => void;
+  /** To what the house listened to, from the head's line of it. */
+  onHeard: (period: ApiListeningPeriod) => void;
   /** An admin's way to set the rooms up (`Configure`); absent for anyone else. */
   onConfigure?: (() => void) | undefined;
   /** A room of the house cannot play: `configure` carries a mark. */
@@ -200,6 +205,7 @@ export function House({
         ));
 
   const count = roomless ? lately.length : rooms.length;
+  const heard = useHeardLine();
 
   const row = useRef<HTMLDivElement>(null);
   useSliding(row, orderOf(rooms));
@@ -221,9 +227,16 @@ export function House({
         </div>
         {/* Where the house's tally stands, and as quiet: what the row is, without rooms. In the head,
             so the row costs no more height than the rooms do and Home stays one screen. */}
-        <span className="cx-home-lbl mono" data-dim>
-          {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
-        </span>
+        <div className="cx-home-head-facts">
+          <span className="cx-home-lbl mono" data-dim>
+            {!roomless ? houseTally(rooms) : lately.length > 0 ? t('house.roomlessLately') : t('house.roomlessNothing')}
+          </span>
+          {heard && (
+            <button type="button" className="cx-heard-line" onClick={() => onHeard(heard.period)}>
+              {heard.text}
+            </button>
+          )}
+        </div>
       </header>
 
       {roomless && lately.length === 0 ? (

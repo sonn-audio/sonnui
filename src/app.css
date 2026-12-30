@@ -3400,6 +3400,28 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t1);
 }
 
+/* What the house is doing and what it did, one under the other, on the greeting's own line. */
+.cx-home-head-facts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  padding-bottom: 6px;
+  text-align: right;
+}
+
+.cx-root .cx-heard-line {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--t4);
+  text-align: inherit;
+  transition: color 0.18s;
+}
+
+.cx-root .cx-heard-line:hover {
+  color: var(--t1);
+}
+
 .cx-home-greet {
   margin: 0;
   font-family: var(--font-display);
@@ -10244,4 +10266,106 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-sx-form > .cx-sx-input[data-wide],
 .cx-sx-form > .cx-sx-choose {
   grid-column: 1 / -1;
+}
+
+/*
+ * What the house listened to (`Heard`): Home's page and Home's rows, four lists beside each other.
+ */
+.cx-heard .cx-home-head-words > button {
+  align-self: flex-start;
+}
+
+.cx-heard .cx-home-lately-words {
+  padding-bottom: 8px;
+}
+
+.cx-heard .cx-home-lately-lit {
+  bottom: -2px;
+}
+
+.cx-heard-lists {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 34px clamp(28px, 3vw, 52px);
+  margin-top: 38px;
+}
+
+.cx-heard-lists h2 {
+  margin: 0;
+  padding-bottom: 14px;
+  box-shadow: inset 0 -1px 0 var(--hair-soft);
+}
+
+.cx-heard-lists ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-heard-lists .cx-upnext-item {
+  padding-right: 0;
+}
+
+.cx-welcome > .cx-heard-line {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.cx-heard-none {
+  margin: 18px 0 0;
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--t6);
+}
+
+.cx-root .cx-heard-time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 14px;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--t5);
+}
+
+.cx-heard-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding-top: 18px;
+}
+
+.cx-heard-share > .cx-upnext-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.cx-heard-share > .cx-home-room-prog {
+  width: 100%;
+  margin-top: 13px;
+}
+
+.cx-heard-share:not(:first-child) > .cx-home-room-prog i {
+  background: var(--t5);
+}
+
+@media (max-width: 1100px) {
+  .cx-heard-lists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .cx-heard .cx-home-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cx-heard > .cx-cfg-lead {
+    margin-top: 20px;
+  }
+
+  .cx-heard-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

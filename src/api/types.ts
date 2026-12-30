@@ -429,6 +429,25 @@ export interface ApiFavorites {
   total: number;
 }
 
+export type ApiListeningPeriod = 'week' | 'month' | 'year';
+
+/** What the house listened to in the period so far; the lists longest first. */
+export interface ApiListening {
+  enabled: boolean;
+  period: ApiListeningPeriod;
+  /** Unix milliseconds when the first of it was kept; null while nothing is. */
+  since: number | null;
+  /** The days `secondsPerDay` is taken over. */
+  days: number;
+  seconds: number;
+  secondsPerDay: number;
+  /** Rooms that played together count one each here, and once between them in the rest. */
+  rooms: Array<{ zoneId: number; name: string; seconds: number }>;
+  artists: Array<{ name: string; coverUrl: string | null; seconds: number }>;
+  albums: Array<{ title: string; artist: string; coverUrl: string | null; seconds: number }>;
+  sources: Array<{ kind: 'record' | 'cd' | 'linein' | 'radio' | 'library' | 'streaming'; name: string; seconds: number }>;
+}
+
 /**
  * Something a zone played before. Read-only apart from clearing — there is no handle
  * to rename or reorder, only enough to show it and play it again.

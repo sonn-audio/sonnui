@@ -41,7 +41,7 @@ function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: n
 }
 
 /** What is open beside the page. */
-type Open = 'updates' | 'log' | 'backup' | 'self' | 'mqtt' | 'access' | 'accounts' | 'between' | 'alerts';
+type Open = 'listening' | 'updates' | 'log' | 'backup' | 'self' | 'mqtt' | 'access' | 'accounts' | 'between' | 'alerts';
 
 /** A subject's line: its name, then how its parts stand. */
 function Subject({ name, children }: { name: string; children: ReactNode }) {
@@ -88,6 +88,7 @@ export function ServerPlace() {
   const [problems, setProblems] = useState<number | null>(null);
   const [ways, setWays] = useState<AccessWays | null>(null);
   const [mqtt, setMqtt] = useState<MqttStatus | null>(null);
+  const [kept, setKept] = useState<boolean | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const { info, readInfo, updates } = useServerUpdates();
   const waiting = useUpdateCount();
@@ -108,6 +109,7 @@ export function ServerPlace() {
     api.problemCount(LOG_HOUR_MS).then(setProblems, () => undefined);
     api.accessWays().then(setWays, () => undefined);
     api.mqtt().then(setMqtt, () => undefined);
+    api.listeningKept().then((next) => setKept(next.enabled), () => undefined);
   }, [api, readInfo, readConfig, readAccounts]);
 
   const close = (): void => setOpen(null);
@@ -181,6 +183,7 @@ export function ServerPlace() {
           />
           <Part label={t('server.playing.mixedName')} stands={config && t(mixed ? 'server.on' : 'server.off')} off={config !== null && !mixed} line={t('server.playing.mixedFor')} {...opens('between')} />
           <Part label={t('server.playing.alerts')} stands={config && voiceWord(config.content?.tts)} line={t('server.playing.alertsFor')} {...opens('alerts')} />
+          {kept !== null && <Part label={t('server.listening.name')} stands={t(kept ? 'server.listening.kept' : 'server.listening.notKept')} off={!kept} line={t('server.listening.for')} {...opens('listening')} />}
         </Subject>
 
         {/* Who gets in, and by what: the protocols are the answer, not four names with a switch's word each. */}
@@ -209,6 +212,9 @@ export function ServerPlace() {
       </SettingsPanel>
       <SettingsPanel open={open === 'between'} onClose={close} label={t('server.subjects.playing')} title={t('server.subjects.playing')} sub={t('server.playing.sub')}>
         <Playing config={config} readConfig={readConfig} />
+      </SettingsPanel>
+      <SettingsPanel open={open === 'listening'} onClose={close} label={t('server.listening.name')} title={t('server.listening.title')} sub={t('server.listening.sub')}>
+        <Listening kept={kept} setKept={setKept} />
       </SettingsPanel>
       <AlertsDialog open={open === 'alerts'} onClose={close} tts={config?.content?.tts} saved={readConfig} />
     </div>
@@ -458,6 +464,70 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
         act={<Toggle on={mixed} busy={busy === 'mixed'} disabled={!config || busy !== null} onChange={(next) => void change('mixed', () => api.setMixedGroups(next))} title={t(mixed ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.mixedName') })} />}
       >
         {said?.what === 'mixed' && <Said text={said.text} />}
+      </Row>
+    </Group>
+  );
+}
+
+/** Whether the house's listening is kept, and clearing it: asked under the row first, since it does not come back. */
+function Listening({ kept, setKept }: { kept: boolean | null; setKept: (kept: boolean) => void }) {
+  const api = useApi();
+  const t = useT();
+  const { busy, said, run } = useChange();
+  const [asking, setAsking] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const clear = async (): Promise<void> => {
+    if (await run('clear', async () => void (await api.clearListening()))) {
+      setAsking(false);
+      setCleared(true);
+    }
+  };
+  return (
+    <Group>
+      <Row
+        name={t('server.listening.keep')}
+        note={t('server.listening.keepNote')}
+        act={
+          <Toggle
+            on={kept === true}
+            busy={busy === 'keep'}
+            disabled={kept === null || busy !== null}
+            onChange={(next) => void run('keep', async () => setKept((await api.setListeningKept(next)).enabled))}
+            title={t(kept ? 'server.turnOff' : 'server.turnOn', { name: t('server.listening.keep') })}
+          />
+        }
+      >
+        {said?.what === 'keep' && <Said text={said.text} />}
+      </Row>
+      <Row
+        name={t('server.listening.clear')}
+        note={t(cleared ? 'server.listening.cleared' : 'server.listening.clearNote')}
+        act={
+          <Act
+            onClick={() => {
+              setCleared(false);
+              setAsking((was) => !was);
+            }}
+            disabled={busy !== null}
+            expanded={asking}
+          >
+            {t(asking ? 'server.listening.leave' : 'server.listening.clearIt')}
+          </Act>
+        }
+      >
+        {asking || said?.what === 'clear' ? (
+          <>
+            {asking && (
+              <div className="cx-sx-ask">
+                <p className="cx-set-say">{t('server.listening.ask')}</p>
+                <Btn go onClick={() => void clear()} busy={busy === 'clear'}>
+                  {t('server.listening.clearNow')}
+                </Btn>
+              </div>
+            )}
+            {said?.what === 'clear' && <Said text={said.text} />}
+          </>
+        ) : null}
       </Row>
     </Group>
   );

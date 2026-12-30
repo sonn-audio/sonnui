@@ -1,0 +1,49 @@
+{
+  "back": "",
+  "hours": {
+    "one": "",
+    "other": ""
+  },
+  "minutes": {
+    "one": "",
+    "other": ""
+  },
+  "h": "",
+  "m": "",
+  "line": {
+    "week": "",
+    "month": "",
+    "year": "",
+    "mostly": ""
+  },
+  "title": {
+    "week": "",
+    "month": "",
+    "year": ""
+  },
+  "quiet": {
+    "week": "",
+    "month": "",
+    "year": ""
+  },
+  "word": {
+    "week": "",
+    "month": "",
+    "year": ""
+  },
+  "perDay": "",
+  "since": "",
+  "artists": "",
+  "albums": "",
+  "rooms": "",
+  "from": "",
+  "none": "",
+  "kind": {
+    "record": "",
+    "cd": "",
+    "linein": "",
+    "radio": "",
+    "library": "",
+    "streaming": ""
+  }
+}

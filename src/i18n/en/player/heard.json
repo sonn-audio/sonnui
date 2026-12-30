@@ -1,0 +1,39 @@
+{
+  "back": "‹ home",
+  "hours": { "one": "{count} hour", "other": "{count} hours" },
+  "minutes": { "one": "{count} minute", "other": "{count} minutes" },
+  "h": "{h} h",
+  "m": "{m} m",
+  "line": {
+    "week": "{hours} of music this week",
+    "month": "{hours} of music this month",
+    "year": "{hours} of music this year",
+    "mostly": "{line}, mostly in {room}"
+  },
+  "title": {
+    "week": "{hours} of music this week.",
+    "month": "{hours} of music this month.",
+    "year": "{hours} of music this year."
+  },
+  "quiet": {
+    "week": "Quiet so far this week.",
+    "month": "Quiet so far this month.",
+    "year": "Quiet so far this year."
+  },
+  "word": { "week": "this week", "month": "this month", "year": "this year" },
+  "perDay": "{time} a day.",
+  "since": "{day} Kept since {date}.",
+  "artists": "artists",
+  "albums": "albums",
+  "rooms": "rooms",
+  "from": "from",
+  "none": "None by name yet.",
+  "kind": {
+    "record": "Records",
+    "cd": "CDs",
+    "linein": "Line-in",
+    "radio": "Radio",
+    "library": "Your own music",
+    "streaming": "Streaming"
+  }
+}

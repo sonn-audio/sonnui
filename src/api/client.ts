@@ -26,6 +26,8 @@ import type {
   SearchOptions,
 } from './content';
 import type {
+  ApiListening,
+  ApiListeningPeriod,
   ApiAlertRequest,
   ApiDisc,
   ApiRecord,
@@ -339,6 +341,30 @@ export class ApiClient {
 
   getRecents(zoneId: number, start = 0, limit = 50): Promise<ApiRecents> {
     return this.request('GET', `/zones/${zoneId}/recents?start=${start}&limit=${limit}`);
+  }
+
+  /** What the house listened to. Null from a server that does not keep it. */
+  async listening(period: ApiListeningPeriod): Promise<ApiListening | null> {
+    try {
+      return await this.request<ApiListening>('GET', `/listening?period=${period}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
+  }
+
+  /** Whether the server keeps what the house listens to. */
+  listeningKept(): Promise<{ enabled: boolean }> {
+    return this.admin('GET', '/listening');
+  }
+
+  setListeningKept(enabled: boolean): Promise<{ enabled: boolean }> {
+    return this.admin('POST', '/listening', { enabled });
+  }
+
+  /** Forgets all of it. */
+  clearListening(): Promise<{ enabled: boolean }> {
+    return this.admin('DELETE', '/listening');
   }
 
   getEqualizer(zoneId: number): Promise<ApiZoneEqualizer> {

@@ -53,6 +53,8 @@ import { useDiscAhead, useDiscs } from '@/art/Changer';
 import { channelsOf, houseRooms, houseTally, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
+import type { ApiListeningPeriod } from '@/api/types';
+import { Heard, useHeardLine } from '@/art/Heard';
 import { useHouseLately } from '@/art/useHouseLately';
 import { addedWhen, useHouseAdded } from '@/art/useHouseAdded';
 import { useHouseForYou } from '@/art/useHouseForYou';
@@ -120,11 +122,13 @@ type View =
   | { kind: 'signal' }
   /* The house as light: every room a window — the desk's home. See `House`. */
   | { kind: 'house' }
+  /* What the house listened to, behind Home's line of it. See `Heard`. */
+  | { kind: 'heard'; period: ApiListeningPeriod }
   /* The server, an admin's place. See `ServerPlace`. */
   | { kind: 'server' };
 
 /** Where a desk can be: Home, Music or, for an admin, the server. */
-type Place = Extract<View, { kind: 'house' | 'browse' | 'server' }>;
+type Place = Extract<View, { kind: 'house' | 'heard' | 'browse' | 'server' }>;
 
 type Sheet = null | 'rooms' | 'queue' | 'more';
 
@@ -183,7 +187,7 @@ export function ArtApp() {
   const setView = useCallback((next: View): void => {
     const go = (): void => {
       setViewNow(next);
-      if (next.kind === 'house' || next.kind === 'browse' || next.kind === 'server') {
+      if (next.kind === 'house' || next.kind === 'heard' || next.kind === 'browse' || next.kind === 'server') {
         setPlace(next);
       }
     };
@@ -699,6 +703,8 @@ export function ArtApp() {
   /* The one shortcut a view that covers the player owes you. The door in the band is the discoverable
      half; this is for the hand already on the keyboard. */
   useEscape(view.kind === 'signal' && pop === null, leaveSignal);
+  const leaveHeard = useCallback((): void => setView({ kind: phone ? 'home' : 'house' }), [setView, phone]);
+  useEscape(view.kind === 'heard' && pop === null && sheet === null, leaveHeard);
 
   /*
    * The keys a player on a desk is expected to answer.
@@ -831,6 +837,8 @@ export function ArtApp() {
                     <FirstRun zones={serverZones} />
                   ) : place.kind === 'server' ? (
                     <ServerPlace />
+                  ) : place.kind === 'heard' ? (
+                    <Heard opened={place.period} onBack={() => setView({ kind: 'house' })} />
                   ) : place.kind === 'house' && configure && admin ? (
                     <Configure
                       zones={serverZones}
@@ -841,6 +849,7 @@ export function ArtApp() {
                     />
                   ) : place.kind === 'house' ? (
                     <House
+                      onHeard={(period) => setView({ kind: 'heard', period })}
                       onConfigure={admin ? startConfigure : undefined}
                       trouble={admin && houseTrouble(serverZones)}
                       rooms={rooms}
@@ -988,6 +997,8 @@ export function ArtApp() {
               </>
             ) : view.kind === 'server' ? (
               <ServerPlace />
+            ) : view.kind === 'heard' ? (
+              <Heard opened={view.period} onBack={goHome} />
             ) : view.kind === 'browse' ? (
               <Browse
                 zone={zone}
@@ -1015,6 +1026,7 @@ export function ArtApp() {
                 <FirstRun zones={serverZones} />
               ) : (
                 <Welcome
+                  onHeard={(period) => setView({ kind: 'heard', period })}
                   greetingText={greeting()}
                   tally={houseTally(rooms)}
                   services={services}
@@ -1174,7 +1186,7 @@ export function ArtApp() {
       ) : (
         <div className="cx-shell">
           <TopLine
-            view={view.kind}
+            view={view.kind === 'heard' ? 'house' : view.kind}
             sheet={sheet}
             cur={cur}
             onRooms={openRooms}
@@ -1257,7 +1269,7 @@ export function ArtApp() {
         <nav className="cx-bnav">
           <NavTab
             label={t('artApp.nav.home')}
-            on={view.kind === 'home' && !playerOpen}
+            on={(view.kind === 'home' || view.kind === 'heard') && !playerOpen}
             onClick={() => {
               setPlayerOpen(false);
               goHome();
@@ -1612,6 +1624,7 @@ function Welcome({
   scenes,
   added,
   onAllAdded,
+  onHeard,
   house = [],
 }: {
   greetingText: string;
@@ -1626,6 +1639,8 @@ function Welcome({
   added: Array<{ key: string; title: string; cover: string; play: () => void }>;
   /** The albums, newest first. */
   onAllAdded: () => void;
+  /** To what the house listened to. */
+  onHeard: (period: ApiListeningPeriod) => void;
   /** Every room, for the shelf that is this product rather than this genre of app. */
   house?: Array<{
     key: string;
@@ -1643,12 +1658,18 @@ function Welcome({
   }>;
 }) {
   const t = useT();
+  const heard = useHeardLine();
   return (
     <div className="cx-welcome">
       {/* The day, above the greeting, in the eyebrow's voice: a home screen is also the thing on the
           wall you glance at in the morning. */}
       <span className="cx-welcome-date mono">{todayLabel()}</span>
       <h1 className="disp cx-welcome-greet">{t('artApp.welcome.greeting', { greeting: greetingText })}</h1>
+      {heard && (
+        <button type="button" className="cx-heard-line" onClick={() => onHeard(heard.period)}>
+          {heard.text}
+        </button>
+      )}
 
       {/*
        * The house, first: every room on a line of its own. A room with a record shows its sleeve, the
