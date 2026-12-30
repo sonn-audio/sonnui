@@ -985,6 +985,26 @@ export function Stage({
                 {cur.via}
               </span>
             )}
+            {/* What it is from, on the same line and a step quieter: who and from what are one answer. */}
+            {(albumText || gone.album) && (
+              <span className="cx-from-album">
+                {gone.album && (
+                  <span className="cx-artist cx-album cx-out" key={gone.album.id} aria-hidden="true">
+                    {gone.album.value}
+                  </span>
+                )}
+                {albumText && (
+                  <Origin
+                    className="cx-artist cx-album cx-in cx-in-3"
+                    key={albumText}
+                    text={albumText}
+                    item={origin?.album}
+                    onOpen={onOpenOrigin}
+                    title={t('stage.open', { album: albumText })}
+                  />
+                )}
+              </span>
+            )}
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
                 it stands still while the name behind it changes. */}
             {cur.hasTrack && !(changer && !music?.track?.artist) && <Favourite cur={cur} />}
@@ -1017,26 +1037,6 @@ export function Stage({
               {tagsText && <small className="cx-edition mono">{tagsText}</small>}
             </div>
           </div>
-
-          {/* The album, under the artist rather than folded into it with a dash: it is a place the
-              track came from, not part of its name. */}
-          <span className="cx-albumrow">
-            {gone.album && (
-              <span className="cx-album cx-out" key={gone.album.id} aria-hidden="true">
-                {gone.album.value}
-              </span>
-            )}
-            {albumText && (
-              <Origin
-                className="cx-album cx-in cx-in-3"
-                key={albumText}
-                text={albumText}
-                item={origin?.album}
-                onOpen={onOpenOrigin}
-                title={t('stage.open', { album: albumText })}
-              />
-            )}
-          </span>
 
           {/* Why the last attempt failed. `play` answers before anything is resolved, so this is the
               only place a failure can appear — and it belongs beside the title it failed to become. */}

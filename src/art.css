@@ -943,15 +943,6 @@
  * from*, so it sits under the name in a plainer grey and is allowed to be omitted when it repeats the
  * title (a single, where the album is the track).
  */
-.cx-album {
-  margin-top: 14px;
-  font-size: var(--f-13);
-  color: var(--t5);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .cx-fav {
   display: grid;
   place-items: center;
@@ -3334,10 +3325,6 @@
  * the transport in from 60px, the gaps in, and the next-up line out — it is the only row here whose
  * content is also a whole tab in the nav two rows below it.
  */
-@media (max-height: 620px) {
-
-}
-
 /* --- a phone on its side -------------------------------------------------- */
 
 /*
@@ -3572,10 +3559,6 @@
 
   .cx-root[data-idle] .cx-artist {
     font-size: var(--f-15);
-  }
-
-  .cx-root[data-idle] .cx-album {
-    font-size: var(--f-12h5);
   }
 
   /* The room and where the sound came from: the label's first line, the way a gallery card names the
@@ -4960,10 +4943,6 @@
     font-size: 23px;
   }
 
-  .cx-album {
-    font-size: var(--f-14);
-  }
-
   .cx-upnext-item .cx-upnext-art {
     width: 58px;
     height: 58px;
@@ -5546,16 +5525,6 @@
 }
 
 /* The album line keeps its own row, so the door is as wide as the word and not as the column. */
-.cx-albumrow {
-  display: flex;
-  min-width: 0;
-  margin-top: 14px;
-}
-
-.cx-albumrow .cx-album {
-  margin-top: 0;
-}
-
 /* A record's own page names its artist too: the same door, in the light line under the title. */
 .cx-root .cx-detail-sub.cx-origin {
   align-self: flex-start;
@@ -5601,17 +5570,6 @@
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
-}
-
-.cx-albumrow {
-  min-height: 1lh;
-  font-size: var(--f-13);
-}
-
-@media (min-width: 1500px) {
-  .cx-albumrow {
-    font-size: var(--f-14);
-  }
 }
 
 /* ==========================================================================================
@@ -5751,8 +5709,7 @@
 
 /* The rows are the stage each dissolve plays on. */
 .cx-artistrow,
-.cx-titlebox,
-.cx-albumrow {
+.cx-titlebox {
   position: relative;
 }
 

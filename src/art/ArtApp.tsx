@@ -1103,7 +1103,7 @@ export function ArtApp() {
         <span className="cx-idle-next" aria-hidden="true">
           {nextUp.cover && <i className="cx-idle-next-cov" style={{ backgroundImage: nextUp.cover }} />}
           <i className="cx-idle-next-lbl mono">{t('artApp.upNext')}</i>
-          <i className="cx-idle-next-txt">{nextUp.title}</i>
+          <i className="cx-idle-next-txt">{mainTitle(nextUp.title)}</i>
         </span>
       )}
 

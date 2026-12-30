@@ -2457,31 +2457,6 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   padding-top: 10px;
 }
 
-/* Under the machine by whom and from which disc share a line, and the sleeve has the height that leaves.
-   On its way neither is known yet; the line keeps its place, or the machine would move with it. */
-.cx-np[data-changer] .cx-np-meta :is(.cx-np-titles, .cx-np-ghost) {
-  display: grid;
-  grid-template-columns: fit-content(60%) minmax(0, 1fr);
-  column-gap: 12px;
-  align-content: start;
-}
-
-.cx-np[data-changer] .cx-np-meta .cx-np-titles {
-  min-height: 72px;
-}
-
-.cx-np[data-changer] .cx-np-meta :is(.cx-np-titlebox, .cx-np-ghost) {
-  grid-column: 1 / -1;
-}
-
-.cx-np[data-changer] .cx-np-meta .cx-np-album {
-  margin-block: -1px -5px;
-}
-
-.cx-np[data-changer] .cx-np-meta :is(.cx-np-artist, .cx-np-album) {
-  font-size: 17px;
-}
-
 /* The machine itself stands right above; its name under it would say it twice. */
 .cx-np[data-changer] .cx-np-meta .cx-outside-line {
   display: none;
@@ -3318,11 +3293,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   margin-top: 14px;
 }
 
-.cx-root[data-shell] .cx-stage-meta > .cx-albumrow {
-  order: 3;
-  margin-top: 0;
-}
-
 .cx-root[data-shell] .cx-stage-meta > .cx-error,
 .cx-root[data-shell] .cx-stage-meta > .cx-cta,
 .cx-root[data-shell] .cx-stage-meta > .cx-else {
@@ -3351,6 +3321,19 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--t3);
+}
+
+/* What it is from, beside who made it. */
+.cx-from-album {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  opacity: 0.6;
+}
+
+.cx-from-album > .cx-out {
+  max-width: none;
 }
 
 /* --- home — see `House` ------------------------------------------------------------- */
@@ -6355,11 +6338,26 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 /* The label: the name measured into one fixed box, so nothing under it moves from track to track. */
+:is(.cx-np-titles, .cx-np-ghost) {
+  display: grid;
+  grid-template-columns: fit-content(64%) minmax(0, 1fr) var(--side, 31px);
+  column-gap: 12px;
+  align-content: start;
+}
+
 .cx-np-titles {
   position: relative;
-  display: flex;
-  flex-direction: column;
   min-width: 0;
+  min-height: 72px;
+}
+
+.cx-np-titlebox {
+  grid-column: 1 / -1;
+}
+
+/* What stands at the end of that line: the heart, and LIVE before it. */
+.cx-np-head:has(.cx-np-live) {
+  --side: 64px;
 }
 
 .cx-np-titlebox {
@@ -6409,39 +6407,41 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t1);
 }
 
+/* Who and from what, on one line and in one size; the second a step quieter. Each is a thumb tall when
+   it is a door, and the margin gives back what that takes. */
 .cx-np-artist,
 .cx-np-album {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
+  display: block;
   min-width: 44px;
   max-width: 100%;
+  height: 44px;
+  margin-block: -1px -5px;
   overflow: hidden;
+  font-size: 18px;
+  line-height: 44px;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* A name that is a door is a thumb tall; the margin gives back what that takes. */
 .cx-np-artist {
-  min-height: 44px;
-  margin-block: -1px -5px;
-  font-size: 20px;
   color: var(--t2);
 }
 
 .cx-np-album {
-  min-height: 44px;
-  margin-block: -9px;
-  font-size: var(--f-13);
   color: var(--t5);
+}
+
+/* Through what it comes in: a line of its own, after them. */
+.cx-np-artist.cx-outside-line {
+  order: 1;
+  grid-column: 1 / -1;
 }
 
 /* The label that is leaving: a still of the whole block, on top of the one arriving. */
 .cx-np-ghost {
   position: absolute;
   inset: 0 0 auto;
-  display: flex;
-  flex-direction: column;
   pointer-events: none;
 }
 
@@ -6509,33 +6509,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* Without a heart LIVE stands on the page's edge itself. */
 .cx-np-side .cx-np-live:last-child {
   margin-right: 13px;
-}
-
-.cx-np-titles {
-  min-height: 98px;
-}
-
-.cx-np-head:has(.cx-np-side > *) .cx-np-artist {
-  max-width: calc(100% - 44px);
-}
-
-.cx-np-head:has(.cx-np-live) .cx-np-artist {
-  max-width: calc(100% - 84px);
-}
-
-.cx-np[data-changer] .cx-np-meta :is(.cx-np-titles, .cx-np-ghost) {
-  grid-template-columns: fit-content(50%) minmax(0, 1fr) 72px;
-}
-
-.cx-np[data-changer] .cx-np-head :is(.cx-np-artist, .cx-np-album) {
-  max-width: 100%;
-}
-
-@media (min-height: 701px) {
-  .cx-np[data-changer] :is(.cx-np-artist, .cx-np-album):not(.cx-outside-line) {
-    display: block;
-    line-height: 44px;
-  }
 }
 
 /* Three controls and no metal: lines, as light as the type. Each keeps its place when the room cannot
@@ -6806,10 +6779,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 @media (max-height: 700px) {
   .cx-np-meta {
     padding-top: 16px;
-  }
-
-  .cx-np-album {
-    display: none;
   }
 
   .cx-np-vol {
@@ -11157,9 +11126,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-np[data-changer] .cx-np-meta .cx-outside-line {
     display: none;
   }
-}
-
-@media (max-width: 979px) and (max-height: 700px) {
 }
 
 /* The narrowest phones there are: the labels closer still, so a line of them stays on its line. */
