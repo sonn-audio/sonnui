@@ -3235,7 +3235,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   opacity: 0;
 }
 
-.cx-np[data-changer] .cx-np-meta {
+.cx-np:is([data-changer], [data-turntable]) .cx-np-meta {
   padding-top: 22px;
 }
 
@@ -3252,13 +3252,13 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   height: var(--sleeve);
 }
 
-.cx-root .cx-np[data-turntable] :is(.cx-record-edge, .cx-record-speed) {
+.cx-root .cx-np[data-turntable] .cx-record-edge {
   left: calc(var(--sleeve) * 0.06);
 }
 
 .cx-np-record {
   order: -1;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 
 /* Kept while nothing is known, so nothing moves when it is. */
@@ -3279,17 +3279,6 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   flex: 0 1 auto;
 }
 
-/* Which side is up, at the far end as the disc of a changer. */
-.cx-root .cx-np-face {
-  flex: none;
-  align-self: center;
-  margin-left: auto;
-  font-size: var(--f-11);
-  letter-spacing: calc(0.16em * var(--engrave));
-  color: var(--t4);
-  text-transform: uppercase;
-}
-
 .cx-qnone {
   margin: 22px 0 0;
   font-size: var(--f-14);
@@ -3298,28 +3287,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 /* The record as a line, where a song's own would be: a stretch for every song, and the one that plays lit. */
-/* What is left of the side, past the line it is laid out in. */
-.cx-bands-line {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  height: 12px;
-}
-
-.cx-root .cx-bands-left {
-  flex: none;
-  font-size: var(--f-11);
-  letter-spacing: calc(0.16em * var(--engrave));
-  line-height: 12px;
-  color: var(--t4);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 .cx-bands {
   display: flex;
-  flex: 1;
-  min-width: 0;
   gap: 4px;
   align-items: center;
   height: 12px;
@@ -3341,6 +3310,42 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-np:is([data-changer], [data-turntable]) .cx-np-titles {
   min-height: 34px;
+}
+
+/* What is known of the record as it turns, engraved under its line. Kept while nothing is known. */
+.cx-root .cx-record-facts {
+  display: flex;
+  justify-content: space-between;
+  height: 14px;
+  margin-top: 10px;
+  font-size: var(--f-11);
+  letter-spacing: calc(0.16em * var(--engrave));
+  line-height: 14px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--t4);
+  font-variant-numeric: tabular-nums;
+}
+
+.cx-record-facts > span {
+  display: flex;
+  gap: 12px;
+}
+
+.cx-record-facts > span:last-child:not(:first-child) {
+  color: var(--t5);
+}
+
+.cx-record-facts i {
+  font-style: normal;
+  color: var(--t5);
+}
+
+/* No room for both: how far off it is goes first. */
+@media (max-width: 359px) {
+  .cx-record-facts > span:last-child:not(:first-child) i {
+    display: none;
+  }
 }
 
 .cx-np[data-changer] .cx-np-ctl {

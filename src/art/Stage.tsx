@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordFacts, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import type { HeldRecord } from '@/art/Collection';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
@@ -1446,7 +1446,6 @@ export function MobileStage({
       ) : (
       <div className="cx-np-art">
         {turntable && <RecordEdge />}
-        {turntable && <RecordSpeed speed={turntable.speed} />}
         {turntable && <RecordEdition record={record} />}
         {cur.hasTrack ? (
           <div
@@ -1579,11 +1578,9 @@ export function MobileStage({
         {/* The record on a turntable the same: whose it is, and which of its songs. */}
         {turntable && !turntable.silent && (
           <div className="cx-np-record">
-            <span className="cx-np-record-of">
-              {ofDisc}
-              {side && record && <span className="cx-np-face mono">{sideOf(t, record.tracks, side)}</span>}
-            </span>
-            <RecordBands record={record} track={turntable.track} up={turntable.side} />
+            <span className="cx-np-record-of">{ofDisc}</span>
+            <RecordBands record={record} track={turntable.track} />
+            <RecordFacts side={side && record ? sideOf(t, record.tracks, side) : null} up={turntable.side} speed={turntable.speed} />
           </div>
         )}
 

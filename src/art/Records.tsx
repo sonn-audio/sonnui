@@ -339,20 +339,16 @@ export function lengthOf(tracks: ApiRecord['tracks'], side: string): string {
  * lasts, and the one that plays lit. Where its sides are known it is the one that is up, by its letter. Until it is
  * known which record it is, one line without partings.
  */
-export function RecordBands({ record, track, up }: { record: ApiRecord | undefined; track: number | null; up?: ApiRecordSide | null | undefined }) {
-  const left = useSideLeftSaid(up);
+export function RecordBands({ record, track }: { record: ApiRecord | undefined; track: number | null }) {
   const all = record?.tracks ?? [];
   const side = all.find((song) => song.track === track)?.side;
   const songs = side ? all.filter((song) => song.side === side) : all;
   return (
-    <span className="cx-bands-line">
-      <span className="cx-bands" aria-hidden="true">
-        {songs.length === 0 && <i />}
-        {songs.map((song) => (
-          <i key={song.track} data-on={song.track === track || undefined} style={{ '--long': song.duration || 200 } as CSSProperties} />
-        ))}
-      </span>
-      {left && <span className="cx-bands-left mono">{left}</span>}
+    <span className="cx-bands" aria-hidden="true">
+      {songs.length === 0 && <i />}
+      {songs.map((song) => (
+        <i key={song.track} data-on={song.track === track || undefined} style={{ '--long': song.duration || 200 } as CSSProperties} />
+      ))}
     </span>
   );
 }
@@ -379,13 +375,33 @@ export function RecordSpeed({ speed }: { speed: ApiPlatterSpeed | null | undefin
   if (!speed) {
     return null;
   }
-  const { rpm, deviation } = speed;
   return (
     <span className="cx-record-speed">
-      <span className="mono">
-        {t('stage.rpm', { rpm: rpm.toFixed(2) })}
-        <i>{`${deviation > 0 ? '+' : deviation < 0 ? '−' : ''}${Math.abs(deviation).toFixed(2)}%`}</i>
+      <span className="mono">{speedOf(t, speed)}</span>
+    </span>
+  );
+}
+
+function speedOf(t: Translate, { rpm, deviation }: ApiPlatterSpeed) {
+  return (
+    <>
+      {t('stage.rpm', { rpm: rpm.toFixed(2) })}
+      <i>{`${deviation > 0 ? '+' : deviation < 0 ? '−' : ''}${Math.abs(deviation).toFixed(2)}%`}</i>
+    </>
+  );
+}
+
+/** On a phone, on one line under the record's: which side is up and what is left of it, and at the far end how fast it turns. */
+export function RecordFacts({ side, up, speed }: { side: string | null; up: ApiRecordSide | null | undefined; speed: ApiPlatterSpeed | null | undefined }) {
+  const t = useT();
+  const left = useSideLeftSaid(up);
+  return (
+    <span className="cx-record-facts mono">
+      <span>
+        {side}
+        {left && <i>{left}</i>}
       </span>
+      {speed && <span>{speedOf(t, speed)}</span>}
     </span>
   );
 }
