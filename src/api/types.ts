@@ -83,6 +83,8 @@ export interface ApiSource {
   id?: string;
   /** Only on a line-in that is a CD changer: where the machine is. */
   changer?: ApiChanger;
+  /** Only on radio: the station itself, whose logo gives way to the cover of a song. */
+  station?: { name: string; logoUrl: string | null };
   /** Only on a line-in that is a turntable: the record on it, both null while that is not known. */
   record?: { id: string | null; track: number | null; speed?: ApiPlatterSpeed | null };
 }

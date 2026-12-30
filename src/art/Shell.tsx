@@ -406,7 +406,7 @@ export function PlayerBar({
              thing to aim at for the way to the record. Not named twice for a reader. */
           <button type="button" className="cx-pbar-meta" onClick={onPlayer} tabIndex={-1} aria-hidden="true">
             <span className="cx-pbar-title">{mainTitle(cur.title)}</span>
-            <span className="cx-pbar-sub">{[cur.artist, cur.album && bareAlbum(cur.album), cur.via].filter(Boolean).join(' · ')}</span>
+            <span className="cx-pbar-sub">{[cur.artist, cur.album && bareAlbum(cur.album), cur.via ?? cur.station?.name].filter(Boolean).join(' · ')}</span>
           </button>
         ) : (
           <div className="cx-pbar-meta">

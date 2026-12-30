@@ -45,6 +45,8 @@ export type Cur = {
   outside: string | null;
   /** What the words say of where it comes from: `outside`, or the line-in a recognized song plays on. */
   via: string | null;
+  /** The station a song is on. Null while the station itself is what is shown. */
+  station: { name: string; logoUrl: string | null } | null;
   /** Whether to draw a timeline at all. */
   showBar: boolean;
   /** Whether that timeline can be moved. A CD changer says where it is and takes no other place. */
@@ -133,6 +135,7 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       isLineIn: source?.kind === 'linein',
       outside: outsideLine(music),
       via: viaLine(music),
+      station: source?.station && track && track.title !== source.station.name ? source.station : null,
       can: music?.transport ?? EVERYTHING,
       showBar: Boolean(track) && !live && duration > 0,
       seekable: !live,

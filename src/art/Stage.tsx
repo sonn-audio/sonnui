@@ -1036,6 +1036,8 @@ export function Stage({
             </div>
           </div>
 
+          {cur.station && <OnStation key={cur.station.name} station={cur.station} />}
+
           {/* Why the last attempt failed. `play` answers before anything is resolved, so this is the
               only place a failure can appear — and it belongs beside the title it failed to become. */}
           {cur.error && <p className="cx-error">{cur.error}</p>}
@@ -1508,6 +1510,7 @@ export function MobileStage({
                 {cur.via}
               </span>
             )}
+            {cur.station && <OnStation station={cur.station} />}
             {npAlbum && (
               <Origin
                 className="cx-np-album cx-in cx-in-3"
@@ -1578,5 +1581,15 @@ export function MobileStage({
         <PhoneVolume control={level} together={together} onOpenRooms={onOpenRooms} />
       </div>
     </div>
+  );
+}
+
+/** The station a song is on, with the logo that gave its place to the cover. */
+function OnStation({ station }: { station: NonNullable<Cur['station']> }) {
+  return (
+    <span className="cx-onair cx-in cx-in-3">
+      {station.logoUrl && <span className="cx-onair-logo" style={{ backgroundImage: itemCoverCss(station.logoUrl) }} aria-hidden="true" />}
+      <span className="cx-onair-name">{station.name}</span>
+    </span>
   );
 }

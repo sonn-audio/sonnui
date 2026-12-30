@@ -5524,8 +5524,49 @@
   }
 }
 
-/* The name, at one of three sizes by its length — see `Stage`. */
+/* The station under the song it plays: its logo whole, as a station's mark is no picture to crop. */
+.cx-onair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 18px;
+  color: var(--t2);
+  font-size: var(--f-15);
+}
 
+.cx-onair-logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  background: center / contain no-repeat;
+}
+
+.cx-onair-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On the phone a line of its own, after the names. */
+.cx-np-titles .cx-onair {
+  order: 1;
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+
+/* At rest the label under the picture has a fixed height to stay within. */
+.cx-root[data-idle] .cx-onair {
+  margin-top: 8px;
+}
+
+:is(.cx-np-titles, .cx-root[data-idle]) .cx-onair-logo {
+  width: 28px;
+  height: 28px;
+}
+
+/* The name, at one of three sizes by its length — see `Stage`. */
 .cx-titlebox .cx-title {
   margin: 0;
   /* Three lines at most: a runaway name ends in an ellipsis rather than pushing the page down. */
