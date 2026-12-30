@@ -2680,6 +2680,25 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   height: 72px;
 }
 
+/* Where a side of a record begins, as high as a row so whole rows go on fitting. */
+.cx-root .cx-record-side {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 8px 11px 0;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.18em * var(--engrave));
+  color: var(--t4);
+  text-transform: uppercase;
+  scroll-snap-align: start;
+}
+
+.cx-record-side:first-child {
+  margin-top: -10px;
+}
+
 .cx-disc-no {
   flex: none;
   width: 20px;
@@ -2869,6 +2888,17 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-np-record-of .cx-np-album {
   flex: 0 1 auto;
+}
+
+/* Which side is up, at the far end as the disc of a changer. */
+.cx-root .cx-np-face {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  font-size: var(--f-11);
+  letter-spacing: calc(0.16em * var(--engrave));
+  color: var(--t4);
+  text-transform: uppercase;
 }
 
 .cx-qnone {

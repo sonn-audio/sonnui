@@ -118,8 +118,11 @@ export interface ApiRecord {
   played?: { times: number; last: number };
   /** How far its quiet and its loud passages are apart, in LU; absent until enough of it was heard. */
   loudnessRange?: number;
-  /** In order. `duration` in seconds, 0 when it is not known. */
-  tracks: ApiDisc['tracks'];
+  /**
+   * In order. `duration` in seconds, 0 when it is not known. Of a record of which a pressing is known every song has
+   * the letter of its `side`, on over the records of a set, and its `place` there.
+   */
+  tracks: Array<ApiDisc['tracks'][number] & { side?: string; place?: number }>;
 }
 
 /** What one disc of a changer seems to be, from what was heard of it. */

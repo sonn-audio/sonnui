@@ -40,5 +40,7 @@
   "roomCount": { "one": "room", "other": "{count} rooms" },
   "whoPlaysAlong": "Rooms: choose one, or add one to play along",
   "closePlayer": "Close the player",
-  "roomSheet": "This room: queue and favourites"
+  "roomSheet": "This room: queue and favourites",
+  "side": "side {side}",
+  "sideOfSet": "lp {record} · side {side}"
 }

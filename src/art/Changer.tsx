@@ -10,12 +10,12 @@
  * there is a track: then the carriage dims and goes there, and it lights again once the machine
  * names a track. Between two changes nothing here moves.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ApiChanger, ApiDisc, ApiRecord } from '@/api/types';
 import { formatTime } from '@/lib/format';
 import type { ContentItem } from '@/api/content';
-import { byOf } from '@/art/Records';
+import { byOf, lengthOf, sideOf } from '@/art/Records';
 import { useRecordDoor } from '@/art/useOrigin';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { itemCoverCss } from '@/art/cover';
@@ -102,9 +102,11 @@ export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
 
 /**
  * The songs of the disc or the record that plays, all of them, in the rows of what comes next on any other record: a
- * number stands where the sleeve would, as they share the one beside them. It turns along with the music.
+ * number stands where the sleeve would, as they share the one beside them. It turns along with the music. A record is
+ * divided in its sides, each counted from one as on its label.
  */
-export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or record it is. */ id: number | string; tracks: ApiDisc['tracks']; track: number | null; playing: boolean }) {
+export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or record it is. */ id: number | string; tracks: ApiRecord['tracks']; track: number | null; playing: boolean }) {
+  const t = useT();
   const list = useRef<HTMLOListElement>(null);
   const shown = useRef<number | string | null>(null);
   useEffect(() => {
@@ -117,16 +119,25 @@ export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or re
   }, [id, tracks.length, track]);
   return (
     <ol className="cx-disc-songs cx-list-turn" ref={list} key={id}>
-      {tracks.map((song) => {
+      {tracks.map((song, index) => {
         const here = song.track === track;
+        const turned = song.side !== undefined && song.side !== tracks[index - 1]?.side;
         return (
-          <li className="cx-upnext-item" key={song.track} data-playing={here || undefined} aria-current={here || undefined}>
-            <span className="cx-disc-no mono">{here ? <Bars still={!playing} /> : song.track}</span>
-            <span className="cx-upnext-txt">
-              <span className="cx-upnext-title">{mainTitle(song.title)}</span>
-            </span>
-            {song.duration > 0 && <span className="cx-upnext-dur mono">{formatTime(song.duration)}</span>}
-          </li>
+          <Fragment key={song.track}>
+            {turned && (
+              <li className="cx-record-side mono">
+                <span>{sideOf(t, tracks, song.side!)}</span>
+                <span>{lengthOf(tracks, song.side!)}</span>
+              </li>
+            )}
+            <li className="cx-upnext-item" data-playing={here || undefined} aria-current={here || undefined}>
+              <span className="cx-disc-no mono">{here ? <Bars still={!playing} /> : (song.place ?? song.track)}</span>
+              <span className="cx-upnext-txt">
+                <span className="cx-upnext-title">{mainTitle(song.title)}</span>
+              </span>
+              {song.duration > 0 && <span className="cx-upnext-dur mono">{formatTime(song.duration)}</span>}
+            </li>
+          </Fragment>
         );
       })}
     </ol>

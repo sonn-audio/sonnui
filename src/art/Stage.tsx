@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordRows, RecordShelf, RecordSpeed, useRecords } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordRows, RecordShelf, RecordSpeed, sideOf, useRecords } from '@/art/Records';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -1230,6 +1230,8 @@ export function MobileStage({
   const onRadio = cur.hasTrack && music?.source?.kind === 'radio';
   const records = useRecords(api, turntable || changer ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
+  /* Which side is up: where the song that plays is. */
+  const side = record && record.tracks.find((song) => song.track === turntable.track)?.side;
   const disc = record ?? (changer && discs.find((one) => one.disc === changer.disc));
   const discBy = disc ? (disc.artist ?? '') : cur.artist;
   const discAlbum = disc?.album || cur.album;
@@ -1561,7 +1563,10 @@ export function MobileStage({
         {/* The record on a turntable the same: whose it is, and which of its songs. */}
         {turntable && !turntable.silent && (
           <div className="cx-np-record">
-            <span className="cx-np-record-of">{ofDisc}</span>
+            <span className="cx-np-record-of">
+              {ofDisc}
+              {side && record && <span className="cx-np-face mono">{sideOf(t, record.tracks, side)}</span>}
+            </span>
             <RecordBands record={record} track={turntable.track} />
           </div>
         )}

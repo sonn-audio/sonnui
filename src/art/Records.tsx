@@ -13,6 +13,7 @@ import { itemCoverCss } from '@/art/cover';
 import { addedWhen } from '@/art/useHouseAdded';
 import { useRecordDoor } from '@/art/useOrigin';
 import { useT, type Translate } from '@/i18n';
+import { formatTime } from '@/lib/format';
 import { bareAlbum } from '@/lib/title';
 
 /** The records that are known, or of a CD changer the CDs, the last one played first. Asked again with every song and every record. */
@@ -157,12 +158,27 @@ export function RecordShelf({
   );
 }
 
+/** What a side is called; of a set of records with the one it is on. */
+export function sideOf(t: Translate, tracks: ApiRecord['tracks'], side: string): string {
+  const sides = [...new Set(tracks.map((song) => song.side))];
+  return sides.length > 2 ? t('stage.sideOfSet', { record: Math.floor(sides.indexOf(side) / 2) + 1, side }) : t('stage.side', { side });
+}
+
+/** How long a side plays; nothing while the length of one of its songs is not known. */
+export function lengthOf(tracks: ApiRecord['tracks'], side: string): string {
+  const lengths = tracks.filter((song) => song.side === side).map(({ duration }) => duration);
+  return lengths.every(Boolean) ? formatTime(lengths.reduce((sum, one) => sum + one, 0)) : '';
+}
+
 /**
  * The record from its edge inwards, laid out as a line: a stretch for every song, as long as the song
- * lasts, and the one that plays lit. Until it is known which record it is, one line without partings.
+ * lasts, and the one that plays lit. Where its sides are known it is the one that is up, by its letter. Until it is
+ * known which record it is, one line without partings.
  */
 export function RecordBands({ record, track }: { record: ApiRecord | undefined; track: number | null }) {
-  const songs = record?.tracks ?? [];
+  const all = record?.tracks ?? [];
+  const side = all.find((song) => song.track === track)?.side;
+  const songs = side ? all.filter((song) => song.side === side) : all;
   return (
     <span className="cx-bands" aria-hidden="true">
       {songs.length === 0 && <i />}
