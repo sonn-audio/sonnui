@@ -46,6 +46,7 @@ import { LetterIndex, alphabetical } from '@/art/Index';
 import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
 import { Inputs } from '@/art/Inputs';
+import { pullUp } from '@/art/pull';
 import { Radio } from '@/art/Radio';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
 import { SourceDoor } from '@/art/setup/SourcesSetup';
@@ -2171,7 +2172,7 @@ export function MiniBar({ cur, onOpen }: { cur: Cur; onOpen: () => void }) {
   }
 
   return (
-    <div className="cx-mini">
+    <div className="cx-mini" onPointerDown={pullUp(onOpen)}>
       <span className="cx-mini-prog">
         <i style={{ width: cur.pct }} key={`${cur.title}|${cur.durationSec}`} />
       </span>

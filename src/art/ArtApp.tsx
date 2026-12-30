@@ -64,6 +64,7 @@ import { useClock, useIdle } from '@/art/useIdle';
 import { captureCover } from '@/shell/coverMorph';
 import { itemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
+import { PlayerSheet } from '@/art/PlayerSheet';
 import { LanguageChoice } from '@/art/Language';
 import {
   ChevronGlyph,
@@ -211,7 +212,6 @@ export function ArtApp() {
    * you back exactly where you were, mid-scroll in whatever you were reading.
    */
   const [playerOpen, setPlayerOpen] = useState(false);
-  const playerOut = useLeaving(playerOpen, SHEET_OUT_MS);
   const [sheet, setSheet] = useState<Sheet>(null);
   /** Where the settings panel is drawn, once that is: the desk's column for it, or the phone's place. */
   const [sideHost, setSideHost] = useState<HTMLElement | null>(null);
@@ -1211,8 +1211,8 @@ export function ArtApp() {
        * playing, wherever you are" rather than two that drift apart. It sits directly on the nav,
        * and it is the only way up to the player, which is what makes the player a *place*.
        */}
-      {phone && playerOut.shown && (
-        <div className="cx-player-sheet" data-leaving={playerOut.leaving || undefined}>
+      {phone && (
+        <PlayerSheet open={playerOpen} onDismiss={() => setPlayerOpen(false)}>
           <MobileStage
             cur={cur}
             discs={discs}
@@ -1234,26 +1234,24 @@ export function ArtApp() {
             onOpenOrigin={openOrigin}
             onDismiss={() => setPlayerOpen(false)}
           />
-        </div>
+        </PlayerSheet>
       )}
 
-      {phone && !firstRun && !playerOpen && music && cur.hasTrack && view.kind !== 'signal' && (
+      {phone && !firstRun && music && cur.hasTrack && view.kind !== 'signal' && (
         <MiniBar cur={cur} onOpen={() => setPlayerOpen(true)} />
       )}
 
       {/*
         --- phone nav ---
 
-        Every tab puts the player away first. The bar sits *under* the player layer and stays
-        pressable there on purpose — that is what makes the player a place rather than a trap — but
-        a tab that navigated without dismissing left the new destination hidden behind the sleeve,
-        with only the lit tab to say anything had happened.
+        Under the player's sheet, with the page and the bar that opens it: pulled down, the player
+        shows them where they were, the place you are in still lit. Every tab puts the player away.
       */}
       {phone && !firstRun && (
         <nav className="cx-bnav">
           <NavTab
             label={t('artApp.nav.home')}
-            on={view.kind === 'home' && !playerOpen}
+            on={view.kind === 'home'}
             onClick={() => {
               setPlayerOpen(false);
               goHome();
@@ -1263,7 +1261,7 @@ export function ArtApp() {
           </NavTab>
           <NavTab
             label={t('artApp.nav.radio')}
-            on={view.kind === 'browse' && view.node.tab === 'radio' && !playerOpen}
+            on={view.kind === 'browse' && view.node.tab === 'radio'}
             onClick={() => {
               goFront('radio');
             }}
@@ -1272,7 +1270,7 @@ export function ArtApp() {
           </NavTab>
           <NavTab
             label={t('artApp.nav.music')}
-            on={view.kind === 'browse' && view.node.tab !== 'inputs' && view.node.tab !== 'radio' && !playerOpen}
+            on={view.kind === 'browse' && view.node.tab !== 'inputs' && view.node.tab !== 'radio'}
             onClick={() => {
               goFront();
             }}
@@ -1281,7 +1279,7 @@ export function ArtApp() {
           </NavTab>
           <NavTab
             label={t('artApp.nav.inputs')}
-            on={view.kind === 'browse' && view.node.tab === 'inputs' && !playerOpen}
+            on={view.kind === 'browse' && view.node.tab === 'inputs'}
             onClick={() => {
               goFront('inputs');
             }}

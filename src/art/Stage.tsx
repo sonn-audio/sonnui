@@ -20,6 +20,7 @@ import { t as translate, useT } from '@/i18n';
 import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import type { ApiDisc } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
+import { tick } from '@/art/pull';
 import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
@@ -1162,18 +1163,6 @@ const SWIPE_COMMIT_PX = 55;
 /** Under this it was a tap, not a drag. Without the band, an imprecise tap skips the track. */
 const SWIPE_TAP_PX = 8;
 
-/**
- * One soft tick under the thumb, at the moment a gesture commits.
- *
- * The canvas gestures have no button to press and therefore no visual travel to feel — a swipe
- * that changes the track and a swipe that fell short look identical until the artwork answers.
- * 8 ms is a tick, not a buzz: confirmation, in the register of a camera shutter. Android only;
- * iOS Safari has no vibration API and the optional call simply never fires there.
- */
-function tick(): void {
-  navigator.vibrate?.(8);
-}
-
 export function MobileStage({
   cur,
   discs,
@@ -1288,16 +1277,11 @@ export function MobileStage({
        * Up, from the sleeve: what is behind this track. The queue was reachable only through the
        * bottom nav, a reach away from where the thumb already is — and pulling upward on the thing
        * that is playing to see what follows it is the gesture every phone player has taught.
-       * Downward deliberately does nothing; the sheet's own dismiss is a downward drag, and a pull
-       * that opens what a push closes would make the pair feel broken.
+       * Down is the whole player's: it goes along with the finger, see `PlayerSheet`.
        */
       if (travelledY < 0) {
         tick();
         onOpenQueue();
-      } else if (onDismiss) {
-        // Down puts the player away — see `onDismiss`.
-        tick();
-        onDismiss();
       }
     } else if (start.moved && Math.abs(travelledX) >= SWIPE_COMMIT_PX) {
       tick();

@@ -3214,13 +3214,6 @@
   opacity: 0.25;
 }
 
-@keyframes cx-player-up {
-  from {
-    transform: translateY(14%);
-    opacity: 0;
-  }
-}
-
 /*
  * The install hint — see `shell/InstallHint`.
  *

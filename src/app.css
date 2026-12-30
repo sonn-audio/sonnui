@@ -6187,25 +6187,42 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   inset: 0;
   z-index: 60;
   background: #09090a;
-  animation: cx-player-up var(--m-sheet) var(--cx-ease);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform, opacity;
 }
 
-/* Down the way it came up, and quicker: leaving is not the event. */
+/* Under way it is a sheet, with the edge of one; at rest it is the screen. */
+.cx-player-sheet[data-moving] {
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -1px 0 var(--hair);
+}
+
 .cx-player-sheet[data-leaving] {
   pointer-events: none;
-  animation: cx-player-down var(--m-sheet-out) var(--m-ease) both;
 }
 
-@keyframes cx-player-up {
-  from {
-    translate: 0 100%;
-  }
+/* The page under it, further away the further the player is up. */
+.cx-player-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgb(0 0 0 / 62%);
+  pointer-events: none;
 }
 
-@keyframes cx-player-down {
-  to {
-    translate: 0 100%;
-  }
+/* The one sleeve between the bar and the player: see `PlayerSheet`. */
+.cx-player-sleeve {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 61;
+  border-radius: 3px;
+  background: var(--cx-sleeve) center / cover;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
 .cx-np {
@@ -7019,6 +7036,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   height: var(--mini-h);
   padding: 0 14px 0 22px;
   border-top: 1px solid var(--hair);
+  touch-action: none;
 }
 
 .cx-mini-prog {
@@ -7870,8 +7888,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     animation: none;
   }
 
-  .cx-roompop[data-leaving],
-  .cx-player-sheet[data-leaving] {
+  .cx-roompop[data-leaving] {
     animation: cx-swap-out var(--m-sheet-out) linear both;
   }
 }
