@@ -19,6 +19,9 @@
  * brings a room here; only where this room is silent and the other one plays is it `join`.
  *
  * One component in two places: over the page on a desk and from the foot of the screen on a phone.
+ * The music can also go to another room as a whole, with all that follows: `move` at the record, and every
+ * other room's word is where to, until one is pressed.
+ *
  * What is set once and left alone — the scenes, the clocks — stands under it, and only when there is any.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -40,7 +43,7 @@ import type { ApiGroup, ApiGroupResult, ApiZoneState } from '@/api/types';
 const ARMED_MS = 3200;
 
 /** What the house says when it will not move a room, in terms of the equipment. */
-const REFUSED: Record<string, 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'nothingPlaying' | 'roomGone' | 'groupGone'> = {
+const REFUSED: Record<string, 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'nothingPlaying' | 'roomGone' | 'groupGone' | 'staysHere'> = {
   'fixed-group': 'fixedGroup',
   'speaker-group': 'speakerGroup',
   'leads-group': 'leadsGroup',
@@ -48,6 +51,7 @@ const REFUSED: Record<string, 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'no
   'zone-not-found': 'roomGone',
   'target-not-found': 'roomGone',
   'group-not-found': 'groupGone',
+  'handoff-not-possible': 'staysHere',
 };
 
 /** The house's refusal in words, or undefined for a reason it does not know. */
@@ -76,7 +80,21 @@ function titleOf(music: ApiZoneState): string {
   return title || music.source?.name || (music.powerState.power === 'off' ? translate('channels.off') : translate('channels.nothingPlaying'));
 }
 
-function Music({ channel }: { channel: Channel }) {
+/** What comes from outside has nothing that follows and is not ours to send on. */
+const STAYS = new Set(['linein', 'airplay', 'bluetooth', 'external', 'unknown']);
+
+/** Whether this music can go to another room as a whole: the server plays it, and there is a room to go to. */
+export function canMove(channel: Channel | null | undefined, zones: ApiZoneState[], localId: number | null): boolean {
+  return (
+    Boolean(channel?.hasTrack) &&
+    channel!.group?.kind !== 'speaker' &&
+    !STAYS.has(channel!.music.source?.kind ?? 'unknown') &&
+    !channel!.members.some((member) => member.id === localId) &&
+    zones.some((zone) => zone.id !== localId && !channel!.members.includes(zone))
+  );
+}
+
+function Music({ channel, act }: { channel: Channel; /** What can be done with it as a whole. */ act?: React.ReactNode }) {
   const api = useApi();
   const t = useT();
   const music = channel.music;
@@ -95,6 +113,7 @@ function Music({ channel }: { channel: Channel }) {
         <span className="cx-rk-title">{titleOf(music)}</span>
         {sub && <span className="cx-rk-sub">{sub}</span>}
       </span>
+      {act}
     </div>
   );
 }
@@ -274,6 +293,7 @@ export function RoomsSheet({
   selectedId,
   localId,
   phone,
+  asksWhere = false,
   onSelect,
 }: {
   zones: ApiZoneState[];
@@ -283,6 +303,8 @@ export function RoomsSheet({
   /** This browser as a room. It plays on its own: a tab is not something the house can group. */
   localId: number | null;
   phone: boolean;
+  /** Opened to give the music a place. */
+  asksWhere?: boolean;
   onSelect: (zoneId: number) => void;
 }) {
   const api = useApi();
@@ -325,11 +347,20 @@ export function RoomsSheet({
     return () => clearTimeout(timer);
   }, [armed]);
 
+  /* The music is being given a place: the other rooms say `here`. */
+  const [moving, setMoving] = useState(false);
+
   /* Another room, another sheet. */
   useEffect(() => {
     setNotes([]);
+    setMoving(false);
     setArmed(null);
   }, [selectedId]);
+  useEffect(() => {
+    if (asksWhere) {
+      setMoving(true);
+    }
+  }, [asksWhere]);
 
   const nameOf = (id: number): string => zones.find((zone) => zone.id === id)?.name ?? String(id);
   const said = (result: ApiGroupResult): void => {
@@ -390,6 +421,29 @@ export function RoomsSheet({
     });
   };
 
+  /** This music goes to `zone` with all that follows, and the sheet goes along. A room that is off is turned on. */
+  const send = (zone: ApiZoneState, to: Channel): void => {
+    if (!mine) {
+      return;
+    }
+    setMoving(false);
+    move(zone.id, async () => {
+      const woke = zone.powerState.power === 'off';
+      if (woke) {
+        await api.setPower(zone.id, 'on');
+      }
+      try {
+        await api.handoff(mine.music.id, to.members.length > 1 ? to.music.id : zone.id);
+      } catch (error) {
+        if (woke) {
+          await api.setPower(zone.id, 'off').catch(() => undefined);
+        }
+        throw error;
+      }
+      onSelect(zone.id);
+    });
+  };
+
   const leave = (zone: ApiZoneState): void => move(zone.id, () => api.leave(zone.id));
 
   /** This room, on or off. In a group it leaves first, so the others play on. */
@@ -441,6 +495,29 @@ export function RoomsSheet({
    */
   const movable = (channel: Channel | null): boolean => !channel?.group || channel.group.kind === 'sonn';
   const mineTitle = mine?.hasTrack ? titleOf(mine.music) : '';
+
+  const sendable = canMove(mine, zones, localId);
+
+  /** While the music is being given a place: here. Rooms that play together are one place. */
+  const hereFor = (zone: ApiZoneState, to: Channel): Word | null => {
+    if (zone.id === localId || to.group?.kind === 'speaker' || to.members[0]?.id !== zone.id) {
+      return null;
+    }
+    const key = `move-${zone.id}`;
+    const then = to.hasTrack && to.playing ? t('channels.then.stops', { stops: titleOf(to.music) }) : undefined;
+    return {
+      label: t('channels.here'),
+      title: t('channels.moveTitle', { title: mineTitle, room: zone.name }),
+      then,
+      onPress: () => {
+        if (phone && then && armed !== key) {
+          setArmed(key);
+          return;
+        }
+        send(zone, to);
+      },
+    };
+  };
 
   /** The word that puts another room and this one together; null where they cannot be. */
   const wordFor = (zone: ApiZoneState, from: Channel): Word | null => {
@@ -519,7 +596,25 @@ export function RoomsSheet({
             <span className="cx-sec-rule" />
             {headWord}
           </div>
-          <Music channel={mine} />
+          <Music
+            channel={mine}
+            act={
+              sendable && (
+                <button
+                  type="button"
+                  className="cx-rk-act mono"
+                  aria-pressed={moving}
+                  title={t('channels.moveWhole')}
+                  onClick={() => {
+                    setArmed(null);
+                    setMoving((was) => !was);
+                  }}
+                >
+                  {t(moving ? 'channels.moveNot' : 'channels.move')}
+                </button>
+              )
+            }
+          />
           <div className="cx-rk-rooms" data-fixed={!changes || undefined}>
             {group && mine.members.length > 1 && <Together group={group} count={mine.members.length} />}
             {together.map((zone) => {
@@ -542,12 +637,12 @@ export function RoomsSheet({
       {others.length > 0 && (
         <>
           <div className="cx-rk-head">
-            <span className="cx-sec-lbl mono">{mine ? t('channels.otherRooms') : t('channels.allRooms')}</span>
+            <span className="cx-sec-lbl mono">{t(moving ? 'channels.moveTo' : mine ? 'channels.otherRooms' : 'channels.allRooms')}</span>
             <span className="cx-sec-rule" />
           </div>
-          <div className="cx-rk-others">
+          <div className="cx-rk-others" data-moving={moving || undefined}>
             {others.map(({ zone, channel }) => {
-              const word = wordFor(zone, channel);
+              const word = moving ? hereFor(zone, channel) : wordFor(zone, channel);
               return (
                 <Other
                   key={zone.id}
@@ -555,7 +650,7 @@ export function RoomsSheet({
                   channel={channel}
                   word={word}
                   pending={pending.has(zone.id) || (word?.label === t('channels.join') && selected !== null && pending.has(selected.id))}
-                  armed={armed === `add-${zone.id}`}
+                  armed={armed === `add-${zone.id}` || armed === `move-${zone.id}`}
                   onSelect={() => onSelect(zone.id)}
                 />
               );

@@ -5,7 +5,8 @@
     "leadsGroup": "the music started there — split up the group instead",
     "nothingPlaying": "nothing plays there",
     "roomGone": "that room is not there any more",
-    "groupGone": "that group is gone"
+    "groupGone": "that group is gone",
+    "staysHere": "this music cannot be moved"
   },
   "off": "Off",
   "nothingPlaying": "Nothing playing",
@@ -38,6 +39,12 @@
     "stopsPlays": "stops {stops}, plays {plays}"
   },
   "add": "add",
+  "move": "move",
+  "moveNot": "cancel",
+  "moveTo": "move it to",
+  "moveWhole": "Move this music to another room, with everything that follows",
+  "moveTitle": "{title} goes on in {room}",
+  "here": "here",
   "splitUp": "split up",
   "fixedInLoxone": "fixed in loxone",
   "speakersApp": "grouped in the speakers’ app",

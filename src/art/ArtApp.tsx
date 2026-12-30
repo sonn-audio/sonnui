@@ -33,9 +33,8 @@ import { useDialStations, type Dial } from '@/art/stations';
 import { Signal } from '@/art/Signal';
 import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
-import { RoomsSheet } from '@/art/Channels';
+import { canMove, RoomsSheet } from '@/art/Channels';
 import { Gallery, Wall } from '@/art/Wall';
-import { useRoomDrag } from '@/art/useRoomDrag';
 import { useEdges, useEscape } from '@/art/useEdges';
 import { RoomSheet, roomTabFor, roomTabShown, type RoomTab } from '@/art/Rail';
 import { SideHost } from '@/art/settings/Panel';
@@ -478,33 +477,6 @@ export function ArtApp() {
     queue.currentIndex === null || cur.isLive ? 0 : Math.max(0, queue.total - queue.currentIndex - 1);
 
   /*
-   * The gesture the wall invites: drag the sleeve onto another room and the music goes there.
-   *
-   * The wall follows the music after a handoff. Someone who threw the record into the kitchen is now
-   * thinking about the kitchen, and leaving the screen on the room they just emptied would be answering
-   * a gesture with a shrug. Putting rooms together is the room sheet's, in words that say what happens.
-   */
-  const [dropSaid, setDropSaid] = useState<string | null>(null);
-  const drag = useRoomDrag((payload, target) => {
-    if (payload.kind !== 'record') {
-      return;
-    }
-    void api
-      .handoff(payload.zoneId, target.zoneId)
-      .then(() => select(target.zoneId))
-      .catch(() => setDropSaid(t('artApp.dropRefused')));
-  });
-
-  /* A refusal is worth one sentence and then silence. */
-  useEffect(() => {
-    if (!dropSaid) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setDropSaid(null), 4200);
-    return () => window.clearTimeout(timer);
-  }, [dropSaid]);
-
-  /*
    * The house as pages you turn.
    *
    * Every room is a page of one magazine: the next room slides in as a page does, with its own record and
@@ -608,6 +580,19 @@ export function ArtApp() {
     if (phone) {
       setSheet('rooms');
     } else {
+      togglePop('rooms');
+    }
+  };
+  /* From the record on a desk: the same panel, asking at once where to. */
+  const [asksWhere, setAsksWhere] = useState(false);
+  useEffect(() => {
+    if (pop !== 'rooms') {
+      setAsksWhere(false);
+    }
+  }, [pop]);
+  const moveMusic = (): void => {
+    setAsksWhere(true);
+    if (pop !== 'rooms') {
       togglePop('rooms');
     }
   };
@@ -934,7 +919,6 @@ export function ArtApp() {
                           <Stage
                             cur={cur}
                             discs={discs}
-                            drag={drag}
                             /* Inside the frame the record is a composition; at rest the frame steps back and the
                                record has the window, which is the spread's own argument. */
                             spread={idle}
@@ -965,6 +949,7 @@ export function ArtApp() {
                             onLeaveCanvas={() => setAsked(null)}
                             resting={idle}
                             onOpenRooms={openRooms}
+                            onMove={canMove(channels.find((channel) => channel.members.some((member) => member.id === zoneId)), zones, local.zone?.id ?? null) ? moveMusic : undefined}
                             onOpenQueue={() => openRoom()}
                             onBrowse={() => openBrowse()}
                             onOpenRecord={openRecord}
@@ -1048,7 +1033,6 @@ export function ArtApp() {
       /* Which room the wash is lighting — see `.cx-bg-scrim`: a record's colour belongs to the page
          that is showing that record, and nowhere near a wall of thirty other people's covers. */
       data-view={view.kind}
-      data-dragging={drag.active?.kind}
       data-rest={rest ?? undefined}
       data-still={still || undefined}
       data-turn={turn?.dir}
@@ -1057,29 +1041,6 @@ export function ArtApp() {
       <ItemMenuProvider zone={zone}>
       {/* The settings panel's column at the desk's right: see `SettingsPanel`. */}
       <SideHost.Provider value={side}>
-
-      {/*
-       * What is in the hand.
-       *
-       * Fixed to the pointer rather than parented to what it came from, because it has to cross panels
-       * that clip their own overflow — a ghost inside the sliver it was picked up from would be cut off
-       * at the first edge it met.
-       */}
-      {drag.active && (
-        <span
-          className="cx-hand"
-          style={{
-            left: `${drag.active.x}px`,
-            top: `${drag.active.y}px`,
-            backgroundImage: drag.active.cover,
-          }}
-          aria-hidden="true"
-        >
-          {!drag.active.cover && <i className="cx-hand-name mono">{drag.active.name}</i>}
-        </span>
-      )}
-
-      {dropSaid && <span className="cx-said mono">{dropSaid}</span>}
 
       {/* The dimmed screen's one readout: a panel on a wall is also a clock — and a calendar. */}
       {idle && (
@@ -1310,6 +1271,7 @@ export function ArtApp() {
             selectedId={zoneId}
             localId={local.zone?.id ?? null}
             phone={false}
+            asksWhere={asksWhere}
             onSelect={select}
           />
         </div>

@@ -25,7 +25,6 @@ import { SongName } from '@/art/SongName';
 import { togetherWord, useGroupVolume, useVolumeControl, type VolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
-import type { RoomDrag } from '@/art/useRoomDrag';
 import { Motion } from '@/art/Motion';
 import { useZoneFavorite } from '@/state/useZoneFavorite';
 import { useCoverAnchor } from '@/shell/coverMorph';
@@ -532,12 +531,12 @@ export function Stage({
   cur,
   discs,
   onOpenRooms,
+  onMove,
   onOpenQueue,
   onBrowse,
   onSignal,
   onLeaveCanvas,
   resting,
-  drag,
   upNext,
   upNextTotal,
   elsewhere,
@@ -555,8 +554,6 @@ export function Stage({
   cur: Cur;
   /** What lies in the CD changer the room listens to. */
   discs: ApiDisc[];
-  /** The room gestures — the sleeve is the thing you pick up. See `useRoomDrag`. */
-  drag: RoomDrag;
   /**
    * Whether a wide window draws the record as a two-page spread — the sleeve the whole left page, the
    * words the right. True on a bare window; false inside the app's frame, where the pane is a sheet
@@ -586,6 +583,8 @@ export function Stage({
   /** Clearing what the room played earlier, and taking that back for a moment. See `useClearEarlier`. */
   earlier?: { held: boolean; clear: () => void; undo: () => void } | undefined;
   onOpenRooms: () => void;
+  /** To give the music another room; none where it cannot go. */
+  onMove?: (() => void) | undefined;
   onOpenQueue: () => void;
   onBrowse: () => void;
   /** The third way of looking: what the audio is doing, in this same window. Opened from the format chip. */
@@ -677,8 +676,7 @@ export function Stage({
   };
 
   const toggle = (): void => {
-    /* A press that turned into a throw is not a press. See `useRoomDrag`. */
-    if (drag.consumed() || !music || !cur.hasTrack) {
+    if (!music || !cur.hasTrack) {
       return;
     }
     void (cur.isPlaying ? api.pause(music.id) : api.play(music.id));
@@ -823,26 +821,6 @@ export function Stage({
                 data-paused={!cur.isPlaying || undefined}
                 aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')}
                 onClick={toggle}
-                /*
-                 * Press it to stop the music, pull it to move the music.
-                 *
-                 * The same object doing both is the point: the record *is* what is playing, so carrying
-                 * it to another room is the gesture a person already has for that idea. Nine pixels of
-                 * travel separate the two — far enough that nobody pauses by accident, short enough that
-                 * the throw feels picked up rather than dragged.
-                 */
-                onPointerDown={(event) =>
-                  music &&
-                  drag.begin(
-                    {
-                      kind: 'record',
-                      zoneId: music.id,
-                      cover: zoneSleeveCss(api, music, 320),
-                      name: cur.title || cur.name,
-                    },
-                    event,
-                  )
-                }
                 ref={landed}
                 data-morph={coverAnchor['data-morph']}
               >
@@ -1014,6 +992,12 @@ export function Stage({
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
                 it stands still while the name behind it changes. */}
             {cur.hasTrack && !cur.isLineIn && <Favourite cur={cur} />}
+            {onMove && (
+              <button type="button" className="cx-stage-move mono" data-rooms-door title={t('channels.moveWhole')} onClick={onMove}>
+                {t('channels.move')}
+                <ForwardGlyph size={11} />
+              </button>
+            )}
           </div>
 
           {/*

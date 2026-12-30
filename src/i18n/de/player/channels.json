@@ -5,7 +5,8 @@
     "leadsGroup": "",
     "nothingPlaying": "",
     "roomGone": "",
-    "groupGone": ""
+    "groupGone": "",
+    "staysHere": ""
   },
   "off": "",
   "nothingPlaying": "",
@@ -41,6 +42,12 @@
     "stopsPlays": ""
   },
   "add": "",
+  "move": "",
+  "moveNot": "",
+  "moveTo": "",
+  "moveWhole": "",
+  "moveTitle": "",
+  "here": "",
   "splitUp": "",
   "fixedInLoxone": "",
   "speakersApp": "",

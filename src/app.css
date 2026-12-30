@@ -8640,7 +8640,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 /* The music of this room: its sleeve and what it is. */
 .cx-rk-music {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 16px;
   margin: 12px 0 4px;
@@ -8854,6 +8854,39 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: none;
 }
 
+/* Past the heart: to another room with all of it, asked in the rooms' panel. */
+.cx-root .cx-stage-move {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t4);
+  transition:
+    color 0.18s,
+    opacity 0.18s;
+}
+
+.cx-root .cx-stage-move svg {
+  width: 11px;
+  height: 11px;
+}
+
+.cx-root .cx-stage-move:is(:hover, :focus-visible) {
+  color: var(--t1);
+}
+
+.cx-root[data-idle] .cx-stage-move {
+  display: none;
+}
+
+.cx-root[data-shell][data-still] .cx-stage .cx-stage-move {
+  opacity: 0.55;
+}
+
 /* The word that moves a room: quiet until the line is under the pointer. */
 .cx-root .cx-rk-act {
   justify-self: end;
@@ -8876,6 +8909,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t3);
 }
 
+.cx-root .cx-rk-others[data-moving] .cx-rk-act,
+.cx-root .cx-rk-act[aria-pressed='true'],
 .cx-root .cx-rk-act:hover,
 .cx-root .cx-rk-act:focus-visible,
 .cx-root .cx-rk-room[data-armed] .cx-rk-act {
