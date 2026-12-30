@@ -6580,34 +6580,41 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 22px;
 }
 
-/* A surface with the sleeve's corners; what is filled ends in the fader's line. */
+/* The scale: the whole height is for the thumb, the marks stand in the middle of it. */
 .cx-np-vol .cx-vol-slider {
+  --rise: 10px;
   position: relative;
   flex: 1;
   justify-content: space-between;
+  width: auto;
   height: 100%;
-  padding: 0 16px;
-  overflow: hidden;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--hair);
-  background: rgb(255 255 255 / 3%);
 }
 
-.cx-np-vol .cx-vol-fill {
-  border-right: 2px solid var(--t1);
-  background: rgb(255 255 255 / 10%);
-  transition: background-color 0.2s;
+.cx-np-vol .cx-vol-slider[data-held] {
+  --rise: 24px;
 }
 
-.cx-np-vol [data-held] .cx-vol-fill {
-  background: rgb(255 255 255 / 18%);
+.cx-np-vol .cx-vol-slider i {
+  flex: none;
+  width: 1px;
+  height: calc(14px + var(--rise) * var(--near) * var(--near));
+  background: rgb(255 255 255 / 22%);
+  transition: height 0.18s var(--cx-ease);
 }
 
-.cx-root .cx-np-vol .cx-vol-slider svg {
-  position: relative;
-  width: 18px;
-  height: 18px;
-  color: var(--t3);
+.cx-np-vol .cx-vol-slider i[data-lit] {
+  background: var(--t3);
+}
+
+.cx-np-vol .cx-vol-slider b {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: calc(20px + var(--rise));
+  margin-left: -1px;
+  background: var(--t1);
+  translate: 0 -50%;
+  transition: height 0.18s var(--cx-ease);
 }
 
 /* The level while it is held, on the sleeve: there at once, and gone when it has been read. */
@@ -6666,8 +6673,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-vol-num {
-  position: relative;
-  min-width: 22px;
+  min-width: 30px;
   font-size: var(--f-12);
   text-align: right;
   color: var(--t2);
