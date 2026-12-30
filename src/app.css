@@ -5089,15 +5089,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 }
 
-/* On a phone the page scrolls: one under the other, and all of them. */
-.cx-welcome .cx-home-late-list {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.cx-welcome .cx-home-late-list > li:nth-child(n) {
-  display: block;
-}
-
 @keyframes cx-home-late-in {
   from {
     opacity: 0;
@@ -6967,7 +6958,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: none;
 }
 
-/* --- home, where the app opens — see `Welcome` ------------------------------------------- */
+/* --- home, on a phone — see `PhoneHome` -------------------------------------------------- */
 
 .cx-welcome {
   --pad: 22px;
@@ -7001,78 +6992,119 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-/* The house: a ruled list, one room to a line. */
-.cx-hrooms {
+/* What plays: its sleeve, its rooms over its name, and a pause at the thumb's side. */
+.cx-hplay {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  max-width: 640px;
-  margin-top: -16px;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hair);
 }
 
-.cx-hroom {
-  position: relative;
+.cx-hplay-go {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  flex: 1;
+  grid-template-columns: 88px minmax(0, 1fr);
   align-items: center;
   gap: 16px;
-  min-height: 76px;
-  border-bottom: 1px solid var(--hair);
+  min-width: 0;
   text-align: left;
-  color: var(--t3);
-}
-
-.cx-hroom[data-quiet] {
-  min-height: 52px;
 }
 
 .cx-hroom-cov {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 2px;
   background-position: center;
   background-size: cover;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 6%);
 }
 
-.cx-hroom[data-held] .cx-hroom-cov {
-  opacity: 0.55;
-}
-
-.cx-hroom[data-quiet] .cx-hroom-cov {
-  height: 20px;
-  box-shadow: none;
-}
-
 .cx-hroom-txt {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   min-width: 0;
 }
 
-.cx-hroom[data-quiet] .cx-hroom-txt {
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
+.cx-hroom-txt > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cx-hroom-name {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.cx-hplay-rooms {
   font-size: var(--f-10);
-  font-weight: 500;
   letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t4);
 }
 
-.cx-hroom-name > span:first-child {
+/* A group says all its rooms, on as many lines as that takes. */
+.cx-hroom-txt > .cx-hplay-rooms {
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.cx-root .cx-hplay-title {
+  padding-block: 2px;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--t1);
+}
+
+.cx-hplay-pause {
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+  color: var(--t1);
+}
+
+/* How far along it is, drawn on the rule under it. */
+.cx-hplay-prog {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+}
+
+.cx-hplay-prog i {
+  display: block;
+  height: 100%;
+  background: var(--t3);
+  transition: width 0.92s linear;
+}
+
+/* The other rooms, two abreast and every one of them, a hairline under each pair. */
+.cx-hrooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(140px, 34%), 1fr));
+  gap: 0 12px;
+  margin-top: -8px;
+}
+
+.cx-hroom {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  height: 68px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+
+.cx-hroom .cx-hroom-cov {
+  opacity: 0.7;
+}
+
+.cx-hroom-name {
+  font-size: 14.5px;
+  letter-spacing: -0.015em;
+  color: var(--t3);
 }
 
 .cx-hroom[data-current] .cx-hroom-name {
@@ -7080,61 +7112,25 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-hroom-track {
+  font-size: var(--f-11);
+  color: var(--t5);
+}
+
+.cx-hplay .cx-hroom-track {
+  font-size: var(--f-13);
+  color: var(--t4);
+}
+
+/* What it says at the far end gives way before the page does. */
+.cx-welcome .cx-hsec-right {
+  flex: 0 1 auto;
   overflow: hidden;
-  font-size: var(--f-15);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--t2);
 }
 
-/* Where it comes from, when that is not a source of the house's own; three lines stand within the sleeve's height. */
-.cx-hroom[data-quiet] .cx-hroom-track {
-  font-size: var(--f-12);
-  color: var(--t6);
-}
-
-/* How far along the room is, drawn on the rule under it. */
-.cx-hroom-prog {
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 1px;
-}
-
-.cx-hroom-prog i {
-  display: block;
-  height: 100%;
-  background: var(--t3);
-  transition: width 0.92s linear;
-}
-
-/* The ways in, as words in a line. */
-.cx-welcome-shortcuts {
-  display: flex;
-  gap: 8px;
-  margin: 22px calc(var(--pad) * -1) 0;
-  padding: 0 var(--pad);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.cx-welcome-shortcuts button {
-  flex: none;
-  height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--hair);
-  border-radius: 22px;
-  font-size: var(--f-9h5);
-  letter-spacing: calc(0.2em * var(--engrave));
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--t3);
-  transition: border-color 0.18s, color 0.18s;
-}
-
-.cx-welcome-shortcuts button:hover,
-.cx-welcome-shortcuts button:focus-visible {
-  border-color: rgb(255 255 255 / 40%);
-  color: var(--t1);
+.cx-welcome .cx-hsec-rule {
+  min-width: 12px;
 }
 
 /* A shelf runs past the page's edge, so the window visibly cuts it: keep going. */
@@ -7144,6 +7140,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin: 0 calc(var(--pad) * -1);
   padding: 0 var(--pad) 4px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding: 0 var(--pad);
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 
@@ -7152,7 +7151,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   flex: none;
   flex-direction: column;
   gap: 10px;
-  width: clamp(124px, 12vw, 164px);
+  width: clamp(148px, 42vw, 184px);
+  scroll-snap-align: start;
   text-align: left;
 }
 
@@ -7170,6 +7170,28 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-pick-item:hover .cx-pick-cov,
 .cx-pick-item:focus-visible .cx-pick-cov {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 34%);
+}
+
+.cx-pick-why {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: -2px;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.18em * var(--engrave));
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--t4);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cx-pick-sub {
+  overflow: hidden;
+  margin-top: -7px;
+  font-size: var(--f-11);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t5);
 }
 
 .cx-pick-title {
@@ -9554,7 +9576,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-mini-cov,
 .cx-root .cx-home-room:not([data-quiet]) .cx-home-room-cov:not(.cx-home-room-own),
 .cx-root .cx-pick-cov,
-.cx-root .cx-hroom:not([data-quiet]) .cx-hroom-cov,
+.cx-root .cx-hroom-cov,
 .cx-root .cx-sig-cover,
 .cx-root .cx-bill-cover,
 .cx-root .cx-lrow-art {
@@ -10407,6 +10429,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     --t7: #6b7280;
     --nav-h: calc(64px + env(safe-area-inset-bottom));
     --mini-h: 68px;
+  }
+
+  /* Home is pushed along with the thumb; that it is one screen is the desk's rule. */
+  .cx-root[data-view='home'] .cx-main {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
   }
 
   /* The foot: a thumb's place, not a caption. */

@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApi, useServer } from '@/state/ServerContext';
-import { locale, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { useSelectedZone } from '@/state/useSelectedZone';
 import { useFirstRun } from '@/state/FirstRunContext';
 import { useSession } from '@/state/SessionContext';
@@ -27,9 +27,8 @@ import { useLocalPlayback } from '@/state/useLocalPlayback';
 import { useMediaSession } from '@/state/useMediaSession';
 import { sceneable, useScenes } from '@/state/useScenes';
 import { useWakeLock } from '@/state/useWakeLock';
-import { InstallHint } from '@/shell/InstallHint';
 import { Mark } from '@/components/Mark';
-import { Stage, MobileStage, greeting, partOfDay } from '@/art/Stage';
+import { Stage, MobileStage } from '@/art/Stage';
 import { Signal } from '@/art/Signal';
 import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
@@ -43,14 +42,14 @@ import { EarlierAside, useClearEarlier } from '@/art/useClearEarlier';
 import { KeptAside, KeptList, useKept } from '@/art/Kept';
 import { Browse, MiniBar, type BrowseNode } from '@/art/Browse';
 import { FirstRun } from '@/art/FirstRun';
-import { ForNowRows, House } from '@/art/House';
+import { House } from '@/art/House';
+import { PhoneHome } from '@/art/PhoneHome';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
 import { UpdateFigure } from '@/art/Updates';
-import { From } from '@/art/From';
 import { useDiscAhead, useDiscs } from '@/art/Changer';
-import { channelsOf, houseRooms, houseTally, musicOf, useCur } from '@/art/useCur';
+import { channelsOf, houseRooms, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
 import type { ApiListeningPeriod } from '@/api/types';
@@ -63,11 +62,10 @@ import { mainTitle } from '@/lib/title';
 import { artKeyOf } from '@/art/artKey';
 import { useClock, useIdle } from '@/art/useIdle';
 import { captureCover } from '@/shell/coverMorph';
-import { zoneSleeveCss, itemCoverCss } from '@/art/cover';
+import { itemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
 import { LanguageChoice } from '@/art/Language';
 import {
-  Bars,
   ChevronGlyph,
   ForwardGlyph,
   GridGlyph,
@@ -1010,51 +1008,27 @@ export function ArtApp() {
               firstRun ? (
                 <FirstRun zones={serverZones} />
               ) : (
-                <Welcome
-                  greetingText={greeting()}
-                  tally={houseTally(rooms)}
-                  services={services}
-                  onBrowse={openBrowse}
-                  forNow={putForward.slice(0, 6)}
+                <PhoneHome
+                  rooms={rooms}
+                  currentId={zone?.id ?? null}
+                  forNow={putForward}
                   heldRoom={zone?.name}
-                  // A quiet house is exactly when a saved moment earns its place: scenes carry
-                  // their own rooms and volumes, so they work from this screen with nothing
-                  // selected — unlike the recents beside them, which need a room to land in.
-                  scenes={scenes.slice(0, 4).map((scene) => ({
+                  scenes={scenes.map((scene) => ({
                     key: scene.id,
                     title: scene.name,
-                    cover: scene.coverUrl,
+                    cover: itemCoverCss(scene.coverUrl),
                     play: () => void recall(scene),
                   }))}
-                  /*
-                   * Every room, led by the one you are in. Pressing a room *selects* it — and
-                   * opens the player when it has something on, because "take me to the kitchen"
-                   * and "show me what the kitchen is playing" are the same intent from here.
-                   */
-                  house={rooms.map((channel) => ({
-                    key: String(channel.room.id),
-                    name: channel.room.name,
-                    title: channel.music.track?.title ?? '',
-                    cover: zoneSleeveCss(api, channel.music, 480),
-                    playing: channel.playing && channel.hasTrack,
-                    current: channel.room.id === zone?.id,
-                    pct:
-                      channel.hasTrack && channel.music.duration > 0
-                        ? Math.min(100, (channel.music.position / channel.music.duration) * 100)
-                        : null,
-                    from: channel.hasTrack ? <From zone={channel.music} /> : null,
-                    off: channel.room.powerState?.power === 'off',
-                    /* A room with a record opens on the record. A quiet one has no record to show:
-                       it opens its sheet on what it keeps, which is how music starts there. */
-                    open: () => {
-                      select(channel.room.id);
-                      if (channel.hasTrack) {
-                        setPlayerOpen(true);
-                      } else {
-                        openRoom('kept');
-                      }
-                    },
-                  }))}
+                  /* A room with a record opens on the record. A quiet one has no record to show: it opens
+                     its sheet on what it keeps, which is how music starts there. */
+                  onOpen={(channel) => {
+                    select(channel.room.id);
+                    if (channel.hasTrack) {
+                      setPlayerOpen(true);
+                    } else {
+                      openRoom('kept');
+                    }
+                  }}
                 />
               )
             )}
@@ -1596,188 +1570,4 @@ function Sheet({
       </div>
     </>
   );
-}
-
-/**
- * Home.
- *
- * On a desk this is the quiet-house screen and nothing else — the stage has the room when there is
- * music. On a phone it is the screen you open the app onto, every time, playing or not: the first
- * question a phone gets asked is almost always *what shall I put on*, and the record you already
- * chose lives in the bar along the bottom.
- *
- * Which is why the greeting states what is true rather than what would be pretty. `The house is
- * quiet` under a bar showing a playing record is the kind of small lie a home screen cannot afford
- * — it is the one screen someone reads without looking for anything.
- *
- * Everything below the greeting is a shelf, and the shelves are the same object browsing uses:
- * they bleed past the page's margin so the row is *visibly* cut by the window rather than ending
- * at a tidy edge, which is the oldest way to say "keep going" and costs no chrome to say it.
- */
-function Welcome({
-  greetingText,
-  tally,
-  services,
-  onBrowse,
-  scenes,
-  forNow,
-  heldRoom,
-  house = [],
-}: {
-  greetingText: string;
-  /** What the house is doing, as Home says it: see `houseTally`. */
-  tally: string;
-  services: ContentService[];
-  onBrowse: (node?: BrowseNode) => void;
-  /** Saved moments: a scene brings its own rooms and volumes, so it belongs to the house. */
-  scenes: Array<{ key: string; title: string; cover: string; play: () => void }>;
-  /** What the house would want to hear now, each with why. */
-  forNow: React.ComponentProps<typeof ForNowRows>['items'];
-  heldRoom?: string | undefined;
-  /** Every room, for the shelf that is this product rather than this genre of app. */
-  house?: Array<{
-    key: string;
-    name: string;
-    title: string;
-    cover: string | undefined;
-    playing: boolean;
-    current: boolean;
-    /** How far into its record the room is, 0–100, or null when there is nothing to measure. */
-    pct: number | null;
-    /** Where its music comes from. */
-    from: React.ReactNode;
-    off: boolean;
-    open: () => void;
-  }>;
-}) {
-  const t = useT();
-  return (
-    <div className="cx-welcome">
-      {/* The day, above the greeting, in the eyebrow's voice: a home screen is also the thing on the
-          wall you glance at in the morning. */}
-      <span className="cx-welcome-date mono">{todayLabel()}</span>
-      <h1 className="disp cx-welcome-greet">{t('artApp.welcome.greeting', { greeting: greetingText })}</h1>
-
-      {/*
-       * The house, first: every room on a line of its own. A room with a record shows its sleeve, the
-       * record's name and how far along it is as the rule under the row; a quiet one is a dot and its
-       * name. Pressing a room stands you in it, and opens the player when it has something on.
-       */}
-      {house.length > 1 && (
-        <section className="cx-hsec">
-          <HomeSec label={t('artApp.welcome.house')} right={tally} />
-          <div className="cx-hrooms">
-            {house.map((room) => (
-              <button
-                type="button"
-                className="cx-hroom"
-                key={room.key}
-                data-current={room.current || undefined}
-                data-quiet={!room.title || undefined}
-                data-held={(room.title && !room.playing) || undefined}
-                onClick={room.open}
-              >
-                <span className="cx-hroom-cov" style={{ backgroundImage: room.cover }} aria-hidden="true">
-                  {!room.title && <i className="cx-sdot-state" />}
-                </span>
-                <span className="cx-hroom-txt">
-                  <span className="cx-hroom-name mono">
-                    <span>{room.name}</span>
-                    {room.from}
-                  </span>
-                  <span className="cx-hroom-track">{room.title || (room.off ? t('artApp.welcome.off') : t('artApp.welcome.quiet'))}</span>
-                </span>
-                {room.playing && <Bars />}
-                {room.pct !== null && (
-                  <span className="cx-hroom-prog" aria-hidden="true">
-                    <i style={{ width: `${room.pct}%` }} />
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Under the house what it would want to hear now, each with why: see `House`. */}
-      {forNow.length > 0 && (
-        <section className="cx-hsec">
-          <HomeSec label={t(`forNow.for.${partOfDay()}`)} {...(heldRoom ? { right: t('house.playsIn', { room: heldRoom }) } : {})} />
-          <ForNowRows items={forNow} heldRoom={heldRoom} />
-        </section>
-      )}
-
-      {/* The ways in, as words. The radio has its tab. */}
-      <div className="cx-welcome-shortcuts mono">
-        {services.filter((service) => service.id !== 'radio').map((service) => (
-          <button type="button" key={service.id} onClick={() => onBrowse({ id: service.rootId, label: service.name })}>
-            {service.name}
-          </button>
-        ))}
-      </div>
-
-      {/* Nothing of one room here: what a room keeps and what it played are in that room's sheet
-          (`RoomSheet`). A scene is the house's — it brings its own rooms and volumes with it. */}
-      <Shelf label={t('artApp.welcome.setScene')} items={scenes} />
-
-      {/* Once, quietly, at the foot of the screen the app opens onto — under the music, never over
-          it. See `InstallHint`. */}
-      <InstallHint />
-    </div>
-  );
-}
-
-/** A shelf of things to put on. One with no picture is a white label with its name typed on it. */
-function Shelf({
-  label,
-  items,
-  all,
-}: {
-  label: string;
-  items: Array<{ key: string; title: string; cover: string; play: () => void }>;
-  /** The rest of it, where there is more than the shelf holds. */
-  all?: () => void;
-}) {
-  const t = useT();
-  if (items.length === 0) {
-    return null;
-  }
-  return (
-    <section className="cx-hsec">
-      <HomeSec label={label} {...(all ? { right: t('artApp.welcome.all'), onRight: all } : {})} />
-      <div className="cx-pick">
-        {items.map((item) => (
-          <button type="button" className="cx-pick-item" key={item.key} onClick={item.play}>
-            <span className="cx-pick-cov" style={{ backgroundImage: itemCoverCss(item.cover) }}>
-              {!item.cover && <span className="cx-crate-label mono">{item.title}</span>}
-            </span>
-            {item.cover && <span className="cx-pick-title">{item.title}</span>}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** A section's head: the label, a hairline running out to the right, and one optional fact. */
-function HomeSec({ label, right, onRight }: { label: string; right?: string; onRight?: () => void }) {
-  return (
-    <div className="cx-hsec-head">
-      <span className="cx-hsec-lbl mono">{label}</span>
-      <span className="cx-hsec-rule" aria-hidden="true" />
-      {right &&
-        (onRight ? (
-          <button type="button" className="cx-hsec-right mono" onClick={onRight}>
-            {right}
-          </button>
-        ) : (
-          <span className="cx-hsec-right mono">{right}</span>
-        ))}
-    </div>
-  );
-}
-
-/** `Thursday 10 September` — the day, the way it is said, not the way it is stored. */
-function todayLabel(now = new Date()): string {
-  return now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
