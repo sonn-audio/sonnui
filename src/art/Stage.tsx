@@ -1402,7 +1402,7 @@ export function MobileStage({
               artKey={cur.ahead ?? artKey}
               cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music)}
               ms={900}
-              render={(slot) => <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover }} />}
+              render={(slot) => <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover && `${slot.cover}, var(--cx-sleeve)` }} />}
             />
             <Motion src={cur.motion} />
             {readout}

@@ -6718,7 +6718,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 /* The level while it is held, on the sleeve: there at once, and gone when it has been read. */
-/* Above a sleeve that moves as well (`cx-motion`). */
+/* Above a sleeve that moves as well (`cx-motion`). Letters and nothing else: a shade of its own is laid
+   down twice around them by Safari on an iPhone, so it is the sleeve that goes dark. */
 .cx-np-level {
   position: absolute;
   inset: 0;
@@ -6728,8 +6729,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   align-items: center;
   justify-content: center;
   gap: 4cqmin;
-  container-type: size;
-  background: rgb(5 5 6 / 66%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -6744,7 +6743,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   transition: opacity 0.16s;
 }
 
-/* The sleeve itself goes out of focus: Safari does not blur what lies behind an element here. */
+/* The sleeve itself goes out of focus and dark: Safari does not blur what lies behind an element here. */
 .cx-np-cover :is(.cx-np-cover-art, video) {
   transition:
     opacity 1.2s var(--cx-ease),
@@ -6753,12 +6752,16 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-cover:has(.cx-np-level[data-held]) :is(.cx-np-cover-art, video) {
-  filter: blur(24px);
+  filter: blur(24px) brightness(0.34);
   scale: 1.16;
   transition:
     opacity 1.2s var(--cx-ease),
     filter 0.16s,
     scale 0.16s;
+}
+
+.cx-np-cover-empty:has(.cx-np-level[data-held]) .cx-cover-empty-mark {
+  opacity: 0.05;
 }
 
 .cx-np-level > .disp {
@@ -9882,7 +9885,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-qnow-cov,
 .cx-root .cx-upnext-art,
 .cx-root .cx-pbar-cov,
-.cx-root .cx-np-cover,
+.cx-root .cx-np-cover-empty,
+.cx-root .cx-np-cover-art,
 .cx-root .cx-mini-cov,
 .cx-root .cx-home-room:not([data-quiet]) .cx-home-room-cov:not(.cx-home-room-own),
 .cx-root .cx-pick-cov,
