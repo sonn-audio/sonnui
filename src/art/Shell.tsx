@@ -414,7 +414,7 @@ export function PlayerBar({
             </button>
           </div>
         )}
-        {cur.hasTrack && !(music?.source?.changer && !music.track?.artist) && <BarFavourite cur={cur} />}
+        {cur.hasTrack && !cur.isLineIn && <BarFavourite cur={cur} />}
       </div>
 
       {/* How far along, as the bar's own upper edge: the line the frame draws there fills. The times
@@ -428,7 +428,7 @@ export function PlayerBar({
         <span className="cx-pbar-time mono" data-side="start">
           {cur.showBar ? (
             cur.elapsed
-          ) : cur.isLive ? (
+          ) : cur.isLive && !cur.isLineIn ? (
             <span className="cx-pbar-live">
               <i aria-hidden="true" />
               {t('shell.bar.live')}

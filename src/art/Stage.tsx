@@ -1007,7 +1007,7 @@ export function Stage({
             )}
             {/* The heart is not part of the record, it is a control that happens to sit beside one, so
                 it stands still while the name behind it changes. */}
-            {cur.hasTrack && !(changer && !music?.track?.artist) && <Favourite cur={cur} />}
+            {cur.hasTrack && !cur.isLineIn && <Favourite cur={cur} />}
           </div>
 
           {/*
@@ -1473,8 +1473,9 @@ export function MobileStage({
               />
             )}
           </span>
-          {/* At the end of the names, on the artist's line: that it is live, and the heart. */}
-          {cur.hasTrack && (
+          {/* At the end of the names, on the artist's line: that it is live, and the heart. A line-in has
+              neither: it is always live, and what is on it cannot be asked for again. */}
+          {cur.hasTrack && !cur.isLineIn && (
             <span className="cx-np-side">
               {cur.isLive && <Live />}
               <Favourite cur={cur} />

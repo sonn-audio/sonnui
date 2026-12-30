@@ -34,6 +34,8 @@ export type Cur = {
   isPlaying: boolean;
   /** Radio, a line-in, anything the server says cannot be seeked. */
   isLive: boolean;
+  /** Live because it comes in on a line, which nobody needs to be told. */
+  isLineIn: boolean;
   /**
    * Which of the transport's controls do something here, as the server says (`zone.transport`).
    * All of them when it does not say.
@@ -128,6 +130,7 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       hasTrack: Boolean(track),
       isPlaying: music?.state === 'playing',
       isLive: live,
+      isLineIn: source?.kind === 'linein',
       outside: outsideLine(music),
       via: viaLine(music),
       can: music?.transport ?? EVERYTHING,
