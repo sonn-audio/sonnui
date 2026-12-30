@@ -23,22 +23,18 @@ import type { Catalogue, CatalogueItem, CatalogueKind, CatalogueLetter, Discover
 import type { ApiInput } from '@/api/types';
 import { useServer } from '@/state/ServerContext';
 
-/** The words along the top: what the services put forward, the five kinds, and what is wired in. */
+/** What a front can show: what the services put forward, the kinds, and what is wired in. */
 export type CatalogueTab = 'discover' | CatalogueKind | 'inputs';
 
-/** In their order along the top; each one's word is `catalogue.tabs.<tab>`. */
+/** Music's, in their order along the top; each one's word is `catalogue.tabs.<tab>`. The stations and
+    what is wired in are no kinds of music but places beside it: see `Browse`'s `own`. */
 export const CATALOGUE_TABS: ReadonlyArray<{ tab: CatalogueTab }> = [
   { tab: 'discover' },
   { tab: 'album' },
   { tab: 'artist' },
   { tab: 'playlist' },
   { tab: 'track' },
-  { tab: 'radio' },
-  { tab: 'inputs' },
 ];
-
-/** On a phone the radio and what is wired in have a tab of their own along the foot; Music there is the rest. */
-export const MUSIC_TABS = CATALOGUE_TABS.filter(({ tab }) => tab !== 'radio' && tab !== 'inputs');
 
 /** By title, by artist, or newest first — by when it came into the house. */
 export type CatalogueSort = 'name' | 'artist' | 'added';
@@ -164,7 +160,7 @@ function sameLetters(a: CatalogueLetter[], b: CatalogueLetter[]): boolean {
   return a.length === b.length && a.every((entry, at) => entry.letter === b[at]!.letter && entry.start === b[at]!.start && entry.count === b[at]!.count);
 }
 
-export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: CatalogueSort, along = CATALOGUE_TABS): CatalogueState {
+export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: CatalogueSort): CatalogueState {
   const { api, store } = useServer();
   const [picked, setTab] = useState<CatalogueTab>(initial);
   const [fronts, setFronts] = useState<Record<string, Discover | null>>(() => FRONTS.get(api) ?? {});
@@ -256,8 +252,8 @@ export function useCatalogue(initial: CatalogueTab = 'discover', initialSort?: C
   const discoverable = whole === undefined ? undefined : Boolean(whole?.shelves.length);
   const tab: CatalogueTab = picked === 'discover' && discoverable === false ? 'album' : picked;
   const tabs = useMemo(
-    () => (discoverable === false ? along.filter((entry) => entry.tab !== 'discover') : along),
-    [discoverable, along],
+    () => (discoverable === false ? CATALOGUE_TABS.filter((entry) => entry.tab !== 'discover') : CATALOGUE_TABS),
+    [discoverable],
   );
 
   const kind: CatalogueKind | null = tab === 'inputs' || tab === 'discover' ? null : tab;

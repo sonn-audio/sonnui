@@ -31,6 +31,7 @@ import { Timeline, Transport, VolumeRow } from '@/art/Stage';
 import { ChevronGlyph, HeartGlyph, QueueGlyph, SearchGlyph } from '@/art/glyphs';
 
 import { bareAlbum, mainTitle } from '@/lib/title';
+import type { CatalogueTab } from '@/art/useCatalogue';
 import type { Cur } from '@/art/useCur';
 import { LanguageChoice } from '@/art/Language';
 
@@ -55,6 +56,7 @@ export function TopLine({
   sheet,
   cur,
   onHouse,
+  front,
   onBrowse,
   onServer,
   onRooms,
@@ -77,7 +79,9 @@ export function TopLine({
   sheet: 'rooms' | 'queue' | 'more' | null;
   /** The house as light — the desk's home. */
   onHouse: () => void;
-  onBrowse: (node?: { id?: string; label?: string }) => void;
+  /** Which front is open: the stations, what is wired in, or Music. */
+  front?: CatalogueTab | undefined;
+  onBrowse: (node?: { id?: string; label?: string; tab?: CatalogueTab }) => void;
   /** The server, as a place: an admin's (`ServerPlace`). */
   onServer: () => void;
   /** A new server being set up (`FirstRun`): the places stand but go nowhere, and no room is held. */
@@ -93,7 +97,7 @@ export function TopLine({
   const { status } = useServer();
   const session = useSession();
   /* Which of the two words is on, counted from the left. */
-  const at = view === 'server' ? 2 : view === 'browse' ? 1 : view === 'house' && !sheet ? 0 : null;
+  const at = view === 'server' ? 4 : view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 3 : 2) : view === 'house' && !sheet ? 0 : null;
   const lineAt = useRef(at ?? 0);
   if (at !== null) {
     lineAt.current = at;
@@ -145,8 +149,14 @@ export function TopLine({
           >
             {t('shell.home')}
           </button>
-          <button type="button" className="cx-top-place" data-on={view === 'browse' || undefined} onClick={() => onBrowse()} disabled={setup}>
+          <button type="button" className="cx-top-place" data-on={at === 1 || undefined} onClick={() => onBrowse({ tab: 'radio' })} disabled={setup}>
+            {t('shell.radio')}
+          </button>
+          <button type="button" className="cx-top-place" data-on={at === 2 || undefined} onClick={() => onBrowse()} disabled={setup}>
             {t('shell.music')}
+          </button>
+          <button type="button" className="cx-top-place" data-on={at === 3 || undefined} onClick={() => onBrowse({ tab: 'inputs' })} disabled={setup}>
+            {t('shell.inputs')}
           </button>
           {session?.admin && (
             <button type="button" className="cx-top-place" data-on={view === 'server' || undefined} onClick={onServer} disabled={setup}>

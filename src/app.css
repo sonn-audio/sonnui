@@ -8778,7 +8778,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-/* The radio's shelves, on a phone: each a door, a thumb tall, and nothing to choose between. */
+/* The radio's shelves, beside its name: each a door, a thumb tall, and nothing to choose between. */
 .cx-root .cx-dials {
   min-height: 44px;
 }

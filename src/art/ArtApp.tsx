@@ -654,6 +654,18 @@ export function ArtApp() {
     }
   }, [pop, phone, idle]);
   const openBrowse = (node: BrowseNode = {}): void => setView({ kind: 'browse', node });
+  /* The words that lead to a front. From the player over it, back to where one was in it; pressed
+     while it is what is open, to its beginning. */
+  const goFront = (tab?: 'radio' | 'inputs'): void => {
+    const under = phone ? view : place;
+    const covered = phone ? playerOpen : view.kind !== 'browse';
+    setPlayerOpen(false);
+    if (covered && under.kind === 'browse' && !under.node.id && under.node.tab === tab) {
+      setView(under);
+    } else {
+      openBrowse(tab ? { tab } : {});
+    }
+  };
 
   /*
    * Search: the question at the head of Music, asked from anywhere by the glass in the top line or
@@ -663,9 +675,11 @@ export function ArtApp() {
   const [finding, setFinding] = useState(false);
   const searchedFrom = useRef<View | null>(null);
   const find = (): void => {
-    if (view.kind !== 'browse') searchedFrom.current = view;
+    /* Music's own question; the radio and the inputs stand beside it, as Home does. */
+    const music = view.kind === 'browse' && view.node.tab !== 'radio' && view.node.tab !== 'inputs' ? view.node : null;
+    if (!music) searchedFrom.current = view;
     setFinding(true);
-    openBrowse({ ...(view.kind === 'browse' ? view.node : {}), find: Date.now() });
+    openBrowse({ ...music, find: Date.now() });
   };
   const endFind = useCallback((back: boolean): void => {
     setFinding(false);
@@ -1151,7 +1165,14 @@ export function ArtApp() {
             onYou={() => togglePop('you')}
             youOpen={pop === 'you'}
             onHouse={() => setView({ kind: 'house' })}
-            onBrowse={(node) => openBrowse(node ?? {})}
+            front={view.kind === 'browse' ? view.node.tab : undefined}
+            onBrowse={(node) => {
+              /* Gone to another place, the question goes with the one it was asked in. */
+              setFinding(false);
+              searchedFrom.current = null;
+              if (node?.id) openBrowse(node);
+              else goFront(node?.tab === 'radio' || node?.tab === 'inputs' ? node.tab : undefined);
+            }}
             onServer={() => setView({ kind: 'server' })}
             finding={finding && view.kind === 'browse'}
             onFind={() => (finding && view.kind === 'browse' ? endFind(true) : find())}
@@ -1239,8 +1260,7 @@ export function ArtApp() {
             label={t('artApp.nav.radio')}
             on={view.kind === 'browse' && view.node.tab === 'radio' && !playerOpen}
             onClick={() => {
-              setPlayerOpen(false);
-              openBrowse({ tab: 'radio' });
+              goFront('radio');
             }}
           >
             <RadioGlyph size={19} />
@@ -1249,8 +1269,7 @@ export function ArtApp() {
             label={t('artApp.nav.music')}
             on={view.kind === 'browse' && view.node.tab !== 'inputs' && view.node.tab !== 'radio' && !playerOpen}
             onClick={() => {
-              setPlayerOpen(false);
-              openBrowse();
+              goFront();
             }}
           >
             <GridGlyph size={19} />
@@ -1259,8 +1278,7 @@ export function ArtApp() {
             label={t('artApp.nav.inputs')}
             on={view.kind === 'browse' && view.node.tab === 'inputs' && !playerOpen}
             onClick={() => {
-              setPlayerOpen(false);
-              openBrowse({ tab: 'inputs' });
+              goFront('inputs');
             }}
           >
             <LineInGlyph size={19} />

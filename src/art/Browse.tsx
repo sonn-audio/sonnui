@@ -47,7 +47,7 @@ import { serviceTag } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
 import { SourceDoor } from '@/art/setup/SourcesSetup';
-import { CATALOGUE_TABS, MUSIC_TABS, useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
+import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
 import {
   BackGlyph,
   Bars,
@@ -928,7 +928,7 @@ export function Browse({
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
   const phone = !search;
-  const cat = useCatalogue(root.tab, root.sort, phone ? MUSIC_TABS : CATALOGUE_TABS);
+  const cat = useCatalogue(root.tab, root.sort);
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
   const [configuring, setConfiguring] = useState(false);
@@ -1022,9 +1022,9 @@ export function Browse({
   });
   /** The front of the catalogue: nothing to browse, the collection itself. */
   const atRoot = stack.length === 1 && !here.id;
-  /* On a phone the radio and what is wired in are pages of their own, not kinds of music: each has a
-     tab along the foot. */
-  const own = phone && atRoot && (root.tab === 'radio' || root.tab === 'inputs') ? root.tab : null;
+  /* The radio and what is wired in are pages of their own, not kinds of music: each has its word in
+     the top line, and on a phone its tab along the foot. */
+  const own = atRoot && !query && (root.tab === 'radio' || root.tab === 'inputs') ? root.tab : null;
 
   // Re-browse whenever the top of the stack changes. A search takes over the pane without touching
   // the stack, so clearing the field returns you to exactly where you were browsing.
@@ -1204,6 +1204,20 @@ export function Browse({
       swap(() => setQuery(next), 'inner');
     }
   }, []);
+
+  /* Its word pressed again while it is open: up to the front, out of whatever was opened from it. */
+  const cameBy = useRef(root);
+  useEffect(() => {
+    const was = cameBy.current;
+    cameBy.current = root;
+    if (was === root || (root.find !== undefined && root.find !== was.find)) {
+      return;
+    }
+    if (shown.current) {
+      ask('');
+    }
+    swap(() => setStack((prev) => (prev.length > 1 ? prev.slice(0, 1) : prev)));
+  }, [root, ask]);
 
   /* The question at the head of the page, on a desk: asked for, or with something typed in it. */
   const asking = search !== undefined && (search.asked || typed !== '');
