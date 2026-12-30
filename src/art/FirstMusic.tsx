@@ -855,7 +855,16 @@ function Assistant({ name, onIn, keep }: { name: string; onIn: (as: string) => v
     setBusy(true);
     setSaid(null);
     try {
-      await api.addService(over(keep, { provider: 'musicassistant', label: name, host: host || '127.0.0.1', port: Number.isInteger(port) && port > 0 ? port : 8095, apiKey: key.trim(), mode }));
+      const at = { host: host || '127.0.0.1', port: Number.isInteger(port) && port > 0 ? port : 8095 };
+      // A second server says where it is, or the lists show two of the same name.
+      const second =
+        !keep &&
+        (await api
+          .serverConfig()
+          .then((config) => (config.content?.streamingServices ?? []).some((service) => service.provider === 'musicassistant'))
+          .catch(() => false));
+      const label = second ? `${name} (${at.port === 8095 ? at.host : `${at.host}:${at.port}`})` : name;
+      await api.addService(over(keep, { provider: 'musicassistant', label, ...at, apiKey: key.trim(), mode }));
       onIn('in');
     } catch (err) {
       setSaid(refused(err));

@@ -658,7 +658,7 @@ function ByHand({ output, use }: { output: RoomOutput | null; use: (next: RoomOu
     return outputFromWay({ protocol, device: entry }, output);
   };
 
-  const label = (entry: Record<string, unknown>): string => String(entry.name ?? entry.playerName ?? entry.clientId ?? entry.id ?? entry.host ?? '');
+  const label = (entry: Record<string, unknown>): string => String(entry.name ?? entry.label ?? entry.playerName ?? entry.clientId ?? entry.id ?? entry.host ?? '');
   const sub = (entry: Record<string, unknown>): string => [entry.model, entry.address ?? entry.host, entry.state].filter((part) => typeof part === 'string' && part).join(' · ');
 
   return (
@@ -668,7 +668,7 @@ function ByHand({ output, use }: { output: RoomOutput | null; use: (next: RoomOu
         <>
           {list.length === 0 && <p className="cx-set-say">{t('speaker.noBridge')}</p>}
           {list.map((entry) => (
-            <Row key={String(entry.id)} name={label(entry)} note="Music Assistant" act={<Act onClick={() => { setBridge(String(entry.id)); void open('musicassistant', String(entry.id)); }}>{t('speaker.itsPlayers')}</Act>} />
+            <Row key={String(entry.id)} name={label(entry)} note={[entry.host, entry.port].filter(Boolean).join(':')} act={<Act onClick={() => { setBridge(String(entry.id)); void open('musicassistant', String(entry.id)); }}>{t('speaker.itsPlayers')}</Act>} />
           ))}
         </>
       )}
