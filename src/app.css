@@ -3320,7 +3320,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-root[data-shell] .cx-stage-meta > .cx-albumrow {
   order: 3;
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 .cx-root[data-shell] .cx-stage-meta > .cx-error,
