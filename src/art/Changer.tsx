@@ -320,14 +320,19 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
           <g className="cx-chg-carriage">
             <path fillRule="evenodd" d={`M92 ${FIRST - 53}H168A53 53 0 0 1 168 ${FIRST + 53}H92ZM128 ${FIRST}A40 40 0 0 0 208 ${FIRST}A40 40 0 0 0 128 ${FIRST}Z`} />
             <path className="cx-chg-tick" d={`M92 ${FIRST}H128`} />
-            {lying && <path className="cx-chg-hang" d={`M92 ${FIRST}H68`} />}
+            {lying && (
+              <text className="cx-chg-no mono" data-settled={holds || undefined} transform={`translate(168 ${FIRST}) rotate(90)`}>
+                {at}
+              </text>
+            )}
           </g>
           </g>
         </svg>
       )}
       {lying && at !== null && (
-        <div className="cx-chg-on" data-settled={settled || undefined} style={{ '--share': `${((at - 1) / Math.max(1, changer.discs - 1)) * 100}%` } as CSSProperties}>
+        <div className="cx-chg-on" data-settled={settled || undefined}>
           {said.current}
+          <span className="cx-chg-on-no mono">{t('stage.changer.disc', { disc: at })}</span>
         </div>
       )}
     </div>

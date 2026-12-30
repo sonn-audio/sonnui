@@ -2762,20 +2762,28 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   box-shadow: 0 1px 0 rgb(255 255 255 / 20%);
 }
 
-/* Whose disc it is, under the carriage: as far along the line as the carriage is, so it never runs off
-   the page. It goes when the carriage lets go and is back where that takes hold. */
+/* Whose disc it is, on the title's own edge, and at the end of the line the figure in the carriage again.
+   It goes when the carriage lets go and is back where that takes hold. */
 .cx-chg-on {
   position: absolute;
   top: 100%;
-  left: var(--share);
+  left: 0;
   display: flex;
   gap: 12px;
-  width: max-content;
-  max-width: 100%;
-  padding-top: 5px;
-  translate: calc(-1 * var(--share)) 0;
+  align-items: center;
+  width: 100%;
+  padding-top: 8px;
   opacity: 0;
   transition: opacity 0.16s;
+}
+
+.cx-root .cx-chg-on-no {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t4);
 }
 
 .cx-chg-on[data-settled] {
@@ -2793,10 +2801,24 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   flex: 0 1 auto;
 }
 
-.cx-chg-hang {
-  stroke: #dfe1e4;
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
+.cx-chg-no {
+  font-size: 32px;
+  letter-spacing: 0;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--t1);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+
+.cx-chg-no[data-settled] {
+  opacity: 1;
+  transition: opacity 0.42s var(--cx-ease);
+}
+
+/* The disc it holds is in it: no edge of its own past the carriage. */
+.cx-chg[data-lying][data-holds] .cx-chg-disc[aria-current] {
+  opacity: 0;
 }
 
 .cx-np[data-changer] .cx-np-meta {
