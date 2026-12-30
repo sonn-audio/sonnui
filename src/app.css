@@ -4393,26 +4393,32 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   height: 100%;
 }
 
-/* A changer's discs, and a station's logo: as wide as they are, and the logo in its own colours. */
-.cx-root .cx-from i:has(.cx-from-discs) {
+/* A changer, and a station's logo: as wide as they are, and the logo in its own colours. */
+.cx-root .cx-from:has(.cx-from-changer) {
+  height: 18px;
+  margin: -2px 0;
+  line-height: 18px;
+}
+
+.cx-root .cx-from i:has(.cx-from-changer) {
   width: auto;
+  height: 18px;
   opacity: 1;
 }
 
-.cx-root .cx-from .cx-from-discs {
-  width: auto;
-  height: 14px;
+.cx-root .cx-from .cx-from-changer {
+  height: 18px;
 }
 
-.cx-root .cx-from-discs circle {
+.cx-root .cx-from-changer * {
   fill: none;
   stroke: var(--t5);
   stroke-width: 1px;
 }
 
-.cx-root .cx-from-discs circle[data-on] {
+.cx-root .cx-from-changer [data-on] {
   fill: var(--t1);
-  stroke: var(--t1);
+  stroke: none;
 }
 
 .cx-root .cx-from i:has(.cx-from-logo) {

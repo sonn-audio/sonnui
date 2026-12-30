@@ -15,13 +15,15 @@ import { t, useT } from '@/i18n';
 
 const NAMED = [...SERVICES, ...OWN];
 
-/** A changer's discs, each a ring, and the one it is on filled: the machine as small as a mark. */
-function DiscsMark({ discs, disc }: { discs: number; disc: number }) {
+/** The changer lying down, as small as a mark: its case under the lid, the discs, and the carriage over the one it is on. */
+function ChangerMark({ discs, disc }: { discs: number; disc: number }) {
+  const wide = discs * 7.5 + 7;
+  const at = (number: number): number => number * 7.5 - 0.25;
   return (
-    <svg className="cx-from-discs" viewBox={`0 0 ${discs * 8 - 1} 14`} style={{ aspectRatio: `${discs * 8 - 1} / 14` }}>
-      {Array.from({ length: discs }, (_, index) => (
-        <circle key={index} cx={index * 8 + 3.5} cy={7} r={2.8} data-on={index + 1 === disc || undefined} />
-      ))}
+    <svg className="cx-from-changer" viewBox={`0 0 ${wide} 18`} style={{ width: wide }}>
+      <path d={`M2.5 3.5H.5V17.5H${wide - 0.5}V3.5H${wide - 2.5}M2.5 .5H${wide - 2.5}V5.5H2.5Z`} />
+      {Array.from({ length: discs }, (_, index) => index + 1 !== disc && <circle key={index} cx={at(index + 1)} cy={11.5} r={2.9} />)}
+      <path data-on fillRule="evenodd" d={`M${at(disc) - 3.4} 5.5V11.5a3.4 3.4 0 0 0 6.8 0V5.5ZM${at(disc) - 1.9} 11.5a1.9 1.9 0 0 0 3.8 0a1.9 1.9 0 0 0-3.8 0Z`} />
     </svg>
   );
 }
@@ -39,7 +41,7 @@ function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string } | null {
       return { mark: <LoudspeakerGlyph size={14} />, name: own || systemOf(zone) || t('house.from.speaker') };
     case 'linein':
       if (source.changer?.disc) {
-        return { mark: <DiscsMark discs={source.changer.discs} disc={source.changer.disc} />, name: own || t('house.from.linein') };
+        return { mark: <ChangerMark discs={source.changer.discs} disc={source.changer.disc} />, name: own || t('house.from.linein') };
       }
       return { mark: <LineInGlyph size={14} />, name: own || t('house.from.linein') };
     case 'radio':
