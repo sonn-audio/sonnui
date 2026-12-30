@@ -428,7 +428,7 @@ export function PlayerBar({
         <span className="cx-pbar-time mono" data-side="start">
           {cur.showBar ? (
             cur.elapsed
-          ) : cur.isLive && !music?.source?.changer ? (
+          ) : cur.isLive ? (
             <span className="cx-pbar-live">
               <i aria-hidden="true" />
               {t('shell.bar.live')}

@@ -11,7 +11,7 @@
 import { zoneSleeveCss } from '@/art/cover';
 import { PauseGlyph } from '@/art/glyphs';
 import { greeting, partOfDay } from '@/art/Stage';
-import { houseTally, isLit, type HouseRoom } from '@/art/useCur';
+import { houseTally, isLit, lengthOf, type HouseRoom } from '@/art/useCur';
 import { locale, useT } from '@/i18n';
 import { mainTitle } from '@/lib/title';
 import { InstallHint } from '@/shell/InstallHint';
@@ -114,9 +114,9 @@ function Playing({ together, currentId, onOpen }: { together: HouseRoom[]; curre
       <button type="button" className="cx-hplay-pause" aria-label={t('stage.transport.pause')} onClick={() => void api.pause(music.id)}>
         <PauseGlyph size={18} />
       </button>
-      {music.duration > 0 && (
+      {lengthOf(music) > 0 && (
         <span className="cx-hplay-prog" aria-hidden="true">
-          <i style={{ width: `${Math.min(100, (music.position / music.duration) * 100)}%` }} />
+          <i style={{ width: `${Math.min(100, (music.position / lengthOf(music)) * 100)}%` }} />
         </span>
       )}
     </div>

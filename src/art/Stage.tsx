@@ -159,8 +159,8 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
  * The timeline.
  *
  * Drawn only when there is something to seek within — `cur.showBar` is `source.seekable` and a
- * known duration, never `duration > 0` on its own — or a CD changer to follow, which only reads. A live stream gets the LIVE mark instead, which
- * is a statement rather than a bar that cannot be dragged.
+ * known duration, never `duration > 0` on its own. A live
+ * stream and an input get the LIVE mark instead, which is a statement rather than a bar that cannot be dragged.
  */
 export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
   const api = useApi();
@@ -180,7 +180,7 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
   const bar = (
     /* While scrubbing the fill must not animate: a transition on `width` fights the finger and the knob
        lands where the drag was a moment ago. */
-    <div className="cx-bar" onPointerDown={cur.seekable ? seek : undefined} data-scrub={scrubbing || undefined} data-still={!cur.seekable || undefined}>
+    <div className="cx-bar" onPointerDown={seek} data-scrub={scrubbing || undefined}>
       {/*
        * Keyed on the record, so a new one starts at nought instead of winding back to it.
        *
@@ -191,7 +191,7 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
        */}
       <span className="cx-bar-rail" key={`${cur.title}|${cur.durationSec}`}>
         <span className="cx-bar-fill" style={{ width: cur.pct }} />
-        {cur.seekable && <span className="cx-bar-knob" style={{ left: cur.pct }} />}
+        <span className="cx-bar-knob" style={{ left: cur.pct }} />
       </span>
     </div>
   );
@@ -1430,9 +1430,7 @@ export function MobileStage({
             <span>{cur.remain}</span>
           </div>
         )}
-        {cur.isLive && !music?.source?.changer && <Live />}
-        {/* On its way to a disc there is no time yet; its line keeps its place, or the sleeve would move. */}
-        {!cur.showBar && music?.source?.changer && <div className="cx-np-prog" data-none aria-hidden="true" />}
+        {cur.isLive && <Live />}
 
         <Transport cur={cur} size="phone" />
 

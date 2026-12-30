@@ -13,9 +13,8 @@
  *  - **A group is the music.** No room leads it; transport on any of its rooms acts on all of them.
  *    Playback — the record, its position, the queue — is read from one room of it (see `musicOf`);
  *    volume and the room's own name come from the zone you selected.
- *  - **`source.seekable` decides whether there is a timeline** — not `duration === 0` — except for a
- *    CD changer, which counts along its track and only cannot be sent to another place in it. A live
- *    stream is not a zero-length track, and reading it off the duration makes every station look
+ *  - **`source.seekable` decides whether there is a timeline** — not `duration === 0` — and
+ *    an input never has one: what it counts is a guess at a machine we do not hold. A live stream is not a zero-length track, and reading it off the duration makes every station look
  *    like a broken file.
  */
 import { useMemo } from 'react';
@@ -95,6 +94,11 @@ export function musicOf(zone: ApiZoneState | null, zones: ApiZoneState[]): ApiZo
   return zones.find((candidate) => candidate.id === id) ?? zone;
 }
 
+/** How long what plays is, in seconds; 0 when it has no end to count to, as with every input. */
+export function lengthOf(music: ApiZoneState | null): number {
+  return music && music.source?.kind !== 'linein' ? music.duration : 0;
+}
+
 export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
   const t = useT();
   const music = useMemo(() => musicOf(zone, zones), [zone, zones]);
@@ -106,11 +110,11 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
   return useMemo<Cur>(() => {
     const track = music?.track ?? null;
     const source = music?.source ?? null;
-    const duration = music?.duration ?? 0;
+    const duration = lengthOf(music);
     // Clamped, because interpolation can run a fraction past the end between the last tick and the
     // track change that follows it.
     const elapsed = duration > 0 ? Math.min(elapsedSec, duration) : elapsedSec;
-    const live = Boolean(source && !source.seekable);
+    const live = Boolean(source && (!source.seekable || source.kind === 'linein'));
     const members = zone?.group?.members ?? [];
     const max = zone?.volumeLimits.max ?? 100;
     const volume = Math.min(zone?.volume ?? 0, max);
@@ -125,7 +129,7 @@ export function useCur(zone: ApiZoneState | null, zones: ApiZoneState[]): Cur {
       outside: outsideLine(music),
       via: viaLine(music),
       can: music?.transport ?? EVERYTHING,
-      showBar: Boolean(track) && (!live || Boolean(source?.changer)) && duration > 0,
+      showBar: Boolean(track) && !live && duration > 0,
       seekable: !live,
       ahead: undefined,
       // A station usually has no track title until the stream's metadata arrives; the source name

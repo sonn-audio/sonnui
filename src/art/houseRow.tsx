@@ -8,7 +8,7 @@ import type { ApiZoneState } from '@/api/types';
 import { useT } from '@/i18n';
 import { From } from '@/art/From';
 import { isOutside } from '@/art/outside';
-import { isLit, type HouseRoom } from '@/art/useCur';
+import { isLit, lengthOf, type HouseRoom } from '@/art/useCur';
 
 /** How long a room takes to its place beside the ones it joined. */
 const SLIDE_MS = 640;
@@ -81,7 +81,8 @@ export function stretchOf(rooms: HouseRoom[], index: number, across: number): { 
   };
   const before = along(-1);
   const together = before + 1 + along(1);
-  const { position, duration } = channel.music;
+  const { position } = channel.music;
+  const duration = lengthOf(channel.music);
   const pct = isLit(channel) && duration > 0 ? Math.min(100, Math.max(0, (position / duration) * together - before) * 100) : null;
   return { before, together, pct };
 }

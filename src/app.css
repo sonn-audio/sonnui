@@ -1523,13 +1523,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   box-shadow: none;
 }
 
-.cx-pbar-line .cx-bar:is(:hover, [data-scrub]):not([data-still]) .cx-bar-rail {
+.cx-pbar-line .cx-bar:is(:hover, [data-scrub]) .cx-bar-rail {
   height: 3px;
-}
-
-/* Read, not moved. */
-.cx-root .cx-bar[data-still] {
-  cursor: default;
 }
 
 .cx-pbar-time {
@@ -6390,10 +6385,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   font-variant-numeric: tabular-nums;
 }
 
-.cx-np-prog[data-none] {
-  height: 32px;
-}
-
 .cx-np-prog .cx-bar {
   flex: 1;
   height: 32px;
@@ -10802,10 +10793,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 
   .cx-np-prog .cx-bar {
-    height: 44px;
-  }
-
-  .cx-np-prog[data-none] {
     height: 44px;
   }
 
