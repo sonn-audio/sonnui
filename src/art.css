@@ -1269,12 +1269,6 @@
   margin-top: clamp(12px, 4vh, 38px);
 }
 
-.cx-transport[data-size='phone'] {
-  gap: 30px;
-  margin-top: 16px;
-  justify-content: center;
-}
-
 .cx-transport button {
   color: var(--t3);
   transition:
@@ -1311,11 +1305,6 @@
     background 0.18s,
     color 0.18s,
     transform 0.15s;
-}
-
-.cx-transport[data-size='phone'] .cx-tr-play {
-  width: 60px;
-  height: 60px;
 }
 
 .cx-tr-play:hover {
@@ -3347,16 +3336,6 @@
  */
 @media (max-height: 620px) {
 
-  .cx-transport[data-size='phone'] {
-    gap: 24px;
-    margin-top: 8px;
-  }
-
-  .cx-transport[data-size='phone'] .cx-tr-play {
-    width: 50px;
-    height: 50px;
-  }
-
 }
 
 /* --- a phone on its side -------------------------------------------------- */
@@ -3385,11 +3364,6 @@
    * long rather than a vertical one. A horizontal bar along the bottom of a square canvas is still a bar
    * on the canvas's edge, which is the whole idea.
    */
-
-  .cx-transport[data-size='phone'] {
-    justify-content: flex-start;
-    gap: clamp(18px, 3vw, 30px);
-  }
 
 }
 

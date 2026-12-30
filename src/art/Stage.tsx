@@ -65,24 +65,18 @@ export function greeting(): string {
   return translate(`stage.greeting.${partOfDay()}`);
 }
 
-/**
- * Transport, one row, shared by every layout so they can never disagree about behaviour.
- *
- * Three sizes rather than two: `bar` is the signal view's context strip, where the transport rides a
- * 64px band beside a thumbnail. Same five controls and the same handlers — only the metal shrinks,
- * because a reading you cannot pause from is a reading you have to leave to act on.
- */
 /** What a control carries while the room has nobody to pass it to: there, but not to see, press or reach. */
 function out(can: boolean): { 'data-off'?: ''; disabled?: true; tabIndex?: -1 } {
   return can ? {} : { 'data-off': '', disabled: true, tabIndex: -1 };
 }
 
+/** The bar's five controls, on the desk; the phone has three of its own (`PhoneTransport`). */
 export function Transport({
   cur,
   size,
 }: {
   cur: Cur;
-  size: 'phone' | 'bar';
+  size: 'bar';
 }) {
   const api = useApi();
   const t = useT();
@@ -98,15 +92,6 @@ export function Transport({
   return (
     <div className="cx-transport" data-size={size}>
       {/*
-       * Five controls on both, now that the phone's player has the room for them.
-       *
-       * They were a desk's affordances only: on the old phone screen the transport was five
-       * equal-looking targets crammed under a full-bleed sleeve, which is a remote control rather
-       * than a player. What changed is the hierarchy around them — a 74px solid white play against
-       * 19px outline glyphs is not five equal targets, it is one button with four settings beside
-       * it, which is what the design asks for and what every phone player draws.
-       */}
-      {/*
        * A control the room has nobody to pass to is left out, not greyed: a television on one of its
        * inputs has no next, and a queue someone else holds cannot be shuffled here. The server says
        * which (`cur.can`); play and the volume always go to whatever plays.
@@ -117,7 +102,6 @@ export function Transport({
       <button
         type="button"
         className="cx-tr-side"
-        data-place="1"
         {...out(cur.can.shuffle)}
         data-on={cur.shuffle || undefined}
         aria-label={t('stage.transport.shuffle')}
@@ -128,20 +112,18 @@ export function Transport({
       <button
         type="button"
         className="cx-tr-skip"
-        data-place="2"
         {...out(cur.can.skip)}
         aria-label={t('stage.transport.previous')}
         onClick={() => music && void api.previous(music.id)}
       >
         <PrevGlyph size={23} />
       </button>
-      <button type="button" className="cx-tr-play" data-place="3" aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')} onClick={toggle}>
+      <button type="button" className="cx-tr-play" aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')} onClick={toggle}>
         {cur.isPlaying ? <PauseGlyph size={20} /> : <PlayGlyph size={21} />}
       </button>
       <button
         type="button"
         className="cx-tr-skip"
-        data-place="4"
         {...out(cur.can.skip)}
         aria-label={t('stage.transport.next')}
         onClick={() => music && void api.next(music.id)}
@@ -151,7 +133,6 @@ export function Transport({
       <button
         type="button"
         className="cx-tr-side"
-        data-place="5"
         {...out(cur.can.repeat)}
         data-on={cur.repeat || undefined}
         aria-label={t('stage.transport.repeat')}
@@ -213,6 +194,40 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
     <div className="cx-bar-wrap">
       {bar}
       <Times cur={cur} />
+    </div>
+  );
+}
+
+/**
+ * The phone's controls: back, play and on, in the line the mark's own roof is drawn in, and nothing
+ * else. Shuffle and repeat are about the list, so they are with it, in the room's sheet.
+ */
+function PhoneTransport({ cur }: { cur: Cur }) {
+  const api = useApi();
+  const t = useT();
+  const music = cur.music;
+  return (
+    <div className="cx-np-ctl">
+      <button type="button" {...out(cur.can.skip)} aria-label={t('stage.transport.previous')} onClick={() => music && void api.previous(music.id)}>
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M29 11 17 24l12 13" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="cx-np-ctl-play"
+        aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')}
+        onClick={() => music && void (cur.isPlaying ? api.pause(music.id) : api.play(music.id))}
+      >
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d={cur.isPlaying ? 'M16.5 7v34M31.5 7v34' : 'M14 7.5v33L39 24z'} />
+        </svg>
+      </button>
+      <button type="button" {...out(cur.can.skip)} aria-label={t('stage.transport.next')} onClick={() => music && void api.next(music.id)}>
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="m19 11 12 13-12 13" />
+        </svg>
+      </button>
     </div>
   );
 }
@@ -1510,7 +1525,7 @@ export function MobileStage({
           </div>
         )}
 
-        <Transport cur={cur} size="phone" />
+        <PhoneTransport cur={cur} />
 
         <PhoneVolume control={level} together={together} onOpenRooms={onOpenRooms} />
       </div>

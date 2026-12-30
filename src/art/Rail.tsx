@@ -15,7 +15,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { itemCoverCss } from '@/art/cover';
-import { Bars, CloseGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph } from '@/art/glyphs';
+import { Bars, CloseGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
 import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
 import type { Cur } from '@/art/useCur';
@@ -315,12 +315,13 @@ function Tabs({
  * The sheet opens on the one that fits the room at that moment — see `roomTabFor`.
  *
  * `up next` carries the two things done to a queue at the end of its line (shuffle, clear), with the
- * tracks already played folded away under it. `earlier` is what this room played before. `favourites`
+ * tracks already played folded away under it; on a phone they have a line of their own, with repeat. `earlier` is what this room played before. `favourites`
  * is what it keeps, and the one place that list is put in order and thinned out — see `Kept`.
  *
  * This is the room's page on a phone, and the same sheet on a desk.
  */
 export function RoomSheet({
+  phone,
   zone,
   cur,
   discs,
@@ -332,6 +333,8 @@ export function RoomSheet({
   onTab,
   onBrowse,
 }: {
+  /** On a phone what is done to the list has a line of its own, with repeat: the player has neither. */
+  phone: boolean;
   zone: ApiZoneState;
   cur: Cur;
   /** What is known to be in the changer that plays. */
@@ -401,7 +404,7 @@ export function RoomSheet({
       )}
 
       <Tabs tabs={tabs} at={shown} onTab={onTab}>
-        {shown === 'next' && ahead.length > 0 && (
+        {!phone && shown === 'next' && ahead.length > 0 && (
           <>
             <button
               type="button"
@@ -417,6 +420,28 @@ export function RoomSheet({
           </>
         )}
       </Tabs>
+
+      {phone && shown === 'next' && (cur.can.shuffle || cur.can.repeat || ahead.length > 0) && (
+        <div className="cx-qmodes mono">
+          {cur.can.shuffle && (
+            <button type="button" role="switch" aria-checked={cur.shuffle} onClick={() => void api.setShuffle(lead.id, !cur.shuffle)}>
+              <ShuffleGlyph size={18} />
+              <span>{t('rail.shuffle')}</span>
+            </button>
+          )}
+          {cur.can.repeat && (
+            <button type="button" role="switch" aria-checked={cur.repeat} onClick={() => void api.setRepeat(lead.id, cur.repeat ? 'off' : 'all')}>
+              <RepeatGlyph size={18} />
+              <span>{t('rail.repeat')}</span>
+            </button>
+          )}
+          {ahead.length > 0 && (
+            <button type="button" onClick={() => void api.queueClear(zone.id)}>
+              {t('rail.clear')}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* One list at a time, and the one that arrives comes up the way a page does. */}
       <div className="cx-qlist" key={shown} role="tabpanel">

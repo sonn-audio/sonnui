@@ -413,25 +413,6 @@ export function ArtApp() {
       .catch(() => setServices([]));
   }, [content]);
 
-  /*
-   * Does this room have a running order — and therefore a queue, a shuffle and a repeat?
-   *
-   * `source.seekable` is the first-frame answer and the reason it is first: it arrives with the zone, so
-   * the queue rail can be laid out before the queue itself lands and the composition never shifts under
-   * a cover that is mid-flight. But it is the *provider's* claim about scrubbing, not about ordering, and
-   * at least one of them (Apple Music, on this server) sends `seekable: false` for an ordinary album
-   * track — which hid the queue tab, the rail and both playback modes for a room with fourteen tracks
-   * lined up behind it.
-   *
-   * So: believe `seekable` when it says yes, and let the queue itself overrule it when it says no. The
-   * stable case stays stable; the case that was simply wrong now answers late instead of never.
-   *
-   * More than one entry, not more than none: a live station reports its own stream as a single queue
-   * item, and that item is *this* — the thing already on the stage. A lane whose whole stack is the
-   * track you are looking at showed one coverless tile and a sideways "next" for every radio in the
-   * house. One entry is a mirror, not a queue.
-   */
-  const hasQueue = !cur.isLive || queue.total > 1;
 
   /**
    * The next few entries as sleeves, for the room's shelf.
@@ -1366,6 +1347,7 @@ export function ArtApp() {
       >
         {zone && (
           <RoomSheet
+            phone={phone}
             zone={zone}
             cur={cur}
             discs={discs}
@@ -1386,41 +1368,6 @@ export function ArtApp() {
 
       <Sheet open={sheet === 'more'} title={t('artApp.more.title')} onClose={() => setSheet(null)}>
         <div className="cx-more">
-          {/*
-           * Shuffle and repeat, on the one screen where they had nowhere else to be.
-           *
-           * The desktop transport carries them either side of the play button; the phone's does not, on
-           * the argument that five equal targets under a full-bleed sleeve is a remote control rather than
-           * a player (see `Transport`). That argument is right about the transport and left the two modes
-           * unreachable on a phone entirely — this sheet is where a mode set once a month belongs.
-           */}
-          {music && hasQueue && (
-            <>
-              <button
-                type="button"
-                className="cx-more-row"
-                onClick={() => void api.setShuffle(music.id, !cur.shuffle)}
-              >
-                <span className="cx-more-name">{t('artApp.more.shuffle')}</span>
-                <span className="cx-more-sub mono">{t('artApp.more.shuffleSub')}</span>
-                <span className="cx-more-state mono" data-on={cur.shuffle || undefined}>
-                  {cur.shuffle ? t('artApp.more.on') : t('artApp.more.off')}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="cx-more-row"
-                onClick={() => void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
-              >
-                <span className="cx-more-name">{t('artApp.more.repeat')}</span>
-                <span className="cx-more-sub mono">{t('artApp.more.repeatSub')}</span>
-                <span className="cx-more-state mono" data-on={cur.repeat || undefined}>
-                  {cur.repeat ? t('artApp.more.on') : t('artApp.more.off')}
-                </span>
-              </button>
-            </>
-          )}
-
           {/*
            * The reading, on a phone too.
            *

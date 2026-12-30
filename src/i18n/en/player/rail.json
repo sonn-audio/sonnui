@@ -6,6 +6,7 @@
   "play": "Play",
   "pause": "Pause",
   "shuffle": "shuffle",
+  "repeat": "repeat",
   "clear": "clear",
   "nothingAfterAdd": "nothing after this one — add from music",
   "addFromMusic": "add from music",
