@@ -15,5 +15,9 @@
   "albumFrom": "the album, from {service}",
   "looking": "Looking for it in your music…",
   "nowhere": "Not in your music, so only the machine itself plays it.",
+  "today": { "lp": "today's lp", "cd": "today's cd" },
+  "about": "about {artist}",
+  "readOn": "read on",
+  "lpOf": "lp {lp}",
   "allOf": "all {count}"
 }

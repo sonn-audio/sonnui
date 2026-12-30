@@ -2354,16 +2354,275 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   margin-top: 26px;
 }
 
-/* A record's own page: its songs as long as they are, the page scrolls. */
-.cx-record-page .cx-disc-songs {
+/* The one of today, over the others: its sleeve with the record out of it, and how its story begins. */
+.cx-root .cx-shelf-day {
+  display: grid;
+  grid-template-columns: clamp(200px, 19vw, 280px) minmax(0, 640px);
+  gap: clamp(64px, 6vw, 96px);
+  align-items: center;
+  width: 100%;
+  margin: 30px 0 14px;
+  text-align: left;
+}
+
+.cx-shelf-sleeve {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+.cx-root :is(.cx-shelf-sleeve, .cx-detail-art) .cx-record-edge {
+  animation: none;
+}
+
+.cx-shelf-sleeve-cov {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--cx-cover) center / cover;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 9%),
+    0 40px 70px -40px #000;
+}
+
+.cx-shelf-day-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.cx-root .cx-shelf-day-name {
+  margin-top: 12px;
+  font-size: clamp(30px, 3.2vw, 48px);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--t1);
+}
+
+.cx-shelf-day-who {
+  margin-top: 8px;
+  font-size: var(--f-15);
+  color: var(--t3);
+}
+
+.cx-shelf-day-story {
+  display: -webkit-box;
+  margin-top: 18px;
+  overflow: hidden;
+  font-size: var(--f-15);
+  line-height: 1.6;
+  color: var(--t4);
+  transition: color 0.18s;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.cx-shelf-day:hover .cx-shelf-day-story {
+  color: var(--t3);
+}
+
+/* On its own page the record stays within the column of the sleeve. */
+.cx-detail-art[data-lp] .cx-detail-cover {
+  inset: 0 14% auto 0;
+  aspect-ratio: 1;
+}
+
+.cx-root .cx-detail-art[data-lp] .cx-record-edge {
+  left: 14%;
+  width: 86%;
   height: auto;
-  overflow: visible;
+  aspect-ratio: 1;
+}
+
+/* What is told of it, in the hand of a sleeve note: large and light how it begins, smaller what follows. */
+.cx-story {
+  max-width: 680px;
+  margin-bottom: 40px;
+}
+
+.cx-story p {
+  margin: 14px 0 0;
+  font-size: var(--f-15);
+  line-height: 1.65;
+  color: var(--t4);
+}
+
+.cx-story .cx-story-lead {
+  display: -webkit-box;
+  margin-top: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--t2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.cx-story[data-open] .cx-story-lead {
+  display: block;
+}
+
+.cx-story > .cx-home-lbl + .cx-story-lead {
+  margin-top: 12px;
+}
+
+.cx-story-foot {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  margin-top: 14px;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t6);
+}
+
+.cx-root .cx-story-foot :is(button, a) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: none;
+  color: var(--t3);
+  transition: color 0.18s;
+}
+
+.cx-root .cx-story-foot a {
+  color: var(--t6);
+}
+
+.cx-root .cx-story-foot :is(button, a):hover {
+  color: var(--t1);
+}
+
+.cx-backside {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 38px 44px;
+}
+
+.cx-backside > :only-child {
+  grid-column: 1 / -1;
+}
+
+.cx-root .cx-backside-head {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: var(--f-10);
+  font-weight: 400;
+  letter-spacing: calc(0.18em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t5);
+}
+
+.cx-root .cx-backside-head .disp {
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--t1);
+}
+
+.cx-backside-long {
+  margin-left: auto;
+}
+
+.cx-backside ol {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  list-style: none;
+}
+
+.cx-backside li {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+  font-size: var(--f-14);
+  color: var(--t2);
+}
+
+.cx-backside li > .mono {
+  flex: none;
+  min-width: 18px;
+  font-size: var(--f-11);
+  color: var(--t5);
+}
+
+.cx-backside-song {
+  flex: 1;
+  min-width: 0;
 }
 
 .cx-record-page .cx-edition-row {
   align-items: center;
-  margin-bottom: 6px;
+  margin-top: 26px;
   padding-top: 0;
+}
+
+@media (max-width: 979px) {
+  .cx-root .cx-shelf-day {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 0 38px;
+    align-items: start;
+    margin: 24px 0 6px;
+  }
+
+  .cx-root .cx-shelf-day-name {
+    margin-top: 6px;
+    font-size: 24px;
+  }
+
+  .cx-shelf-day-who {
+    margin-top: 4px;
+    font-size: var(--f-13);
+  }
+
+  /* The story under both, as wide as the page. */
+  .cx-shelf-day-txt {
+    display: contents;
+  }
+
+  .cx-shelf-day .cx-shelf-sleeve {
+    grid-row: 1 / span 4;
+  }
+
+  .cx-shelf-day-txt > * {
+    grid-column: 2;
+  }
+
+  .cx-shelf-day-txt > .cx-shelf-day-story {
+    grid-column: 1 / -1;
+    font-size: var(--f-14);
+  }
+
+  .cx-backside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .cx-story .cx-story-lead {
+    font-size: 18px;
+    -webkit-line-clamp: 6;
+  }
+
+  .cx-root .cx-story-foot :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .cx-story-foot {
+    margin-top: 2px;
+  }
 }
 
 .cx-wired-shelf-head .cx-upnext-lbl {

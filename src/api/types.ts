@@ -139,6 +139,16 @@ export interface ApiRecord {
   tracks: Array<ApiDisc['tracks'][number] & { side?: string; place?: number }>;
 }
 
+/** The story of a record, or of who it is by when nobody wrote about the album. */
+export interface ApiRecordAbout {
+  /** Paragraphs apart by blank lines. */
+  description: string;
+  /** To be shown with it: the licence asks for it. */
+  source: { name: string; url: string | null } | null;
+  year?: number;
+  of: 'album' | 'artist';
+}
+
 /** What one disc of a changer seems to be, from what was heard of it. */
 export interface ApiDisc {
   disc: number;

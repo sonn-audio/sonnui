@@ -32,6 +32,7 @@ import type {
   ApiAlertRequest,
   ApiDisc,
   ApiRecord,
+  ApiRecordAbout,
   ApiDestination,
   ApiLocalDestination,
   ApiPlaylist,
@@ -1195,6 +1196,11 @@ export class ApiClient {
   /** Says which edition a record is; null for the album as anyone knows it. */
   setRecordEdition(inputId: string, recordId: string, edition: string | null): Promise<void> {
     return this.command('PATCH', `/inputs/${encodeURIComponent(inputId)}/records/${encodeURIComponent(recordId)}`, { edition });
+  }
+
+  /** The story of a record; null when there is none, which is the ordinary answer, and from a server that has no such route. */
+  recordAbout(inputId: string, recordId: string): Promise<ApiRecordAbout | null> {
+    return this.request<ApiRecordAbout>('GET', `/inputs/${encodeURIComponent(inputId)}/records/${encodeURIComponent(recordId)}/about`).catch(() => null);
   }
 
   /** Sends the CD changer a zone listens to to another disc. Only with a `source.changer`. */
