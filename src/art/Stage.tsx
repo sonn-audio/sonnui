@@ -52,7 +52,7 @@ import {
 } from '@/art/glyphs';
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle, splitTitle } from '@/lib/title';
-import { turntableOf, type Cur } from '@/art/useCur';
+import { isStill, turntableOf, type Cur } from '@/art/useCur';
 import type { ContentItem } from '@/api/content';
 
 /** Greeting by hour — the welcome screen's line, reused as the stage's eyebrow. */
@@ -646,7 +646,7 @@ export function Stage({
   const records = useRecords(api, cur.hasTrack ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
-  const shelf = turntable?.silent === true && !resting;
+  const shelf = isStill(cur) && !resting;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -1071,8 +1071,7 @@ export function Stage({
           <div className="cx-stage-foot">
             {shelf ? (
               <div className="cx-upnext">
-                <span className="cx-upnext-lbl mono">{records.length > 0 ? t('stage.foot.collectionCount', { count: records.length }) : t('rail.collection')}</span>
-                <RecordShelf records={records} />
+                <RecordShelf records={records} discs={changer && discs} onDisc={(number) => void toDisc(number)} onPoint={setPointed} />
               </div>
             ) : footShown && (
               <div className="cx-upnext">
@@ -1227,7 +1226,7 @@ export function MobileStage({
      for the record on a turntable. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
   const turntable = turntableOf(cur);
-  const records = useRecords(api, turntable ? music : null);
+  const records = useRecords(api, turntable || changer ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   const disc = record ?? (changer && discs.find((one) => one.disc === changer.disc));
   const discBy = disc ? (disc.artist ?? '') : cur.artist;
@@ -1378,7 +1377,7 @@ export function MobileStage({
   );
 
   return (
-    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={turntable?.silent || undefined}>
+    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={isStill(cur) || undefined}>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
@@ -1416,10 +1415,9 @@ export function MobileStage({
        * its centre of gravity. A square with margins is what a record is, and what every phone
        * player shows, and it leaves the type below a clean edge to start from.
        */}
-      {turntable?.silent ? (
+      {isStill(cur) ? (
         <div className="cx-np-shelf">
-          <span className="cx-upnext-lbl mono">{records.length > 0 ? t('stage.foot.collectionCount', { count: records.length }) : t('rail.collection')}</span>
-          <RecordShelf records={records} />
+          <RecordShelf records={records} discs={changer && discs} onDisc={(number) => music && void api.playDisc(music.id, number)} />
         </div>
       ) : (
       <div className="cx-np-art">

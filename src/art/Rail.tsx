@@ -18,7 +18,7 @@ import { itemCoverCss } from '@/art/cover';
 import { Bars, CloseGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
 import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
-import { turntableOf, type Cur } from '@/art/useCur';
+import { isStill, turntableOf, type Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
 import { SongName } from '@/art/SongName';
 import { mainTitle } from '@/lib/title';
@@ -411,7 +411,7 @@ export function RoomSheet({
         <div className="cx-qnow">
           <span className="cx-qnow-cov" style={{ backgroundImage: itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, cur.music, 160) }} />
           <span className="cx-qnow-txt">
-            {!turntable?.silent && <span className="cx-qnow-lbl mono">{t('rail.nowPlaying')}</span>}
+            {!isStill(cur) && <span className="cx-qnow-lbl mono">{t('rail.nowPlaying')}</span>}
             <span className="cx-qnow-title">{mainTitle(cur.title)}</span>
             {cur.artist && <span className="cx-qnow-sub">{cur.artist}</span>}
           </span>

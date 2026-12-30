@@ -17,7 +17,7 @@ import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { itemCoverCss } from '@/art/cover';
 import { Bars } from '@/art/glyphs';
-import type { Cur } from '@/art/useCur';
+import { isStill, type Cur } from '@/art/useCur';
 import { useT } from '@/i18n';
 
 /**
@@ -75,8 +75,12 @@ function placed(changer: ApiChanger, discs: ApiDisc[], title: string, album: str
  * is on its way to is named by its album, and a song that has no name yet stands under its artist.
  */
 export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
+  const t = useT();
   return useMemo(() => {
     const said = plain.hasTrack ? plain.music?.source?.changer : undefined;
+    if (said && isStill(plain)) {
+      return { ...plain, title: t('stage.changer.choose') };
+    }
     const changer = said && placed(said, discs, plain.title, plain.album);
     const cur = changer && changer !== said && plain.music?.source ? { ...plain, music: { ...plain.music, source: { ...plain.music.source, changer } } } : plain;
     const lying = changer && discs.find((one) => one.disc === changer.disc);
@@ -90,7 +94,7 @@ export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
     return changer.track === null
       ? { ...cur, ahead, title: bareAlbum(lying.album), artist: lying.artist, album: '' }
       : { ...cur, ahead, artist: lying.artist, album: lying.album };
-  }, [plain, discs]);
+  }, [plain, discs, t]);
 }
 
 /**

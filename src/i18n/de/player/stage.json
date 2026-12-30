@@ -16,7 +16,8 @@
   "changer": {
     "disc": "",
     "play": "",
-    "unheard": ""
+    "unheard": "",
+    "choose": ""
   },
   "showRemaining": "",
   "showLength": "",
@@ -44,6 +45,7 @@
     "records": "",
     "recordsCount": "",
     "collectionCount": "",
+    "cdCollectionCount": "",
     "earlier": "",
     "kept": "",
     "all": "",

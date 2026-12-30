@@ -212,16 +212,24 @@ export function isLit(channel: Channel): boolean {
 }
 
 /**
+ * A turntable or a CD changer that stands still: there is only its collection. A changer that names a disc is on its
+ * way to it, and that disc is there already.
+ */
+export function isStill({ hasTrack, isPlaying, music }: Cur): boolean {
+  const { record, changer } = music?.source ?? {};
+  return hasTrack && !isPlaying && !music?.track?.coverUrl && (record !== undefined || (changer !== undefined && changer.disc === null));
+}
+
+/**
  * The turntable that is on here, with the record that lies on it. Without a signal that is not known:
  * the last one was taken off, or it is the other side. Then it is `silent`, and there is only the collection.
  */
 export function turntableOf(cur: Cur): (NonNullable<NonNullable<ApiZoneState['source']>['record']> & { silent: boolean }) | undefined {
-  const { hasTrack, isPlaying, music } = cur;
-  const on = hasTrack ? music?.source?.record : undefined;
+  const on = cur.hasTrack ? cur.music?.source?.record : undefined;
   if (!on) {
     return undefined;
   }
-  return isPlaying || music?.track?.coverUrl ? { ...on, silent: false } : { id: null, track: null, silent: true };
+  return isStill(cur) ? { id: null, track: null, silent: true } : { ...on, silent: false };
 }
 
 /** What the house is doing, as one line: "2 playing · 1 paused · 4 quiet". Empty for no rooms. */

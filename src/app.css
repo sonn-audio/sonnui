@@ -2330,7 +2330,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   min-width: 0;
 }
 
-.cx-record-shelf li > span:not(.cx-pick-cov) {
+.cx-record-shelf li span:not(.cx-pick-cov) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2349,6 +2349,57 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t5);
 }
 
+/* What lies in the changer is put on from here, and says on which disc it is. */
+.cx-record-shelf .cx-pick-item {
+  display: block;
+  width: 100%;
+}
+
+.cx-record-shelf .cx-record-place {
+  margin-top: 14px;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t5);
+}
+
+.cx-record-shelf .cx-record-place + .cx-record-album {
+  margin-top: 5px;
+}
+
+/* The machine stands still beside its collection, which moves under the hand. */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-inner {
+  width: min(1120px, 100% - 90px);
+  height: 100%;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-meta {
+  flex: 1;
+  width: auto;
+  max-height: 100%;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-meta > * {
+  flex-shrink: 0;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-meta > .cx-stage-foot,
+.cx-stage[data-shelf][data-changer] .cx-upnext {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+}
+
+.cx-stage[data-shelf][data-changer] .cx-record-shelf {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
 /* On a phone where the sleeve stands, and pushed along with the thumb. */
 .cx-np-shelf {
   flex: 1 1 0;
@@ -2364,7 +2415,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-np-shelf .cx-record-shelf {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px 16px;
-  margin-top: 18px;
+  margin-top: 0;
 }
 
 /* How fast it turns, engraved under its edge, in the box of the record itself (`RecordSpeed`). */

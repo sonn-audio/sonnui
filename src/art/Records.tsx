@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
-import type { ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
+import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
 import { useT } from '@/i18n';
 import { bareAlbum } from '@/lib/title';
@@ -50,21 +50,64 @@ export function RecordRows({ records }: { records: ApiRecord[] }) {
   );
 }
 
-/** The records as a shelf, each its sleeve: what there is to see while none of them plays. */
-export function RecordShelf({ records }: { records: ApiRecord[] }) {
+/**
+ * The records or the CDs as a shelf, each its sleeve: what there is to see while none of them plays. What lies in
+ * the changer stands first, in its order, and is put on from here.
+ */
+export function RecordShelf({
+  records,
+  discs,
+  onDisc,
+  onPoint,
+}: {
+  records: ApiRecord[];
+  /** What lies in the changer; none for a turntable. */
+  discs?: ApiDisc[] | undefined;
+  onDisc?: (disc: number) => void;
+  /** Which disc is under the hand, for the machine beside it. */
+  onPoint?: (disc: number | null) => void;
+}) {
   const t = useT();
-  return records.length > 0 ? (
-    <ol className="cx-record-shelf">
-      {records.map((record) => (
-        <li key={record.id}>
-          <span className="cx-pick-cov" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
-          <span className="cx-record-album">{bareAlbum(record.album)}</span>
-          {record.artist && <span className="cx-record-by">{record.artist}</span>}
-        </li>
-      ))}
-    </ol>
-  ) : (
-    <p className="cx-qnone">{t('rail.noRecords')}</p>
+  const inside = discs?.filter((disc) => disc.album) ?? [];
+  const lying = new Set(inside.map((disc) => bareAlbum(disc.album)));
+  const others = records.filter((record) => !lying.has(bareAlbum(record.album)));
+  const count = inside.length + others.length;
+  const words = ({ album, artist, coverUrl }: Pick<ApiRecord, 'album' | 'artist' | 'coverUrl'>, place?: string) => (
+    <>
+      <span className="cx-pick-cov" style={{ backgroundImage: itemCoverCss(coverUrl ?? undefined) }} aria-hidden="true" />
+      {place && <span className="cx-record-place mono">{place}</span>}
+      <span className="cx-record-album">{bareAlbum(album)}</span>
+      {artist && <span className="cx-record-by">{artist}</span>}
+    </>
+  );
+  const label = discs ? 'cdCollection' : 'collection';
+  return (
+    <>
+      <span className="cx-upnext-lbl mono">{count > 0 ? t(`stage.foot.${label}Count`, { count }) : t(`rail.${label}`)}</span>
+      {count > 0 ? (
+        <ol className="cx-record-shelf">
+          {inside.map((disc) => (
+            <li key={`in ${disc.disc}`}>
+              <button
+                type="button"
+                className="cx-pick-item"
+                title={t('stage.changer.play', { disc: disc.disc })}
+                onClick={() => onDisc?.(disc.disc)}
+                onPointerEnter={() => onPoint?.(disc.disc)}
+                onPointerLeave={() => onPoint?.(null)}
+              >
+                {words(disc, t('stage.changer.disc', { disc: disc.disc }))}
+              </button>
+            </li>
+          ))}
+          {others.map((record) => (
+            <li key={record.id}>{words(record)}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="cx-qnone">{t(discs ? 'rail.noCds' : 'rail.noRecords')}</p>
+      )}
+    </>
   );
 }
 

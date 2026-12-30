@@ -1,7 +1,7 @@
 {
   "greeting": { "night": "Still up", "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" },
   "transport": { "shuffle": "Shuffle", "previous": "Previous", "play": "Play", "pause": "Pause", "next": "Next", "repeat": "Repeat" },
-  "changer": { "disc": "Disc {disc}", "play": "Play disc {disc}", "unheard": "not heard yet" },
+  "changer": { "disc": "Disc {disc}", "play": "Play disc {disc}", "unheard": "not heard yet", "choose": "Choose a disc" },
   "showRemaining": "Show time remaining",
   "showLength": "Show the length",
   "live": "live",
@@ -21,6 +21,7 @@
     "records": "records",
     "recordsCount": "records · {count}",
     "collectionCount": "your record collection · {count}",
+    "cdCollectionCount": "your cd collection · {count}",
     "earlier": "earlier",
     "kept": "favourites",
     "all": "all ›",
