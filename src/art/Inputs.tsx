@@ -3,9 +3,9 @@
  *
  * An input was a line in a list, a name and what it can do. But what one looks for there is not a
  * socket: it is the record on the turntable and the disc in the player. So each has a piece of the
- * page: what lies on it large, as a record is shown anywhere else, its name, the room it plays in and
- * the way to put it on. Under them the records and the CDs that were ever on them, to play from the library
- * or a service when the machine is off or the room is another.
+ * page, a band of its own: what lies on it large, as a record is shown anywhere else, its name, the room
+ * it plays in and the way to put it on, and on the same line the records or the CDs that were ever on it,
+ * to play from the library or a service when the machine is off. What sounds has its colour behind it.
  *
  * Last what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
  * those: it is read off the rooms, so it says what the house receives now and not what it could.
@@ -65,12 +65,9 @@ export function Inputs({
   }
 
   return (
-    <div className="cx-wired">
+    <div className="cx-wired" data-bands>
       {inputs.map((input) => (
-        <Player key={input.id} input={input} zone={zone} rooms={playedIn(input)} onDone={onDone} />
-      ))}
-      {inputs.map((input) => (
-        <Collection key={input.id} input={input} on={readFrom(playedIn(input), zone)} onOpen={onOpen} />
+        <Player key={input.id} input={input} zone={zone} rooms={playedIn(input)} onOpen={onOpen} onDone={onDone} />
       ))}
       {receiving.length > 0 && (
         <section className="cx-wired-one" data-wide>
@@ -113,20 +110,7 @@ function readFrom(rooms: ApiZoneState[], zone: ApiZoneState | null): ApiZoneStat
   return rooms.find((room) => room.id === zone?.id) ?? rooms.find((room) => room.state === 'playing') ?? rooms[0];
 }
 
-/** What was ever on an input. */
-function Collection({ input, on, onOpen }: { input: ApiInput; on: ApiZoneState | undefined; onOpen: (item: ContentItem) => void }) {
-  const inside = useInside(input.id, on);
-  if (!inside?.records.length) {
-    return null;
-  }
-  return (
-    <section className="cx-wired-one cx-wired-shelf">
-      <RecordShelf records={inside.records} discs={inside.changer ? [] : undefined} onOpen={onOpen} />
-    </section>
-  );
-}
-
-function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZoneState | null; rooms: ApiZoneState[]; onDone: () => void }) {
+function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone: ApiZoneState | null; rooms: ApiZoneState[]; onOpen: (item: ContentItem) => void; onDone: () => void }) {
   const api = useApi();
   const t = useT();
   const on = readFrom(rooms, zone);
@@ -153,6 +137,8 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
   };
   /* A record goes on turning when nobody listens, and is put on by hand. */
   const unheard = isUnheard(input, rooms);
+  /* A changer that stands still does not start for being chosen: that is what a disc is for. */
+  const waits = !playing && changer !== undefined;
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
 
   return (
@@ -178,9 +164,15 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
       room={zone?.name}
       here={here}
       disabled={!zone}
-      go={unheard && zone ? t('house.listenIn', { room: zone.name }) : undefined}
+      go={unheard && zone ? t('house.listenIn', { room: zone.name }) : waits ? t('browse.sources.chooseDisc') : undefined}
       onPress={put}
-    />
+    >
+      {records.length > 0 && (
+        <div className="cx-wired-shelf">
+          <RecordShelf records={records} discs={changer ? [] : undefined} onOpen={onOpen} />
+        </div>
+      )}
+    </Piece>
   );
 }
 
@@ -202,6 +194,7 @@ export function Piece({
   disabled = false,
   go,
   onPress,
+  children,
 }: {
   playing?: boolean;
   /** There is sound on it, whether a room plays it or not. */
@@ -222,10 +215,13 @@ export function Piece({
   /** What a press does, when that is something else than to play it in the room. */
   go?: string | undefined;
   onPress: () => void;
+  /** What stands past it on the same line. */
+  children?: React.ReactNode;
 }) {
   const t = useT();
   return (
-    <section className="cx-wired-one" data-on={playing || undefined}>
+    <section className="cx-wired-one" data-on={playing || sounds || undefined}>
+      {sounds && cover && <span className="cx-wired-wash" style={{ backgroundImage: cover }} aria-hidden="true" />}
       <button type="button" className="cx-wired-go" onClick={onPress} disabled={disabled}>
         <span className="cx-wired-art" data-turntable={(turntable && Boolean(cover)) || undefined}>
           {turntable && cover && <RecordEdge />}
@@ -250,6 +246,7 @@ export function Piece({
           )}
         </span>
       </button>
+      {children}
     </section>
   );
 }

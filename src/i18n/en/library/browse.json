@@ -94,6 +94,7 @@
     "controllable": "pause and skip work",
     "uncontrollable": "plays whenever it is on",
     "playIn": "play in {room}",
+    "chooseDisc": "choose a disc",
     "arriving": "arriving on their own",
     "state": { "playing": "playing", "paused": "paused", "stopped": "stopped" }
   }

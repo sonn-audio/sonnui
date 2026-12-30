@@ -2414,17 +2414,17 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 /* Under a thumb it is a list: the sleeve small, its words beside it. */
 @media (max-width: 979px) {
-  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf {
+  .cx-np-shelf .cx-record-shelf {
     display: block;
     margin-top: 0;
     padding: 0;
   }
 
-  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf li + li {
+  .cx-np-shelf .cx-record-shelf li + li {
     border-top: 1px solid rgb(255 255 255 / 7%);
   }
 
-  .cx-root :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-pick-item {
+  .cx-root .cx-np-shelf .cx-record-shelf .cx-pick-item {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
@@ -2435,20 +2435,20 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
     text-align: left;
   }
 
-  .cx-root :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-pick-cov {
+  .cx-root .cx-np-shelf .cx-record-shelf .cx-pick-cov {
     grid-area: 1 / 1 / -1 / 2;
     align-self: center;
     width: 48px;
     height: 48px;
   }
 
-  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-record-album {
+  .cx-np-shelf .cx-record-shelf .cx-record-album {
     grid-area: 2 / 2;
     margin-top: 0;
     line-height: 1.3;
   }
 
-  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-record-by {
+  .cx-np-shelf .cx-record-shelf .cx-record-by {
     grid-area: 3 / 2;
     margin-top: 2px;
     line-height: 1.3;
@@ -11296,15 +11296,108 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--cx-bg);
 }
 
+/*
+ * The inputs: a band for each player over the whole width. Its sleeve and its words, and from the middle of
+ * the page on what was ever on it, a line of sleeves that ends level with the large one. The words begin at
+ * the same place in every band, whether a record sticks out of the sleeve or not.
+ */
+.cx-wired[data-bands] {
+  gap: 0;
+  margin-top: 0;
+}
+
+.cx-wired[data-bands] > .cx-wired-one {
+  position: relative;
+  isolation: isolate;
+}
+
+.cx-wired[data-bands] > .cx-wired-one + .cx-wired-one {
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+/* The colour of what sounds, over the band and gone before its edges. */
+.cx-wired-wash {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -40px;
+  overflow: hidden;
+  background: center / cover;
+  filter: blur(70px) saturate(1.5) brightness(0.55);
+  opacity: 0.8;
+  mask-image: radial-gradient(ellipse 62% 50% at 22% 50%, #000, transparent);
+  pointer-events: none;
+}
+
+.cx-wired:not([data-bands]) .cx-wired-wash {
+  display: none;
+}
+
+.cx-wired-shelf {
+  min-width: 0;
+}
+
 .cx-wired-shelf .cx-upnext-lbl {
   display: block;
 }
 
-/* Smaller than what lies on the player over them. */
+.cx-wired-shelf .cx-record-shelf {
+  display: flex;
+  gap: 22px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.cx-wired-shelf .cx-record-shelf li {
+  flex: none;
+  width: var(--sleeve);
+  scroll-snap-align: start;
+}
+
 @media (min-width: 980px) {
+  .cx-wired[data-bands] {
+    --large: clamp(180px, 17vw, 280px);
+    --sleeve: clamp(112px, 9.4vw, 160px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cx-wired[data-bands] > .cx-wired-one {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    align-items: center;
+    gap: 40px;
+    padding: 40px 0;
+  }
+
+  .cx-wired[data-bands] > .cx-wired-one:first-child {
+    padding-top: 20px;
+  }
+
+  .cx-wired[data-bands] > .cx-wired-one[data-wide] {
+    display: block;
+  }
+
+  .cx-wired[data-bands] .cx-wired-go {
+    grid-template-columns: var(--large) minmax(0, 1fr);
+    gap: calc(var(--large) * 0.18 + 36px);
+  }
+
+  .cx-wired[data-bands] .cx-wired-art[data-turntable] + .cx-wired-words {
+    padding-left: 0;
+  }
+
+  .cx-root .cx-wired[data-bands] .cx-wired-name {
+    font-size: clamp(30px, 3.3vw, 56px);
+  }
+
   .cx-wired-shelf .cx-record-shelf {
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-    gap: 26px 24px;
+    margin: 20px -40px 0 0;
+    padding: 1px 40px 1px 1px;
+  }
+
+  .cx-wired-shelf .cx-record-shelf .cx-record-album {
+    font-size: var(--f-14);
   }
 }
 
@@ -11431,6 +11524,47 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-wired-put {
     gap: 12px;
     margin-top: 12px;
+  }
+
+  /* Its collection under it, pushed along with the thumb to the very edge of the glass. */
+  .cx-wired[data-bands] {
+    --sleeve: 96px;
+  }
+
+  .cx-wired[data-bands] > .cx-wired-one {
+    padding: 26px 0 30px;
+  }
+
+  .cx-wired[data-bands] > .cx-wired-one:first-child {
+    padding-top: 0;
+  }
+
+  .cx-wired[data-bands] .cx-wired-go {
+    gap: 30px;
+  }
+
+  .cx-wired[data-bands] .cx-wired-put {
+    gap: 10px;
+  }
+
+  .cx-wired[data-bands] .cx-wired-art[data-turntable] + .cx-wired-words {
+    padding-left: 0;
+  }
+
+  .cx-wired-shelf {
+    margin-top: 24px;
+  }
+
+  .cx-wired-shelf .cx-record-shelf {
+    gap: 14px;
+    margin: 0 -22px;
+    padding: 1px 22px;
+    scroll-padding-left: 22px;
+  }
+
+  .cx-wired-shelf .cx-record-shelf .cx-record-album {
+    margin-top: 10px;
+    font-size: var(--f-13);
   }
 
   .cx-radio-shelf {
