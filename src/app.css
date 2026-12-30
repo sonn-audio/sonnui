@@ -2226,7 +2226,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 /* The carriage: bright while it holds a disc that plays, dim when it has let go. */
 .cx-chg-carriage {
   fill: #6d7075;
-  transform: translateY(calc(var(--at) * 100px));
+  transform: translateY(calc(var(--at) * var(--pitch)));
   transition:
     transform var(--slide) cubic-bezier(0.5, 0.02, 0.2, 1),
     fill 420ms var(--m-ease);
@@ -2427,54 +2427,33 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t6);
 }
 
-/* Lying down, on a phone, under the sleeve and as wide as it: together they are one piece, as wide as
-   the page when its height allows, and else both as much narrower. The machine is a third as high. */
-.cx-np[data-changer] .cx-np-art {
-  align-content: center;
-  gap: 14px;
-}
-
-.cx-np[data-changer] .cx-np-art > :is(.cx-np-cover, .cx-chg) {
-  width: min(100cqw, (100cqh - 14px) / 1.3355);
-}
-
+/* On a phone the discs alone, as wide as the page, on the line a song's position would be on. */
 .cx-root .cx-chg[data-lying] {
   height: auto;
-  aspect-ratio: var(--long) / 246;
-  margin: 0;
+  aspect-ratio: var(--long) / 131;
+  margin: 14px 0 0;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 20%);
 }
 
 .cx-root .cx-chg[data-lying] .cx-chg-disc {
-  top: calc(23% / 246 * 100);
+  top: 0;
   width: calc(98% / var(--long) * 100);
+}
+
+/* A thumb has all of its share of the row. */
+.cx-root .cx-chg[data-lying] .cx-chg-disc::after {
+  content: '';
+  position: absolute;
+  inset: -8px -19%;
 }
 
 .cx-chg[data-lying] .cx-chg-say {
   display: none;
 }
 
-.cx-np[data-changer] .cx-np-meta {
-  padding-top: 10px;
-}
-
-/* The machine itself stands right above; its name under it would say it twice. */
+/* The discs say which machine it is. */
 .cx-np[data-changer] .cx-np-meta .cx-outside-line {
   display: none;
-}
-
-/* Too low for both: the sleeve stays, and the room's sheet has the discs. */
-@media (max-height: 700px) {
-  .cx-root .cx-chg[data-lying] {
-    display: none;
-  }
-
-  .cx-np[data-changer] .cx-np-art > .cx-np-cover {
-    width: min(100cqw, 100cqh);
-  }
-
-  .cx-np[data-changer] .cx-np-meta .cx-outside-line {
-    display: inline-flex;
-  }
 }
 
 /* In the room's sheet it is the sheet that scrolls. */
@@ -6574,15 +6553,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-}
-
-.cx-np[data-changer] .cx-np-ctl {
-  margin-top: 0;
-}
-
-/* The machine needs the height to be as wide as the page. */
-.cx-np[data-changer] .cx-np-ctl button {
-  height: 58px;
 }
 
 @media (max-height: 700px) {

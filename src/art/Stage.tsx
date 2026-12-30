@@ -1413,8 +1413,6 @@ export function MobileStage({
             {readout}
           </div>
         )}
-        {/* The sleeve and the machine it is in are one piece, as wide as each other. */}
-        {changer && music && <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(disc) => api.playDisc(music.id, disc)} />}
       </div>
 
       <div className="cx-np-meta">
@@ -1493,6 +1491,9 @@ export function MobileStage({
             </button>
           </span>
         )}
+
+        {/* A changer has no position to show; which disc it is on stands in that place. */}
+        {changer && music && <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(disc) => api.playDisc(music.id, disc)} />}
 
         {/*
          * The position, as a hairline with its two clocks under it.
