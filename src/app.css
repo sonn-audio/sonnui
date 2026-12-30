@@ -10365,3 +10365,13 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/*
+ * An iPhone zooms the page in on a field whose letters are under 16px, and does not zoom back out.
+ * So under a finger no field is smaller; the ones named here are larger already.
+ */
+@media (pointer: coarse) {
+  .cx-root :is(input, textarea, select):not(.cx-ask-input, .cx-first-input, .cx-first-country select, .cx-cfg-name input) {
+    font-size: 16px;
+  }
+}
