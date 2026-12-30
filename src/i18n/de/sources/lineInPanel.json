@@ -1,4 +1,14 @@
 {
+  "types": {
+    "turntable": "",
+    "cd-player": "",
+    "cassette": "",
+    "radio": "",
+    "tv": "",
+    "computer": "",
+    "phone": ""
+  },
+  "otherType": "",
   "icons": {
     "0": "",
     "1": "",
@@ -53,6 +63,8 @@
   "name": "",
   "nameNote": "",
   "namePlaceholder": "",
+  "type": "",
+  "typeLead": "",
   "picture": "",
   "pictureLead": "",
   "soundComes": "",

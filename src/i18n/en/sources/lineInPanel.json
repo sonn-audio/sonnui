@@ -1,4 +1,14 @@
 {
+  "types": {
+    "turntable": "Turntable",
+    "cd-player": "CD player",
+    "cassette": "Cassette deck",
+    "radio": "Radio",
+    "tv": "Television",
+    "computer": "Computer",
+    "phone": "Phone"
+  },
+  "otherType": "Something else",
   "icons": {
     "8": "Turntable",
     "1": "CD player",
@@ -53,6 +63,8 @@
   "name": "Name",
   "nameNote": "as the rooms and the Loxone app show it",
   "namePlaceholder": "Turntable",
+  "type": "What is connected",
+  "typeLead": "A turntable and a CD player get a collection of what was played on them.",
   "picture": "Picture",
   "pictureLead": "Its picture in the Loxone app.",
   "soundComes": "Its sound comes",

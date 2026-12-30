@@ -40,6 +40,7 @@ import type {
   ApiGroupResult,
   ApiHealthReport,
   ApiInput,
+  ApiInputType,
   ApiInputDetail,
   ApiQueue,
   ApiReadyReport,
@@ -1814,6 +1815,8 @@ export type LineIn = {
   id: string;
   name: string;
   /** Its picture in the Loxone app: 0 line in, 1 CD player, 2 computer, 3 iMac, 4 iPod, 5 phone, 6 radio, 7 screen, 8 turntable. */
+  /** What is connected to it; a server from before it was asked gives none. */
+  type?: ApiInputType | undefined;
   iconType?: number | undefined;
   /** Whether what plays is recognized, for its title and artist. */
   metadataEnabled?: boolean | undefined;

@@ -23,6 +23,10 @@ const SOURCES_MS = 5000;
 /* The Loxone app's pictures by its number, each named under `lineInPanel.icons`. */
 const ICONS = ['8', '1', '0', '6', '7', '2', '3', '4', '5'] as const;
 
+/* What can be connected, each named under `lineInPanel.types` (`other`, a plural's word there, is `otherType`), with the picture it gets of itself. */
+const TYPES = { turntable: 8, 'cd-player': 1, cassette: 0, radio: 6, tv: 7, computer: 2, phone: 5, other: 0 } as const;
+type Type = keyof typeof TYPES;
+
 type Kind = NonNullable<LineIn['source']['type']>;
 /* Each named under `lineInPanel.kinds`. */
 const KINDS: Exclude<Kind, 'beolink'>[] = ['sendspin', 'dlna', 'ingest'];
@@ -117,14 +121,14 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   const makeOne = (clientId: string, name: string): void => {
-    setEditing({ entry: { id: newId(), name, iconType: 8, metadataEnabled: true, source: { type: 'sendspin', clientId, vad_threshold_db: -45, vad_hold_ms: 2000 } }, isNew: true });
+    setEditing({ entry: { id: newId(), name, type: 'turntable', iconType: TYPES.turntable, metadataEnabled: true, source: { type: 'sendspin', clientId, vad_threshold_db: -45, vad_hold_ms: 2000 } }, isNew: true });
   };
 
   /* A radio has its titles from the product and takes its commands; what is on a line input is recognized. */
   const makeOfProduct = ({ jid, product, source, name, type }: BeolinkSource): void => {
     const isLineIn = type === 'LINE IN';
     setEditing({
-      entry: { id: newId(), name: `${product} ${name}`, iconType: isLineIn ? 0 : 6, metadataEnabled: isLineIn, ...(isLineIn ? {} : { controllable: true }), source: { type: 'beolink', jid, product, source, sourceName: name, sourceType: type } },
+      entry: { id: newId(), name: `${product} ${name}`, type: isLineIn ? 'other' : 'radio', iconType: isLineIn ? TYPES.other : TYPES.radio, metadataEnabled: isLineIn, ...(isLineIn ? {} : { controllable: true }), source: { type: 'beolink', jid, product, source, sourceName: name, sourceType: type } },
       isNew: true,
     });
   };
@@ -232,7 +236,7 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
               <Row
                 name={t('lineInPanel.addLineIn')}
                 note={t('lineInPanel.addLineInNote')}
-                act={<Act onClick={() => setEditing({ entry: { id: newId(), name: '', iconType: 0, metadataEnabled: true, source: { type: sources.length ? 'sendspin' : 'dlna' } }, isNew: true })}>{t('lineInPanel.add')}</Act>}
+                act={<Act onClick={() => setEditing({ entry: { id: newId(), name: '', type: 'other', iconType: TYPES.other, metadataEnabled: true, source: { type: sources.length ? 'sendspin' : 'dlna' } }, isNew: true })}>{t('lineInPanel.add')}</Act>}
               />
             </Group>
           </>
@@ -365,6 +369,18 @@ function LineInForm({
     <>
       <Group>
         <Field name={t('lineInPanel.name')} note={t('lineInPanel.nameNote')} value={draft.name} placeholder={t('lineInPanel.namePlaceholder')} onSave={(name) => set({ name })} />
+        <ChoiceRow
+          name={t('lineInPanel.type')}
+          options={(Object.keys(TYPES) as Type[]).map((value) => ({ value, label: t(value === 'other' ? 'lineInPanel.otherType' : `lineInPanel.types.${value}`) }))}
+          value={draft.type ?? 'other'}
+          onPick={(value) => {
+            const type = value as Type;
+            /* The picture goes along, unless another was picked for it. */
+            const own = draft.iconType === undefined || draft.iconType === TYPES[draft.type ?? 'other'];
+            set({ type, ...(own ? { iconType: TYPES[type] } : {}) });
+          }}
+          lead={t('lineInPanel.typeLead')}
+        />
         <ChoiceRow
           name={t('lineInPanel.picture')}
           options={ICONS.map((value) => ({ value, label: t(`lineInPanel.icons.${value}`) }))}

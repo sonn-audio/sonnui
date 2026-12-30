@@ -24,7 +24,7 @@ import { useApi } from '@/state/ServerContext';
 
 const RECEIVER_KINDS = new Set(['airplay', 'spotify', 'bluetooth', 'linein']);
 /** The hints there is a word for; any other is a line-in. */
-const KINDS = ['turntable', 'cd-player', 'computer', 'imac', 'ipod', 'mobile', 'radio', 'screen'] as const;
+const KINDS = ['turntable', 'cd-player', 'cassette', 'tv', 'phone', 'computer', 'imac', 'ipod', 'mobile', 'radio', 'screen'] as const;
 
 export function Inputs({
   zone,
@@ -118,7 +118,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
   const inside = useInside(input.id, on);
   const playing = on?.state === 'playing';
   const changer = on?.source?.changer ?? inside?.changer ?? undefined;
-  const turntable = input.icon === 'turntable';
+  const turntable = (input.type ?? input.icon) === 'turntable';
 
   const records = inside?.records ?? [];
   /* A record goes on turning when nobody listens, and is put on by hand. */
@@ -140,7 +140,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
   };
   /* A changer that stands still does not start for being chosen: that is what a disc is for. */
   const waits = !playing && changer !== undefined;
-  const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
+  const kind = changer ? 'changer' : (KINDS.find((one) => one === input.type) ?? KINDS.find((one) => one === input.icon) ?? 'line-in');
 
   return (
     <Piece
@@ -173,7 +173,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
     >
       {records.length > 0 && (
         <div className="cx-wired-shelf">
-          <RecordShelf records={records} discs={changer ? [] : undefined} onOpen={onOpen} />
+          <RecordShelf records={records} discs={changer || input.type === 'cd-player' ? [] : undefined} onOpen={onOpen} />
         </div>
       )}
     </Piece>

@@ -520,6 +520,10 @@ export interface ApiInput {
   /** Opaque. Hand back to `PUT /zones/{id}/input`; also what `source.id` reports. */
   id: string;
   name: string;
+  /** What is connected to it. Open set; a server from before it was asked gives none, and the icon is all there is. */
+  type?: ApiInputType;
+  /** What it can be told once a zone is on it. Open set. */
+  commands?: string[];
   /** Icon hint. Open set — never switch exhaustively on it. */
   icon: ApiInputIcon;
   /**
@@ -541,6 +545,8 @@ export interface ApiInputDetail extends ApiInput {
   /** The last one played first. */
   records: ApiRecord[];
 }
+
+export type ApiInputType = 'turntable' | 'cd-player' | 'cassette' | 'radio' | 'tv' | 'computer' | 'phone' | 'other';
 
 export type ApiInputIcon =
   | 'line-in'
