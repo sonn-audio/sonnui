@@ -33,7 +33,7 @@ import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useLeaving as useLingering } from '@/art/movement';
 import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordRows, RecordSpeed, useRecords } from '@/art/Records';
+import { RecordBands, RecordEdge, RecordRows, RecordShelf, RecordSpeed, useRecords } from '@/art/Records';
 import { Changer, DiscsInside, DiscSongs } from '@/art/Changer';
 import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
@@ -645,6 +645,8 @@ export function Stage({
   const turntable = turntableOf(cur);
   const records = useRecords(api, cur.hasTrack ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
+  /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
+  const shelf = turntable?.silent === true && !resting;
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -764,12 +766,14 @@ export function Stage({
       data-spread={(cur.hasTrack && spread) || undefined}
       data-changer={changer ? '' : undefined}
       data-turntable={turntable ? '' : undefined}
+      data-shelf={shelf || undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
           pinned left and a column stretching to whatever the window happens to be. A player on a
           2560px monitor should look composed, not spread. */}
       <div className="cx-stage-inner">
+        {!shelf && (
         <div className="cx-stage-art" data-quiet={!cur.isPlaying || undefined}>
           {/*
            * The sleeve, blurred behind itself.
@@ -913,6 +917,7 @@ export function Stage({
             </div>
           )}
         </div>
+        )}
 
         <div className="cx-stage-meta" ref={turn.words}>
           {/*
@@ -1064,7 +1069,12 @@ export function Stage({
            * words and its running order.
            */}
           <div className="cx-stage-foot">
-            {footShown && (
+            {shelf ? (
+              <div className="cx-upnext">
+                <span className="cx-upnext-lbl mono">{records.length > 0 ? t('stage.foot.collectionCount', { count: records.length }) : t('rail.collection')}</span>
+                <RecordShelf records={records} />
+              </div>
+            ) : footShown && (
               <div className="cx-upnext">
                 <div className="cx-upnext-head">
                   {lists.length > 1 ? (
@@ -1368,7 +1378,7 @@ export function MobileStage({
   );
 
   return (
-    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined}>
+    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={turntable?.silent || undefined}>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
@@ -1406,6 +1416,12 @@ export function MobileStage({
        * its centre of gravity. A square with margins is what a record is, and what every phone
        * player shows, and it leaves the type below a clean edge to start from.
        */}
+      {turntable?.silent ? (
+        <div className="cx-np-shelf">
+          <span className="cx-upnext-lbl mono">{records.length > 0 ? t('stage.foot.collectionCount', { count: records.length }) : t('rail.collection')}</span>
+          <RecordShelf records={records} />
+        </div>
+      ) : (
       <div className="cx-np-art">
         {turntable && <RecordEdge />}
         {turntable && <RecordSpeed speed={turntable.speed} />}
@@ -1441,6 +1457,7 @@ export function MobileStage({
           </div>
         )}
       </div>
+      )}
 
       <div className="cx-np-meta">
         {/*
@@ -1527,7 +1544,7 @@ export function MobileStage({
           </Changer>
         )}
         {/* The record on a turntable the same: whose it is, and which of its songs. */}
-        {turntable && (
+        {turntable && !turntable.silent && (
           <div className="cx-np-record">
             <span className="cx-np-record-of">{ofDisc}</span>
             <RecordBands record={record} track={turntable.track} />

@@ -2302,6 +2302,71 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   filter: brightness(0.82);
 }
 
+/* Without a signal there is no sleeve, and the collection has the page (`RecordShelf`). */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf] .cx-stage-inner {
+  width: min(1120px, 100%);
+  height: auto;
+  min-height: 100%;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf] .cx-stage-meta {
+  width: 100%;
+}
+
+.cx-root .cx-stage[data-shelf] .cx-artistrow {
+  display: none;
+}
+
+.cx-record-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 13vw, 200px), 1fr));
+  gap: 30px 28px;
+  margin: 22px 0 0;
+  padding: 1px;
+  list-style: none;
+}
+
+.cx-record-shelf li {
+  min-width: 0;
+}
+
+.cx-record-shelf li > span:not(.cx-pick-cov) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-record-shelf .cx-record-album {
+  margin-top: 14px;
+  font-size: var(--f-15);
+  color: var(--t2);
+}
+
+.cx-record-shelf .cx-record-by {
+  margin-top: 4px;
+  font-size: var(--f-12);
+  color: var(--t5);
+}
+
+/* On a phone where the sleeve stands, and pushed along with the thumb. */
+.cx-np-shelf {
+  flex: 1 1 0;
+  min-height: 96px;
+  margin: 14px -22px 0;
+  padding: 20px 22px 28px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(180deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+}
+
+.cx-np-shelf .cx-record-shelf {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+  margin-top: 18px;
+}
+
 /* How fast it turns, engraved under its edge, in the box of the record itself (`RecordSpeed`). */
 .cx-root .cx-record-speed {
   position: absolute;

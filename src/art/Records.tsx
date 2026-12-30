@@ -50,6 +50,24 @@ export function RecordRows({ records }: { records: ApiRecord[] }) {
   );
 }
 
+/** The records as a shelf, each its sleeve: what there is to see while none of them plays. */
+export function RecordShelf({ records }: { records: ApiRecord[] }) {
+  const t = useT();
+  return records.length > 0 ? (
+    <ol className="cx-record-shelf">
+      {records.map((record) => (
+        <li key={record.id}>
+          <span className="cx-pick-cov" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
+          <span className="cx-record-album">{bareAlbum(record.album)}</span>
+          {record.artist && <span className="cx-record-by">{record.artist}</span>}
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p className="cx-qnone">{t('rail.noRecords')}</p>
+  );
+}
+
 /**
  * The record from its edge inwards, laid out as a line: a stretch for every song, as long as the song
  * lasts, and the one that plays lit. Until it is known which record it is, one line without partings.
