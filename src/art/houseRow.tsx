@@ -7,8 +7,12 @@ import { Fragment, useLayoutEffect, useRef, type CSSProperties, type RefObject }
 import type { ApiZoneState } from '@/api/types';
 import { useT } from '@/i18n';
 import { From } from '@/art/From';
+import { SpeakerGlyph } from '@/art/glyphs';
 import { isOutside } from '@/art/outside';
+import { albumWorthShowing } from '@/art/Stage';
+import { useQueue } from '@/art/useCollections';
 import { isLit, lengthOf, type HouseRoom } from '@/art/useCur';
+import { bareAlbum, mainTitle } from '@/lib/title';
 
 /** How long a room takes to its place beside the ones it joined. */
 const SLIDE_MS = 640;
@@ -92,14 +96,58 @@ export function stretchOf(rooms: HouseRoom[], index: number, across: number): { 
  * house: a group fixed in Loxone, or made in the speakers' own app. One made here says nothing, it
  * is the one you can change.
  */
-export function RoomLine({ channel, className }: { channel: HouseRoom; className: string }) {
+export function RoomLine({ channel, className, album = false }: { channel: HouseRoom; className: string; /** And what it is from, a step quieter, as on the player. */ album?: boolean }) {
   const t = useT();
   const { music, group } = channel;
+  const from = music.track && albumWorthShowing(music.track.title, music.track.album) ? bareAlbum(music.track.album) : '';
   const kept = group?.kind === 'fixed' ? t('house.groupFixed') : group?.kind === 'speaker' ? t('house.groupSpeakers') : null;
   return (
     <span className={className} data-kept={kept ? true : undefined}>
-      <span>{music.track?.artist}</span>
+      <span>
+        {music.track?.artist}
+        {album && from && <i className="cx-room-album">{from}</i>}
+      </span>
       {kept && <b className="cx-room-kept mono">{kept}</b>}
+    </span>
+  );
+}
+
+/**
+ * Under a room's line, what its record does not say: what comes after it, and how loud the room is. A
+ * changer has no queue, but a disc and a song on it; a station has nothing after it. `said`: a room
+ * before it in its group says what comes; how loud is each room's own.
+ */
+export function RoomMore({ channel, said }: { channel: HouseRoom; said: boolean }) {
+  const t = useT();
+  const { room, music } = channel;
+  const lit = isLit(channel);
+  const { source } = music;
+  const queued = lit && !said && source !== null && source.seekable && source.kind !== 'linein';
+  const { queue } = useQueue(queued ? music.id : null, source?.id);
+  const next = queued && queue.zoneId === music.id && queue.currentIndex !== null ? queue.items[queue.currentIndex + 1] : undefined;
+  const at = source?.changer;
+  /* Switched off with its last record still up. */
+  const off = !channel.playing && room.powerState?.power === 'off';
+  const word = ((): string => {
+    if (!lit) return '';
+    if (off) return t('house.off');
+    if (said) return '';
+    if (at?.disc) return at.track ? t('house.discSong', { disc: at.disc, song: at.track }) : t('house.disc', { disc: at.disc });
+    if (source?.kind === 'radio' && channel.playing) return t('house.live');
+    return next ? t('house.next') : '';
+  })();
+  return (
+    <span className="cx-room-more">
+      <span className="cx-room-next">
+        {word && <b className="mono">{word}</b>}
+        {!off && next && mainTitle(next.title)}
+      </span>
+      {!off && (
+        <span className="cx-room-vol mono" aria-label={t('house.volume', { volume: room.volume })}>
+          <SpeakerGlyph size={13} />
+          {room.volume}
+        </span>
+      )}
     </span>
   );
 }

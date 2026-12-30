@@ -4006,9 +4006,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-home-rooms-head + .cx-home-house {
-  --over: 28px;
-
-  padding-top: var(--over);
+  padding-top: 28px;
 }
 
 .cx-home-room {
@@ -4285,71 +4283,59 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t1);
 }
 
-/* Past the last room, in what the page has left (`Stations`): as wide as that, and not there when it is little. */
-.cx-home-rooms:has(.cx-home-dial) {
-  container: rooms / inline-size;
+/* What it is from, behind the artist and a step quieter, as on the player. */
+.cx-room-album {
+  margin-left: 10px;
+  font-style: normal;
+  color: var(--t6);
 }
 
-.cx-home-house:has(> .cx-home-dial) {
-  position: relative;
-}
-
-.cx-home-dial {
-  position: absolute;
-  top: var(--over, 8px);
-  bottom: 0;
-  left: calc(100% + 2 * var(--gap));
-  container-type: inline-size;
-  width: max(0px, 100cqw - var(--across) * var(--most) - (var(--across) + 1) * var(--gap));
-}
-
-.cx-home-dial-in {
-  --key: calc((var(--most) - 24px) / 3);
-
+/* Under a room's line (`RoomMore`): what comes next, and at the end how loud the room is. */
+.cx-room-more {
   display: flex;
-  flex-direction: column;
-  width: min(100%, var(--cols) * var(--key) + (var(--cols) - 1) * 12px);
-  margin-left: auto;
-  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 16px;
+  margin-top: 11px;
+  font-size: var(--f-12);
+  line-height: 16px;
+  color: var(--t5);
 }
 
-@container (max-width: 239px) {
-  .cx-home-dial-in {
-    display: none;
-  }
-}
-
-.cx-home[data-fit='lines'] .cx-home-dial {
-  display: none;
-}
-
-.cx-home-dial-keys {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(auto-fill, var(--key));
-  grid-auto-rows: var(--key);
-  gap: 12px;
-  height: var(--most);
-  margin: 0 -1px 18px;
-  padding: 0 1px;
-  overflow: hidden;
-}
-
-.cx-home-dial-words {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+.cx-room-next {
   min-width: 0;
-  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cx-root .cx-home-dial-words .cx-home-room-title {
+.cx-root .cx-room-next b {
+  margin-right: 9px;
+  font-size: var(--f-9h5);
+  font-weight: 500;
+  letter-spacing: calc(0.18em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t6);
+}
+
+.cx-root .cx-room-vol {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--f-10);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--t6);
+}
+
+.cx-root .cx-home-room[data-on] :is(.cx-room-next, .cx-room-vol) {
   color: var(--t4);
-  transition: color 0.18s;
 }
 
-.cx-root .cx-home-dial-words:hover .cx-home-room-title {
-  color: var(--t1);
+.cx-home[data-fit='lines'] .cx-room-more {
+  display: none;
 }
 
 /* What joins the names, quieter than they are. The space after a name's last letter is its tracking. */
@@ -4484,7 +4470,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   }
 
   .cx-home[data-fit] .cx-home-rooms-head + .cx-home-house {
-    --over: 20px;
+    padding-top: 20px;
   }
 }
 

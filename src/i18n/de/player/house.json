@@ -16,7 +16,11 @@
     "linein": "",
     "radio": ""
   },
-  "stations": "",
+  "next": "",
+  "live": "",
+  "disc": "",
+  "discSong": "",
+  "volume": "",
   "off": "",
   "quiet": "",
   "scenes": "",
