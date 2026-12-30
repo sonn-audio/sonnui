@@ -492,12 +492,23 @@ function useFound(): { found: FoundSpeaker[] | null | 'searching'; search: () =>
   return { found, search };
 }
 
-/** The player the search met that this output plays to: by its id over that way, else its address. */
+/**
+ * The player the search met that this output plays to: by its id over that way, else its address.
+ * One machine can run several of a kind at its address; there the player's id or port says which.
+ */
 function metBySearch(found: FoundSpeaker[] | null | 'searching', output: RoomOutput): FoundSpeaker | undefined {
   if (!Array.isArray(found)) return undefined;
-  const id = typeof output.clientId === 'string' ? output.clientId : '';
+  const having = (key: string): FoundSpeaker | undefined => {
+    const wanted = String(output[key] ?? '');
+    return wanted === '' ? undefined : found.find((speaker) => speaker.ways.some((way) => way.protocol === output.id && String(way.device[key] ?? '') === wanted));
+  };
+  const byId = having('clientId') ?? having('playerId');
+  if (byId) return byId;
   const host = hostOf(output);
-  return found.find((speaker) => speaker.ways.some((way) => way.protocol === output.id && ((id !== '' && String(way.device.clientId ?? '') === id) || (host !== '' && speaker.address === host))));
+  if (!host) return undefined;
+  const there = found.filter((speaker) => speaker.address === host && speaker.ways.some((way) => way.protocol === output.id));
+  if (there.length < 2) return there[0];
+  return there.find((speaker) => speaker.ways.some((way) => way.protocol === output.id && way.device.port !== undefined && String(way.device.port) === String(output.port ?? '')));
 }
 
 /** What the network search found, Sonn Clients left to their own side, and a way to look again. */
@@ -513,7 +524,10 @@ function Found(props: SetupProps & { found: FoundSpeaker[] | null | 'searching';
     ? found.filter((speaker) => {
         // A Sonn Client is picked on its own side; the speaker this room plays through stands above.
         if (speaker.ways.every((way) => way.protocol === 'sendspin' && sonnIds.has(String(way.device.clientId ?? '')))) return false;
-        return speaker !== met && !(here && speaker.address === here);
+        if (speaker === met) return false;
+        // What else answers at this room's address is the same speaker, unless it is another player
+        // of the same kind: one machine can run several.
+        return !(here && speaker.address === here) || speaker.ways.some((way) => way.protocol === output?.id);
       })
     : [];
 
@@ -522,7 +536,7 @@ function Found(props: SetupProps & { found: FoundSpeaker[] | null | 'searching';
       {found === 'searching' && <p className="cx-set-say cx-set-wait">{t('speaker.searching')}</p>}
       {found === null && <p className="cx-set-say">{t('speaker.perKindOnly')}</p>}
       {speakers.map((speaker) => (
-        <FoundRow key={`${speaker.address}-${speaker.name}`} speaker={speaker} busy={busy === speaker.address} onUse={(way) => void run(speaker.address, () => use(outputFromWay(way, output)))} />
+        <FoundRow key={`${speaker.address}-${speaker.name}`} speaker={speaker} busy={busy === `${speaker.address}-${speaker.name}`} onUse={(way) => void run(`${speaker.address}-${speaker.name}`, () => use(outputFromWay(way, output)))} />
       ))}
       {Array.isArray(found) && speakers.length === 0 && <p className="cx-set-say">{t('speaker.noOtherPlayers')}</p>}
       <Said text={said?.text} />
