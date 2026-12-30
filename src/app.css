@@ -6632,9 +6632,11 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 /* The level while it is held, on the sleeve: there at once, and gone when it has been read. */
+/* Above a sleeve that moves as well (`cx-motion`). */
 .cx-np-level {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -6659,6 +6661,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* The sleeve itself goes out of focus: Safari does not blur what lies behind an element here. */
 .cx-np-cover :is(.cx-np-cover-art, video) {
   transition:
+    opacity 1.2s var(--cx-ease),
     filter 0.45s var(--cx-ease) 0.8s,
     scale 0.45s var(--cx-ease) 0.8s;
 }
@@ -6667,6 +6670,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   filter: blur(24px);
   scale: 1.16;
   transition:
+    opacity 1.2s var(--cx-ease),
     filter 0.16s,
     scale 0.16s;
 }
