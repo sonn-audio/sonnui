@@ -14,6 +14,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import type { ApiClient } from '@/api/client';
 import type { ApiChanger, ApiDisc, ApiRecord } from '@/api/types';
 import { formatTime } from '@/lib/format';
+import type { ContentItem } from '@/api/content';
+import { byOf } from '@/art/Records';
+import { useRecordDoor } from '@/art/useOrigin';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { itemCoverCss } from '@/art/cover';
 import { Bars } from '@/art/glyphs';
@@ -335,8 +338,9 @@ export function Changer({ changer, discs, pointed = null, onPoint, playing, onDi
  * The machine that stands still, on a phone: upright as on its stand, and past each disc what is on it. The
  * CDs that do not lie in it go on below its frame.
  */
-export function ChangerShelf({ changer, discs, records, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; /** The CDs that were ever heard. */ records: ApiRecord[]; onDisc: (disc: number) => Promise<void> }) {
+export function ChangerShelf({ changer, discs, records, onDisc, onOpen }: { changer: ApiChanger; discs: ApiDisc[]; /** The CDs that were ever heard. */ records: ApiRecord[]; onDisc: (disc: number) => Promise<void>; onOpen?: ((item: ContentItem) => void) | undefined }) {
   const t = useT();
+  const door = useRecordDoor(onOpen);
   const [asked, ask] = useAsked(null, onDisc);
   const inside = new Set(discs.map((disc) => bareAlbum(disc.album)));
   const others = records.filter((record) => !inside.has(bareAlbum(record.album)));
@@ -377,8 +381,10 @@ export function ChangerShelf({ changer, discs, records, onDisc }: { changer: Api
       {others.length > 0 && (
         <ol className="cx-inside" data-out="">
           {others.map((record) => (
-            <li key={record.id} className="cx-inside-row">
-              {words(record)}
+            <li key={record.id}>
+              <button type="button" className="cx-inside-row" title={t('rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
+                {words({ ...record, artist: byOf(t, record, door) })}
+              </button>
             </li>
           ))}
         </ol>

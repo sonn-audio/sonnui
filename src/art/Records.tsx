@@ -2,14 +2,16 @@
  * The records of a turntable, under the song that plays: the running order of the one that lies on it, in
  * the rows a CD has (`DiscSongs`), and the ones that were played on it before.
  *
- * A turntable takes no orders, so nothing here is pressed. The server finds out which record it is from
- * the songs it recognizes.
+ * A turntable takes no orders: a record that is pressed opens as the album it is in the catalogue. The server
+ * finds out which record it is from the songs it recognizes.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
+import type { ContentItem } from '@/api/content';
 import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
-import { useT } from '@/i18n';
+import { useRecordDoor } from '@/art/useOrigin';
+import { useT, type Translate } from '@/i18n';
 import { bareAlbum } from '@/lib/title';
 
 /** The records that are known, or of a CD changer the CDs, the last one played first. Asked again with every song and every record. */
@@ -34,31 +36,44 @@ export function useRecords(api: ApiClient, music: ApiZoneState | null): ApiRecor
   return records;
 }
 
-export function RecordRows({ records }: { records: ApiRecord[] }) {
+export function RecordRows({ records, onOpen }: { records: ApiRecord[]; onOpen?: ((item: ContentItem) => void) | undefined }) {
+  const t = useT();
+  const door = useRecordDoor(onOpen);
   return (
     <ol className="cx-disc-songs cx-list-turn" data-sleeves>
-      {records.map((record) => (
-        <li className="cx-upnext-item" key={record.id}>
-          <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
-          <span className="cx-upnext-txt">
-            <span className="cx-upnext-title">{bareAlbum(record.album)}</span>
-            {record.artist && <i className="cx-upnext-artist">{record.artist}</i>}
-          </span>
-        </li>
-      ))}
+      {records.map((record) => {
+        const by = byOf(t, record, door);
+        return (
+          <li key={record.id}>
+            <button type="button" className="cx-upnext-item" title={t('rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
+              <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
+              <span className="cx-upnext-txt">
+                <span className="cx-upnext-title">{bareAlbum(record.album)}</span>
+                {by && <i className="cx-upnext-artist">{by}</i>}
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
+/** Whose it is, or how the search for it went. */
+export function byOf(t: Translate, record: ApiRecord, { looking, missing }: Pick<ReturnType<typeof useRecordDoor>, 'looking' | 'missing'>): string {
+  return record.id === looking ? t('rail.looking') : record.id === missing ? t('rail.notInMusic') : record.artist;
+}
+
 /**
  * The records or the CDs as a shelf, each its sleeve: what there is to see while none of them plays. What lies in
- * the changer stands first, in its order, and is put on from here.
+ * the changer stands first, in its order, and is put on from here; the others open as the album they are.
  */
 export function RecordShelf({
   records,
   discs,
   onDisc,
   onPoint,
+  onOpen,
 }: {
   records: ApiRecord[];
   /** What lies in the changer; none for a turntable. */
@@ -66,8 +81,10 @@ export function RecordShelf({
   onDisc?: (disc: number) => void;
   /** Which disc is under the hand, for the machine beside it. */
   onPoint?: (disc: number | null) => void;
+  onOpen?: ((item: ContentItem) => void) | undefined;
 }) {
   const t = useT();
+  const door = useRecordDoor(onOpen);
   const inside = discs?.filter((disc) => disc.album) ?? [];
   const lying = new Set(inside.map((disc) => bareAlbum(disc.album)));
   const others = records.filter((record) => !lying.has(bareAlbum(record.album)));
@@ -101,7 +118,11 @@ export function RecordShelf({
             </li>
           ))}
           {others.map((record) => (
-            <li key={record.id}>{words(record)}</li>
+            <li key={record.id}>
+              <button type="button" className="cx-pick-item" title={t('rail.openRecord', { album: record.album })} onClick={() => door.open(record)}>
+                {words({ ...record, artist: byOf(t, record, door) })}
+              </button>
+            </li>
           ))}
         </ol>
       ) : (

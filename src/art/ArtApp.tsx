@@ -1349,6 +1349,7 @@ export function ArtApp() {
       >
         {zone && (
           <RoomSheet
+            onOpenAlbum={openOrigin}
             phone={phone}
             zone={zone}
             cur={cur}

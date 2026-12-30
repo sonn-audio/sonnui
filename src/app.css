@@ -2413,44 +2413,46 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 /* Under a thumb it is a list: the sleeve small, its words beside it. */
-.cx-np-shelf .cx-record-shelf {
-  display: block;
-  margin-top: 0;
-  padding: 0;
-}
+@media (max-width: 979px) {
+  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf {
+    display: block;
+    margin-top: 0;
+    padding: 0;
+  }
 
-.cx-np-shelf .cx-record-shelf li + li {
-  border-top: 1px solid rgb(255 255 255 / 7%);
-}
+  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf li + li {
+    border-top: 1px solid rgb(255 255 255 / 7%);
+  }
 
-.cx-root .cx-np-shelf .cx-record-shelf li {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
-  gap: 0 14px;
-  min-height: 0;
-  width: 100%;
-  padding: 9px 0;
-  text-align: left;
-}
+  .cx-root :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-pick-item {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    gap: 0 14px;
+    min-height: 0;
+    width: 100%;
+    padding: 9px 0;
+    text-align: left;
+  }
 
-.cx-root .cx-np-shelf .cx-record-shelf .cx-pick-cov {
-  grid-area: 1 / 1 / -1 / 2;
-  align-self: center;
-  width: 48px;
-  height: 48px;
-}
+  .cx-root :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-pick-cov {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    width: 48px;
+    height: 48px;
+  }
 
-.cx-np-shelf .cx-record-shelf .cx-record-album {
-  grid-area: 2 / 2;
-  margin-top: 0;
-  line-height: 1.3;
-}
+  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-record-album {
+    grid-area: 2 / 2;
+    margin-top: 0;
+    line-height: 1.3;
+  }
 
-.cx-np-shelf .cx-record-shelf .cx-record-by {
-  grid-area: 3 / 2;
-  margin-top: 2px;
-  line-height: 1.3;
+  :is(.cx-np-shelf, .cx-wired-shelf) .cx-record-shelf .cx-record-by {
+    grid-area: 3 / 2;
+    margin-top: 2px;
+    line-height: 1.3;
+  }
 }
 
 /*
@@ -11292,6 +11294,18 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-wired-go:hover .cx-wired-ring {
   background: var(--t1);
   color: var(--cx-bg);
+}
+
+.cx-wired-shelf .cx-upnext-lbl {
+  display: block;
+}
+
+/* Smaller than what lies on the player over them. */
+@media (min-width: 980px) {
+  .cx-wired-shelf .cx-record-shelf {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 26px 24px;
+  }
 }
 
 .cx-wired-got {

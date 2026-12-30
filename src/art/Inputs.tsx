@@ -4,18 +4,19 @@
  * An input was a line in a list, a name and what it can do. But what one looks for there is not a
  * socket: it is the record on the turntable and the disc in the player. So each has a piece of the
  * page: what lies on it large, as a record is shown anywhere else, its name, the room it plays in and
- * the way to put it on. What else is in a changer, or was on the turntable before, is for the player
- * and the room's sheet.
+ * the way to put it on. Under them the records and the CDs that were ever on them, to play from the library
+ * or a service when the machine is off or the room is another.
  *
- * Under them what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
+ * Last what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
  * those: it is read off the rooms, so it says what the house receives now and not what it could.
  */
 import { useEffect, useState } from 'react';
+import type { ContentItem } from '@/api/content';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Bars, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
 import { isUnheard } from '@/art/Unheard';
-import { RecordEdge } from '@/art/Records';
+import { RecordEdge, RecordShelf } from '@/art/Records';
 import { useT } from '@/i18n';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { useApi } from '@/state/ServerContext';
@@ -28,6 +29,7 @@ export function Inputs({
   zone,
   zones,
   inputs,
+  onOpen,
   onDone,
   onSetUp,
 }: {
@@ -35,6 +37,8 @@ export function Inputs({
   /** Every room: an input says which it is already playing in. */
   zones: ApiZoneState[];
   inputs: ApiInput[];
+  /** To the page of an album. */
+  onOpen: (item: ContentItem) => void;
   onDone: () => void;
   /** An admin's way to wire one in, the line-in panel; none for anyone else. */
   onSetUp?: (() => void) | undefined;
@@ -42,6 +46,7 @@ export function Inputs({
   const api = useApi();
   const t = useT();
   const wired = new Set(inputs.map((input) => input.id));
+  const playedIn = (input: ApiInput): ApiZoneState[] => zones.filter(({ source }) => source?.kind === 'linein' && source.id === input.id);
   const receiving = zones.filter(({ source }) => source && RECEIVER_KINDS.has(source.kind) && !(source.id && wired.has(source.id)));
 
   if (inputs.length === 0 && receiving.length === 0) {
@@ -62,7 +67,10 @@ export function Inputs({
   return (
     <div className="cx-wired">
       {inputs.map((input) => (
-        <Player key={input.id} input={input} zone={zone} rooms={zones.filter(({ source }) => source?.kind === 'linein' && source.id === input.id)} onDone={onDone} />
+        <Player key={input.id} input={input} zone={zone} rooms={playedIn(input)} onDone={onDone} />
+      ))}
+      {inputs.map((input) => (
+        <Collection key={input.id} input={input} on={readFrom(playedIn(input), zone)} onOpen={onOpen} />
       ))}
       {receiving.length > 0 && (
         <section className="cx-wired-one" data-wide>
@@ -100,11 +108,28 @@ function useInside(id: string, on: ApiZoneState | undefined): ApiInputDetail | n
   return inside;
 }
 
+/** The room an input is read from: the one you are in, when it plays there. */
+function readFrom(rooms: ApiZoneState[], zone: ApiZoneState | null): ApiZoneState | undefined {
+  return rooms.find((room) => room.id === zone?.id) ?? rooms.find((room) => room.state === 'playing') ?? rooms[0];
+}
+
+/** What was ever on an input. */
+function Collection({ input, on, onOpen }: { input: ApiInput; on: ApiZoneState | undefined; onOpen: (item: ContentItem) => void }) {
+  const inside = useInside(input.id, on);
+  if (!inside?.records.length) {
+    return null;
+  }
+  return (
+    <section className="cx-wired-one cx-wired-shelf">
+      <RecordShelf records={inside.records} discs={inside.changer ? [] : undefined} onOpen={onOpen} />
+    </section>
+  );
+}
+
 function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZoneState | null; rooms: ApiZoneState[]; onDone: () => void }) {
   const api = useApi();
   const t = useT();
-  /* The room it is read from: the one you are in, when that is one of them. */
-  const on = rooms.find((room) => room.id === zone?.id) ?? rooms.find((room) => room.state === 'playing') ?? rooms[0];
+  const on = readFrom(rooms, zone);
   const inside = useInside(input.id, on);
   const playing = on?.state === 'playing';
   const changer = on?.source?.changer ?? inside?.changer ?? undefined;

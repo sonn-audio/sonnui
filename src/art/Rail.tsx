@@ -22,6 +22,7 @@ import { isStill, turntableOf, type Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
 import { SongName } from '@/art/SongName';
 import { mainTitle } from '@/lib/title';
+import type { ContentItem } from '@/api/content';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
 import { RecordRows, useRecords } from '@/art/Records';
 import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
@@ -352,6 +353,7 @@ export function RoomSheet({
   tab,
   onTab,
   onBrowse,
+  onOpenAlbum,
 }: {
   /** On a phone what is done to the list has a line of its own, with repeat: the player has neither. */
   phone: boolean;
@@ -370,6 +372,7 @@ export function RoomSheet({
   onTab: (tab: RoomTab) => void;
   /** The way to the catalogue, from an empty queue. */
   onBrowse: () => void;
+  onOpenAlbum: (item: ContentItem) => void;
 }) {
   const api = useApi();
   const t = useT();
@@ -553,7 +556,7 @@ export function RoomSheet({
       {shown === 'changer' && changer && <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(lead.id, number)} />}
 
       {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />}
-      {shown === 'records' && (records.length > 0 ? <RecordRows records={records} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
+      {shown === 'records' && (records.length > 0 ? <RecordRows records={records} onOpen={onOpenAlbum} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
 
       {shown === 'earlier' && (
         <div className="cx-rail-sec cx-qearlier">

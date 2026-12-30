@@ -1071,7 +1071,7 @@ export function Stage({
           <div className="cx-stage-foot">
             {shelf ? (
               <div className="cx-upnext">
-                <RecordShelf records={records} discs={changer && discs} onDisc={(number) => void toDisc(number)} onPoint={setPointed} />
+                <RecordShelf records={records} discs={changer && discs} onDisc={(number) => void toDisc(number)} onPoint={setPointed} onOpen={onOpenOrigin} />
               </div>
             ) : footShown && (
               <div className="cx-upnext">
@@ -1113,7 +1113,7 @@ export function Stage({
                 ) : footShown === 'record' && record ? (
                   <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />
                 ) : footShown === 'records' || footShown === 'cds' ? (
-                  <RecordRows records={records} />
+                  <RecordRows records={records} onOpen={onOpenOrigin} />
                 ) : footShown === 'changer' && changer ? (
                   <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} onPoint={setPointed} />
                 ) : footShown === 'radio' && live ? (
@@ -1418,9 +1418,9 @@ export function MobileStage({
       {isStill(cur) ? (
         <div className="cx-np-shelf">
           {changer && music ? (
-            <ChangerShelf changer={changer} discs={discs} records={records} onDisc={(number) => api.playDisc(music.id, number)} />
+            <ChangerShelf changer={changer} discs={discs} records={records} onDisc={(number) => api.playDisc(music.id, number)} onOpen={onOpenOrigin} />
           ) : (
-            <RecordShelf records={records} />
+            <RecordShelf records={records} onOpen={onOpenOrigin} />
           )}
         </div>
       ) : (

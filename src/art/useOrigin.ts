@@ -12,10 +12,11 @@
  * there is somewhere to go: a door that leads nowhere is worse than plain type. A live source has no
  * album to go to, and a service that cannot search simply answers nothing.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useServer } from '@/state/ServerContext';
 import type { ContentItem, ContentKind, ContentService } from '@/api/content';
-import type { ApiZoneState } from '@/api/types';
+import type { ApiRecord, ApiZoneState } from '@/api/types';
+import { bareAlbum } from '@/lib/title';
 
 /** How long the record has to stay put before we go looking, so skipping does not storm the server. */
 const SETTLE_MS = 400;
@@ -98,6 +99,70 @@ export function useResolved(
   }, [key, content]);
 
   return found;
+}
+
+/** A name by its letters alone: every catalogue has its own dots, dashes and accents. */
+function letters(value: string): string {
+  return value.normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]/gu, '') || norm(value);
+}
+
+/**
+ * The album of a record or a CD, in the library or at a service. The house's own files come before a stream, and
+ * the edition that lies there before another. As strict as `pick`: without an artist only the whole name counts.
+ */
+function pickRecord(items: ContentItem[], { album, artist }: Pick<ApiRecord, 'album' | 'artist'>): ContentItem | null {
+  const whole = (item: ContentItem): boolean => letters(item.name) === letters(album);
+  const named = items.filter((item) => (artist ? letters(bareAlbum(item.name)) === letters(bareAlbum(album)) && letters(item.artist ?? '').includes(letters(artist)) : whole(item)));
+  const worth = (item: ContentItem): number => (item.service === 'library' ? 0 : 2) + (whole(item) ? 0 : 1);
+  return [...named].sort((a, b) => worth(a) - worth(b))[0] ?? null;
+}
+
+/**
+ * Opens what stood on the turntable or lay in the changer as the album it is in the catalogue, from where it plays
+ * like any other. Looked up when it is pressed, or a collection would search for every sleeve it has.
+ */
+export function useRecordDoor(onOpen: ((item: ContentItem) => void) | undefined): {
+  open: (record: ApiRecord) => void;
+  /** The one that is being looked up. */
+  looking: string | null;
+  /** The last one that no source has. */
+  missing: string | null;
+} {
+  const { content } = useServer();
+  const [looking, setLooking] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const asked = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      asked.current = null;
+    },
+    [],
+  );
+  const open = useCallback(
+    (record: ApiRecord) => {
+      asked.current = record.id;
+      setMissing(null);
+      setLooking(record.id);
+      void content
+        .search([record.artist, bareAlbum(record.album)].filter(Boolean).join(' '), { kinds: ['album'], limit: 12 })
+        .then((result) => pickRecord(result.items.album ?? [], record))
+        .catch(() => null)
+        .then((item) => {
+          /* Another was pressed since, or the page is gone. */
+          if (asked.current !== record.id) {
+            return;
+          }
+          setLooking(null);
+          if (item) {
+            onOpen?.(item);
+          } else {
+            setMissing(record.id);
+          }
+        });
+    },
+    [content, onOpen],
+  );
+  return { open, looking, missing };
 }
 
 /**

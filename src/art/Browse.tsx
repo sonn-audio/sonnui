@@ -2009,7 +2009,7 @@ export function Browse({
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
               radio={<Radio root={radio?.rootId} zone={zone} zones={zones} onOpen={open} onPlay={play} onDone={onExit} />}
-              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
+              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={open} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}
               onOpenService={(service) => enter({ id: service.rootId, label: service.name })}
