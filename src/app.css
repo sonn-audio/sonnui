@@ -2922,11 +2922,11 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 /* Written where the words of the lists stand, which make way for it. */
-.cx-upnext-head:has(> .cx-edition) > :is(.cx-upnext-words, .cx-upnext-lbl) {
+.cx-upnext-head:has(> .cx-edition-edit) > :is(.cx-upnext-words, .cx-upnext-lbl) {
   display: none;
 }
 
-.cx-edition {
+.cx-edition-edit {
   display: flex;
   flex: 1;
   gap: 18px;
@@ -2934,7 +2934,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   min-width: 0;
 }
 
-.cx-root .cx-edition input {
+.cx-root .cx-edition-edit input {
   flex: 1;
   min-width: 0;
   padding: 0 0 5px;
@@ -2949,17 +2949,17 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t1);
 }
 
-.cx-root .cx-edition input:is(:focus, :focus-visible) {
+.cx-root .cx-edition-edit input:is(:focus, :focus-visible) {
   border-color: var(--t2);
   outline: none;
   box-shadow: none;
 }
 
-.cx-edition input::placeholder {
+.cx-edition-edit input::placeholder {
   color: var(--t6);
 }
 
-.cx-edition > span {
+.cx-edition-edit > span {
   font-size: var(--f-12);
   color: var(--t4);
 }
@@ -2982,12 +2982,12 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   white-space: nowrap;
 }
 
-.cx-edition-row:has(> .cx-edition) > .cx-edition-is {
+.cx-edition-row:has(> .cx-edition-edit) > .cx-edition-is {
   display: none;
 }
 
 @media (max-width: 979px) {
-  .cx-root .cx-edition input {
+  .cx-root .cx-edition-edit input {
     font-size: 16px;
     line-height: 24px;
   }

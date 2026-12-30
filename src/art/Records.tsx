@@ -101,7 +101,7 @@ export function RecordEditionEdit({ api, inputId, record }: { api: ApiClient; in
   };
   return (
     <form
-      className="cx-edition"
+      className="cx-edition-edit"
       onSubmit={(event) => {
         event.preventDefault();
         send(String(new FormData(event.currentTarget).get('edition') ?? ''));
