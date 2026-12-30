@@ -757,12 +757,12 @@ export function ArtApp() {
           }
           break;
         case 'n':
-          if (room && cur.hasTrack) {
+          if (room && cur.hasTrack && cur.can.skip) {
             void api.next(room.id);
           }
           break;
         case 'p':
-          if (room && cur.hasTrack) {
+          if (room && cur.hasTrack && cur.can.skip) {
             void api.previous(room.id);
           }
           break;

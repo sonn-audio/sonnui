@@ -432,14 +432,16 @@ export function RoomSheet({
       <Tabs tabs={tabs} at={shown} onTab={onTab} collection={turntable?.silent}>
         {!phone && shown === 'next' && ahead.length > 0 && (
           <>
-            <button
-              type="button"
-              className="cx-qsec-act mono"
-              data-on={cur.shuffle || undefined}
-              onClick={() => void api.setShuffle(zone.id, !cur.shuffle)}
-            >
-              {t('rail.shuffle')}
-            </button>
+            {cur.can.shuffle && (
+              <button
+                type="button"
+                className="cx-qsec-act mono"
+                data-on={cur.shuffle || undefined}
+                onClick={() => void api.setShuffle(zone.id, !cur.shuffle)}
+              >
+                {t('rail.shuffle')}
+              </button>
+            )}
             <button type="button" className="cx-qsec-act mono" onClick={() => void api.queueClear(zone.id)}>
               {t('rail.clear')}
             </button>

@@ -1311,8 +1311,9 @@ export function MobileStage({
     }
     // Linear to the commit point, then a third of the distance — rubber, not rails. The lean is
     // horizontal only: a vertical swipe barely moves x, so the sleeve holds still under it.
+    // With nothing to skip to, a radio station, it does not lean at all.
     const over = Math.max(0, Math.abs(raw) - SWIPE_COMMIT_PX);
-    setDx((Math.abs(raw) - over + over / 3) * Math.sign(raw));
+    setDx(cur.can.skip ? (Math.abs(raw) - over + over / 3) * Math.sign(raw) : 0);
   };
   const settle = (): void => {
     swipe.current = null;
@@ -1338,7 +1339,7 @@ export function MobileStage({
         tick();
         onOpenQueue();
       }
-    } else if (start.moved && Math.abs(travelledX) >= SWIPE_COMMIT_PX) {
+    } else if (start.moved && cur.can.skip && Math.abs(travelledX) >= SWIPE_COMMIT_PX) {
       tick();
       void (travelledX < 0 ? api.next(music.id) : api.previous(music.id));
     } else if (!start.moved) {

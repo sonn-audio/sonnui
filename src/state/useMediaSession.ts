@@ -54,6 +54,7 @@ export function useMediaSession(zone: ApiZoneState | null): void {
   const track = zone?.track ?? null;
   const sourceName = zone?.source?.name ?? '';
   const seekable = zone?.source?.seekable ?? false;
+  const skips = zone?.transport?.skip ?? true;
   const state = zone?.state ?? 'stopped';
   const position = zone?.position ?? 0;
   const duration = zone?.duration ?? 0;
@@ -130,8 +131,9 @@ export function useMediaSession(zone: ApiZoneState | null): void {
     setHandler(session, 'play', () => void api.play(zoneId));
     setHandler(session, 'pause', () => void api.pause(zoneId));
     setHandler(session, 'stop', () => void api.stop(zoneId));
-    setHandler(session, 'previoustrack', () => void api.previous(zoneId));
-    setHandler(session, 'nexttrack', () => void api.next(zoneId));
+    // Absent as well where there is no next, on a radio station: the lock screen then draws no keys for it.
+    setHandler(session, 'previoustrack', skips ? () => void api.previous(zoneId) : null);
+    setHandler(session, 'nexttrack', skips ? () => void api.next(zoneId) : null);
     // Absent rather than a no-op when the source cannot seek: an unregistered action is how
     // the platform knows not to draw a scrubber it cannot honour.
     setHandler(
@@ -150,5 +152,5 @@ export function useMediaSession(zone: ApiZoneState | null): void {
         setHandler(session, action, null);
       }
     };
-  }, [session, api, zoneId, seekable]);
+  }, [session, api, zoneId, seekable, skips]);
 }
