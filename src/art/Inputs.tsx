@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import type { ContentItem } from '@/api/content';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
-import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
+import { largeItemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Bars, ForwardGlyph, PlayGlyph, SpeakerGlyph } from '@/art/glyphs';
 import { isUnheard } from '@/art/Unheard';
 import { RecordEdge, RecordShelf } from '@/art/Records';
@@ -127,7 +127,7 @@ function Player({ input, zone, rooms, onOpen, onDone }: { input: ApiInput; zone:
   /* What sounds: as the room shows it, else the disc or the record that is known to be on. Off, there is nothing. */
   const record = on?.source?.record?.id ?? inside?.record?.id;
   const lies = !sounds ? undefined : changer ? inside?.discs.find((one) => one.disc === changer.disc) : records.find((one) => one.id === record);
-  const cover = sounds ? ((playing && on.track?.coverUrl ? zoneSleeveCss(api, on, 640) : undefined) ?? itemCoverCss(lies?.coverUrl ?? undefined)) : undefined;
+  const cover = sounds ? ((playing && on.track?.coverUrl ? zoneSleeveCss(api, on) : undefined) ?? largeItemCoverCss(lies?.coverUrl ?? undefined)) : undefined;
   const song = sounds && playing && on.track?.title && on.track.title !== input.name ? on.track : null;
 
   /* In this room already: there is nothing to put on, only to look at. */

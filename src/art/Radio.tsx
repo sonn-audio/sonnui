@@ -140,7 +140,7 @@ export function Radio({
                 label={t('browse.radio.onIn', { rooms: rooms.map((one) => one.name).join(' + ') })}
                 name={called(item?.name ?? room.source?.name ?? '')}
                 line={song ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ') : ''}
-                cover={(room.track?.coverUrl ? zoneSleeveCss(api, room, 640) : undefined) ?? itemCoverCss(item?.coverUrl)}
+                cover={(room.track?.coverUrl ? zoneSleeveCss(api, room) : undefined) ?? itemCoverCss(item?.coverUrl)}
                 glyph={<EmptyArtGlyph size={96} />}
                 room={zone?.name}
                 here={here}

@@ -30,11 +30,17 @@ import type { ApiClient } from '@/api/client';
 import type { ApiZoneState } from '@/api/types';
 import { isOutside } from '@/art/outside';
 
+/**
+ * What a sleeve that has the page asks for. It is drawn up to 860 px, and twice that in dots on most
+ * screens: at 640 it was soft. A source that has no larger picture sends the one it has.
+ */
+export const LARGE = 1200;
+
 /** `url("…")` for a zone's current artwork, or undefined when there is nothing to show. */
 export function zoneCoverCss(
   api: ApiClient,
   zone: ApiZoneState | null | undefined,
-  size = 640,
+  size = LARGE,
 ): string | undefined {
   if (!zone?.track?.coverUrl) {
     return undefined;
@@ -46,7 +52,7 @@ export function zoneCoverCss(
 export function zoneSleeveCss(
   api: ApiClient,
   zone: ApiZoneState | null | undefined,
-  size = 640,
+  size = LARGE,
 ): string | undefined {
   return zoneCoverCss(api, zone, size) ?? (isOutside(zone) ? 'var(--cx-outside)' : undefined);
 }
@@ -54,4 +60,9 @@ export function zoneSleeveCss(
 /** The same, for a row that carries its own url (a queue entry, a recent, a browse tile). */
 export function itemCoverCss(url: string | undefined): string | undefined {
   return url ? `url("${url}")` : undefined;
+}
+
+/** The same where it is drawn large. Apple's address names the size it comes in; any other stays as it is. */
+export function largeItemCoverCss(url: string | undefined): string | undefined {
+  return itemCoverCss(url?.replace(/(\.mzstatic\.com\/.*\/)\d+x\d+[a-z]{2}\.(jpg|png|webp)$/i, `$1${LARGE}x${LARGE}bb.$2`));
 }
