@@ -2427,12 +2427,21 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t6);
 }
 
-/* Lying down, on a phone: as wide as the page, the discs a finger wide. */
+/* Lying down, on a phone, under the sleeve and as wide as it: together they are one piece, as wide as
+   the page when its height allows, and else both as much narrower. The machine is a third as high. */
+.cx-np[data-changer] .cx-np-art {
+  align-content: center;
+  gap: 14px;
+}
+
+.cx-np[data-changer] .cx-np-art > :is(.cx-np-cover, .cx-chg) {
+  width: min(100cqw, (100cqh - 14px) / 1.3355);
+}
+
 .cx-root .cx-chg[data-lying] {
-  width: 100%;
   height: auto;
   aspect-ratio: var(--long) / 246;
-  margin: 22px 0 0;
+  margin: 0;
 }
 
 .cx-root .cx-chg[data-lying] .cx-chg-disc {
@@ -2444,34 +2453,34 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: none;
 }
 
-.cx-chg[data-lying] + .cx-np-meta {
-  padding-top: 20px;
+.cx-np[data-changer] .cx-np-meta {
+  padding-top: 10px;
 }
 
 /* Under the machine by whom and from which disc share a line, and the sleeve has the height that leaves.
    On its way neither is known yet; the line keeps its place, or the machine would move with it. */
-.cx-chg[data-lying] + .cx-np-meta :is(.cx-np-titles, .cx-np-ghost) {
+.cx-np[data-changer] .cx-np-meta :is(.cx-np-titles, .cx-np-ghost) {
   display: grid;
   grid-template-columns: fit-content(60%) minmax(0, 1fr);
   column-gap: 12px;
   align-content: start;
 }
 
-.cx-chg[data-lying] + .cx-np-meta .cx-np-titles {
+.cx-np[data-changer] .cx-np-meta .cx-np-titles {
   min-height: 82px;
 }
 
-.cx-chg[data-lying] + .cx-np-meta :is(.cx-np-titlebox, .cx-np-tags, .cx-np-ghost) {
+.cx-np[data-changer] .cx-np-meta :is(.cx-np-titlebox, .cx-np-tags, .cx-np-ghost) {
   grid-column: 1 / -1;
 }
 
-.cx-chg[data-lying] + .cx-np-meta .cx-np-album {
+.cx-np[data-changer] .cx-np-meta .cx-np-album {
   margin-block: -1px -5px;
   font-size: 17px;
 }
 
 /* The machine itself stands right above; its name under it would say it twice. */
-.cx-root .cx-chg[data-lying] + .cx-np-meta .cx-outside-line {
+.cx-np[data-changer] .cx-np-meta .cx-outside-line {
   display: none;
 }
 
@@ -2481,7 +2490,11 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
     display: none;
   }
 
-  .cx-root .cx-chg[data-lying] + .cx-np-meta .cx-outside-line {
+  .cx-np[data-changer] .cx-np-art > .cx-np-cover {
+    width: min(100cqw, 100cqh);
+  }
+
+  .cx-np[data-changer] .cx-np-meta .cx-outside-line {
     display: inline-flex;
   }
 }
@@ -6453,6 +6466,76 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-np-line .cx-wire + .cx-np-live {
   padding-left: 14px;
   border-left: 1px solid var(--hair);
+}
+
+/* The heart at the end of the names, on the line under the title; the names stop short of it. */
+.cx-np-head {
+  position: relative;
+}
+
+.cx-np-head > .cx-fav {
+  position: absolute;
+  top: 41px;
+  right: -13px;
+  width: 44px;
+  height: 44px;
+}
+
+.cx-np[data-flanked] :is(.cx-np-titles, .cx-np-ghost) {
+  min-height: 82px;
+}
+
+.cx-np[data-flanked] :is(.cx-np-artist, .cx-np-album) {
+  max-width: calc(100% - 44px);
+}
+
+.cx-np[data-flanked][data-changer] :is(.cx-np-titles, .cx-np-ghost) {
+  grid-template-columns: fit-content(55%) minmax(0, 1fr) 24px;
+}
+
+.cx-np[data-flanked][data-changer] :is(.cx-np-artist, .cx-np-album) {
+  max-width: 100%;
+}
+
+@media (min-height: 701px) {
+  .cx-np[data-changer] :is(.cx-np-artist, .cx-np-album):not(.cx-outside-line) {
+    display: block;
+    line-height: 44px;
+  }
+}
+
+/* The legends beside the controls, at the page's own edges. */
+.cx-tr-flank {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0 8px;
+}
+
+.cx-tr-flank[data-place='5'] {
+  justify-content: flex-end;
+}
+
+.cx-root .cx-np-legend {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.cx-np-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cx-tr-flank .cx-np-live {
+  margin: 0;
 }
 
 /* Five places, and each control keeps its own: one the room cannot use is left out (`cur.can`), and
@@ -10865,7 +10948,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
   .cx-np-close svg,
   .cx-np-queue svg,
-  .cx-np-line .cx-fav svg {
+  .cx-np :is(.cx-np-line, .cx-np-head) .cx-fav svg {
     width: 24px;
     height: 24px;
   }
@@ -10892,6 +10975,33 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-root .cx-rk[data-phone] .cx-rk-act {
     min-width: 64px;
     text-align: right;
+  }
+}
+
+@media (max-width: 979px) {
+  /* Every line gives a little, and the sleeve reaches the page's own edges. */
+  .cx-np[data-changer] .cx-np-art {
+    margin-top: 2px;
+  }
+
+  .cx-root .cx-np[data-changer] .cx-transport[data-size='phone'] {
+    margin-top: 8px;
+  }
+
+  .cx-np[data-changer] .cx-transport .cx-tr-play {
+    width: 68px;
+    height: 68px;
+  }
+
+  .cx-np[data-changer] .cx-np-vol {
+    margin-top: 6px;
+  }
+}
+
+/* No room for the word beside the controls: the green lamp says it. */
+@media (max-width: 370px) {
+  .cx-np-legend > span + span {
+    display: none;
   }
 }
 

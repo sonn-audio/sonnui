@@ -75,7 +75,16 @@ function out(can: boolean): { 'data-off'?: ''; disabled?: true; tabIndex?: -1 } 
   return can ? {} : { 'data-off': '', disabled: true, tabIndex: -1 };
 }
 
-export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
+export function Transport({
+  cur,
+  size,
+  flanks,
+}: {
+  cur: Cur;
+  size: 'phone' | 'bar';
+  /** What stands in the outer two places where there is nothing to shuffle or repeat. */
+  flanks?: { left: React.ReactNode; right: React.ReactNode } | undefined;
+}) {
   const api = useApi();
   const t = useT();
   const music = cur.music;
@@ -106,17 +115,23 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
        * Left out of sight and out of reach, not out of the row: each keeps its place, so play does
        * not move when the others go, and they go and come back evenly instead of at once (`out`).
        */}
-      <button
-        type="button"
-        className="cx-tr-side"
-        data-place="1"
-        {...out(cur.can.shuffle)}
-        data-on={cur.shuffle || undefined}
-        aria-label={t('stage.transport.shuffle')}
-        onClick={() => music && void api.setShuffle(music.id, !cur.shuffle)}
-      >
-        <ShuffleGlyph size={19} />
-      </button>
+      {flanks ? (
+        <span className="cx-tr-flank" data-place="1">
+          {flanks.left}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className="cx-tr-side"
+          data-place="1"
+          {...out(cur.can.shuffle)}
+          data-on={cur.shuffle || undefined}
+          aria-label={t('stage.transport.shuffle')}
+          onClick={() => music && void api.setShuffle(music.id, !cur.shuffle)}
+        >
+          <ShuffleGlyph size={19} />
+        </button>
+      )}
       <button
         type="button"
         className="cx-tr-skip"
@@ -140,17 +155,23 @@ export function Transport({ cur, size }: { cur: Cur; size: 'phone' | 'bar' }) {
       >
         <NextGlyph size={23} />
       </button>
-      <button
-        type="button"
-        className="cx-tr-side"
-        data-place="5"
-        {...out(cur.can.repeat)}
-        data-on={cur.repeat || undefined}
-        aria-label={t('stage.transport.repeat')}
-        onClick={() => music && void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
-      >
-        <RepeatGlyph size={19} />
-      </button>
+      {flanks ? (
+        <span className="cx-tr-flank" data-place="5">
+          {flanks.right}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className="cx-tr-side"
+          data-place="5"
+          {...out(cur.can.repeat)}
+          data-on={cur.repeat || undefined}
+          aria-label={t('stage.transport.repeat')}
+          onClick={() => music && void api.setRepeat(music.id, cur.repeat ? 'off' : 'all')}
+        >
+          <RepeatGlyph size={19} />
+        </button>
+      )}
     </div>
   );
 }
@@ -269,6 +290,21 @@ function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
       {ok && t('stage.wire.bitPerfect')}
       <b>{wireLabel(cur)}</b>
       <ForwardGlyph size={11} />
+    </button>
+  );
+}
+
+/** The same as a legend beside the controls: the figures over the verdict, and the way to the reading. */
+function WireLegend({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
+  const t = useT();
+  const ok = Boolean(cur.music?.format?.bitPerfect);
+  return (
+    <button type="button" className="cx-wire cx-np-legend mono" data-ok={ok || undefined} onClick={onSignal} title={t('stage.wire.title')}>
+      <span>
+        <i className="cx-wire-lamp" aria-hidden="true" />
+        <b>{wireFigures(cur)}</b>
+      </span>
+      {ok && <span>{t('stage.wire.bitPerfect')}</span>}
     </button>
   );
 }
@@ -426,15 +462,19 @@ export function albumWorthShowing(title: string, album: string): boolean {
 }
 
 export function wireLabel(cur: Cur): string {
+  const protocol = cur.music?.output?.protocol;
+  return `${wireFigures(cur)}${cur.music?.format?.output && protocol ? ` → ${protocol}` : ''}`;
+}
+
+/** Depth and rate alone: `24 / 48`. */
+function wireFigures(cur: Cur): string {
   /* `format.output` is what is on the wire — the reading's own "handed off" column, not the source. */
   const format = cur.music?.format?.output;
-  const protocol = cur.music?.output?.protocol;
   if (!format) {
     return translate('stage.wire.signal');
   }
   const rate = (format.sampleRate / 1000).toString().replace(/\.0$/, '');
-  const depth = format.bitDepth ? `${format.bitDepth} / ` : '';
-  return `${depth}${rate}${protocol ? ` → ${protocol}` : ''}`;
+  return `${format.bitDepth ? `${format.bitDepth} / ` : ''}${rate}`;
 }
 
 // --- desktop ----------------------------------------------------------------
@@ -1257,8 +1297,16 @@ export function MobileStage({
     settle();
   };
 
+  /*
+   * A live source has nothing to shuffle or repeat, so the outer places beside the controls are free:
+   * the signal and LIVE stand there as the legends of a machine do, and the line they had is height
+   * for the sleeve. The heart stands at the end of the names then.
+   */
+  const flanked = cur.hasTrack && cur.isLive && !cur.can.shuffle && !cur.can.repeat;
+  const changer = cur.hasTrack ? music?.source?.changer : undefined;
+
   return (
-    <div className="cx-np" data-quiet={!cur.hasTrack || undefined}>
+    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-flanked={flanked || undefined} data-changer={changer ? '' : undefined}>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
@@ -1318,11 +1366,9 @@ export function MobileStage({
             <Mark className="cx-cover-empty-mark" />
           </div>
         )}
+        {/* The sleeve and the machine it is in are one piece, as wide as each other. */}
+        {changer && music && <Changer lying changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(disc) => api.playDisc(music.id, disc)} />}
       </div>
-
-      {cur.hasTrack && music?.source?.changer && (
-        <Changer lying changer={music.source.changer} discs={discs} playing={cur.isPlaying} onDisc={(disc) => api.playDisc(music.id, disc)} />
-      )}
 
       <div className="cx-np-meta">
         {/*
@@ -1386,10 +1432,11 @@ export function MobileStage({
               />
             )}
           </span>
+          {flanked && <Favourite cur={cur} />}
         </div>
 
         {/* What is on the line, that it is live, and the heart: one quiet row between the label and the clock. */}
-        {cur.hasTrack && (
+        {cur.hasTrack && !flanked && (
           <div className="cx-np-line">
             {!cur.outside && <Wire cur={cur} onSignal={onSignal} />}
             {cur.isLive && <Live />}
@@ -1422,7 +1469,7 @@ export function MobileStage({
           </div>
         )}
 
-        <Transport cur={cur} size="phone" />
+        <Transport cur={cur} size="phone" flanks={flanked ? { left: !cur.outside && <WireLegend cur={cur} onSignal={onSignal} />, right: <Live /> } : undefined} />
 
         <PhoneVolume cur={cur} />
       </div>
