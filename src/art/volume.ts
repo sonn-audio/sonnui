@@ -18,7 +18,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate } from '@/i18n';
-import { horizontalDrag } from '@/art/drag';
+import { dragBy, horizontalDrag } from '@/art/drag';
 import type { ApiGroup, ApiZoneState } from '@/api/types';
 
 /** How long the dragged value survives release, so it does not flick back to a stale report. */
@@ -36,6 +36,8 @@ export type VolumeControl = {
   active: boolean;
   /** Attach to a horizontal rail (stage, phone, mini bar, room rows). */
   onPointerDownH: (event: React.PointerEvent) => void;
+  /** The same, from where the level stands: see `dragBy`. */
+  onPointerDownBy: (event: React.PointerEvent) => void;
 };
 
 export function useVolumeControl(zone: ApiZoneState | null): VolumeControl {
@@ -69,6 +71,7 @@ export function useVolumeControl(zone: ApiZoneState | null): VolumeControl {
     pct: `${max > 0 ? (value / max) * 100 : 0}%`,
     active,
     onPointerDownH: horizontalDrag(write, () => setActive(true), end),
+    onPointerDownBy: dragBy(max > 0 ? value / max : 0, write, () => setActive(true), end),
   };
 }
 
@@ -100,7 +103,13 @@ export function useGroupVolume(group: ApiGroup | null): VolumeControl {
     settle.current = setTimeout(() => setDragging(null), GROUP_SETTLE_MS);
   };
 
-  return { value, pct: `${value}%`, active, onPointerDownH: horizontalDrag(write, () => setActive(true), end) };
+  return {
+    value,
+    pct: `${value}%`,
+    active,
+    onPointerDownH: horizontalDrag(write, () => setActive(true), end),
+    onPointerDownBy: dragBy(value / 100, write, () => setActive(true), end),
+  };
 }
 
 /** What the rooms of a group are called at their one level: "both", "all three", "all 5". */

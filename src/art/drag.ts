@@ -56,3 +56,34 @@ export function horizontalDrag(
     document.addEventListener('pointercancel', up);
   };
 }
+
+/**
+ * The same drag, but it moves the level from where it stands instead of putting it under the finger:
+ * for a thumb on a phone, that lands anywhere on the surface and must not make the room loud by it.
+ */
+export function dragBy(
+  from: number,
+  apply: (fraction: number) => void,
+  onStart: () => void,
+  onEnd: () => void,
+): (event: React.PointerEvent) => void {
+  return (event) => {
+    const { width } = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (width <= 0) {
+      return;
+    }
+    let x = event.clientX;
+    let at = from;
+    horizontalDrag(() => undefined, onStart, () => {
+      document.removeEventListener('pointermove', move);
+      onEnd();
+    })(event);
+    // Added up as it goes, so that past an end the way back counts at once.
+    const move = (moved: PointerEvent): void => {
+      at = clamp(at + (moved.clientX - x) / width);
+      x = moved.clientX;
+      apply(at);
+    };
+    document.addEventListener('pointermove', move);
+  };
+}

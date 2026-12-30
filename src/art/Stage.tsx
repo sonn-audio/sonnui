@@ -21,7 +21,7 @@ import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import type { ApiDisc } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { tick } from '@/art/pull';
-import { togetherWord, useGroupVolume, useVolumeControl } from '@/art/volume';
+import { togetherWord, useGroupVolume, useVolumeControl, type VolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
 import type { RoomDrag } from '@/art/useRoomDrag';
@@ -379,32 +379,27 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
  * same either way.
  */
 /**
- * The phone's fader: speaker, a short rail, the number. The number is always there rather than in a
- * bubble while dragging, because on a phone the thumb covers the rail and the number is the readout.
- */
-/*
+ * The phone's level, as a surface to push along and not a second line under the timeline.
+ *
+ * It moves from where it stands, wherever the thumb lands, and while it is held the sleeve is its
+ * readout (`cx-np-level`): the one place on the screen the hand is not in front of.
+ *
  * In a group it is the level of all its rooms, as pause and next are theirs together, and says so;
  * each by itself is in the rooms' sheet. That word, or alone the speaker with a plus, is the way there:
  * where a hand looks for which speaker this plays on, and for one more.
  */
-function PhoneVolume({ cur, onOpenRooms }: { cur: Cur; onOpenRooms: () => void }) {
+function PhoneVolume({ control, together, onOpenRooms }: { control: VolumeControl; together: string | null; onOpenRooms: () => void }) {
   const t = useT();
-  const own = useVolumeControl(cur.zone);
-  const group = cur.grouped ? (cur.zone?.group ?? null) : null;
-  const all = useGroupVolume(group);
-  const control = group ? all : own;
   return (
     <span className="cx-np-vol">
       <button type="button" className="cx-np-vol-rooms mono" onClick={onOpenRooms} aria-label={t('stage.whoPlaysAlong')}>
-        {group ? togetherWord(group.members.length) : <AddRoomGlyph size={22} />}
+        {together ?? <AddRoomGlyph size={22} />}
       </button>
-      <span className="cx-vol-slider" onPointerDown={control.onPointerDownH}>
-        <span className="cx-vol-rail">
-          <span className="cx-vol-fill" style={{ width: control.pct }} />
-          <span className="cx-vol-knob" style={{ left: control.pct }} />
-        </span>
+      <span className="cx-vol-slider" data-held={control.active || undefined} onPointerDown={control.onPointerDownBy}>
+        <span className="cx-vol-fill" style={{ width: control.pct }} />
+        <SpeakerGlyph size={18} />
+        <span className="cx-np-vol-num mono">{control.value}</span>
       </span>
-      <span className="cx-np-vol-num mono">{control.value}</span>
     </span>
   );
 }
@@ -1301,6 +1296,18 @@ export function MobileStage({
   const flanked = cur.hasTrack && cur.isLive && !cur.can.shuffle && !cur.can.repeat;
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
 
+  const ownLevel = useVolumeControl(cur.zone);
+  const group = cur.grouped ? (cur.zone?.group ?? null) : null;
+  const groupLevel = useGroupVolume(group);
+  const level = group ? groupLevel : ownLevel;
+  const together = group ? togetherWord(group.members.length) : null;
+  const readout = (
+    <span className="cx-np-level" data-held={level.active || undefined} aria-hidden="true">
+      <span className="disp">{level.value}</span>
+      <span className="mono">{together ?? cur.rooms[0]}</span>
+    </span>
+  );
+
   return (
     <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-flanked={flanked || undefined} data-changer={changer ? '' : undefined}>
       {/* The head: the way back down, which room this is, and what follows. */}
@@ -1364,10 +1371,12 @@ export function MobileStage({
               render={(slot) => <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover }} />}
             />
             <Motion src={cur.motion} />
+            {readout}
           </div>
         ) : (
           <div className="cx-np-cover cx-np-cover-empty">
             <Mark className="cx-cover-empty-mark" />
+            {readout}
           </div>
         )}
         {/* The sleeve and the machine it is in are one piece, as wide as each other. */}
@@ -1436,17 +1445,15 @@ export function MobileStage({
               />
             )}
           </span>
-          {flanked && <Favourite cur={cur} />}
+          {cur.hasTrack && <Favourite cur={cur} />}
+          {/* What is on the line and that it is live: at the end of the names, where the line is free. */}
+          {cur.hasTrack && !flanked && (
+            <span className="cx-np-side">
+              {cur.isLive && <Live />}
+              {!cur.outside && <WireLegend cur={cur} onSignal={onSignal} />}
+            </span>
+          )}
         </div>
-
-        {/* What is on the line, that it is live, and the heart: one quiet row between the label and the clock. */}
-        {cur.hasTrack && !flanked && (
-          <div className="cx-np-line">
-            {!cur.outside && <Wire cur={cur} onSignal={onSignal} />}
-            {cur.isLive && <Live />}
-            <Favourite cur={cur} />
-          </div>
-        )}
 
         {cur.error && <p className="cx-error">{cur.error}</p>}
 
@@ -1475,7 +1482,7 @@ export function MobileStage({
 
         <Transport cur={cur} size="phone" flanks={flanked ? { left: !cur.outside && <WireLegend cur={cur} onSignal={onSignal} />, right: <Live /> } : undefined} />
 
-        <PhoneVolume cur={cur} onOpenRooms={onOpenRooms} />
+        <PhoneVolume control={level} together={together} onOpenRooms={onOpenRooms} />
       </div>
     </div>
   );
