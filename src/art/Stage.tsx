@@ -14,7 +14,7 @@
  * Neither shows a codec, a bitrate or a signal path. That is not an omission; it is the difference
  * between the two faces, and anything technical that ends up here belongs in the other one.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
@@ -204,13 +204,7 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
     </div>
   );
 
-  /*
-   * `bare` splits the bar from its clock.
-   *
-   * On a desk the two belong together — a bar with the times under it is one object. On a phone the bar
-   * rides the bottom edge of the artwork and the times sit below it in the player, with the canvas's edge
-   * between them, so they cannot be one element.
-   */
+  /* `bare` splits the bar from its clock, for the bar at the foot; the phone has its own (`useScrub`). */
   if (bare) {
     return bar;
   }
@@ -221,6 +215,59 @@ export function Timeline({ cur, bare = false }: { cur: Cur; bare?: boolean }) {
       <Times cur={cur} />
     </div>
   );
+}
+
+/** How long the place that was let go of is shown, until the server reports from there. */
+const SEEK_SETTLE_MS = 1500;
+
+/**
+ * The phone's place in the track: it goes along with the finger, and the room is asked once, on
+ * letting go. Where the finger is, is said on the sleeve, as the level is.
+ */
+function useScrub(cur: Cur): { held: boolean; pct: string; elapsedSec: number; onPointerDown: (event: React.PointerEvent) => void } {
+  const api = useApi();
+  const [at, setAt] = useState<{ track: string; fraction: number } | null>(null);
+  const [held, setHeld] = useState(false);
+  const settle = useRef<ReturnType<typeof setTimeout>>();
+  const track = `${cur.title}|${cur.durationSec}`;
+  const now = useRef(track);
+  now.current = track;
+
+  useEffect(() => () => clearTimeout(settle.current), []);
+
+  const onPointerDown = (event: React.PointerEvent): void => {
+    const music = cur.music;
+    if (!music || cur.durationSec <= 0) {
+      return;
+    }
+    let to = 0;
+    horizontalDrag(
+      (fraction) => {
+        to = fraction;
+        setAt({ track, fraction });
+      },
+      () => {
+        clearTimeout(settle.current);
+        setHeld(true);
+      },
+      () => {
+        setHeld(false);
+        settle.current = setTimeout(() => setAt(null), SEEK_SETTLE_MS);
+        // The track may have ended under the finger; the place was meant in that one.
+        if (now.current === track) {
+          void api.seek(music.id, Math.round(to * cur.durationSec));
+        }
+      },
+    )(event);
+  };
+
+  const mine = at?.track === track ? at.fraction : null;
+  return {
+    held,
+    pct: mine === null ? cur.pct : `${mine * 100}%`,
+    elapsedSec: mine === null ? cur.elapsedSec : mine * cur.durationSec,
+    onPointerDown,
+  };
 }
 
 /** Elapsed and remaining, tabular so nothing twitches while it counts. */
@@ -1262,10 +1309,28 @@ export function MobileStage({
   const groupLevel = useGroupVolume(group);
   const level = group ? groupLevel : ownLevel;
   const together = group ? togetherWord(group.members.length) : null;
+  /* What the hand is on, large on the sleeve: the level or the place in the track. The last one stays
+     while it fades. */
+  const scrub = useScrub(cur);
+  const reading = useRef<'level' | 'time'>('level');
+  if (scrub.held) {
+    reading.current = 'time';
+  } else if (level.active) {
+    reading.current = 'level';
+  }
+  const time = formatTime(scrub.elapsedSec);
   const readout = (
-    <span className="cx-np-level" data-held={level.active || undefined} aria-hidden="true">
-      <span className="disp">{level.value}</span>
-      <span className="mono">{together ?? cur.rooms[0]}</span>
+    <span className="cx-np-level" data-held={level.active || scrub.held || undefined} aria-hidden="true">
+      {reading.current === 'time' ? (
+        <span className="disp" data-time={time.length > 5 ? 'long' : ''}>
+          {time}
+        </span>
+      ) : (
+        <>
+          <span className="disp">{level.value}</span>
+          <span className="mono">{together ?? cur.rooms[0]}</span>
+        </>
+      )}
     </span>
   );
 
@@ -1434,9 +1499,14 @@ export function MobileStage({
          */}
         {cur.showBar && (
           <div className="cx-np-prog mono">
-            <span>{cur.elapsed}</span>
-            <Timeline cur={cur} bare />
-            <span>{cur.remain}</span>
+            <span data-held={scrub.held || undefined}>{time}</span>
+            <div className="cx-bar" data-scrub={scrub.held || undefined} onPointerDown={scrub.onPointerDown}>
+              {/* Keyed on the record, as the desk's: a new one starts at nought. */}
+              <span className="cx-bar-rail" key={`${cur.title}|${cur.durationSec}`}>
+                <span className="cx-bar-fill" style={{ width: scrub.pct }} />
+              </span>
+            </div>
+            <span>{`-${formatTime(Math.max(0, cur.durationSec - scrub.elapsedSec))}`}</span>
           </div>
         )}
 

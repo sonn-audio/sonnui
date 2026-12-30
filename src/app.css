@@ -6461,11 +6461,18 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   background: rgb(255 255 255 / 14%);
 }
 
-.cx-np-prog .cx-bar-knob {
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  box-shadow: none;
+/* Under the finger it grows, and where it is, is on the sleeve. */
+.cx-np-prog .cx-bar[data-scrub] .cx-bar-rail {
+  height: 8px;
+}
+
+.cx-np-prog > span:first-child {
+  transition: opacity 0.45s var(--cx-ease) 0.8s;
+}
+
+.cx-np-prog > span[data-held] {
+  opacity: 0;
+  transition: opacity 0.16s;
 }
 
 .cx-np-live {
@@ -6681,6 +6688,14 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   line-height: 0.9;
   color: var(--t1);
   font-variant-numeric: tabular-nums;
+}
+
+.cx-np-level > .disp[data-time] {
+  font-size: 30cqmin;
+}
+
+.cx-np-level > .disp[data-time='long'] {
+  font-size: 21cqmin;
 }
 
 .cx-np-level > .mono {
@@ -11007,14 +11022,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     margin-top: 0;
   }
 
-  .cx-np-prog .cx-bar-rail {
-    height: 3px;
-  }
-
-  .cx-np-prog .cx-bar-knob {
-    width: 13px;
-    height: 13px;
-    margin-left: -6.5px;
+  .cx-np-prog .cx-bar:not([data-scrub]) .cx-bar-rail {
+    height: 4px;
   }
 
   /* A record's page: the sleeve gives way, so its songs begin on the screen it opens on. */
