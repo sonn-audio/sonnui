@@ -10442,17 +10442,11 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
  * ========================================================================================== */
 
 .cx-wired {
-  display: flex;
-  flex-direction: column;
-  gap: 56px;
-  margin-top: 26px;
-}
-
-.cx-wired-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: 24px 48px;
+  gap: 56px 48px;
+  align-items: start;
+  margin-top: 26px;
 }
 
 .cx-wired-go {
@@ -10576,108 +10570,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--cx-bg);
 }
 
-.cx-root .cx-wired .cx-chg[data-lying] {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 0;
-  animation: none;
-}
-
-.cx-wired-machine {
-  max-width: 460px;
-}
-
-.cx-wired-machine[inert] {
-  opacity: 0.6;
-}
-
-.cx-root .cx-wired-in {
-  margin: 30px 0 14px;
-}
-
-/* The places of the changer beside each other; more records than fit run on past the edge. */
-.cx-wired-row {
-  display: grid;
-  grid-auto-columns: minmax(132px, 172px);
-  grid-auto-flow: column;
-  gap: 22px;
-  margin: 0;
-  padding: 1px 1px 4px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  list-style: none;
-  scrollbar-width: none;
-}
-
-.cx-wired-row::-webkit-scrollbar {
-  display: none;
-}
-
-.cx-wired-row > li > * {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  text-align: left;
-}
-
-.cx-wired-sleeve {
-  width: 100%;
-  aspect-ratio: 1;
-  margin-bottom: 11px;
-  border-radius: 2px;
-  background: var(--cx-sleeve) center / cover;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
-  transition: box-shadow 0.2s;
-}
-
-.cx-wired-sleeve[data-none] {
-  opacity: 0.45;
-}
-
-.cx-wired-row button:hover .cx-wired-sleeve,
-.cx-wired-row [data-here] .cx-wired-sleeve {
-  box-shadow: 0 0 0 1px var(--t2);
-}
-
-.cx-wired-album {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  min-width: 0;
-  font-size: var(--f-13);
-  color: var(--t3);
-}
-
-.cx-wired-album > i {
-  flex: none;
-  min-width: 10px;
-  font-size: var(--f-11);
-  font-style: normal;
-  color: var(--t5);
-}
-
-.cx-wired-album > span,
-.cx-wired-artist {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cx-wired-row [data-here] .cx-wired-album {
-  color: var(--t1);
-}
-
-.cx-wired-artist {
-  margin-top: 3px;
-  font-size: var(--f-12);
-  color: var(--t5);
-}
-
-.cx-wired-album:has(> i) + .cx-wired-artist {
-  padding-left: 19px;
-}
-
 .cx-wired-got {
   max-width: 560px;
   margin: 10px 0 0;
@@ -10686,8 +10578,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 @media (min-width: 1180px) {
-  .cx-wired-head[data-machine] {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+  .cx-wired {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cx-wired-one[data-wide] {
+    grid-column: 1 / -1;
   }
 }
 
@@ -10724,19 +10620,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-wired-put {
     gap: 12px;
     margin-top: 12px;
-  }
-
-  .cx-wired-row {
-    grid-auto-columns: 132px;
-    gap: 14px;
-    margin-inline: calc(var(--browse-pad) * -1);
-    padding-inline: var(--browse-pad);
-    scroll-padding: 0 var(--browse-pad);
-    scroll-snap-type: x proximity;
-  }
-
-  .cx-wired-row > li {
-    scroll-snap-align: start;
   }
 }
 

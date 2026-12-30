@@ -85,8 +85,6 @@
     },
     "nowIn": "playing in {rooms}",
     "open": "open",
-    "inside": "in the changer",
-    "before": { "one": "played on it before", "other": "played on it before · {count}" },
     "controllable": "pause and skip work",
     "uncontrollable": "plays whenever it is on",
     "playIn": "play in {room}",

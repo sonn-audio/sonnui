@@ -2,9 +2,10 @@
  * What is wired in: each player as the thing it is.
  *
  * An input was a line in a list, a name and what it can do. But what one looks for there is not a
- * socket: it is the record on the turntable and the discs in the changer. So each has a piece of the
+ * socket: it is the record on the turntable and the disc in the player. So each has a piece of the
  * page: what lies on it large, as a record is shown anywhere else, its name, the room it plays in and
- * the way to put it on; and under it the sleeves of what is in it, or was on it before.
+ * the way to put it on. What else is in a changer, or was on the turntable before, is for the player
+ * and the room's sheet.
  *
  * Under them what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
  * those: it is read off the rooms, so it says what the house receives now and not what it could.
@@ -12,7 +13,6 @@
 import { useEffect, useState } from 'react';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
-import { Changer } from '@/art/Changer';
 import { Bars, ForwardGlyph, PlayGlyph } from '@/art/glyphs';
 import { RecordEdge } from '@/art/Records';
 import { useT } from '@/i18n';
@@ -64,7 +64,7 @@ export function Inputs({
         <Player key={input.id} input={input} zone={zone} rooms={zones.filter(({ source }) => source?.kind === 'linein' && source.id === input.id)} onDone={onDone} />
       ))}
       {receiving.length > 0 && (
-        <section className="cx-wired-one">
+        <section className="cx-wired-one" data-wide>
           <h2 className="cx-wired-lbl mono">{t('browse.sources.arriving')}</h2>
           <ul className="cx-wired-got">
             {receiving.map((room) => (
@@ -99,9 +99,6 @@ function useInside(id: string, on: ApiZoneState | undefined): ApiInputDetail | n
   return inside;
 }
 
-/** One place in the row under a player: a disc of the changer, or a record that was on it. */
-type Lying = { key: string; place?: number; album: string; artist: string; cover: string | undefined; here: boolean };
-
 function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZoneState | null; rooms: ApiZoneState[]; onDone: () => void }) {
   const api = useApi();
   const t = useT();
@@ -112,30 +109,12 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
   const changer = on?.source?.changer ?? inside?.changer ?? undefined;
   const turntable = input.icon === 'turntable';
 
-  const lying: Lying[] = changer
-    ? Array.from({ length: changer.discs }, (_, index) => {
-        const disc = inside?.discs.find((one) => one.disc === index + 1);
-        return {
-          key: String(index + 1),
-          place: index + 1,
-          album: disc ? bareAlbum(disc.album) : '',
-          artist: disc?.artist ?? '',
-          cover: itemCoverCss(disc?.coverUrl ?? undefined),
-          here: index + 1 === changer.disc,
-        };
-      })
-    : (inside?.records ?? []).map((record) => ({
-        key: record.id,
-        album: bareAlbum(record.album),
-        artist: record.artist,
-        cover: itemCoverCss(record.coverUrl ?? undefined),
-        here: playing && record.id === on?.source?.record?.id,
-      }));
+  const records = inside?.records ?? [];
   /* What lies on it: what the room shows, else the disc the machine is on or the last record that was. */
-  const last = lying.find((one) => one.here) ?? (changer ? undefined : lying[0]);
-  /* The places of a changer are all there; of the records the one shown above is not said twice. */
-  const row = changer ? lying : lying.filter((one) => one !== last);
-  const cover = (playing && on.track?.coverUrl ? zoneSleeveCss(api, on, 640) : undefined) ?? last?.cover;
+  const last = changer
+    ? inside?.discs.find((one) => one.disc === changer.disc)
+    : (records.find((one) => playing && one.id === on?.source?.record?.id) ?? records[0]);
+  const cover = (playing && on.track?.coverUrl ? zoneSleeveCss(api, on, 640) : undefined) ?? itemCoverCss(last?.coverUrl ?? undefined);
   const song = playing && on.track?.title && on.track.title !== input.name ? on.track : null;
 
   /* In this room already: there is nothing to put on, only to look at. */
@@ -146,81 +125,40 @@ function Player({ input, zone, rooms, onDone }: { input: ApiInput; zone: ApiZone
     }
     onDone();
   };
-  /* The machine is sent through the room that listens to it, so there has to be one. */
-  const toDisc = (disc: number): Promise<void> => (on ? api.playDisc(on.id, disc) : Promise.resolve());
   const kind = changer ? 'changer' : (KINDS.find((one) => one === input.icon) ?? 'line-in');
 
   return (
     <section className="cx-wired-one" data-on={playing || undefined}>
-      <div className="cx-wired-head" data-machine={changer ? '' : undefined}>
-        <button type="button" className="cx-wired-go" onClick={put} disabled={!zone}>
-          <span className="cx-wired-art" data-turntable={(turntable && Boolean(cover)) || undefined}>
-            {turntable && cover && <RecordEdge />}
-            <span className="cx-wired-cov" data-none={!cover || undefined} style={{ backgroundImage: cover }}>
-              {!cover && <InputGlyph icon={input.icon} size={96} />}
-            </span>
+      <button type="button" className="cx-wired-go" onClick={put} disabled={!zone}>
+        <span className="cx-wired-art" data-turntable={(turntable && Boolean(cover)) || undefined}>
+          {turntable && cover && <RecordEdge />}
+          <span className="cx-wired-cov" data-none={!cover || undefined} style={{ backgroundImage: cover }}>
+            {!cover && <InputGlyph icon={input.icon} size={96} />}
           </span>
-          <span className="cx-wired-words">
-            <span className="cx-wired-lbl mono">
-              {playing && <Bars />}
-              {[t(`browse.sources.kinds.${kind}`), playing ? t('browse.sources.nowIn', { rooms: rooms.map((room) => room.name).join(' + ') }) : ''].filter(Boolean).join(' · ')}
-            </span>
-            <span className="disp cx-wired-name">{input.name}</span>
-            <span className="cx-wired-song">
-              {song
-                ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ')
-                : last?.album
-                  ? [last.album, last.artist].filter(Boolean).join(' — ')
-                  : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')}
-            </span>
-            {zone && (
-              <span className="cx-wired-put mono">
-                <i className="cx-wired-ring" aria-hidden="true">
-                  {here ? <ForwardGlyph size={15} /> : <PlayGlyph size={15} />}
-                </i>
-                {here ? t('browse.sources.open') : t('browse.sources.playIn', { room: zone.name })}
-              </span>
-            )}
+        </span>
+        <span className="cx-wired-words">
+          <span className="cx-wired-lbl mono">
+            {playing && <Bars />}
+            {[t(`browse.sources.kinds.${kind}`), playing ? t('browse.sources.nowIn', { rooms: rooms.map((room) => room.name).join(' + ') }) : ''].filter(Boolean).join(' · ')}
           </span>
-        </button>
-        {changer && (
-          <div className="cx-wired-machine" {...(playing ? null : { inert: '' })}>
-            <Changer lying changer={changer} discs={inside?.discs ?? []} playing={playing} onDisc={toDisc} />
-          </div>
-        )}
-      </div>
-
-      {row.length > 0 && (
-        <>
-          <h3 className="cx-wired-lbl cx-wired-in mono">{changer ? t('browse.sources.inside') : t('browse.sources.before', { count: row.length })}</h3>
-          <ol className="cx-wired-row">
-            {row.map((one) => {
-              const known = one.album !== '';
-              const inner = (
-                <>
-                  <span className="cx-wired-sleeve" data-none={!known || undefined} style={{ backgroundImage: one.cover }} />
-                  <span className="cx-wired-album">
-                    {one.place !== undefined && <i className="mono">{one.here && playing ? <Bars /> : one.place}</i>}
-                    <span>{known ? one.album : t('stage.changer.unheard')}</span>
-                  </span>
-                  {one.artist && <span className="cx-wired-artist">{one.artist}</span>}
-                </>
-              );
-              return (
-                <li key={one.key} data-here={(one.here && playing) || undefined}>
-                  {one.place !== undefined && playing && !one.here ? (
-                    <button type="button" title={t('stage.changer.play', { disc: one.place })} onClick={() => void toDisc(one.place!).catch(() => undefined)}>
-                      {inner}
-                    </button>
-                  ) : (
-                    <span>{inner}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </>
-      )}
+          <span className="disp cx-wired-name">{input.name}</span>
+          <span className="cx-wired-song">
+            {song
+              ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ')
+              : last?.album
+                ? [bareAlbum(last.album), last.artist].filter(Boolean).join(' — ')
+                : t(input.controllable ? 'browse.sources.controllable' : 'browse.sources.uncontrollable')}
+          </span>
+          {zone && (
+            <span className="cx-wired-put mono">
+              <i className="cx-wired-ring" aria-hidden="true">
+                {here ? <ForwardGlyph size={15} /> : <PlayGlyph size={15} />}
+              </i>
+              {here ? t('browse.sources.open') : t('browse.sources.playIn', { room: zone.name })}
+            </span>
+          )}
+        </span>
+      </button>
     </section>
   );
 }
