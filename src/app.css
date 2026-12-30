@@ -2432,9 +2432,52 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t6);
 }
 
+/* Lying down, on a phone: as wide as the page, the discs a finger wide. */
+.cx-root .cx-chg[data-lying] {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--long) / 246;
+  margin: 22px 0 0;
+}
+
+.cx-root .cx-chg[data-lying] .cx-chg-disc {
+  top: calc(23% / 246 * 100);
+  width: calc(98% / var(--long) * 100);
+}
+
+.cx-chg[data-lying] .cx-chg-say {
+  display: none;
+}
+
+.cx-chg[data-lying] + .cx-np-meta {
+  padding-top: 20px;
+}
+
+/* On its way the album is not known yet; its line keeps its place, or the machine would move with it. */
+.cx-chg[data-lying] + .cx-np-meta .cx-np-titles {
+  min-height: 146px;
+}
+
+/* Too low for both: the sleeve stays, and the room's sheet has the discs. */
+@media (max-height: 700px) {
+  .cx-root .cx-chg[data-lying] {
+    display: none;
+  }
+}
+
+/* In the room's sheet it is the sheet that scrolls. */
+.cx-qlist .cx-disc-songs {
+  height: auto;
+  overflow: visible;
+}
+
+.cx-qtabs:has(> .cx-qtab:nth-of-type(4)) {
+  gap: 18px;
+}
+
 /* There the words stand under the sleeve, and there is nothing beside them. */
 @media (max-width: 979px) {
-  .cx-chg {
+  .cx-chg:not([data-lying]) {
     display: none;
   }
 

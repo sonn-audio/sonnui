@@ -21,7 +21,8 @@ import { zoneSleeveCss } from '@/art/cover';
 import type { Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
 import { mainTitle } from '@/lib/title';
-import type { ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
+import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
+import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
 
 /**
  * One row: a mark on the left, two lines, and the actions that appear when you reach for them.
@@ -203,11 +204,17 @@ function oneRecord(items: ApiQueue['items']): boolean {
 }
 
 /** What the room's sheet can show under the record that is on. */
-export type RoomTab = 'next' | 'earlier' | 'kept';
+export type RoomTab = 'next' | 'disc' | 'changer' | 'earlier' | 'kept';
 
 /** Which of them this room has something to show for, in the order they stand. */
-export function roomTabs(cur: Cur, earlier: boolean): RoomTab[] {
+export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[] {
   const tabs: RoomTab[] = [];
+  if (discOn(cur, discs)) {
+    tabs.push('disc');
+  }
+  if (cur.hasTrack && cur.music?.source?.changer) {
+    tabs.push('changer');
+  }
   // A stream has no running order: nothing follows it, so there is nothing to choose there.
   if (!cur.isLive) {
     tabs.push('next');
@@ -220,13 +227,16 @@ export function roomTabs(cur: Cur, earlier: boolean): RoomTab[] {
 }
 
 /** The list that is up: the one asked for, or the first the room has when it has nothing for that. */
-export function roomTabShown(cur: Cur, earlier: boolean, tab: RoomTab): RoomTab {
-  const tabs = roomTabs(cur, earlier);
+export function roomTabShown(cur: Cur, earlier: boolean, tab: RoomTab, discs: ApiDisc[]): RoomTab {
+  const tabs = roomTabs(cur, earlier, discs);
   return tabs.includes(tab) ? tab : tabs[0]!;
 }
 
-/** The tab a room's sheet opens on when nobody asked for one: what follows, or what it keeps. */
+/** The tab a room's sheet opens on when nobody asked for one: what follows, what lies in its changer, or what it keeps. */
 export function roomTabFor(cur: Cur): RoomTab {
+  if (cur.hasTrack && cur.music?.source?.changer) {
+    return 'changer';
+  }
   return cur.hasTrack && !cur.isLive ? 'next' : 'kept';
 }
 
@@ -313,6 +323,7 @@ function Tabs({
 export function RoomSheet({
   zone,
   cur,
+  discs,
   queue,
   recents,
   earlierHeld = false,
@@ -323,6 +334,8 @@ export function RoomSheet({
 }: {
   zone: ApiZoneState;
   cur: Cur;
+  /** What is known to be in the changer that plays. */
+  discs: ApiDisc[];
   queue: ApiQueue;
   recents: ApiRecentItem[];
   /** What the room played earlier was just cleared and can still be taken back: its tab stays. */
@@ -361,14 +374,16 @@ export function RoomSheet({
     void api.queueMove(zone.id, id, before);
   });
 
-  const tabs = roomTabs(cur, recents.length > 0 || earlierHeld);
-  const shown = roomTabShown(cur, recents.length > 0 || earlierHeld, tab);
+  const tabs = roomTabs(cur, recents.length > 0 || earlierHeld, discs);
+  const shown = roomTabShown(cur, recents.length > 0 || earlierHeld, tab, discs);
+  const disc = discOn(cur, discs);
+  const changer = lead.source?.changer;
 
   return (
     <div className="cx-qsheet">
       {cur.hasTrack && (
         <div className="cx-qnow">
-          <span className="cx-qnow-cov" style={{ backgroundImage: zoneSleeveCss(api, cur.music, 160) }} />
+          <span className="cx-qnow-cov" style={{ backgroundImage: itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, cur.music, 160) }} />
           <span className="cx-qnow-txt">
             <span className="cx-qnow-lbl mono">{t('rail.nowPlaying')}</span>
             <span className="cx-qnow-title">{mainTitle(cur.title)}</span>
@@ -483,6 +498,9 @@ export function RoomSheet({
 
         </>
       )}
+
+      {shown === 'disc' && disc && <DiscSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} />}
+      {shown === 'changer' && changer && <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(lead.id, number)} />}
 
       {shown === 'earlier' && (
         <div className="cx-rail-sec cx-qearlier">

@@ -2348,7 +2348,7 @@ export function MiniBar({ cur, onOpen }: { cur: Cur; onOpen: () => void }) {
         <span className="cx-mini-cov">
           <Crossfade
             artKey={artKey}
-            cover={zoneSleeveCss(api, music, 120)}
+            cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music, 120)}
             ms={700}
             render={(slot) => <span className="cx-mini-cov-art" style={{ backgroundImage: slot.cover }} />}
           />

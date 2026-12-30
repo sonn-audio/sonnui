@@ -283,7 +283,7 @@ export function ArtApp() {
    * Opened without a wish it shows the one that fits the room at that moment — see `roomTabFor`.
    */
   const [roomTab, setRoomTab] = useState<RoomTab>('next');
-  const roomTabNow = roomTabShown(cur, recents.length > 0 || earlier.held, roomTab);
+  const roomTabNow = roomTabShown(cur, recents.length > 0 || earlier.held, roomTab, discs);
   const openRoom = (tab?: RoomTab): void => {
     setRoomTab(tab ?? roomTabFor(cur));
     setSheet('queue');
@@ -1214,6 +1214,7 @@ export function ArtApp() {
         <div className="cx-player-sheet" data-leaving={playerOut.leaving || undefined}>
           <MobileStage
             cur={cur}
+            discs={discs}
             artKey={artKey}
             currentMusicId={musicOf(zone, zones)?.id ?? null}
             onOpenRooms={() => setSheet('rooms')}
@@ -1354,6 +1355,7 @@ export function ArtApp() {
           <RoomSheet
             zone={zone}
             cur={cur}
+            discs={discs}
             queue={queue}
             recents={recents}
             earlierHeld={earlier.held}

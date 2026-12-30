@@ -3,7 +3,8 @@
  *
  * A machine that shows its discs is looked at for one thing: the carriage letting go of a disc,
  * sliding along the others and taking the next. So on a line-in that is such a changer it stands
- * past the words, on the playing page and at rest, and pressing a disc sends it there.
+ * past the words, on the playing page and at rest, and pressing a disc sends it there. A phone has it
+ * under the sleeve, lying down, as the machine itself may.
  *
  * It follows the machine and never plays ahead of it. The machine names the disc it goes to before
  * there is a track: then the carriage dims and goes there, and it lights again once the machine
@@ -125,10 +126,16 @@ export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or re
   );
 }
 
+/** The disc the changer is on or on its way to, once its songs are known. */
+export function discOn(cur: Cur, discs: ApiDisc[]): ApiDisc | undefined {
+  const at = cur.hasTrack ? cur.music?.source?.changer?.disc : undefined;
+  return discs.find((one) => one.disc === at && one.tracks.length > 0);
+}
+
 /** What lies in the machine, as far as it was heard: a row for every place, and pressing one plays it. */
-export function DiscsInside({ changer, discs, playing, onDisc, onPoint }: { changer: ApiChanger; discs: ApiDisc[]; playing: boolean; onDisc: (disc: number) => Promise<void>; /** The row under the hand, for the machine to light its disc. */ onPoint: (disc: number | null) => void }) {
+export function DiscsInside({ changer, discs, playing, onDisc, onPoint }: { changer: ApiChanger; discs: ApiDisc[]; playing: boolean; onDisc: (disc: number) => Promise<void>; /** The row under the hand, for the machine to light its disc. */ onPoint?: (disc: number | null) => void }) {
   const t = useT();
-  useEffect(() => () => onPoint(null), [onPoint]);
+  useEffect(() => () => onPoint?.(null), [onPoint]);
   return (
     <ol className="cx-disc-songs cx-list-turn">
       {Array.from({ length: changer.discs }, (_, index) => {
@@ -146,8 +153,8 @@ export function DiscsInside({ changer, discs, playing, onDisc, onPoint }: { chan
               disabled={here}
               title={t(here ? 'stage.changer.disc' : 'stage.changer.play', { disc: number })}
               onClick={() => void onDisc(number).catch(() => undefined)}
-              onPointerEnter={() => onPoint(number)}
-              onPointerLeave={() => onPoint(null)}
+              onPointerEnter={() => onPoint?.(number)}
+              onPointerLeave={() => onPoint?.(null)}
             >
               <span className="cx-disc-no mono">{here ? <Bars still={!playing} /> : number}</span>
               <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(disc?.coverUrl ?? undefined) }} aria-hidden="true" />
@@ -234,7 +241,7 @@ function useAsked(at: number | null, onDisc: (disc: number) => Promise<void>): [
 const FIRST = 113;
 const RIBS = [2, 10, 18, 26, 42, 50, 58, 66];
 
-export function Changer({ changer, discs, pointed, onPoint, playing, onDisc }: { changer: ApiChanger; discs: ApiDisc[]; pointed: number | null; onPoint: (disc: number | null) => void; playing: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
+export function Changer({ changer, discs, pointed = null, onPoint, playing, onDisc, lying = false }: { changer: ApiChanger; discs: ApiDisc[]; pointed?: number | null; onPoint?: (disc: number | null) => void; playing: boolean; /** On its back edge and off its stand, the first disc at the left. */ lying?: boolean; /** Asks the machine for another disc. */ onDisc: (disc: number) => Promise<void> }) {
   const t = useT();
   const { at, ms, moving } = useCarriage(changer.disc);
   const [asked, ask] = useAsked(at, onDisc);
@@ -245,20 +252,24 @@ export function Changer({ changer, discs, pointed, onPoint, playing, onDisc }: {
   const middle = frame / 2;
   const foot = frame + 317;
   const rib = (x: number): string => `M${x} 50V${middle - 1.5}M${x} ${middle + 1.5}V${panel}`;
-  const box = `-6 0 253 ${foot}`;
+  const box = lying ? `-1 -246 ${frame + 2} 246` : `-6 0 253 ${foot}`;
+  const turned = lying ? 'rotate(-90)' : undefined;
   return (
     <div
       className="cx-chg"
+      data-lying={lying || undefined}
       data-holds={holds || undefined}
       data-playing={playing || undefined}
-      style={{ '--high': foot, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
+      style={{ '--high': foot, '--long': frame + 2, '--at': (at ?? 1) - 1, '--slide': `${ms}ms` } as CSSProperties}
     >
       <svg viewBox={box} aria-hidden="true">
-        <path className="cx-chg-ribs" d={RIBS.map(rib).join('')} />
-        <path className="cx-chg-ribs" data-wide d={rib(34)} />
-        <path className="cx-chg-frame" d={`M68 0H245V${frame}H68ZM100 ${frame}V${foot - 12}M140 ${frame}V${foot - 12}`} />
-        <rect className="cx-chg-strip" x={70} y={50} width={20} height={panel - 50} />
-        <rect className="cx-chg-foot" x={-6} y={foot - 12} width={253} height={12} rx={4} />
+        <g transform={turned}>
+          <path className="cx-chg-ribs" d={RIBS.map(rib).join('')} />
+          <path className="cx-chg-ribs" data-wide d={rib(34)} />
+          <path className="cx-chg-frame" d={`M68 0H245V${frame}H68Z${lying ? '' : `M100 ${frame}V${foot - 12}M140 ${frame}V${foot - 12}`}`} />
+          <rect className="cx-chg-strip" x={70} y={50} width={20} height={panel - 50} />
+          {!lying && <rect className="cx-chg-foot" x={-6} y={foot - 12} width={253} height={12} rx={4} />}
+        </g>
       </svg>
       {Array.from({ length: changer.discs }, (_, index) => {
         const number = index + 1;
@@ -271,14 +282,14 @@ export function Changer({ changer, discs, pointed, onPoint, playing, onDisc }: {
             className="cx-chg-disc"
             key={number}
             data-asked={number === asked || (number === pointed && !here) || undefined}
-            style={{ top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
+            style={lying ? { left: `${((FIRST - 48 + 100 * index) / (frame + 2)) * 100}%` } : { top: `${((FIRST - 49 + 100 * index) / foot) * 100}%` }}
             aria-current={here || undefined}
             aria-label={label}
             /* Pausing stays the sleeve's. */
             disabled={here}
             onClick={() => ask(number)}
-            onPointerEnter={() => onPoint(number)}
-            onPointerLeave={() => onPoint(null)}
+            onPointerEnter={() => onPoint?.(number)}
+            onPointerLeave={() => onPoint?.(null)}
           >
             {/* What is thought to be in it, beside the machine while the hand is on it. */}
             <span className="cx-chg-say" data-none={!album || undefined} aria-hidden="true">
@@ -289,9 +300,11 @@ export function Changer({ changer, discs, pointed, onPoint, playing, onDisc }: {
       })}
       {at !== null && (
         <svg viewBox={box} aria-hidden="true">
+          <g transform={turned}>
           <g className="cx-chg-carriage">
             <path fillRule="evenodd" d={`M92 ${FIRST - 53}H168A53 53 0 0 1 168 ${FIRST + 53}H92ZM128 ${FIRST}A40 40 0 0 0 208 ${FIRST}A40 40 0 0 0 128 ${FIRST}Z`} />
             <path className="cx-chg-tick" d={`M92 ${FIRST}H128`} />
+          </g>
           </g>
         </svg>
       )}

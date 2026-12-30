@@ -1129,6 +1129,7 @@ function tick(): void {
 
 export function MobileStage({
   cur,
+  discs,
   artKey,
   currentMusicId,
   onOpenRooms,
@@ -1141,6 +1142,8 @@ export function MobileStage({
   onOpenOrigin,
 }: {
   cur: Cur;
+  /** What is known to be in the changer that plays. */
+  discs: ApiDisc[];
   artKey: string;
   currentMusicId: number | null;
   onOpenRooms: () => void;
@@ -1326,6 +1329,10 @@ export function MobileStage({
           </div>
         )}
       </div>
+
+      {cur.hasTrack && music?.source?.changer && (
+        <Changer lying changer={music.source.changer} discs={discs} playing={cur.isPlaying} onDisc={(disc) => api.playDisc(music.id, disc)} />
+      )}
 
       <div className="cx-np-meta">
         {/*
