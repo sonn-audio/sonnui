@@ -12162,17 +12162,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     margin-top: 12px;
   }
 
-  /* Its collection under it, pushed along with the thumb to the very edge of the glass. */
-  .cx-wired[data-bands] {
-    --sleeve: 96px;
-  }
-
   .cx-wired[data-bands] > .cx-wired-one {
     padding: 26px 0 30px;
   }
 
   .cx-wired[data-bands] > .cx-wired-one:first-child {
-    padding-top: 0;
+    padding-top: 12px;
   }
 
   .cx-wired[data-bands] .cx-wired-go {
@@ -12187,20 +12182,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     padding-left: 0;
   }
 
+  /* Only the machines: a record is not put on from here, and the discs are on the changer's own page. */
   .cx-wired-shelf {
-    margin-top: 24px;
-  }
-
-  .cx-wired-shelf .cx-record-shelf {
-    gap: 14px;
-    margin: 0 calc(-1 * var(--browse-pad));
-    padding: 1px var(--browse-pad);
-    scroll-padding-left: var(--browse-pad);
-  }
-
-  .cx-wired-shelf .cx-record-shelf .cx-record-album {
-    margin-top: 10px;
-    font-size: var(--f-13);
+    display: none;
   }
 
   .cx-radio-shelf {
