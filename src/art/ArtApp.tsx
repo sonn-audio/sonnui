@@ -1182,7 +1182,6 @@ export function ArtApp() {
             cur={cur}
             discs={discs}
             artKey={artKey}
-            dial={dial}
             currentMusicId={musicOf(zone, zones)?.id ?? null}
             onOpenRooms={() => setSheet('rooms')}
             onOpenQueue={() => openRoom()}
@@ -1341,6 +1340,7 @@ export function ArtApp() {
             queue={queue}
             recents={recents}
             earlierHeld={earlier.held}
+            dial={dial}
             tab={roomTabNow}
             onTab={setRoomTab}
             kept={<KeptList kept={kept} onPlay={(item) => void api.play(zone.id, item.source)} />}

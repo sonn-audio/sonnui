@@ -7340,42 +7340,37 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   box-shadow: 0 0 0 1px var(--t1);
 }
 
-/* On the phone one line, from the station that is on to the edge of the glass. */
-.cx-np-dial {
+/* On the phone the station stands over the song, with LIVE at the end of its line; a press opens the others. */
+.cx-np-station {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 44px;
+  margin: -12px 0 6px;
+}
+
+.cx-np-station button {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 14px calc(-1 * var(--np-gutter, 22px)) 0 -1px;
-  padding: 1px var(--np-gutter, 22px) 1px 1px;
-  overflow: auto hidden;
-  scrollbar-width: none;
-}
-
-/* Nothing of it comes off the sleeve, which keeps the width of the words. */
-.cx-np-meta:has(.cx-np-dial) {
-  padding-top: 18px;
-}
-
-.cx-np-dial .cx-onair {
-  flex: none;
-  max-width: 60%;
-  margin: 0 10px 0 0;
-}
-
-.cx-np-dial .cx-onair .cx-onair-logo {
-  width: 44px;
+  min-width: 0;
   height: 44px;
+  color: var(--t3);
 }
 
-.cx-np-dial::-webkit-scrollbar {
-  display: none;
+.cx-np-station .cx-onair {
+  margin: 0;
 }
 
-.cx-np-dial .cx-dial-key {
+.cx-np-station .cx-onair-logo {
+  width: 28px;
+  height: 28px;
+}
+
+.cx-np-station svg {
   flex: none;
-  width: 44px;
-  height: 44px;
-  font-size: var(--f-11);
+  color: var(--t5);
 }
 
 /*

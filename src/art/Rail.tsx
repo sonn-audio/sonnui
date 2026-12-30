@@ -15,9 +15,10 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { itemCoverCss } from '@/art/cover';
-import { Bars, CloseGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
+import { Bars, CloseGlyph, EmptyArtGlyph, GripGlyph, PauseGlyph, PlayGlyph, PlusGlyph, RepeatGlyph, ShuffleGlyph } from '@/art/glyphs';
 import { Timeline } from '@/art/Stage';
 import { zoneSleeveCss } from '@/art/cover';
+import { called, type Dial } from '@/art/stations';
 import { isStill, turntableOf, type Cur } from '@/art/useCur';
 import { entryTitleOf, formatTime } from '@/lib/format';
 import { SongName } from '@/art/SongName';
@@ -210,7 +211,10 @@ function oneRecord(items: ApiQueue['items']): boolean {
 }
 
 /** What the room's sheet can show under the record that is on. */
-export type RoomTab = 'next' | 'disc' | 'changer' | 'record' | 'records' | 'earlier' | 'kept';
+export type RoomTab = 'stations' | 'next' | 'disc' | 'changer' | 'record' | 'records' | 'earlier' | 'kept';
+
+/** On a station, which has the others beside it. */
+const onRadio = (cur: Cur): boolean => cur.hasTrack && cur.music?.source?.kind === 'radio';
 
 /** Which of them this room has something to show for, in the order they stand. */
 export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[] {
@@ -228,6 +232,9 @@ export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[
       tabs.push('record');
     }
     tabs.push('records');
+  }
+  if (onRadio(cur)) {
+    tabs.push('stations');
   }
   // A stream has no running order: nothing follows it, so there is nothing to choose there.
   if (!cur.isLive) {
@@ -254,6 +261,9 @@ export function roomTabFor(cur: Cur): RoomTab {
   const turntable = turntableOf(cur);
   if (turntable) {
     return turntable.id ? 'record' : 'records';
+  }
+  if (onRadio(cur)) {
+    return 'stations';
   }
   return cur.hasTrack && !cur.isLive ? 'next' : 'kept';
 }
@@ -349,6 +359,7 @@ export function RoomSheet({
   queue,
   recents,
   earlierHeld = false,
+  dial,
   kept,
   tab,
   onTab,
@@ -365,6 +376,8 @@ export function RoomSheet({
   recents: ApiRecentItem[];
   /** What the room played earlier was just cleared and can still be taken back: its tab stays. */
   earlierHeld?: boolean;
+  /** The stations beside the one that is on. */
+  dial?: Dial | undefined;
   /** The room's favourites as a list, with the editing of them: `KeptList`. */
   kept: React.ReactNode;
   /** The list that was asked for; one the room has nothing for gives way to the first it has. */
@@ -558,6 +571,8 @@ export function RoomSheet({
       {shown === 'changer' && changer && <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={(number) => api.playDisc(lead.id, number)} />}
 
       {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />}
+      {shown === 'stations' && (dial ? <DialStations dial={dial} /> : <p className="cx-qnone">{t('browse.radio.none')}</p>)}
+
       {shown === 'records' && (records.length > 0 ? <RecordRows records={records} onOpen={onOpenAlbum} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
 
       {shown === 'earlier' && (
@@ -578,5 +593,37 @@ export function RoomSheet({
       {shown === 'kept' && kept}
       </div>
     </div>
+  );
+}
+
+/** The stations as they stand on the page of the radio. The sheet stays: what is on changes over them. */
+function DialStations({ dial }: { dial: Dial }) {
+  const t = useT();
+  return (
+    <ul className="cx-stations">
+      {dial.stations.map((station) => {
+        const on = station.id === dial.on;
+        return (
+          <li key={station.id}>
+            <button
+              type="button"
+              className="cx-station"
+              data-on={on || undefined}
+              aria-pressed={on}
+              aria-label={t('browse.playItem', { name: station.name })}
+              onClick={() => !on && dial.onPlay(station)}
+            >
+              <span className="cx-station-logo" style={{ backgroundImage: itemCoverCss(station.coverUrl) }}>
+                {!station.coverUrl && <EmptyArtGlyph size={26} />}
+              </span>
+              <span className="cx-station-name">
+                {on && <Bars />}
+                <span>{called(station.name)}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

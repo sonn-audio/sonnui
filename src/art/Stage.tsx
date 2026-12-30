@@ -1183,7 +1183,6 @@ export function MobileStage({
   cur,
   discs,
   artKey,
-  dial,
   currentMusicId,
   onOpenRooms,
   onOpenQueue,
@@ -1197,8 +1196,6 @@ export function MobileStage({
   /** What is known to be in the changer that plays. */
   discs: ApiDisc[];
   artKey: string;
-  /** The stations beside the one that is on. */
-  dial: Dial | undefined;
   currentMusicId: number | null;
   onOpenRooms: () => void;
   /** Raised by swiping up on the canvas, and by the row along the bottom. */
@@ -1230,6 +1227,7 @@ export function MobileStage({
      for the record on a turntable. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
   const turntable = turntableOf(cur);
+  const onRadio = cur.hasTrack && music?.source?.kind === 'radio';
   const records = useRecords(api, turntable || changer ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   const disc = record ?? (changer && discs.find((one) => one.disc === changer.disc));
@@ -1467,6 +1465,16 @@ export function MobileStage({
       )}
 
       <div className="cx-np-meta">
+        {/* The station over the song, as on the desk, and the way to the others: they are in the room's sheet. */}
+        {onRadio && (
+          <div className="cx-np-station">
+            <button type="button" onClick={onOpenQueue} aria-label={t('stage.foot.radio')}>
+              {cur.station ? <OnStation key={cur.station.name} station={cur.station} /> : <span className="mono">{t('stage.foot.radio')}</span>}
+              <ForwardGlyph size={11} />
+            </button>
+            <Live />
+          </div>
+        )}
         {/*
          * The label, as one object that is replaced rather than four lines that blink.
          *
@@ -1513,7 +1521,6 @@ export function MobileStage({
                 {cur.via}
               </span>
             )}
-            {cur.station && !dial && <OnStation station={cur.station} />}
             {npAlbum && (
               <Origin
                 className="cx-np-album cx-in cx-in-3"
@@ -1529,24 +1536,11 @@ export function MobileStage({
               neither: it is always live, and what is on it cannot be asked for again. */}
           {cur.hasTrack && !cur.isLineIn && (
             <span className="cx-np-side">
-              {cur.isLive && <Live />}
+              {cur.isLive && !onRadio && <Live />}
               <Favourite cur={cur} />
             </span>
           )}
         </div>
-
-        {/* The station first, then the others beside it, pushed along with the thumb. */}
-        {dial && (
-          <div className="cx-np-dial">
-            {cur.station && <OnStation key={cur.station.name} station={cur.station} />}
-            {[
-              ...dial.stations.filter((station) => !cur.station && station.id === dial.on),
-              ...dial.stations.filter((station) => station.id !== dial.on),
-            ].map((station) => (
-              <StationKey key={station.id} station={station} dial={dial} />
-            ))}
-          </div>
-        )}
 
         {cur.error && <p className="cx-error">{cur.error}</p>}
 

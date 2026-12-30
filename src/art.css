@@ -5549,19 +5549,12 @@
   white-space: nowrap;
 }
 
-/* On the phone a line of its own, after the names. */
-.cx-np-titles .cx-onair {
-  order: 1;
-  grid-column: 1 / -1;
-  margin-top: 8px;
-}
-
 /* At rest the label under the picture has a fixed height to stay within. */
 .cx-root[data-idle] .cx-onair {
   margin-top: 8px;
 }
 
-:is(.cx-np-titles, .cx-root[data-idle]) .cx-onair-logo {
+.cx-root[data-idle] .cx-onair-logo {
   width: 28px;
   height: 28px;
 }
