@@ -72,18 +72,21 @@ function playedOf(t: Translate, { played }: ApiRecord): string {
   return `${t('rail.timesPlayed', { count: played.times })} · ${addedWhen(new Date(played.last).toISOString())}`;
 }
 
+/** Only what stands out is said, in words: most records are in between, and a number asks for a scale to read it on. */
+function dynamicsOf(range: number | undefined): 'evenLoudness' | 'wideDynamics' | null {
+  if (range === undefined) return null;
+  return range <= 5 ? 'evenLoudness' : range >= 12 ? 'wideDynamics' : null;
+}
+
 /** What is known of a record from playing it, small under its name. */
 function RecordFacts({ record }: { record: ApiRecord | undefined }) {
   const t = useT();
   const played = record && playedOf(t, record);
+  const dynamics = dynamicsOf(record?.loudnessRange);
   return (
     <>
       {played && <span className="cx-record-fact">{played}</span>}
-      {record?.loudnessRange !== undefined && (
-        <span className="cx-record-fact" title={t('rail.dynamicsNote')}>
-          {t('rail.dynamics', { range: record.loudnessRange })}
-        </span>
-      )}
+      {dynamics && <span className="cx-record-fact">{t(`rail.${dynamics}`)}</span>}
     </>
   );
 }
