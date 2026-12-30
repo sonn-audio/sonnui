@@ -132,7 +132,6 @@ export function Radio({
             const room = rooms[0]!;
             const item = all.get(name)?.item;
             const here = rooms.some((one) => one.id === zone?.id);
-            /* The cover of the song took the place of the logo, which then stands before the name. */
             const logo = room.source?.station?.logoUrl ?? item?.coverUrl;
             const song = room.track?.title && key(room.track.title) !== name ? room.track : null;
             return (
@@ -141,7 +140,7 @@ export function Radio({
                 playing
                 label={t('browse.radio.onIn', { rooms: rooms.map((one) => one.name).join(' + ') })}
                 name={called(item?.name ?? room.source?.name ?? '')}
-                mark={song?.coverUrl && logo && song.coverUrl !== logo ? itemCoverCss(logo) : undefined}
+                mark={itemCoverCss(logo)}
                 line={song ? [mainTitle(song.title), song.artist].filter(Boolean).join(' — ') : ''}
                 cover={(room.track?.coverUrl ? zoneSleeveCss(api, room) : undefined) ?? itemCoverCss(item?.coverUrl)}
                 glyph={<EmptyArtGlyph size={96} />}
@@ -157,6 +156,7 @@ export function Radio({
               key={item.id}
               label={t('browse.radio.wasIn', { room: late.room })}
               name={called(item.name, source)}
+              mark={itemCoverCss(item.coverUrl)}
               line={source}
               cover={itemCoverCss(item.coverUrl)}
               glyph={<EmptyArtGlyph size={96} />}

@@ -207,7 +207,7 @@ export function Piece({
   sounds?: boolean;
   label: string;
   name: string;
-  /** Its own mark, small before the name, while the cover is of something else. */
+  /** Its own mark, small before the name: a station's logo. */
   mark?: string | undefined;
   line: string;
   cover: string | undefined;
