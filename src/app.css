@@ -1558,11 +1558,40 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   animation: cx-breathe 2s ease-in-out infinite;
 }
 
-/* The bar's play button is a ring, like the instrument it sits on. */
-.cx-pbar .cx-tr-play {
-  width: 40px;
-  height: 40px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
+/* Back, play and on, in lines as on a phone (`ControlGlyph`). */
+.cx-root .cx-control {
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+}
+
+.cx-root .cx-tr-play .cx-control {
+  width: 32px;
+  height: 32px;
+}
+
+.cx-control path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (min-width: 1200px) {
+  .cx-pbar .cx-transport[data-size='bar'] {
+    gap: 24px;
+  }
+}
+
+.cx-transport .cx-tr-play {
+  width: 44px;
+  height: 44px;
+}
+
+.cx-root .cx-transport :is(.cx-tr-play, .cx-tr-skip) {
+  color: var(--t1);
 }
 
 .cx-pbar-right {
@@ -2700,13 +2729,6 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-pbar-ic:active,
 .cx-top-place:active {
   transform: scale(0.97);
-}
-
-.cx-pbar .cx-tr-play {
-  transition:
-    transform 0.22s var(--cx-ease),
-    background 0.18s,
-    color 0.18s;
 }
 
 .cx-pbar .cx-tr-play:hover {
@@ -6602,12 +6624,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-ctl path {
-  fill: none;
-  stroke: currentColor;
   stroke-width: 2px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
 
 @media (max-height: 700px) {

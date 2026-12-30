@@ -44,10 +44,8 @@ import {
   QueueGlyph,
   ForwardGlyph,
   HeartGlyph,
-  NextGlyph,
-  PauseGlyph,
   PlayGlyph,
-  PrevGlyph,
+  ControlGlyph,
   RepeatGlyph,
   ShuffleGlyph,
   SpeakerGlyph,
@@ -117,10 +115,10 @@ export function Transport({
         aria-label={t('stage.transport.previous')}
         onClick={() => music && void api.previous(music.id)}
       >
-        <PrevGlyph size={23} />
+        <ControlGlyph kind="previous" />
       </button>
       <button type="button" className="cx-tr-play" aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')} onClick={toggle}>
-        {cur.isPlaying ? <PauseGlyph size={20} /> : <PlayGlyph size={21} />}
+        <ControlGlyph kind={cur.isPlaying ? 'pause' : 'play'} />
       </button>
       <button
         type="button"
@@ -129,7 +127,7 @@ export function Transport({
         aria-label={t('stage.transport.next')}
         onClick={() => music && void api.next(music.id)}
       >
-        <NextGlyph size={23} />
+        <ControlGlyph kind="next" />
       </button>
       <button
         type="button"
@@ -210,9 +208,7 @@ function PhoneTransport({ cur }: { cur: Cur }) {
   return (
     <div className="cx-np-ctl">
       <button type="button" {...out(cur.can.skip)} aria-label={t('stage.transport.previous')} onClick={() => music && void api.previous(music.id)}>
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path d="M29 11 17 24l12 13" />
-        </svg>
+        <ControlGlyph kind="previous" />
       </button>
       <button
         type="button"
@@ -220,14 +216,10 @@ function PhoneTransport({ cur }: { cur: Cur }) {
         aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')}
         onClick={() => music && void (cur.isPlaying ? api.pause(music.id) : api.play(music.id))}
       >
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path d={cur.isPlaying ? 'M16.5 7v34M31.5 7v34' : 'M14 7.5v33L39 24z'} />
-        </svg>
+        <ControlGlyph kind={cur.isPlaying ? 'pause' : 'play'} />
       </button>
       <button type="button" {...out(cur.can.skip)} aria-label={t('stage.transport.next')} onClick={() => music && void api.next(music.id)}>
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path d="m19 11 12 13-12 13" />
-        </svg>
+        <ControlGlyph kind="next" />
       </button>
     </div>
   );
@@ -863,7 +855,7 @@ export function Stage({
                 <Motion src={cur.motion} />
                 <span className="cx-cover-hover">
                   <span className="cx-cover-glyph">
-                    {cur.isPlaying ? <PauseGlyph size={19} /> : <PlayGlyph size={20} />}
+                    <ControlGlyph kind={cur.isPlaying ? 'pause' : 'play'} />
                   </span>
                 </span>
               </button>

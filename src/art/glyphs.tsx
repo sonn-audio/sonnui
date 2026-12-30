@@ -59,21 +59,19 @@ export function PauseGlyph({ size = 22, className }: GlyphProps) {
   );
 }
 
-export function PrevGlyph({ size = 24, className }: GlyphProps) {
-  return (
-    <Svg size={size} className={className}>
-      <path d="M18 5v14l-11-7z" fill="currentColor" />
-      <rect x="5" y="5" width="2.4" height="14" rx="1.1" fill="currentColor" />
-    </Svg>
-  );
-}
+const CONTROLS = {
+  previous: 'M29 11 17 24l12 13',
+  next: 'm19 11 12 13-12 13',
+  play: 'M14 7.5v33L39 24z',
+  pause: 'M16.5 7v34M31.5 7v34',
+};
 
-export function NextGlyph({ size = 24, className }: GlyphProps) {
+/** Back, play, pause and on: in the line the mark's own roof is drawn in, one drawing on a phone and a desk. */
+export function ControlGlyph({ kind }: { kind: keyof typeof CONTROLS }) {
   return (
-    <Svg size={size} className={className}>
-      <path d="M6 5v14l11-7z" fill="currentColor" />
-      <rect x="16.6" y="5" width="2.4" height="14" rx="1.1" fill="currentColor" />
-    </Svg>
+    <svg className="cx-control" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path d={CONTROLS[kind]} />
+    </svg>
   );
 }
 
