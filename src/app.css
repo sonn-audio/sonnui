@@ -2448,15 +2448,41 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   padding-top: 20px;
 }
 
-/* On its way the album is not known yet; its line keeps its place, or the machine would move with it. */
+/* Under the machine by whom and from which disc share a line, and the sleeve has the height that leaves.
+   On its way neither is known yet; the line keeps its place, or the machine would move with it. */
+.cx-chg[data-lying] + .cx-np-meta :is(.cx-np-titles, .cx-np-ghost) {
+  display: grid;
+  grid-template-columns: fit-content(60%) minmax(0, 1fr);
+  column-gap: 12px;
+  align-content: start;
+}
+
 .cx-chg[data-lying] + .cx-np-meta .cx-np-titles {
-  min-height: 146px;
+  min-height: 82px;
+}
+
+.cx-chg[data-lying] + .cx-np-meta :is(.cx-np-titlebox, .cx-np-tags, .cx-np-ghost) {
+  grid-column: 1 / -1;
+}
+
+.cx-chg[data-lying] + .cx-np-meta .cx-np-album {
+  margin-block: -1px -5px;
+  font-size: 17px;
+}
+
+/* The machine itself stands right above; its name under it would say it twice. */
+.cx-root .cx-chg[data-lying] + .cx-np-meta .cx-outside-line {
+  display: none;
 }
 
 /* Too low for both: the sleeve stays, and the room's sheet has the discs. */
 @media (max-height: 700px) {
   .cx-root .cx-chg[data-lying] {
     display: none;
+  }
+
+  .cx-root .cx-chg[data-lying] + .cx-np-meta .cx-outside-line {
+    display: inline-flex;
   }
 }
 
@@ -6358,19 +6384,30 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-np-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   min-height: 44px;
   margin-top: 8px;
 }
 
 .cx-np-line .cx-wire {
+  min-width: 0;
   min-height: 44px;
+}
+
+/* On the narrowest phone it is the figures that give way, not the verdict, LIVE or the heart. */
+.cx-np-line .cx-wire b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cx-np-line > :is(.cx-np-live, .cx-fav),
+.cx-np-line .cx-wire > :is(i, svg) {
+  flex: none;
 }
 
 .cx-np-line .cx-fav {
   width: 44px;
   height: 44px;
-  margin-right: -13px;
+  margin: 0 -13px 0 auto;
 }
 
 /* The clock: a hairline between its two figures. */
@@ -6402,9 +6439,20 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   box-shadow: none;
 }
 
-.cx-np .cx-live {
-  min-height: 32px;
-  margin-top: 10px;
+.cx-np-live {
+  margin-left: 14px;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
+  color: var(--t4);
+}
+
+.cx-np-live:first-child {
+  margin-left: 0;
+}
+
+.cx-np-line .cx-wire + .cx-np-live {
+  padding-left: 14px;
+  border-left: 1px solid var(--hair);
 }
 
 /* Five places, and each control keeps its own: one the room cannot use is left out (`cur.can`), and

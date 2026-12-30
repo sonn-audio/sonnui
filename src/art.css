@@ -1165,28 +1165,6 @@
   }
 }
 
-.cx-live {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: clamp(18px, 5vh, 46px);
-}
-
-.cx-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--g);
-  animation: cx-breathe 1.4s ease-in-out infinite;
-}
-
-.cx-live-txt {
-  font-size: var(--f-10h5);
-  font-weight: 800;
-  letter-spacing: calc(0.26em * var(--engrave));
-  color: var(--g);
-}
-
 .cx-bar-wrap {
   max-width: 640px;
   margin-top: clamp(14px, 4.6vh, 42px);
@@ -3855,7 +3833,7 @@
  * "this room is selected", and there is no static way to say it. Everything else stops.
  */
 @media (prefers-reduced-motion: reduce) {
-  .cx-root *:not(.cx-live-dot):not(.cx-stale) {
+  .cx-root *:not(.cx-stale) {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
@@ -5245,8 +5223,7 @@
 
   /* Three groups on the page — who this is, the transport, the rest — and the room's height shared
      between them, so nothing on it is a hole. */
-  .cx-stage[data-spread] .cx-stage-meta > .cx-bar-wrap,
-  .cx-stage[data-spread] .cx-stage-meta > .cx-live {
+  .cx-stage[data-spread] .cx-stage-meta > .cx-bar-wrap {
     margin-top: auto;
   }
 
@@ -5491,7 +5468,6 @@
 
   /* The hidden rows keep no auto margin at rest, so the caption can sink to the foot. */
   .cx-root[data-idle] .cx-stage[data-spread] .cx-stage-meta > .cx-bar-wrap,
-  .cx-root[data-idle] .cx-stage[data-spread] .cx-stage-meta > .cx-live,
   .cx-root[data-idle] .cx-stage[data-spread] .cx-stage-foot {
     margin-top: 0;
   }

@@ -88,16 +88,15 @@ const PHONE_MAX = 979;
  */
 const IDLE_AFTER_MS = 60_000;
 
-function useIsPhone(): boolean {
-  const query = `(max-width: ${PHONE_MAX}px)`;
-  const [phone, setPhone] = useState(() => window.matchMedia(query).matches);
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const media = window.matchMedia(query);
-    const onChange = (event: MediaQueryListEvent): void => setPhone(event.matches);
+    const onChange = (event: MediaQueryListEvent): void => setMatches(event.matches);
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, [query]);
-  return phone;
+  return matches;
 }
 
 /**
@@ -160,7 +159,7 @@ export function ArtApp() {
    * list counts, not this tab's; another browser plays on its own and is not a room of the house.
    */
   const roomless = synced && serverZones.length === 0;
-  const phone = useIsPhone();
+  const phone = useMedia(`(max-width: ${PHONE_MAX}px)`);
   /* A new server, being set up: Home asks, and the frame keeps to the brand and the places. */
   const firstRun = useFirstRun();
 
@@ -341,9 +340,11 @@ export function ArtApp() {
    * answering "what is playing here", because here is where the person stopped touching it.
    */
   const [asked, setAsked] = useState<'record' | 'house' | null>(null);
+  /* A phone is looked at to press something, and sleeps by itself; what rests is a panel or a desk. */
+  const handheld = useMedia('(max-width: 599px), (max-width: 979px) and (max-height: 599px)');
   const timedOut = useIdle(
     IDLE_AFTER_MS,
-    !asked && !firstRun && cur.isPlaying && (view.kind === 'home' || view.kind === 'house') && sheet === null && pop === null,
+    !handheld && !asked && !firstRun && cur.isPlaying && (view.kind === 'home' || view.kind === 'house') && sheet === null && pop === null,
   );
   const idle = asked !== null || timedOut;
   const rest = asked ?? (timedOut ? 'record' : null);

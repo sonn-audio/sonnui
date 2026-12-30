@@ -244,12 +244,7 @@ function Times({ cur }: { cur: Cur }) {
 
 function Live() {
   const t = useT();
-  return (
-    <div className="cx-live">
-      <span className="cx-live-dot" />
-      <span className="cx-live-txt mono">{t('stage.live')}</span>
-    </div>
-  );
+  return <span className="cx-np-live mono">{t('stage.live')}</span>;
 }
 
 /**
@@ -1398,10 +1393,11 @@ export function MobileStage({
           </span>
         </div>
 
-        {/* What is on the line, and the heart: one quiet row between the label and the clock. */}
+        {/* What is on the line, that it is live, and the heart: one quiet row between the label and the clock. */}
         {cur.hasTrack && (
           <div className="cx-np-line">
             {!cur.outside && <Wire cur={cur} onSignal={onSignal} />}
+            {cur.isLive && <Live />}
             <Favourite cur={cur} />
           </div>
         )}
@@ -1430,7 +1426,6 @@ export function MobileStage({
             <span>{cur.remain}</span>
           </div>
         )}
-        {cur.isLive && <Live />}
 
         <Transport cur={cur} size="phone" />
 
