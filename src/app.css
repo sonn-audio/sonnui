@@ -91,7 +91,7 @@ html[data-arrived] .cx-top-mark {
 }
 
 .cx-root .cx-top-word {
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -104,7 +104,7 @@ html[data-arrived] .cx-top-mark {
 }
 
 .cx-top-place {
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 400;
   white-space: nowrap;
   color: var(--t4);
@@ -198,7 +198,7 @@ html:not([data-arrived]) .cx-top-lit {
   margin-left: auto;
   padding: 6px 2px;
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -344,7 +344,7 @@ html:not([data-arrived]) .cx-top-lit {
   margin-left: -22px;
   padding: 6px 2px;
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 400;
   white-space: nowrap;
   color: var(--t4);
@@ -411,7 +411,7 @@ html:not([data-arrived]) .cx-top-lit {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: var(--f-11);
   font-weight: 500;
   line-height: 1;
   color: var(--t2);
@@ -689,7 +689,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-sx-state {
   display: block;
   margin-top: 8px;
-  font-size: 14px;
+  font-size: var(--f-14);
   font-weight: 300;
   color: var(--t5);
 }
@@ -751,9 +751,9 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   margin: 38px 0 0;
   padding-bottom: 12px;
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
   box-shadow: inset 0 -1px 0 var(--hair);
@@ -803,7 +803,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-root .cx-sx-opt {
   padding: 8px 0;
-  font-size: 14px;
+  font-size: var(--f-14);
   font-weight: 300;
   color: var(--t5);
   background: linear-gradient(var(--t1), var(--t1)) 0 100% / 0 1px no-repeat;
@@ -878,7 +878,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-sx-n {
   display: block;
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 400;
   color: var(--t1);
   transition: color 0.18s;
@@ -887,7 +887,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-sx-d {
   display: block;
   margin-top: 3px;
-  font-size: 13px;
+  font-size: var(--f-13);
   font-weight: 300;
   line-height: 19px;
   color: var(--t5);
@@ -905,7 +905,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 /* What it is now, at the row's right: read, not pressed, so a shade back from a word that does. */
 .cx-sx-v {
-  font-size: 14px;
+  font-size: var(--f-14);
   font-weight: 300;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -941,7 +941,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   width: 22px;
   height: 22px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t6);
 }
 
@@ -989,9 +989,9 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   gap: 8px;
   padding: 10px 0;
   font-family: var(--font-label);
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t3);
@@ -1035,7 +1035,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 }
 
 .cx-root .cx-sx-add {
-  font-size: 15px;
+  font-size: var(--f-15);
   color: var(--t1);
   cursor: pointer;
 }
@@ -1057,7 +1057,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   box-shadow: inset 0 -1px 0 rgb(255 255 255 / 14%);
   color: var(--t1);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 300;
   outline: none;
   transition: box-shadow 0.18s;
@@ -1114,7 +1114,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 300;
   line-height: 20px;
   color: var(--t3);
@@ -1184,7 +1184,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   overflow-y: auto;
   padding: 10px 0 18px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   line-height: 1.6;
   color: var(--t3);
   scrollbar-width: thin;
@@ -1221,7 +1221,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-log-none {
   margin: 8px 0 12px;
   font-family: var(--font-display, inherit);
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t4);
 }
 
@@ -1231,9 +1231,9 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   bottom: 0;
   padding: 14px 0 14px 20px;
   font-family: var(--font-label);
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t1);
   background: #09090a;
@@ -1295,7 +1295,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   line-height: 17px;
   color: var(--t2);
   word-break: break-all;
@@ -1326,7 +1326,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-root .cx-sx-mono {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   color: var(--t2);
 }
 
@@ -1336,9 +1336,9 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   gap: 8px;
   padding: 8px 0;
   font-family: var(--font-label);
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
   cursor: pointer;
@@ -1360,7 +1360,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-sx-lead {
   max-width: 620px;
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: var(--f-14);
   font-weight: 300;
   line-height: 21px;
   color: var(--t3);
@@ -1368,7 +1368,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-sx-note {
   margin: 14px 0 0;
-  font-size: 13px;
+  font-size: var(--f-13);
   font-weight: 300;
   line-height: 19px;
   color: var(--t3);
@@ -1453,7 +1453,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-pbar-title {
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 500;
   color: var(--t1);
   text-overflow: ellipsis;
@@ -1462,7 +1462,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-pbar-sub {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t6);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1535,7 +1535,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-pbar-time {
   flex: none;
   width: 58px;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
@@ -1550,8 +1550,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t3);
 }
 
@@ -1583,8 +1583,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-vol-all {
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   white-space: nowrap;
   color: var(--t4);
 }
@@ -2193,7 +2193,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 14px;
+  font-size: var(--f-14);
   line-height: 18px;
   text-align: left;
   color: var(--t1);
@@ -2357,7 +2357,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 .cx-disc-no {
   flex: none;
   width: 20px;
-  font-size: 11px;
+  font-size: var(--f-11);
   color: var(--t6);
 }
 
@@ -2391,7 +2391,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 @media (max-width: 1400px) {
   .cx-root .cx-stage[data-changer] :is(.cx-eyebrow, .cx-eyebrow-src) {
     gap: 9px;
-    letter-spacing: 0.16em;
+    letter-spacing: calc(0.16em * var(--engrave));
   }
 
   .cx-root .cx-stage[data-changer] .cx-wire {
@@ -2420,7 +2420,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 }
 
 .cx-root .cx-disc-no + .cx-upnext-art + .cx-upnext-txt > .cx-upnext-title {
-  font-size: 14px;
+  font-size: var(--f-14);
   line-height: 18px;
 }
 
@@ -2696,7 +2696,7 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-empty-note {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   line-height: 1.5;
   color: var(--t5);
 }
@@ -2998,8 +2998,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-cover-last-lbl {
   margin-bottom: 4px;
-  font-size: 9.5px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: rgb(255 255 255 / 60%);
 }
@@ -3018,7 +3018,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-cover-last-artist {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: rgb(255 255 255 / 72%);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3096,7 +3096,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   gap: 4px;
   flex: none;
   height: 22px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 400;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -3223,9 +3223,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-root .cx-browse-body[data-toc] .cx-doorshelf-name {
   font-family: var(--font-label);
   font-size-adjust: 0.6;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
 }
@@ -3249,8 +3249,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-root .cx-empty-act,
 .cx-root .cx-cta button,
 .cx-root .cx-cover-last-go {
-  font-size: 10px;
-  letter-spacing: 0.16em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.16em * var(--engrave));
 }
 
 /* --- the stage: one record, and room around it ---------------------------------------- */
@@ -3424,9 +3424,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-root .cx-home-lbl {
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t5);
 }
 
@@ -3652,9 +3652,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   white-space: nowrap;
   color: var(--t5);
 }
@@ -3690,7 +3690,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   margin-top: 5px;
   margin-bottom: 14px;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   color: var(--t5);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3769,9 +3769,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-root .cx-room-kept {
   flex: none;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
 }
 
@@ -3819,9 +3819,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   height: 14px;
   min-width: 0;
   overflow: hidden;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: calc(0.18em * var(--engrave));
   line-height: 14px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -4107,7 +4107,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-upd-does > p {
   max-width: 44ch;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 300;
   line-height: 23px;
   color: var(--t4);
@@ -4143,7 +4143,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 /* How many updates are ready, at the word that leads to them: a figure in white, raised. */
 .cx-root .cx-upd-figure {
   margin-left: 5px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-style: normal;
   font-weight: 500;
   letter-spacing: 0;
@@ -4173,9 +4173,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-root .cx-room-tab {
   padding: 12px 0 14px;
   font-family: var(--font-label);
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t6);
   background: linear-gradient(var(--t1), var(--t1)) 0 100% / 0 1px no-repeat;
@@ -4227,9 +4227,9 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   gap: 8px;
   padding: 8px 0;
   font-family: var(--font-label);
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t6);
@@ -4378,8 +4378,8 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   border: 1px dashed rgb(255 255 255 / 12%);
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t7);
 }
@@ -4410,7 +4410,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 /* The page's way out, the brightest word on its line. */
 .cx-root .cx-cfg-side .cx-home-lbl {
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   line-height: 1;
 }
 
@@ -4432,23 +4432,23 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 .cx-cfg-facts dt {
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t6);
 }
 
 .cx-cfg-facts dd {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: var(--f-14);
   font-weight: 300;
   color: var(--t2);
 }
 
 .cx-cfg-facts dd[data-figure] {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
 }
 
 .cx-cfg-mode .cx-setup-list {
@@ -4512,7 +4512,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 .cx-cfg-ask .cx-cfg-lead {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--f-14);
   line-height: 22px;
 }
 
@@ -4545,7 +4545,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-cfg-none {
   grid-column: -5 / -1;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--f-13);
   font-weight: 300;
   color: var(--t5);
 }
@@ -5052,10 +5052,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-root .cx-home-why {
   max-width: 100%;
   overflow: hidden;
-  font-size: 9px;
+  font-size: var(--f-9);
   font-weight: 600;
   line-height: 14px;
-  letter-spacing: 0.18em;
+  letter-spacing: calc(0.18em * var(--engrave));
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -5118,7 +5118,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   padding: 0 16px;
   border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 18px;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t2);
   transition: border-color 0.18s;
 }
@@ -5129,7 +5129,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-home-scene em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   color: var(--t6);
 }
 
@@ -5216,7 +5216,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-server-part > i {
   display: block;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   font-style: normal;
   font-weight: 300;
   text-overflow: ellipsis;
@@ -5247,7 +5247,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* What to give an app. */
 .cx-server-address {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   color: var(--t2);
   user-select: all;
 }
@@ -5262,7 +5262,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--t5);
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--f-10);
   font-style: normal;
   font-weight: 500;
   color: var(--t2);
@@ -5291,7 +5291,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-set-say {
   max-width: 620px;
   margin: 12px 0;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 300;
   line-height: 20px;
   color: var(--t3);
@@ -5321,7 +5321,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-set-ask {
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 300;
   color: var(--t2);
 }
@@ -5329,7 +5329,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-set-facts {
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t5);
 }
 
@@ -5361,9 +5361,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-set-vols dt {
   font-family: var(--font-label);
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t5);
@@ -5502,7 +5502,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-first-pick span {
   max-width: 470px;
-  font-size: 14.5px;
+  font-size: var(--f-14h5);
   font-weight: 300;
   line-height: 22px;
   color: var(--t5);
@@ -5510,9 +5510,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-first-pick small {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t7);
   transition: color 0.25s var(--cx-ease);
@@ -5599,7 +5599,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* What follows, and what to do: under the answers, in the grey of a line that explains. */
 .cx-first-foot {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 300;
   line-height: 21px;
   color: var(--t6);
@@ -5607,7 +5607,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-first-said {
   margin: 0 0 12px;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 300;
   color: var(--t2);
 }
@@ -5725,7 +5725,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   align-items: center;
   gap: 10px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 300;
   color: var(--t5);
 }
@@ -5818,7 +5818,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   grid-template-columns: 30px minmax(0, 1fr);
   padding: 13px 0;
   box-shadow: inset 0 1px 0 var(--hair-soft);
-  font-size: 14.5px;
+  font-size: var(--f-14h5);
   font-weight: 300;
   line-height: 21px;
   color: var(--t4);
@@ -5828,7 +5828,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   content: counter(step, decimal-leading-zero);
   padding-top: 2px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--f-11);
   color: var(--t6);
 }
 
@@ -5846,9 +5846,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   grid-row: 1;
   grid-column: 2;
   font-family: var(--font-label);
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t6);
@@ -6115,9 +6115,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   align-items: center;
   gap: 9px;
   min-height: 28px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t3);
@@ -6216,7 +6216,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-queue b {
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 400;
   color: var(--t5);
 }
@@ -6231,9 +6231,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   min-height: 44px;
   padding: 0 12px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t2);
@@ -6327,8 +6327,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-np-tags {
   margin-top: 6px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
 }
@@ -6356,7 +6356,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-np-album {
   min-height: 44px;
   margin-block: -9px;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t5);
 }
 
@@ -6393,7 +6393,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   align-items: center;
   gap: 14px;
   margin-top: 10px;
-  font-size: 10px;
+  font-size: var(--f-10);
   letter-spacing: 0.04em;
   color: var(--t5);
   font-variant-numeric: tabular-nums;
@@ -6467,7 +6467,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-np-vol-num {
   min-width: 22px;
-  font-size: 12px;
+  font-size: var(--f-12);
   text-align: right;
   color: var(--t2);
   font-variant-numeric: tabular-nums;
@@ -6499,10 +6499,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* Where a row came from, when a page mixes services: two capitals, not a colour. */
 .cx-svc {
-  font-size: 8.5px;
+  font-size: var(--f-8h5);
   font-style: normal;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: calc(0.16em * var(--engrave));
   color: var(--t6);
 }
 
@@ -6559,7 +6559,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   gap: 16px;
   min-height: 44px;
   border-bottom: 1px solid var(--hair);
-  font-size: 14px;
+  font-size: var(--f-14);
   text-align: left;
   color: var(--t3);
   transition: color 0.18s;
@@ -6636,8 +6636,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-qtab {
   flex: none;
   padding: 12px 0 14px;
-  font-size: 10px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t6);
   transition: color var(--m-press) var(--m-ease);
 }
@@ -6713,8 +6713,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   align-items: baseline;
   gap: 16px;
   min-width: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t5);
   animation: cx-kept-said var(--m-in) var(--m-ease) backwards;
 }
@@ -6738,7 +6738,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-kept-none {
   padding: 22px 0 30px;
-  font-size: 13px;
+  font-size: var(--f-13);
   line-height: 1.6;
   color: var(--t6);
 }
@@ -6750,8 +6750,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   padding-top: 10px;
   border-top: 1px solid rgb(255 255 255 / 16%);
   overflow: hidden;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.18em * var(--engrave));
   line-height: 1.6;
   text-align: left;
   text-transform: uppercase;
@@ -6790,9 +6790,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t2);
 }
@@ -6832,8 +6832,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-bnav-tab span {
-  font-size: 8.5px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-8h5);
+  letter-spacing: calc(0.22em * var(--engrave));
   text-transform: uppercase;
 }
 
@@ -6920,7 +6920,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-mini-title {
-  font-size: 14px;
+  font-size: var(--f-14);
   font-weight: 450;
   color: var(--t1);
 }
@@ -6931,7 +6931,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-mini-sub {
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t5);
 }
 
@@ -6986,8 +6986,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-welcome-date {
-  font-size: 10px;
-  letter-spacing: 0.26em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.26em * var(--engrave));
   text-transform: uppercase;
   color: var(--t6);
 }
@@ -7064,9 +7064,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t4);
 }
@@ -7081,7 +7081,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-hroom-track {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--f-15);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--t2);
@@ -7089,7 +7089,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 /* Where it comes from, when that is not a source of the house's own; three lines stand within the sleeve's height. */
 .cx-hroom[data-quiet] .cx-hroom-track {
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t6);
 }
 
@@ -7123,8 +7123,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   padding: 0 16px;
   border: 1px solid var(--hair);
   border-radius: 22px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t3);
@@ -7174,7 +7174,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-pick-title {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--f-13);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--t3);
@@ -7232,8 +7232,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   gap: 8px;
   flex: none;
   min-height: 28px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   white-space: nowrap;
   color: var(--t4);
   transition: color 0.18s;
@@ -7295,7 +7295,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-rk-sub {
   margin-top: 3px;
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   color: var(--t5);
 }
 
@@ -7328,8 +7328,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-rk-all-lbl {
-  font-size: 9.5px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t4);
 }
 
@@ -7350,7 +7350,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-rk-room-txt {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--f-15);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -7447,7 +7447,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: none;
   overflow: hidden;
   margin-top: 3px;
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--t3);
@@ -7475,8 +7475,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-rk-act {
   justify-self: end;
   min-height: 32px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   white-space: nowrap;
   color: var(--t4);
   transition:
@@ -7550,7 +7550,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-rk-val {
   justify-self: end;
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t2);
   font-variant-numeric: tabular-nums;
 }
@@ -7714,7 +7714,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-you-role {
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t5);
 }
 
@@ -7725,7 +7725,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   width: 100%;
   padding: 14px 0 13px;
   box-shadow: inset 0 1px 0 var(--hair-soft);
-  font-size: 14px;
+  font-size: var(--f-14);
   text-align: left;
   text-decoration: none;
   color: var(--t2);
@@ -7737,9 +7737,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-you-row i {
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-style: normal;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t6);
 }
@@ -7776,7 +7776,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-root .cx-lang-opt {
   padding: 2px 0;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t5);
   cursor: pointer;
   transition: color var(--m-press) var(--m-ease);
@@ -7804,8 +7804,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   gap: 7px;
   min-width: 44px;
   min-height: 44px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--t4);
@@ -7878,8 +7878,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-desk-scene-name {
   overflow: hidden;
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.22em * var(--engrave));
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -7888,7 +7888,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-desk-scene-sub {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--f-12);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--t5);
@@ -7912,9 +7912,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-sig-lbl {
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
 }
@@ -7984,7 +7984,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-sig-head .signal-verdict-note {
   grid-column: 2;
   margin: 0 0 6px;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   line-height: 1.6;
   color: var(--t4);
 }
@@ -8039,9 +8039,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-sig-fig span {
   grid-column: 1 / -1;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
 }
@@ -8056,7 +8056,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-sig-fig i {
-  font-size: 11px;
+  font-size: var(--f-11);
   font-style: normal;
   color: var(--t5);
 }
@@ -8139,15 +8139,15 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-sig-step-name {
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
 }
 
 .cx-sig-step-value {
-  font-size: 14px;
+  font-size: var(--f-14);
   line-height: 1.35;
   color: var(--t2);
   animation: cx-sig-land 0.6s var(--cx-ease);
@@ -8162,7 +8162,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   font-weight: 400;
   letter-spacing: 0.02em;
   text-transform: none;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   line-height: 1.5;
   color: var(--t5);
 }
@@ -8203,15 +8203,15 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
 }
 
 .cx-sig-tile-label i {
-  font-size: 10px;
+  font-size: var(--f-10);
   font-style: normal;
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -8229,9 +8229,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 /* The clock names itself; its name is set like every other tile's. */
 .cx-sig-tile .signal-timing-head {
   margin-bottom: 14px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t5);
 }
 
@@ -8294,7 +8294,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-sig-headline i {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--f-12);
   font-style: normal;
   letter-spacing: 0;
   color: var(--t5);
@@ -8323,8 +8323,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-sig-stat span {
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t6);
 }
@@ -8346,7 +8346,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-sig-unit {
   margin-left: 5px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--f-10);
   font-style: normal;
   color: var(--t6);
 }
@@ -8363,13 +8363,13 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   gap: 12px;
   min-height: 30px;
   border-top: 1px solid var(--hair);
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   color: var(--t4);
 }
 
 .cx-sig-row > em {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--f-12);
   font-style: normal;
   color: var(--t2);
   font-variant-numeric: tabular-nums;
@@ -8395,8 +8395,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   align-self: flex-start;
   gap: 8px;
   min-height: 44px;
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.22em * var(--engrave));
   text-transform: uppercase;
   color: var(--t4);
 }
@@ -8431,13 +8431,13 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-sig-title {
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 450;
   color: var(--t1);
 }
 
 .cx-sig-sub {
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t5);
 }
 
@@ -8592,7 +8592,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   box-shadow: none;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--f-14);
   color: var(--t1);
 }
 
@@ -8606,7 +8606,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-root .cx-search-key {
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: none;
@@ -8673,7 +8673,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   top: 3px;
   left: calc(100% + 3px);
   display: inline;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   color: var(--t5);
 }
 
@@ -8717,8 +8717,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   align-items: center;
   gap: 24px;
   min-width: 0;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
 }
 
@@ -9019,9 +9019,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-bill-kicker {
   display: flex;
   gap: 12px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t5);
 }
 
@@ -9068,8 +9068,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   padding: 0 18px;
   border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 18px;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
+  font-size: var(--f-10h5);
+  letter-spacing: calc(0.16em * var(--engrave));
   color: var(--t2);
   transition: border-color 0.18s, color 0.18s;
 }
@@ -9156,7 +9156,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 14.5px;
+  font-size: var(--f-14h5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -9247,7 +9247,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-kind[data-on] .cx-kind-fig {
     position: static;
     display: inline;
-    font-size: 11px;
+    font-size: var(--f-11);
   }
 
   .cx-kind-fig {
@@ -9314,7 +9314,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
   .cx-bill-sub {
     margin-top: 6px;
-    font-size: 15px;
+    font-size: var(--f-15);
   }
 
   .cx-bill-actions {
@@ -9572,8 +9572,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-root .cx-sec-from {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t6);
   white-space: nowrap;
@@ -9772,9 +9772,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   max-width: 44%;
   margin-left: auto;
   padding-left: 16px;
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
 }
 
@@ -9902,7 +9902,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 
   .cx-disc-lead-who {
-    font-size: 15px;
+    font-size: var(--f-15);
   }
 
   .cx-disc-row {
@@ -10004,7 +10004,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-back-txt b {
   flex: 0 1 auto;
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 500;
   color: #fff;
 }
@@ -10012,7 +10012,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-back-txt i {
   flex: 0 2 auto;
   min-height: 40px;
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   text-align: right;
   color: rgb(255 255 255 / 74%);
 }
@@ -10049,13 +10049,13 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-back-cap b {
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 500;
   color: var(--t1);
 }
 
 .cx-back-cap i {
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t4);
 }
 
@@ -10238,7 +10238,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   box-shadow: inset 0 1px 0 var(--hair);
   color: var(--t2);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   line-height: 17px;
   white-space: pre-wrap;
   word-break: break-all;
@@ -10250,7 +10250,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin: 0 0 4px;
   padding-left: 18px;
   color: var(--t3);
-  font-size: 13px;
+  font-size: var(--f-13);
   line-height: 1.55;
 }
 
@@ -10309,7 +10309,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-heard-none {
   margin: 18px 0 0;
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 300;
   color: var(--t6);
 }
@@ -10318,7 +10318,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   flex: none;
   margin-left: auto;
   padding-left: 14px;
-  font-size: 11px;
+  font-size: var(--f-11);
   letter-spacing: 0;
   text-transform: none;
   color: var(--t5);
@@ -10373,5 +10373,213 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 @media (pointer: coarse) {
   .cx-root :is(input, textarea, select):not(.cx-ask-input, .cx-first-input, .cx-first-country select, .cx-cfg-name input) {
     font-size: 16px;
+  }
+}
+
+/* ==========================================================================================
+ * On a phone.
+ *
+ * The desk's page at the desk's sizes is read from an arm's length and worked with a point. In the
+ * hand the same type is small, its greys sink away in daylight, and its labels are set so wide that
+ * they are all there is on a line. So here every small size is read a step larger, the greys a step
+ * lighter and the labels closer together. The drawing is the same; nothing else about it moves.
+ * ========================================================================================== */
+@media (max-width: 979px) {
+  .cx-root {
+    --f-8h5: 11px;
+    --f-9: 11.5px;
+    --f-9h5: 11.5px;
+    --f-10: 12px;
+    --f-10h5: 12.5px;
+    --f-11: 13px;
+    --f-11h5: 13.5px;
+    --f-12: 14px;
+    --f-12h5: 14px;
+    --f-13: 15px;
+    --f-13h5: 15px;
+    --f-14: 16px;
+    --f-14h5: 16px;
+    --f-15: 17px;
+    --engrave: 0.55;
+    --t4: #b4bbc5;
+    --t5: #a1a9b5;
+    --t6: #8a93a0;
+    --t7: #6b7280;
+    --nav-h: calc(64px + env(safe-area-inset-bottom));
+    --mini-h: 68px;
+  }
+
+  /* The foot: a thumb's place, not a caption. */
+  .cx-bnav-tab {
+    gap: 5px;
+  }
+
+  .cx-root .cx-bnav-tab svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .cx-bnav-tab span {
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+
+  .cx-mini-cov {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cx-mini-play {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cx-mini-play svg {
+    padding: 13px;
+  }
+
+  /* The player: what a thumb looks for without looking. */
+  .cx-root .cx-np .cx-transport[data-size='phone'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cx-root .cx-np .cx-transport .cx-tr-skip,
+  .cx-root .cx-np .cx-transport .cx-tr-side {
+    width: 100%;
+    height: 56px;
+  }
+
+  .cx-np .cx-tr-skip svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cx-np .cx-tr-side svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .cx-np .cx-tr-play svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .cx-np .cx-transport .cx-tr-play {
+    width: 76px;
+    height: 76px;
+  }
+
+  .cx-np-prog .cx-bar {
+    height: 44px;
+  }
+
+  .cx-np-prog[data-none] {
+    height: 44px;
+  }
+
+  .cx-np-prog {
+    margin-top: 0;
+  }
+
+  .cx-np-prog .cx-bar-rail,
+  .cx-np-vol .cx-vol-rail {
+    height: 3px;
+  }
+
+  .cx-np-prog .cx-bar-knob {
+    width: 13px;
+    height: 13px;
+    margin-left: -6.5px;
+  }
+
+  .cx-np-vol .cx-vol-knob {
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+  }
+
+  /* A record's page: the sleeve gives way, so its songs begin on the screen it opens on. */
+  .cx-detail-art {
+    width: min(64%, 30vh);
+    margin-bottom: 20px;
+  }
+
+  .cx-detail .cx-browse-actions {
+    margin-top: 14px;
+  }
+
+  .cx-root .cx-detail .cx-play-btn {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cx-root .cx-detail .cx-play-btn svg,
+  .cx-root .cx-detail .cx-shuffle-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .cx-root .cx-detail .cx-shuffle-btn {
+    justify-content: center;
+    min-width: 52px;
+    min-height: 52px;
+  }
+
+  .cx-np-top {
+    grid-template-columns: 48px 1fr 48px;
+    height: 48px;
+  }
+
+  .cx-root .cx-np .cx-np-close,
+  .cx-root .cx-np .cx-np-queue {
+    width: 48px;
+    height: 48px;
+    color: var(--t3);
+  }
+
+  .cx-np-close svg,
+  .cx-np-queue svg,
+  .cx-np-line .cx-fav svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .cx-np-vol > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* The whole alphabet between the head of the list and what plays under it. */
+  .cx-root .cx-index-ruler span {
+    padding: 0;
+    font-size: 11px;
+    line-height: min(13.5px, calc((100dvh - var(--nav-h) - var(--mini-h) - 190px) / 27));
+  }
+
+  .cx-root .cx-disc-lead .cx-first-act {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* A word at the end of a row is reached for at the row's edge, so it is as wide as a finger. */
+  .cx-root .cx-rk[data-phone] .cx-rk-act {
+    min-width: 64px;
+    text-align: right;
+  }
+}
+
+@media (max-width: 979px) and (max-height: 700px) {
+  .cx-np .cx-transport .cx-tr-play {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* The narrowest phones there are: the labels closer still, so a line of them stays on its line. */
+@media (max-width: 340px) {
+  .cx-root {
+    --engrave: 0.3;
   }
 }

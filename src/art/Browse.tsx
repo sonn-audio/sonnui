@@ -687,6 +687,7 @@ export function TrackRow({
   thumb = false,
   badge,
   note,
+  noteName,
   noteOpen = false,
   onNote,
   edition = false,
@@ -702,6 +703,8 @@ export function TrackRow({
   paused?: boolean;
   /** A word after the row — `4 versions` — that opens what it counts. */
   note?: string | undefined;
+  /** What the note says in full, where a narrow row only has room for its figure. */
+  noteName?: string | undefined;
   noteOpen?: boolean;
   onNote?: (() => void) | undefined;
   /** One of a recording's other editions, listed under the one that stands for them. */
@@ -771,7 +774,7 @@ export function TrackRow({
         </span>
       </button>
       {note && (
-        <button type="button" className="cx-tnote mono" onClick={onNote} data-open={noteOpen || undefined}>
+        <button type="button" className="cx-tnote mono" aria-label={noteName} onClick={onNote} data-open={noteOpen || undefined}>
           {note}
           <ChevronGlyph size={11} />
         </button>
@@ -1885,7 +1888,8 @@ export function Browse({
                           index={index}
                           thumb
                           badge={mixed ? group.lead.service : undefined}
-                          note={group.others.length > 0 ? t('browse.versions', { count: group.others.length + 1 }) : undefined}
+                          note={group.others.length > 0 ? (phone ? `×${group.others.length + 1}` : t('browse.versions', { count: group.others.length + 1 })) : undefined}
+                          noteName={phone && group.others.length > 0 ? t('browse.versions', { count: group.others.length + 1 }) : undefined}
                           noteOpen={editions.has(group.lead.id)}
                           onNote={() =>
                             setEditions((prev) => {
@@ -1988,6 +1992,7 @@ export function Browse({
               onOpenService={(service) => enter({ id: service.rootId, label: service.name })}
               onOpenFolder={(id, label) => enter({ id, label })}
               configuring={configuring}
+              phone={phone}
               onConfigure={session?.admin ? setConfiguring : undefined}
             />
           )}

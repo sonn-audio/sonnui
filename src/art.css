@@ -61,6 +61,24 @@
   --cx-outside: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='34%25' r='78%25'%3E%3Cstop offset='0' stop-color='%23202227'/%3E%3Cstop offset='1' stop-color='%23111215'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='600' height='600' fill='url(%23g)'/%3E%3Cg transform='translate(300 300) scale(2.5) translate(-50 -50)' fill='none' stroke='%23454a53' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='27' y='14' width='46' height='72' rx='8'/%3E%3Ccircle cx='50' cy='60' r='13'/%3E%3Ccircle cx='50' cy='31' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
 
   /* the text ladder, held strictly — eight steps, and no colour picks its own grey */
+  /* The small sizes of type, by what a desk sets them in; a phone reads each larger (see app.css, `on a phone`). */
+  --f-8h5: 8.5px;
+  --f-9: 9px;
+  --f-9h5: 9.5px;
+  --f-10: 10px;
+  --f-10h5: 10.5px;
+  --f-11: 11px;
+  --f-11h5: 11.5px;
+  --f-12: 12px;
+  --f-12h5: 12.5px;
+  --f-13: 13px;
+  --f-13h5: 13.5px;
+  --f-14: 14px;
+  --f-14h5: 14.5px;
+  --f-15: 15px;
+  /* How wide the engraved labels are set. */
+  --engrave: 1;
+
   --t1: #f7f8fa;
   --t2: #edeef0;
   --t3: #c7cdd5;
@@ -400,9 +418,9 @@
   display: grid;
   place-items: center;
   padding: 10px;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-style: normal;
-  letter-spacing: 0.18em;
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t4);
   text-align: center;
 }
@@ -427,8 +445,8 @@
   bottom: 22px;
   left: 50%;
   z-index: 40;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
+  font-size: var(--f-10h5);
+  letter-spacing: calc(0.16em * var(--engrave));
   color: var(--t4);
   pointer-events: none;
   translate: -50% 0;
@@ -792,8 +810,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 10.5px;
-  letter-spacing: 0.26em;
+  font-size: var(--f-10h5);
+  letter-spacing: calc(0.26em * var(--engrave));
   color: var(--t5);
 }
 
@@ -927,7 +945,7 @@
  */
 .cx-album {
   margin-top: 14px;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t5);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -959,7 +977,7 @@
 
 .cx-error {
   margin-top: 12px;
-  font-size: 12px;
+  font-size: var(--f-12);
   color: #d8a08a;
 }
 
@@ -1010,8 +1028,8 @@
 
 .cx-upnext-lbl {
   align-self: flex-start;
-  font-size: 10px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t6);
   transition: color 0.18s;
 }
@@ -1058,7 +1076,7 @@
 .cx-upnext-artist {
   max-width: 100%;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t2);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1066,7 +1084,7 @@
 }
 
 .cx-upnext-artist {
-  font-size: 12px;
+  font-size: var(--f-12);
   font-style: normal;
   color: var(--t6);
 }
@@ -1163,9 +1181,9 @@
 }
 
 .cx-live-txt {
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-weight: 800;
-  letter-spacing: 0.26em;
+  letter-spacing: calc(0.26em * var(--engrave));
   color: var(--g);
 }
 
@@ -1257,7 +1275,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 10px;
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   font-variant-numeric: tabular-nums;
   color: var(--t6);
 }
@@ -1393,7 +1411,7 @@
   border-radius: 4px;
   background: rgb(10 10 12 / 92%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
-  font-size: 10px;
+  font-size: var(--f-10);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--t1);
@@ -1448,8 +1466,8 @@
 /* The record the run belongs to, once, above the list — instead of under every title in it. */
 .cx-qrun {
   margin: -2px 0 14px;
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
 }
 
@@ -1507,7 +1525,7 @@
 }
 
 .cx-qnum {
-  font-size: 10px;
+  font-size: var(--f-10);
   font-variant-numeric: tabular-nums;
   color: var(--t7);
   transition: color 0.18s;
@@ -1531,7 +1549,7 @@
 }
 
 .cx-qtitle {
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 450;
   letter-spacing: -0.01em;
   color: var(--t3);
@@ -1555,7 +1573,7 @@
 
 .cx-qsub {
   margin-top: 1px;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   color: var(--t6);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1564,7 +1582,7 @@
 
 .cx-qdur {
   flex: none;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-variant-numeric: tabular-nums;
   color: var(--t7);
 }
@@ -1737,8 +1755,8 @@
 
 /* A source with no queue has one list and therefore no choice to offer: the label, not a tab. */
 .cx-sheet-tab-static {
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t5);
 }
 
@@ -1791,8 +1809,8 @@
 
 .cx-sec-lbl {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t5);
 }
 
@@ -1807,7 +1825,7 @@
   flex-direction: column;
   gap: 4px;
   margin-top: 16px;
-  font-size: 11px;
+  font-size: var(--f-11);
   line-height: 1.5;
   color: #d8a08a;
 }
@@ -1844,7 +1862,7 @@
 
 .cx-more-name {
   grid-column: 1;
-  font-size: 15px;
+  font-size: var(--f-15);
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--t3);
@@ -1857,8 +1875,8 @@
 
 .cx-more-sub {
   grid-column: 1;
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
+  font-size: var(--f-8h5);
+  letter-spacing: calc(0.16em * var(--engrave));
   color: var(--t6);
 }
 
@@ -1882,8 +1900,8 @@
 .cx-more-state {
   grid-column: 2;
   grid-row: 1 / span 2;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t7);
   transition: color 0.2s;
 }
@@ -1894,8 +1912,8 @@
 
 .cx-more-foot {
   margin-top: 18px;
-  font-size: 8.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-8h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t7);
 }
 
@@ -1956,8 +1974,8 @@
   align-items: center;
   gap: 7px;
   align-self: flex-start;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t5);
   transition: color 0.18s;
 }
@@ -2120,7 +2138,7 @@
   -webkit-line-clamp: 4;
   line-clamp: 4;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--f-14);
   line-height: 1.65;
   color: var(--t4);
   white-space: pre-line;
@@ -2137,8 +2155,8 @@
   align-items: baseline;
   gap: 14px;
   margin-top: 8px;
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.2em * var(--engrave));
 }
 
 .cx-about-foot button {
@@ -2185,8 +2203,8 @@
 }
 
 .cx-detail-kind {
-  font-size: 9px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.22em * var(--engrave));
 }
 
 .cx-detail-title {
@@ -2197,7 +2215,7 @@
 
 .cx-detail-sub {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: var(--f-15);
   color: var(--t4);
 }
 
@@ -2209,8 +2227,8 @@
 .cx-browse-empty {
   display: block;
   padding: 20px 0;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t7);
 }
 
@@ -2226,8 +2244,8 @@
   align-items: center;
   justify-content: center;
   min-height: 56px;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t7);
 }
 
@@ -2370,8 +2388,8 @@
   gap: 6px;
   flex: none;
   margin-left: auto;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t7);
   transition:
     color 0.2s,
@@ -2592,7 +2610,7 @@
   justify-content: flex-end;
   width: 24px;
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-variant-numeric: tabular-nums;
   color: var(--t7);
   transition: color 0.18s;
@@ -2609,7 +2627,7 @@
 }
 
 .cx-ttitle {
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   letter-spacing: -0.01em;
   color: var(--t2);
   overflow: hidden;
@@ -2625,7 +2643,7 @@
 }
 
 .cx-tartist {
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   color: var(--t6);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2751,7 +2769,7 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 7px;
-  font-size: 14px;
+  font-size: var(--f-14);
   color: var(--t2);
   text-align: left;
   transition:
@@ -2798,9 +2816,9 @@
   width: 100%;
   height: 34px;
   padding: 0 12px;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: calc(0.22em * var(--engrave));
   text-transform: uppercase;
   color: var(--t5);
   transition: color var(--m-press);
@@ -2814,7 +2832,7 @@
 
 .cx-imenu-n {
   flex: none;
-  font-size: 10px;
+  font-size: var(--f-10);
   letter-spacing: 0.08em;
   color: var(--t6);
 }
@@ -2841,7 +2859,7 @@
   border-bottom: 1px solid rgb(255 255 255 / 18%);
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--f-14);
   color: var(--t1);
   outline: none;
   transition: border-color var(--m-press);
@@ -2862,9 +2880,9 @@
   flex: none;
   height: 30px;
   padding: 0 10px;
-  font-size: 9.5px;
+  font-size: var(--f-9h5);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: uppercase;
   color: var(--t1);
   transition: opacity var(--m-press);
@@ -2888,7 +2906,7 @@
 .cx-tdur {
   width: 44px;
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--t6);
@@ -2956,8 +2974,8 @@
 }
 
 .cx-input-sub {
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
+  font-size: var(--f-8h5);
+  letter-spacing: calc(0.16em * var(--engrave));
   color: var(--t6);
 }
 
@@ -2992,7 +3010,7 @@
   width: 34%;
   max-width: 190px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--f-14);
   color: var(--t2);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3002,9 +3020,9 @@
 .cx-align-name i {
   display: block;
   margin-top: 3px;
-  font-size: 9px;
+  font-size: var(--f-9);
   font-style: normal;
-  letter-spacing: 0.16em;
+  letter-spacing: calc(0.16em * var(--engrave));
   text-transform: uppercase;
   color: var(--t7);
 }
@@ -3072,7 +3090,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t5);
   transition: color 0.15s, background 0.15s;
 }
@@ -3090,7 +3108,7 @@
   flex: none;
   width: 76px;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--t3);
@@ -3098,7 +3116,7 @@
 
 .cx-align-warn {
   flex-basis: 100%;
-  font-size: 10px;
+  font-size: var(--f-10);
   letter-spacing: 0.1em;
   color: #e4584f;
 }
@@ -3106,7 +3124,7 @@
 /* The one thing the server cannot measure, said where the measuring happens. */
 .cx-align-note {
   margin-top: 14px;
-  font-size: 12px;
+  font-size: var(--f-12);
   line-height: 1.5;
   color: var(--t6);
 }
@@ -3175,7 +3193,7 @@
 .cx-meter-scale span {
   position: absolute;
   right: 0;
-  font-size: 8.5px;
+  font-size: var(--f-8h5);
   letter-spacing: 0.06em;
   color: var(--t7);
   translate: 0 50%;
@@ -3285,9 +3303,9 @@
 
 .cx-meter-side {
   flex: none;
-  font-size: 8.5px;
+  font-size: var(--f-8h5);
   font-style: normal;
-  letter-spacing: 0.16em;
+  letter-spacing: calc(0.16em * var(--engrave));
   text-align: center;
   color: var(--t7);
 }
@@ -3298,7 +3316,7 @@
   flex: none;
   margin-top: -1px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -3352,13 +3370,13 @@
 }
 
 .cx-install-title {
-  font-size: 13.5px;
+  font-size: var(--f-13h5);
   font-weight: 650;
   color: var(--t2);
 }
 
 .cx-install-sub {
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   line-height: 1.35;
   color: var(--t6);
 }
@@ -3371,8 +3389,8 @@
   padding: 8px 13px;
   border-radius: 999px;
   background: rgb(255 255 255 / 9%);
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t1);
   transition: transform 0.15s var(--cx-ease);
 }
@@ -3701,11 +3719,11 @@
   }
 
   .cx-root[data-idle] .cx-artist {
-    font-size: 15px;
+    font-size: var(--f-15);
   }
 
   .cx-root[data-idle] .cx-album {
-    font-size: 12.5px;
+    font-size: var(--f-12h5);
   }
 
   /* The room and where the sound came from: the label's first line, the way a gallery card names the
@@ -3713,8 +3731,8 @@
      above), so it holds its size rather than shrinking with everything else. */
   .cx-root[data-idle] .cx-eyebrow {
     justify-content: center;
-    font-size: 10px;
-    letter-spacing: 0.24em;
+    font-size: var(--f-10);
+    letter-spacing: calc(0.24em * var(--engrave));
   }
 
   /* The 6% nudge was how the old resting state said "bigger". The layout says it now, and 6% on top of
@@ -3775,7 +3793,7 @@
   margin-top: 7px;
   font-size: clamp(9px, 0.9vw, 11px);
   font-style: normal;
-  letter-spacing: 0.32em;
+  letter-spacing: calc(0.32em * var(--engrave));
   color: var(--t7);
 }
 
@@ -3805,15 +3823,15 @@
 
 .cx-idle-next-lbl {
   flex: none;
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.22em * var(--engrave));
   font-style: normal;
   color: var(--t8);
 }
 
 .cx-idle-next-txt {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--f-12);
   font-style: normal;
   color: var(--t7);
   text-overflow: ellipsis;
@@ -3935,8 +3953,8 @@
 
 .cx-hsec-lbl {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.26em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.26em * var(--engrave));
   color: var(--t6);
 }
 
@@ -3948,8 +3966,8 @@
 
 .cx-hsec-right {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.22em * var(--engrave));
   color: var(--t7);
 }
 
@@ -3975,7 +3993,7 @@
 
 .cx-vol-num {
   min-width: 2ch;
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   letter-spacing: 0.1em;
   color: var(--t4);
   text-align: right;
@@ -4143,7 +4161,7 @@
   .cx-meter-side {
     display: block;
     width: 10px;
-    font-size: 9px;
+    font-size: var(--f-9);
     color: var(--t6);
   }
 
@@ -4212,8 +4230,8 @@
 }
 
 .cx-qnow-lbl {
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.22em * var(--engrave));
   color: var(--g);
 }
 
@@ -4229,7 +4247,7 @@
 
 .cx-qnow-sub {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t5);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4258,7 +4276,7 @@
 
 .cx-qnow-bar .cx-times {
   margin-top: 8px;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
 }
 
 .cx-qsec {
@@ -4270,8 +4288,8 @@
 
 .cx-qsec-lbl {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.26em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.26em * var(--engrave));
   color: var(--t6);
 }
 
@@ -4283,8 +4301,8 @@
 
 .cx-qsec-act {
   flex: none;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
   transition: color 0.18s;
 }
@@ -4302,8 +4320,8 @@
   height: 56px;
   border: 1px dashed rgb(255 255 255 / 14%);
   border-radius: 6px;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
   transition:
     color 0.18s,
@@ -4376,7 +4394,7 @@
 
 .cx-inputs-empty-txt {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--f-15);
   line-height: 1.55;
   color: var(--t4);
 }
@@ -4408,21 +4426,21 @@
 }
 
 .cx-else-txt {
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t4);
 }
 
 .cx-else-room {
   font-style: normal;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t2);
 }
 
 .cx-else-go {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.22em * var(--engrave));
   color: var(--g);
 }
 
@@ -4433,7 +4451,7 @@
 /* A tile's words are a caption, not a headline: regular weight, the body face, the artist a step down. */
 .cx-tile-title {
   margin-top: 12px;
-  font-size: 13px;
+  font-size: var(--f-13);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--t2);
@@ -4441,7 +4459,7 @@
 
 .cx-tile-sub {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--f-12);
   color: var(--t6);
 }
 
@@ -4570,8 +4588,8 @@
 
 .cx-toc-lbl {
   margin-bottom: 14px;
-  font-size: 10px;
-  letter-spacing: 0.26em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.26em * var(--engrave));
   color: var(--t6);
 }
 
@@ -4607,7 +4625,7 @@
 
 .cx-toc-sub {
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: var(--f-11h5);
   color: var(--t7);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4639,7 +4657,7 @@
 }
 
 .cx-browse-body[data-toc] .cx-shelf-row .cx-tile:first-child .cx-tile-sub {
-  font-size: 13px;
+  font-size: var(--f-13);
 }
 
 /* The shelf heads inside a service: the same voice as the sections, not a second size of title. */
@@ -4736,14 +4754,14 @@
   .cx-browse-body[data-toc] .cx-shelf-row .cx-tile:first-child .cx-tile-title {
     margin-top: 12px;
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--f-13);
     font-weight: 500;
     letter-spacing: 0;
     color: var(--t2);
   }
 
   .cx-browse-body[data-toc] .cx-shelf-row .cx-tile:first-child .cx-tile-sub {
-    font-size: 12px;
+    font-size: var(--f-12);
   }
 }
 
@@ -4804,7 +4822,7 @@
   }
 
   .cx-shelf[data-lead] .cx-shelf-row .cx-tile:first-child .cx-tile-sub {
-    font-size: 13px;
+    font-size: var(--f-13);
   }
 }
 
@@ -4820,8 +4838,8 @@
   align-items: center;
   gap: 10px;
   margin-left: 10px;
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.22em * var(--engrave));
   color: var(--t6);
 }
 
@@ -5060,23 +5078,23 @@
 }
 
 .cx-upnext-item .cx-upnext-title {
-  font-size: 14px;
+  font-size: var(--f-14);
 }
 
 .cx-upnext-item .cx-upnext-artist {
-  font-size: 12px;
+  font-size: var(--f-12);
 }
 
 .cx-upnext-dur {
   flex: none;
-  font-size: 11px;
+  font-size: var(--f-11);
   letter-spacing: 0.1em;
   color: var(--t6);
 }
 
 .cx-upnext-empty {
   padding: 8px 0;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t7);
 }
 
@@ -5084,8 +5102,8 @@
 .cx-title-tags {
   display: block;
   margin-top: 14px;
-  font-size: 10px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t5);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5099,7 +5117,7 @@
 /* On a wide window the controls grow with it. */
 @media (min-width: 1500px) {
   .cx-eyebrow {
-    font-size: 11px;
+    font-size: var(--f-11);
   }
 
   .cx-artist {
@@ -5107,7 +5125,7 @@
   }
 
   .cx-album {
-    font-size: 14px;
+    font-size: var(--f-14);
   }
 
   .cx-upnext-item .cx-upnext-art {
@@ -5116,7 +5134,7 @@
   }
 
   .cx-upnext-item .cx-upnext-title {
-    font-size: 15px;
+    font-size: var(--f-15);
   }
 
 }
@@ -5124,7 +5142,7 @@
 /* The side letters stand inside the figure, not on its edge. */
 .cx-root .spectrum-side {
   left: 6px;
-  font-size: 9px;
+  font-size: var(--f-9);
   color: rgb(255 255 255 / 42%);
 }
 
@@ -5180,8 +5198,8 @@
 .cx-gal-name {
   overflow: hidden;
   margin-top: 10px;
-  font-size: 10px;
-  letter-spacing: 0.24em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t5);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5209,7 +5227,7 @@
 .cx-gal-artist {
   margin-bottom: 6px;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--f-13);
   color: var(--t6);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5758,12 +5776,12 @@
 
 .cx-albumrow {
   min-height: 1lh;
-  font-size: 13px;
+  font-size: var(--f-13);
 }
 
 @media (min-width: 1500px) {
   .cx-albumrow {
-    font-size: 14px;
+    font-size: var(--f-14);
   }
 }
 
@@ -6066,8 +6084,8 @@
   gap: 6px;
   flex: none;
   padding: 0;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
   text-transform: lowercase;
   color: var(--t5);
   cursor: pointer;
@@ -6135,8 +6153,8 @@
 
 .cx-index-count {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: var(--f-10);
+  letter-spacing: calc(0.2em * var(--engrave));
   color: var(--t6);
 }
 
@@ -6170,7 +6188,7 @@
 .cx-root .cx-index-ruler span {
   width: 26px;
   padding: 2px 0;
-  font-size: 10.5px;
+  font-size: var(--f-10h5);
   letter-spacing: 0.04em;
   line-height: 1.2;
   color: var(--t6);
@@ -6376,7 +6394,7 @@
   .cx-root .cx-index-ruler span {
     width: 100%;
     padding: 1px 0;
-    font-size: 10px;
+    font-size: var(--f-10);
     border-radius: 0;
   }
 }
@@ -6406,8 +6424,8 @@
   align-self: flex-end;
   margin-right: auto;
   margin-bottom: 0.5em;
-  font-size: 11px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-11);
+  letter-spacing: calc(0.18em * var(--engrave));
 }
 
 /*
@@ -6452,8 +6470,8 @@
   gap: 8px;
   margin-left: auto;
   padding-left: 18px;
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-9);
+  letter-spacing: calc(0.18em * var(--engrave));
   white-space: nowrap;
   color: var(--t7);
   transition: color 0.18s;
@@ -6484,7 +6502,7 @@
 
 .cx-inputs-note {
   margin: 18px 0 0;
-  font-size: 12.5px;
+  font-size: var(--f-12h5);
   line-height: 1.5;
   color: var(--t6);
 }
@@ -6502,8 +6520,8 @@
 
 .cx-search-note {
   margin: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.18em * var(--engrave));
   color: var(--t6);
 }
 

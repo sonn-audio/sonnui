@@ -116,6 +116,7 @@ export function Catalogue({
   onOpenFolder,
   configuring = false,
   onConfigure,
+  phone = false,
 }: {
   cat: CatalogueState;
   /** The other end of the kinds' line, where the sources and the order stand. */
@@ -140,6 +141,8 @@ export function Catalogue({
   configuring?: boolean;
   /** An admin's way there and back; none for anyone else. */
   onConfigure?: ((on: boolean) => void) | undefined;
+  /** Records two abreast, their sleeves out: a rack is thumbed with a pointer, not with a thumb. */
+  phone?: boolean;
 }) {
   const api = useApi();
   const t = useT();
@@ -279,7 +282,7 @@ export function Catalogue({
           />
         ))}
       </div>
-    ) : cat.tab === 'album' ? (
+    ) : cat.tab === 'album' && !phone ? (
       <Rack items={items} at={at} returning={returning} onOpen={onOpen} onPlay={onPlay} />
     ) : cat.tab === 'playlist' ? (
       <Lists items={items}>{sleeves(items, at)}</Lists>
