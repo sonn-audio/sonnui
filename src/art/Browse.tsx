@@ -61,7 +61,6 @@ import {
   PauseGlyph,
   PlayGlyph,
   GripGlyph,
-  PlusGlyph,
   QueueGlyph,
   SearchGlyph,
   ShuffleGlyph,
@@ -1730,14 +1729,11 @@ export function Browse({
                 <div className="cx-narrow mono" data-own>
                   <button
                     type="button"
-                    className="cx-narrow-cfg cx-narrow-add"
-                    title={t(own === 'radio' ? 'catalogue.addStationTitle' : 'catalogue.addInputTitle')}
+                    className="cx-narrow-cfg"
+                    title={t(own === 'radio' ? 'catalogue.configureStations' : 'catalogue.configureInputs')}
                     onClick={() => setDoor(own === 'radio' ? 'radio' : 'linein')}
                   >
-                    <i className="cx-narrow-add-mark" aria-hidden="true">
-                      <PlusGlyph size={8} />
-                    </i>
-                    {t(own === 'radio' ? 'catalogue.addStation' : 'catalogue.addInput')}
+                    {t('catalogue.configure')}
                   </button>
                 </div>
               )}

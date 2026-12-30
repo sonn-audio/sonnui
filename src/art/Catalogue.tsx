@@ -32,7 +32,7 @@ import { IndexSheet, NameWall, fileKey, letterAnchor } from '@/art/Index';
 import { itemCoverCss } from '@/art/cover';
 import { captureCoverFrom } from '@/shell/coverMorph';
 import { sourcesIn, type Ins } from '@/art/FirstMusic';
-import { ForwardGlyph, PlusGlyph } from '@/art/glyphs';
+import { ForwardGlyph } from '@/art/glyphs';
 import { swap } from '@/art/movement';
 import { SourcesSetup, flies, sourceMark } from '@/art/setup/SourcesSetup';
 import type { CatalogueSort, CatalogueState } from '@/art/useCatalogue';
@@ -346,11 +346,8 @@ export function Catalogue({
         <header className="cx-home-head cx-setup-head">
           <div className="cx-home-head-words">
             <div className="cx-narrow mono">
-              <span className="cx-narrow-cfg cx-narrow-add" data-on style={flies('cfg')}>
-                <i className="cx-narrow-add-mark" aria-hidden="true">
-                  <PlusGlyph size={8} />
-                </i>
-                {t('catalogue.addSource')}
+              <span className="cx-narrow-cfg" data-on style={flies('cfg')}>
+                {t('catalogue.musicConfigure')}
               </span>
             </div>
             <h1 className="cx-home-greet">{t('catalogue.sourcesHead')}</h1>
@@ -425,22 +422,19 @@ export function Catalogue({
               );
             })}
             {/*
-              Adding one, as the next place in their row: a plus where their marks are. It is the
-              source that is not there yet, not one more to pick, and quiet until asked for.
+              To where they are set up, as Home has it for the rooms: another is brought in there, and those
+              that are in are changed there.
             */}
             {configure && (
               <>
                 <button
                   type="button"
-                  className="cx-narrow-cfg cx-narrow-add"
+                  className="cx-narrow-cfg"
                   style={flies('cfg')}
                   onClick={() => configure(true)}
-                  title={t('catalogue.addSourceTitle')}
+                  title={t('catalogue.configureSources')}
                 >
-                  <i className="cx-narrow-add-mark" aria-hidden="true">
-                    <PlusGlyph size={8} />
-                  </i>
-                  {t('catalogue.addSource')}
+                  {t('catalogue.configure')}
                 </button>
               </>
             )}
@@ -485,7 +479,7 @@ export function Catalogue({
             <>
               {' · '}
               <button type="button" className="cx-browse-empty-go" onClick={() => configure(true)}>
-                {t('catalogue.addSource')}
+                {t('catalogue.configure')}
               </button>
             </>
           )}

@@ -9627,37 +9627,19 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   opacity: 0.55;
 }
 
+/* `configure`, as Home has it over the rooms. */
 .cx-root .cx-narrow-cfg {
-  gap: 8px;
+  font-weight: 600;
   color: var(--t3);
+}
+
+.cx-root .cx-narrow-cfg:hover,
+.cx-root .cx-narrow-cfg:focus-visible {
+  color: var(--t1);
 }
 
 .cx-root .cx-narrow-cfg[data-on] {
   color: var(--t1);
-}
-
-/* The way to add one: a plus after the sources, quieter than they are, lit when pointed at. */
-.cx-root .cx-narrow-add {
-  gap: 6px;
-  color: var(--t6);
-}
-
-.cx-narrow-add-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 12px;
-  height: 16px;
-  transition: transform var(--m-press) var(--m-ease);
-}
-
-.cx-root .cx-narrow-add:hover,
-.cx-root .cx-narrow-add:focus-visible {
-  color: var(--t1);
-}
-
-.cx-narrow-add:active .cx-narrow-add-mark {
-  transform: scale(0.92);
 }
 
 /* On a page of its own, the radio's and the inputs', it stands alone at the end of the head. */
@@ -9666,21 +9648,16 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin-left: auto;
 }
 
-.cx-narrow[data-own] .cx-narrow-add {
+.cx-narrow[data-own] .cx-narrow-cfg {
   display: inline-flex;
   align-items: center;
 }
 
 @media (max-width: 979px) {
-  .cx-narrow[data-own] .cx-narrow-add {
+  .cx-narrow[data-own] .cx-narrow-cfg {
     min-height: 44px;
     margin: -14px 0;
   }
-}
-
-/* As the heading of the sources' setup: lit. */
-.cx-root .cx-narrow-add[data-on] {
-  color: var(--t1);
 }
 
 /*
@@ -9728,7 +9705,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   min-height: 0;
 }
 
-.cx-setup-head .cx-narrow-add {
+.cx-setup-head .cx-narrow-cfg {
   display: inline-flex;
   align-items: center;
 }
