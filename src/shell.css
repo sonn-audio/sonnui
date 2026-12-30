@@ -432,7 +432,7 @@ html[data-updating] .cx-brand-mark {
 }
 
 .intro-input::placeholder {
-  color: #4b525c;
+  color: #6b7280;
   opacity: 1;
 }
 
@@ -507,7 +507,7 @@ html[data-updating] .cx-brand-mark {
 
 .intro-note {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 300;
   line-height: 1.5;
   text-align: center;
