@@ -6580,41 +6580,55 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 22px;
 }
 
-/* The scale: the whole height is for the thumb, the marks stand in the middle of it. */
+/* A hairline and a needle; the whole height is for the thumb. */
 .cx-np-vol .cx-vol-slider {
-  --rise: 10px;
   position: relative;
   flex: 1;
-  justify-content: space-between;
   width: auto;
   height: 100%;
 }
 
-.cx-np-vol .cx-vol-slider[data-held] {
-  --rise: 24px;
+.cx-np-vol .cx-vol-slider::before,
+.cx-np-vol .cx-vol-slider i {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 1px;
+}
+
+.cx-np-vol .cx-vol-slider::before {
+  content: '';
+  width: 100%;
+  background: rgb(255 255 255 / 20%);
 }
 
 .cx-np-vol .cx-vol-slider i {
-  flex: none;
-  width: 1px;
-  height: calc(14px + var(--rise) * var(--near) * var(--near));
-  background: rgb(255 255 255 / 22%);
-  transition: height 0.18s var(--cx-ease);
-}
-
-.cx-np-vol .cx-vol-slider i[data-lit] {
-  background: var(--t3);
+  background: var(--t2);
 }
 
 .cx-np-vol .cx-vol-slider b {
   position: absolute;
   top: 50%;
   width: 2px;
-  height: calc(20px + var(--rise));
+  height: 22px;
   margin-left: -1px;
   background: var(--t1);
   translate: 0 -50%;
-  transition: height 0.18s var(--cx-ease);
+  transition: height 0.2s var(--cx-ease);
+}
+
+.cx-np-vol .cx-vol-slider[data-held] b {
+  height: 44px;
+}
+
+/* While it is held the figure is on the sleeve. */
+.cx-np-vol-num {
+  transition: opacity 0.45s var(--cx-ease) 0.8s;
+}
+
+.cx-np-vol [data-held] + .cx-np-vol-num {
+  opacity: 0;
+  transition: opacity 0.16s;
 }
 
 /* The level while it is held, on the sleeve: there at once, and gone when it has been read. */
@@ -6632,8 +6646,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 0.45s var(--cx-ease) 0.5s,
-    visibility 0s 0.95s;
+    opacity 0.45s var(--cx-ease) 0.8s,
+    visibility 0s 1.25s;
 }
 
 .cx-np-level[data-held] {
@@ -6645,8 +6659,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* The sleeve itself goes out of focus: Safari does not blur what lies behind an element here. */
 .cx-np-cover :is(.cx-np-cover-art, video) {
   transition:
-    filter 0.45s var(--cx-ease) 0.5s,
-    scale 0.45s var(--cx-ease) 0.5s;
+    filter 0.45s var(--cx-ease) 0.8s,
+    scale 0.45s var(--cx-ease) 0.8s;
 }
 
 .cx-np-cover:has(.cx-np-level[data-held]) :is(.cx-np-cover-art, video) {

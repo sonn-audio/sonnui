@@ -348,13 +348,8 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
  * Characters, not words: what fills a line is glyph count, and `Ænima` and `Untitled #3` cost the
  * same either way.
  */
-/** The marks of the phone's scale, in percent, and how far from the level they still rise to it. */
-const SCALE = Array.from({ length: 41 }, (_, n) => n * 2.5);
-const SCALE_REACH = 12;
-
 /**
- * The phone's level, as a scale of fine marks, as in our own mark, and not a second line under the
- * timeline. Lit up to the level; the marks around it rise, and further while it is held.
+ * The phone's level: a hairline with a needle on it, where the timeline above has a knob.
  *
  * It moves from where it stands, wherever the thumb lands, and while it is held the sleeve is its
  * readout (`cx-np-level`): the one place on the screen the hand is not in front of.
@@ -365,23 +360,13 @@ const SCALE_REACH = 12;
  */
 function PhoneVolume({ control, together, onOpenRooms }: { control: VolumeControl; together: string | null; onOpenRooms: () => void }) {
   const t = useT();
-  const at = parseFloat(control.pct);
   return (
     <span className="cx-np-vol">
       <button type="button" className="cx-np-vol-rooms mono" onClick={onOpenRooms} aria-label={t('stage.whoPlaysAlong')}>
         {together ?? <AddRoomGlyph size={22} />}
       </button>
       <span className="cx-vol-slider" data-held={control.active || undefined} onPointerDown={control.onPointerDownBy}>
-        {SCALE.map((mark) => {
-          const off = Math.abs(mark - at);
-          return (
-            <i
-              key={mark}
-              data-lit={mark <= at || undefined}
-              style={{ '--near': Math.max(0, 1 - off / SCALE_REACH).toFixed(2) } as React.CSSProperties}
-            />
-          );
-        })}
+        <i style={{ width: control.pct }} />
         <b style={{ left: control.pct }} />
       </span>
       <span className="cx-np-vol-num mono">{control.value}</span>
