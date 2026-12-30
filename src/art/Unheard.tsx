@@ -10,6 +10,13 @@ import { Bars, SpeakerGlyph } from '@/art/glyphs';
 import { useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
 
+const readers = new Set<() => void>();
+
+/** After one was set up or taken away, which the server does not tell. */
+export function askInputs(): void {
+  readers.forEach((read) => read());
+}
+
 /** What is wired in, read again when something begins to sound on it or goes quiet. */
 export function useInputs(): ApiInput[] {
   const { api, store } = useServer();
@@ -21,8 +28,10 @@ export function useInputs(): ApiInput[] {
     };
     read();
     const off = store.subscribeInputs(read);
+    readers.add(read);
     return () => {
       live = false;
+      readers.delete(read);
       off();
     };
   }, [api, store]);

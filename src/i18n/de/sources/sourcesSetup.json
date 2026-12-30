@@ -22,7 +22,6 @@
     "other": ""
   },
   "yourMusicFolder": "",
-  "ownStations": "",
   "signedIn": "",
   "act": {
     "signIn": "",
@@ -31,11 +30,5 @@
   "configured": "",
   "available": "",
   "library": "",
-  "openLibrary": "",
-  "radio": "",
-  "radioMore": "",
-  "openRadio": "",
-  "lineIn": "",
-  "openLineIns": "",
-  "lineInFor": ""
+  "openLibrary": ""
 }

@@ -3,7 +3,7 @@
  * TuneIn's presets of one's own account, and stations of one's own, found in the station index by
  * name or added by their address.
  *
- * Opened from the Radio row of Music's sources (`SourcesSetup`). Every change is saved as it is
+ * Opened from the head of the radio's page (`Browse`). Every change is saved as it is
  * made; a station found can be heard through the server before it is added.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';

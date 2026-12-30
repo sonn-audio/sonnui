@@ -6,11 +6,11 @@
  * are in at the top, each where its word stood in the line, and the ones that are not under them,
  * dim, with the word that brings each in. A source opens in the settings panel: Spotify's whole
  * setup (`SpotifyPanel`), another's sign-in and accounts (`SourcePanel`), the library its folder
- * and its shares (`LibraryPanel`). The library is always there, as the radio is: a share is added
- * in it, not as a source of its own.
+ * and its shares (`LibraryPanel`). The library is always there: a share is added in it, not as a source
+ * of its own. The radio and the line-ins are set up on their own pages (`SourceDoor`).
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { FolderGlyph, LineInGlyph, RadioGlyph } from '@/art/glyphs';
+import { FolderGlyph, RadioGlyph } from '@/art/glyphs';
 import { OWN, SERVICES, sourcesIn, type Ins, type Source } from '@/art/FirstMusic';
 import { SetupRow, brand } from '@/art/setup/parts';
 import { LibraryPanel, holds } from '@/art/setup/LibraryPanel';
@@ -70,10 +70,8 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   const api = useApi();
   const t = useT();
   const [ins, setIns] = useState<Ins>(known ?? {});
-  const [opened, setOpened] = useState<Source | 'library' | 'linein' | 'radio' | null>(null);
+  const [opened, setOpened] = useState<Source | 'library' | null>(null);
   const [library, setLibrary] = useState<string | null>(null);
-  const [lineIns, setLineIns] = useState<string[] | null>(null);
-  const [radio, setRadio] = useState<string | null>(null);
   /* What stands in the way of a source playing, in the words its row says instead of its line. */
   const [wrong, setWrong] = useState<Partial<Record<Source | 'library', string>>>({});
 
@@ -99,15 +97,6 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
       const share = shares.length === 0 ? null : t('sourcesSetup.shares', { count: shares.length });
       setLibrary([holds(status) ?? t('sourcesSetup.yourMusicFolder'), share].filter(Boolean).join(' · '));
     });
-    api
-      .roomsConfig()
-      .then((config) => {
-        setLineIns((config.inputs?.lineIn?.inputs ?? []).map((entry) => entry.name));
-        const kept = config.content?.radio;
-        const on = [kept?.radioParadise?.enabled !== false && 'Radio Paradise', kept?.somaFm?.enabled === true && 'SomaFM', kept?.tuneInUsername?.trim() && 'TuneIn'].filter(Boolean);
-        setRadio(on.length ? on.join(' · ') : t('sourcesSetup.ownStations'));
-      })
-      .catch(() => undefined);
   }, [api, t]);
   useEffect(read, [read]);
 
@@ -149,7 +138,7 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
         </div>
         <ol className="cx-setup-list">
           {configured.map((entry, at) => tile(entry, at))}
-          {/* The library and the radio are always there: nothing to sign in to. */}
+          {/* The library is always there: nothing to sign in to. */}
           <SetupRow
             mark={<FolderGlyph size={22} />}
             name={t('sourcesSetup.library')}
@@ -159,64 +148,16 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
             title={t('sourcesSetup.openLibrary')}
             style={{ ...flies('library'), '--i': configured.length } as CSSProperties}
           />
-          <SetupRow
-            mark={<RadioGlyph size={22} />}
-            name={t('sourcesSetup.radio')}
-            line={radio ?? t('sourcesSetup.radioMore')}
-            on
-            onClick={() => setOpened('radio')}
-            title={t('sourcesSetup.openRadio')}
-            style={{ ...flies('radio'), '--i': configured.length + 1 } as CSSProperties}
-          />
-          {lineIns && lineIns.length > 0 && (
-            <SetupRow
-              mark={<LineInGlyph size={22} />}
-              name={t('sourcesSetup.lineIn')}
-              line={lineIns.join(' · ')}
-              on
-              onClick={() => setOpened('linein')}
-              title={t('sourcesSetup.openLineIns')}
-              style={{ ...flies('linein'), '--i': configured.length + 2 } as CSSProperties}
-            />
-          )}
         </ol>
       </section>
-      {(available.length > 0 || lineIns?.length === 0) && (
+      {available.length > 0 && (
         <section className="cx-home-sec cx-setup-sec">
           <div className="cx-home-sec-head">
             <span className="cx-home-lbl mono">{t('sourcesSetup.available')}</span>
           </div>
-          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 3 + at))}
-            {lineIns && lineIns.length === 0 && (
-              <SetupRow
-                mark={<LineInGlyph size={22} />}
-                name={t('sourcesSetup.lineIn')}
-                line={t('sourcesSetup.lineInFor')}
-                on={false}
-                act={
-                  <button type="button" className="cx-first-act" onClick={() => setOpened('linein')}>
-                    <span data-rest>{t('sourcesSetup.act.add')}</span>
-                  </button>
-                }
-              />
-            )}
-          </ol>
+          <ol className="cx-setup-list">{available.map((entry, at) => tile(entry, configured.length + 1 + at))}</ol>
         </section>
       )}
-      <RadioPanel
-        open={opened === 'radio'}
-        onClose={() => {
-          setOpened(null);
-          read();
-        }}
-      />
-      <LineInPanel
-        open={opened === 'linein'}
-        onClose={() => {
-          setOpened(null);
-          read();
-        }}
-      />
       <LibraryPanel
         open={opened === 'library'}
         onClose={() => {
@@ -245,11 +186,13 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   );
 }
 
+export type Door = Source | 'linein' | 'radio';
+
 /**
- * One source's panel opened from elsewhere, the same panel its row here opens: from Music, where a
- * service refused an account or nothing is wired in yet. `source` is the panel open, null for none.
+ * One panel opened from elsewhere: a source's, the same as its row here opens, where a service refused an
+ * account; the radio's and the line-ins', from the head of their pages. `source` is the panel open, null for none.
  */
-export function SourceDoor({ source, onClose }: { source: Source | 'linein' | null; onClose: () => void }) {
+export function SourceDoor({ source, onClose }: { source: Door | null; onClose: () => void }) {
   useT();
   /* The source last opened stays drawn while its panel leaves. */
   const kept = useRef(source);
@@ -258,9 +201,10 @@ export function SourceDoor({ source, onClose }: { source: Source | 'linein' | nu
   return (
     <>
       <LineInPanel open={source === 'linein'} onClose={onClose} />
+      <RadioPanel open={source === 'radio'} onClose={onClose} />
       <SpotifyPanel open={source === 'spotify'} onClose={onClose} />
       <SourcePanel
-        open={source !== null && source !== 'linein' && source !== 'spotify'}
+        open={source !== null && source !== 'linein' && source !== 'radio' && source !== 'spotify'}
         source={entry ?? null}
         name={entry ? named(entry.id, entry.name) : ''}
         mark={entry ? SOURCE_MARK[entry.id] : null}

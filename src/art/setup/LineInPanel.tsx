@@ -3,7 +3,7 @@
  * the Sonn Clients that are no line-in yet, each made one with a press; and a line-in of another
  * kind, added by hand.
  *
- * Opened from the Line-in row of Music's sources (`SourcesSetup`). A line-in is a few fields that
+ * Opened from the head of the inputs' page (`Browse`). A line-in is a few fields that
  * only work together, so it is changed as a whole and saved with its button, as the server keeps
  * the whole list at once. What belongs to the Sonn Client's input, the sound card it records from
  * and the script that works the gear, is the box's and saved the moment it is picked.

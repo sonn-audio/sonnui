@@ -19,17 +19,10 @@
   "scanUnfinished": "the last scan did not finish",
   "shares": { "one": "a share", "other": "{count} shares" },
   "yourMusicFolder": "your music folder",
-  "ownStations": "your own stations",
   "signedIn": "signed in",
   "act": { "signIn": "sign in", "add": "add" },
   "configured": "in your music",
   "available": "to add",
   "library": "Library",
-  "openLibrary": "Open the library",
-  "radio": "Radio",
-  "radioMore": "Radio Paradise and more",
-  "openRadio": "Open the radio",
-  "lineIn": "Line-in",
-  "openLineIns": "Open the line-ins",
-  "lineInFor": "a turntable or a CD player"
+  "openLibrary": "Open the library"
 }

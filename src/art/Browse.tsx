@@ -49,7 +49,8 @@ import { Inputs } from '@/art/Inputs';
 import { pullUp } from '@/art/pull';
 import { Radio } from '@/art/Radio';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
-import { SourceDoor } from '@/art/setup/SourcesSetup';
+import { SourceDoor, type Door } from '@/art/setup/SourcesSetup';
+import { askInputs } from '@/art/Unheard';
 import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
 import {
   BackGlyph,
@@ -60,6 +61,7 @@ import {
   PauseGlyph,
   PlayGlyph,
   GripGlyph,
+  PlusGlyph,
   QueueGlyph,
   SearchGlyph,
   ShuffleGlyph,
@@ -937,7 +939,9 @@ export function Browse({
   /* Where the front's sources stand, in its head: see `Catalogue`. */
   const [catSide, setCatSide] = useState<HTMLElement | null>(null);
   /* A source's panel opened from this page: a refusal's account, or a line-in to wire in. */
-  const [door, setDoor] = useState<Source | 'linein' | null>(null);
+  const [door, setDoor] = useState<Door | null>(null);
+  /* What was set up there may have changed the page it was opened from. */
+  const [setUps, setSetUps] = useState(0);
   /* The record we are going back from lands on its tile — see `Tile`'s `anchor`. */
   const [returning, setReturning] = useState<string | null>(null);
   const detailLanding = useCoverAnchor();
@@ -1722,6 +1726,22 @@ export function Browse({
                 <span className="mono cx-browse-count">{listing.total}</span>
               ) : null}
 
+              {own && session?.admin && (
+                <div className="cx-narrow mono" data-own>
+                  <button
+                    type="button"
+                    className="cx-narrow-cfg cx-narrow-add"
+                    title={t(own === 'radio' ? 'catalogue.addStationTitle' : 'catalogue.addInputTitle')}
+                    onClick={() => setDoor(own === 'radio' ? 'radio' : 'linein')}
+                  >
+                    <i className="cx-narrow-add-mark" aria-hidden="true">
+                      <PlusGlyph size={8} />
+                    </i>
+                    {t(own === 'radio' ? 'catalogue.addStation' : 'catalogue.addInput')}
+                  </button>
+                </div>
+              )}
+
               {phone && !own && (
                 <div className="cx-search">
                   <SearchGlyph size={15} />
@@ -1828,7 +1848,14 @@ export function Browse({
               onMend={session?.admin && refused && sourceOf(refused.service) ? () => setDoor(sourceOf(refused.service)) : undefined}
             />
           )}
-          <SourceDoor source={door} onClose={() => setDoor(null)} />
+          <SourceDoor
+            source={door}
+            onClose={() => {
+              setDoor(null);
+              setSetUps((n) => n + 1);
+              askInputs();
+            }}
+          />
 
           {/*
            * What was found. Songs and records are the answer and take the page; people and lists are
@@ -2008,7 +2035,7 @@ export function Browse({
               returning={returning}
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
-              radio={<Radio root={radio?.rootId} zone={zone} zones={zones} onOpen={open} onPlay={play} onDone={onExit} />}
+              radio={<Radio key={setUps} root={radio?.rootId} zone={zone} zones={zones} onOpen={open} onPlay={play} onDone={onExit} />}
               inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={open} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}

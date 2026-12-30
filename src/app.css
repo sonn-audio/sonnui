@@ -9660,6 +9660,24 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   transform: scale(0.92);
 }
 
+/* On a page of its own, the radio's and the inputs', it stands alone at the end of the head. */
+.cx-root .cx-narrow[data-own] {
+  flex: none;
+  margin-left: auto;
+}
+
+.cx-narrow[data-own] .cx-narrow-add {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 979px) {
+  .cx-narrow[data-own] .cx-narrow-add {
+    min-height: 44px;
+    margin: -14px 0;
+  }
+}
+
 /* As the heading of the sources' setup: lit. */
 .cx-root .cx-narrow-add[data-on] {
   color: var(--t1);
