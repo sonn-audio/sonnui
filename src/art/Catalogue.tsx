@@ -381,10 +381,11 @@ export function Catalogue({
             {/*
               Every source, whatever is open: which of them hold this kind differs from tab to tab, and
               a line that dropped the others moved all of them at every turn. One with nothing here is
-              quieter, and leads to where it does have something.
+              quieter, and leads to where it does have something. A single one is nothing to choose from,
+              and what its own pages hold is under the kinds.
             */}
-            {cat.sources.map((source) => {
-              const on = door?.id === source.service && (cat.source !== null || cat.sources.length === 1);
+            {cat.sources.length > 1 && cat.sources.map((source) => {
+              const on = door?.id === source.service && cat.source !== null;
               const away = source.at !== cat.tab;
               return (
                 <button
