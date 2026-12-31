@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { homeSupplies, type AccessWays, type Account, type HomeAssistantStatus, type MqttStatus, type RoomsConfig, type ServerInfo } from '@/api/client';
 import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
+import { ForwardGlyph } from '@/art/glyphs';
 import { HomeAssistantPanel } from '@/art/HomeAssistantPanel';
 import { MqttPanel } from '@/art/Mqtt';
 import { homeAssistantRefusal, useHomeAssistantPlayers } from '@/art/setup/HomeAssistant';
@@ -29,11 +30,6 @@ import { useSession } from '@/state/SessionContext';
 /** How long the log is looked back over for how many warnings it has. */
 const LOG_HOUR_MS = 60 * 60_000;
 
-/** A way in that is on, as its row says it: what to give an app, or what a television lists. */
-function wayLine(state: NonNullable<AccessWays[Way]>): string {
-  return 'url' in state ? state.url.replace(/^https?:\/\//, '') : t('server.ways.listedAs', { name: state.name ?? 'Sonn' });
-}
-
 /** How long it has run, in the largest unit that says it. */
 function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: number } {
   const minutes = Math.floor(seconds / 60);
@@ -43,47 +39,56 @@ function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: n
   return { unit: 'days', count: Math.floor(hours / 24) };
 }
 
-/** What is open beside the page. */
-type Open = 'listening' | 'updates' | 'log' | 'backup' | 'self' | 'mqtt' | 'homeassistant' | 'access' | 'accounts' | 'between' | 'alerts';
+/** A word written for inside a line, where it stands alone. */
+function sentence(words: string): string {
+  return words.charAt(0).toLocaleUpperCase(locale()) + words.slice(1);
+}
 
-/** A subject's line: its name, then how its parts stand. */
-function Subject({ name, children }: { name: string; children: ReactNode }) {
+/** What is open beside the page. */
+type Open = 'listening' | 'updates' | 'log' | 'backup' | 'restart' | 'mqtt' | 'homeassistant' | Way | 'accounts' | 'between' | 'alerts';
+
+/** A subject's line: its name, small, with what it is for, and its parts after it. */
+function Subject({ name, say, children }: { name: string; say: string; children: ReactNode }) {
   return (
     <section className="cx-cfg-dev">
-      <div className="cx-cfg-dev-head">
-        <h2 className="cx-cfg-dev-name">{name}</h2>
+      <div className="cx-server-subject">
+        <h2 className="cx-home-lbl mono">{name}</h2>
+        <p>{say}</p>
       </div>
       <ul className="cx-cfg-dev-rooms cx-server-parts">{children}</ul>
     </section>
   );
 }
 
-/** One part of a subject: what it is, how it stands, and a word on it. Pressed, it opens; lit while it is. */
-function Part({ label, stands, line, off, opened, onOpen }: { label: string; stands: string | null; line?: string | null | undefined; off?: boolean; opened?: boolean; onOpen?: (() => void) | undefined }) {
+/**
+ * One part of a subject: its name, which is what is looked for, and how it stands. The arrow says it
+ * opens, and it is lit while it is. One that asks for something (`asks`) has its standing lit too.
+ */
+function Part({ name, stands, off, asks, title, opened, onOpen }: { name: string; stands: string | null; off?: boolean; asks?: boolean; title?: string | undefined; opened?: boolean; onOpen: (() => void) | undefined }) {
   const inner = (
     <>
-      <span className="cx-home-lbl mono">{label}</span>
-      <b>{stands ?? '\u00a0'}</b>
-      <i title={line ?? undefined}>{line ?? '\u00a0'}</i>
+      <b>
+        {name}
+        {onOpen && <ForwardGlyph size={11} />}
+      </b>
+      <i>{stands ?? '\u00a0'}</i>
     </>
   );
-  const marks = { 'data-off': off || undefined, 'data-open': opened || undefined };
+  const marks = { className: 'cx-server-part', title, 'data-off': off || undefined, 'data-asks': asks || undefined, 'data-open': opened || undefined };
   return (
     <li>
       {onOpen ? (
-        <button type="button" className="cx-server-part" {...marks} onClick={onOpen}>
+        <button type="button" {...marks} onClick={onOpen}>
           {inner}
         </button>
       ) : (
-        <div className="cx-server-part" {...marks}>
-          {inner}
-        </div>
+        <div {...marks}>{inner}</div>
       )}
     </li>
   );
 }
 
-export function ServerPlace({ onHeard }: { onHeard: () => void }) {
+export function ServerPlace({ onHeard, onRooms }: { onHeard: () => void; /** To the rooms' setup, where Loxone is paired and left; a phone has none. */ onRooms?: (() => void) | undefined }) {
   const api = useApi();
   const t = useT();
   /* Back from the sign-in at Home Assistant begun here: its panel is open again, with why when it did not work. */
@@ -130,14 +135,13 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
   const opens = (what: Open): { opened: boolean; onOpen: () => void } => ({ opened: open === what, onOpen: () => setOpen(what) });
 
   const up = info?.uptime === undefined ? null : upSpan(info.uptime);
+  const running = up && t('server.standing.running', { time: t(`server.up.${up.unit}`, { count: up.count }) });
   const loxone = info?.paired === true || info?.loxoneEnabled === true;
-  /* The ways of a kind that are on, by name. */
-  const through = (kind: Way[]): { stands: string | null; off: boolean } => {
-    const on = WAYS.filter(({ way }) => kind.includes(way) && ways?.[way]?.on).map(({ name }) => name);
-    return { stands: ways && (on.length > 0 ? on.join(', ') : t('server.off')), off: ways !== null && on.length === 0 };
-  };
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
+
+  const facts = [info?.version ? versionWords(info.version) : null, info?.version ? runsAs(info) : null, config?.system?.audioserver?.ip].filter(Boolean).join(' · ');
+  const list = (words: string[]): string => new Intl.ListFormat(locale()).format(words);
 
   return (
     <div className="cx-home cx-server">
@@ -146,6 +150,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
           <h1 className="cx-home-greet" title={t('server.nameTitle')}>
             {info?.name || '\u00a0'}
           </h1>
+          <p className="cx-server-facts">{facts || '\u00a0'}</p>
           {waiting > 0 && <p className="cx-cfg-lead">{t('server.ready', { count: waiting, what: new Intl.ListFormat(locale()).format(readyNames(updates)) })}</p>}
         </div>
         {waiting > 0 && (
@@ -156,86 +161,101 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
       </header>
 
       <div className="cx-cfg-house">
-        <Subject name={t('server.subjects.upkeep')}>
-          <Part label={t('server.standing.version')} stands={info ? updatesWord(updates) : null} line={info?.version ? versionWords(info.version) : undefined} {...opens('updates')} />
-          <Part label={t('server.standing.log')} stands={problems === null ? null : problems === 0 ? t('server.standing.fine') : t('server.standing.warnings', { count: problems })} line={t('server.standing.lastHour')} {...opens('log')} />
-          <Part label={t('server.standing.running')} stands={up && t(`server.up.${up.unit}`, { count: up.count })} line={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ') || undefined} {...opens('self')} />
-          <Part label={t('server.backup.name')} stands={t('server.backup.stands')} line={t('server.backup.note')} {...opens('backup')} />
+        <Subject name={t('server.subjects.upkeep')} say={t('server.subjects.say.upkeep')}>
+          <Part name={t('updates.title')} stands={!info ? null : updates.found || updates.checking ? sentence(updatesWord(updates)) : t('updates.notChecked')} asks={waiting > 0} {...opens('updates')} />
+          <Part name={t('log.title')} stands={problems === null ? null : problems === 0 ? t('server.standing.fine') : t('server.standing.warnings', { count: problems })} asks={problems !== null && problems > 0} {...opens('log')} />
+          <Part name={t('server.restart.name')} stands={running} {...opens('restart')} />
+          <Part name={t('server.backup.name')} stands={t('server.backup.stands')} {...opens('backup')} />
         </Subject>
 
-        <Subject name={t('server.subjects.home')}>
+        <Subject name={t('server.subjects.home')} say={t('server.subjects.say.home')}>
           <Part
-            label="Loxone"
-            stands={!info ? null : t(info.paired ? 'server.standing.paired' : info.loxoneEnabled ? 'server.standing.waiting' : 'server.standing.notUsed')}
-            off={info !== null && !loxone}
-            line={
+            name="Loxone"
+            stands={
               !info
-                ? undefined
+                ? null
                 : info.paired
-                  ? [t('server.standing.rooms', { count: info.zones ?? 0 }), info.miniserverIp].filter(Boolean).join(' · ')
-                  : t(info.loxoneEnabled ? 'server.standing.waitingLine' : 'server.standing.notUsedLine')
+                  ? `${t('server.standing.paired')} · ${t('server.standing.rooms', { count: info.zones ?? 0 })}`
+                  : t(info.loxoneEnabled ? 'server.standing.waiting' : 'server.standing.notUsed')
             }
+            off={info !== null && !loxone}
+            asks={info?.loxoneEnabled === true && info.paired !== true}
+            title={info?.miniserverIp || undefined}
+            onOpen={onRooms}
           />
           {home && (
             <Part
-              label="Home Assistant"
-              stands={t(!home.enabled ? 'server.off' : home.connected ? 'server.mqtt.connected' : 'server.mqtt.notConnected')}
+              name="Home Assistant"
+              stands={
+                !home.enabled
+                  ? t('server.off')
+                  : homeWaits && home.connected
+                    ? sentence(t(`homeAssistant.players.waiting.${homeWaits}`))
+                    : [t(home.connected ? 'server.mqtt.connected' : 'server.mqtt.notConnected'), home.name].filter(Boolean).join(' · ')
+              }
               off={!home.enabled}
-              line={homeWaits && home.connected ? t(`homeAssistant.players.waiting.${homeWaits}`) : home.enabled ? [home.name, home.url?.replace(/^https?:\/\//, '')].filter(Boolean).join(' · ') : t('server.standing.homeFor')}
+              asks={home.enabled && (!home.connected || homeWaits !== null)}
+              title={home.url?.replace(/^https?:\/\//, '')}
               {...opens('homeassistant')}
             />
           )}
           {mqtt && (
             <Part
-              label="MQTT"
-              stands={t(!mqtt.enabled ? 'server.off' : mqtt.connected ? 'server.mqtt.connected' : 'server.mqtt.notConnected')}
+              name="MQTT"
+              stands={!mqtt.enabled ? t('server.off') : mqtt.connected ? t('server.mqtt.connected') : (mqtt.lastError ?? t('server.mqtt.notConnected'))}
               off={!mqtt.enabled}
-              line={!mqtt.enabled ? t('server.mqtt.for') : mqtt.connected ? mqtt.host : (mqtt.lastError ?? mqtt.host)}
+              asks={mqtt.enabled && !mqtt.connected}
+              title={mqtt.enabled ? (mqtt.host ?? undefined) : undefined}
               {...opens('mqtt')}
             />
           )}
         </Subject>
 
-        <Subject name={t('server.subjects.playing')}>
-          <Part
-            label={t('server.playing.between')}
-            stands={!config ? null : fade > 0 ? t('server.playing.fades', { seconds: fade }) : t(gapless ? 'server.playing.gapless' : 'server.playing.shortGap')}
-            line={t('server.playing.betweenFor')}
-            {...opens('between')}
-          />
-          <Part label={t('server.playing.alerts')} stands={config && voiceWord(config.content?.tts)} line={t('server.playing.alertsFor')} {...opens('alerts')} />
-          {kept !== null && <Part label={t('server.listening.name')} stands={t(kept ? 'server.listening.kept' : 'server.listening.notKept')} off={!kept} line={t('server.listening.for')} {...opens('listening')} />}
+        <Subject name={t('server.subjects.playing')} say={t('server.subjects.say.playing')}>
+          <Part name={t('server.playing.title')} stands={!config ? null : fade > 0 ? t('server.playing.fades', { seconds: fade }) : t(gapless ? 'server.on' : 'server.off')} off={config !== null && fade === 0 && !gapless} {...opens('between')} />
+          <Part name={t('alerts.title')} stands={config && voiceWord(config.content?.tts)} {...opens('alerts')} />
+          {kept !== null && <Part name={t('server.listening.title')} stands={t(kept ? 'server.listening.kept' : 'server.listening.notKept')} off={!kept} {...opens('listening')} />}
         </Subject>
 
-        {/* Who gets in, and by what: the protocols are the answer, not four names with a switch's word each. */}
-        <Subject name={t('server.subjects.access')}>
-          <Part label={t('server.subjects.accounts')} stands={accounts && String(accounts.length)} line={accounts?.map((account) => account.username).join(', ')} {...opens('accounts')} />
-          {loxone && <Part label={t('server.accounts.loxoneUsers')} stands={t('server.on')} line={t('server.accounts.loxoneUsersNote')} {...opens('accounts')} />}
-          <Part label={t('server.ways.apps')} {...through(['subsonic', 'jellyfin'])} line={t('server.ways.appsFor')} {...opens('access')} />
-          <Part label={t('server.ways.network')} {...through(['dlna', 'webdav'])} line={t('server.ways.networkFor')} {...opens('access')} />
+        {/* Each by its own name: who has the app or the television looks for that name. */}
+        <Subject name={t('server.subjects.ways')} say={t('server.subjects.say.ways')}>
+          {WAYS.filter(({ way }) => !ways || ways[way]).map(({ way, name }) => {
+            const on = ways?.[way]?.on === true;
+            return <Part key={way} name={name} stands={ways && `${t(on ? 'server.on' : 'server.off')} · ${t(`server.ways.for.${way}`)}`} off={ways !== null && !on} {...opens(way)} />;
+          })}
+        </Subject>
+
+        <Subject name={t('server.subjects.people')} say={t('server.subjects.say.people')}>
+          <Part
+            name={t('server.subjects.accounts')}
+            stands={accounts && list([...accounts.map((account) => account.username), ...(loxone ? [t('server.accounts.loxoneUsers')] : [])])}
+            {...opens('accounts')}
+          />
         </Subject>
       </div>
 
       <UpdatesDialog open={open === 'updates'} onClose={close} info={info} updates={updates} readInfo={readInfo} />
-      <LogPanel open={open === 'log'} onClose={close} />
-      <SettingsPanel open={open === 'self'} onClose={close} label={t('server.self.title')} title={t('server.self.title')} sub={[runsAs(info), config?.system?.audioserver?.ip].filter(Boolean).join(' · ')}>
-        <Self info={info} config={config} readInfo={readInfo} />
+      <LogPanel open={open === 'log'} onClose={close} foot={<BugReport info={info} config={config} />} />
+      <SettingsPanel open={open === 'restart'} onClose={close} label={t('server.restart.name')} title={t('server.restart.name')} sub={running ?? undefined}>
+        <Restart readInfo={readInfo} />
       </SettingsPanel>
       <SettingsPanel open={open === 'backup'} onClose={close} label={t('server.backup.name')} title={t('server.backup.name')} sub={t('server.backup.note')}>
         <Backup />
       </SettingsPanel>
       <HomeAssistantPanel open={open === 'homeassistant'} onClose={close} refused={back?.code ? homeAssistantRefusal(back.code) : null} changed={setHome} />
       <MqttPanel open={open === 'mqtt'} onClose={close} changed={setMqtt} />
-      <SettingsPanel open={open === 'access'} onClose={close} label={t('server.subjects.access')} title={t('server.subjects.access')} sub={t('server.ways.sub')}>
-        <Access ways={ways} setWays={setWays} />
-      </SettingsPanel>
+      {WAYS.map(({ way, name, say }) => (
+        <SettingsPanel key={way} open={open === way} onClose={close} label={name} title={name}>
+          <WayIn way={way} name={name} say={say} ways={ways} setWays={setWays} />
+        </SettingsPanel>
+      ))}
       <SettingsPanel open={open === 'accounts'} onClose={close} label={t('server.subjects.accounts')} title={t('server.subjects.accounts')} sub={t('server.accounts.sub')}>
         <Accounts loxone={loxone} accounts={accounts} load={readAccounts} />
       </SettingsPanel>
-      <SettingsPanel open={open === 'between'} onClose={close} label={t('server.subjects.playing')} title={t('server.subjects.playing')} sub={t('server.playing.sub')}>
+      <SettingsPanel open={open === 'between'} onClose={close} label={t('server.playing.title')} title={t('server.playing.title')} sub={t('server.playing.sub')}>
         <Playing config={config} readConfig={readConfig} />
       </SettingsPanel>
-      <SettingsPanel open={open === 'listening'} onClose={close} label={t('server.listening.name')} title={t('server.listening.title')} sub={t('server.listening.sub')}>
+      <SettingsPanel open={open === 'listening'} onClose={close} label={t('server.listening.title')} title={t('server.listening.title')} sub={t('server.listening.sub')}>
         <Listening kept={kept} setKept={setKept} onHeard={onHeard} />
       </SettingsPanel>
       <AlertsDialog open={open === 'alerts'} onClose={close} tts={config?.content?.tts} saved={readConfig} />
@@ -245,35 +265,39 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
 
 // --- the ways in -------------------------------------------------------------
 
-/** The ways apps and devices reach Sonn, each with what it is for, its address and its switch. */
-function Access({ ways, setWays }: { ways: AccessWays | null; setWays: (ways: AccessWays) => void }) {
+/** One way apps or devices reach Sonn: what it is for, its switch, and what to give them. */
+function WayIn({ way, name, say, ways, setWays }: { way: Way; name: string; say: string; ways: AccessWays | null; setWays: (ways: AccessWays) => void }) {
   const api = useApi();
   const t = useT();
   const { busy, said, run } = useChange();
-  const flip = (way: Way, on: boolean): Promise<boolean> =>
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const state = ways?.[way] ?? undefined;
+  const on = state?.on === true;
+  const flip = (next: boolean): Promise<boolean> =>
     run(way, async () => {
-      await api.setAccess(way, on);
+      await api.setAccess(way, next);
       setWays(await api.accessWays());
     });
+  const take = async (url: string): Promise<void> => {
+    setCopied(await copy(url));
+    window.setTimeout(() => setCopied(null), 2000);
+  };
   return (
-    <Group>
-      {WAYS.filter(({ way }) => !ways || ways[way]).map(({ way, name, say }) => {
-        const state = ways?.[way] ?? undefined;
-        const on = state?.on === true;
-        return (
-          <Row
-            key={way}
-            name={name}
-            note={say}
-            on={on}
-            act={<Toggle on={on} onChange={(next) => void flip(way, next)} busy={busy === way} disabled={!state || (busy !== null && busy !== way)} title={t(on ? 'server.turnOff' : 'server.turnOn', { name })} />}
-          >
-            {on && state && 'url' in state && <code className="cx-server-address">{wayLine(state)}</code>}
-            {said?.what === way && <Said text={said.text} />}
+    <>
+      <p className="cx-set-say">{say}</p>
+      <Group>
+        <Row name={t(on ? 'server.on' : 'server.off')} on={on} act={<Toggle on={on} onChange={(next) => void flip(next)} busy={busy !== null} disabled={!state} title={t(on ? 'server.turnOff' : 'server.turnOn', { name })} />}>
+          <Said text={said?.text} />
+        </Row>
+        {on && state && ('url' in state ? (
+          <Row name={t('server.ways.address')} note={<code className="cx-server-address">{state.url.replace(/^https?:\/\//, '')}</code>} act={<Act onClick={() => void take(state.url)}>{t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}</Act>}>
+            {copied === false && <Said text={t('server.diagnostics.notCopied')} />}
           </Row>
-        );
-      })}
-    </Group>
+        ) : (
+          <Row name={t('server.ways.listed')} value={state.name ?? 'Sonn'} />
+        ))}
+      </Group>
+    </>
   );
 }
 
@@ -485,14 +509,13 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
 
   return (
     <Group>
-      <Field name={t('server.playing.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.playing.fadeNote')} onSave={saveFade} />
       <Row
         name={t('server.playing.gaplessName')}
         note={t(fade > 0 ? 'server.playing.gaplessFade' : 'server.playing.gaplessNote')}
         act={<Toggle on={gapless} busy={busy === 'gapless'} disabled={!config || busy !== null} onChange={(next) => void change('gapless', () => api.setPlayback({ gapless: next }))} title={t(gapless ? 'server.turnOff' : 'server.turnOn', { name: t('server.playing.gaplessName') })} />}
-      >
-        <Said text={wrong ?? said?.text} />
-      </Row>
+      />
+      <Field name={t('server.playing.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.playing.fadeNote')} onSave={saveFade} />
+      <Said text={wrong ?? said?.text} />
     </Group>
   );
 }
@@ -562,45 +585,29 @@ function Listening({ kept, setKept, onHeard }: { kept: boolean | null; setKept: 
   );
 }
 
-/** Starting the engine again: asked under the row first, since what plays stops for a moment. */
+/** Starting the engine again. What it does stands over the button, since what plays stops for a moment. */
 function Restart({ readInfo }: { readInfo: () => Promise<ServerInfo | null> }) {
   const api = useApi();
   const t = useT();
   const { busy, said, run } = useChange();
-  const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
   const go = async (): Promise<void> => {
     setDone(false);
     if (await run('restart', () => api.reinitialize())) {
-      setAsking(false);
       setDone(true);
       await readInfo();
     }
   };
   return (
-    <Row
-      name={t('server.restart.name')}
-      note={t(done ? 'server.restart.restarted' : 'server.restart.note')}
-      act={
-        <Act onClick={() => setAsking((was) => !was)} disabled={busy !== null} expanded={asking}>
-          {t(asking ? 'server.restart.keep' : 'server.restart.restart')}
-        </Act>
-      }
-    >
-      {asking || said ? (
-        <>
-          {asking && (
-            <div className="cx-sx-ask">
-              <p className="cx-set-say">{t(busy ? 'server.restart.restarting' : 'server.restart.ask')}</p>
-              <Btn go onClick={() => void go()} busy={busy === 'restart'}>
-                {t('server.restart.now')}
-              </Btn>
-            </div>
-          )}
-          <Said text={said?.text} />
-        </>
-      ) : null}
-    </Row>
+    <div className="cx-sx-ask" role="status">
+      <p className="cx-set-say">{t(busy ? 'server.restart.restarting' : done ? 'server.restart.restarted' : 'server.restart.ask')}</p>
+      {!done && (
+        <Btn go onClick={() => void go()} busy={busy === 'restart'}>
+          {t('server.restart.now')}
+        </Btn>
+      )}
+      <Said text={said?.text} />
+    </div>
   );
 }
 
@@ -639,8 +646,8 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
     .join('\n');
 }
 
-/** The server itself: starting it again, and what to send with a bug report. */
-function Self({ info, config, readInfo }: { info: ServerInfo | null; config: RoomsConfig | null; readInfo: () => Promise<ServerInfo | null> }) {
+/** What goes with a bug report besides the log it stands under. */
+function BugReport({ info, config }: { info: ServerInfo | null; config: RoomsConfig | null }) {
   const t = useT();
   const [copied, setCopied] = useState<boolean | null>(null);
   const take = async (): Promise<void> => {
@@ -648,20 +655,15 @@ function Self({ info, config, readInfo }: { info: ServerInfo | null; config: Roo
     window.setTimeout(() => setCopied(null), 2000);
   };
   return (
-    <Group>
-      <Restart readInfo={readInfo} />
-      <Row
-        name={t('server.diagnostics.name')}
-        note={t('server.diagnostics.note')}
-        act={
-          <Act onClick={() => void take()} disabled={!info}>
-            {t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}
-          </Act>
-        }
-      >
-        {copied === false && <Said text={t('server.diagnostics.notCopied')} />}
-      </Row>
-    </Group>
+    <Row
+      name={t('server.diagnostics.name')}
+      note={t(copied === false ? 'server.diagnostics.notCopied' : 'server.diagnostics.note')}
+      act={
+        <Act onClick={() => void take()} disabled={!info}>
+          {t(copied ? 'server.diagnostics.copied' : 'server.diagnostics.copy')}
+        </Act>
+      }
+    />
   );
 }
 

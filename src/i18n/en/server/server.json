@@ -15,36 +15,32 @@
     }
   },
   "standing": {
-    "version": "version",
-    "lastHour": "in the last hour",
-    "fine": "All well",
+    "fine": "All well in the last hour",
     "warnings": {
-      "one": "{count} warning",
-      "other": "{count} warnings"
+      "one": "{count} warning in the last hour",
+      "other": "{count} warnings in the last hour"
     },
-    "log": "log",
     "paired": "Paired",
-    "waiting": "Waiting",
-    "waitingLine": "for a Miniserver to pair",
+    "waiting": "Waiting for a Miniserver to pair",
     "notUsed": "Not used",
-    "homeFor": "your rooms as players there",
-    "notUsedLine": "the rooms are set up here",
     "rooms": {
       "one": "{count} room",
       "other": "{count} rooms"
     },
-    "running": "running for"
+    "running": "Running for {time}"
   },
   "turnOff": "{name}: turn off",
   "turnOn": "{name}: turn on",
   "on": "On",
   "ways": {
-    "listedAs": "listed as {name}",
-    "sub": "how apps and devices reach your music",
-    "apps": "music apps",
-    "appsFor": "play your music elsewhere",
-    "network": "network",
-    "networkFor": "your music for TVs and computers"
+    "for": {
+      "dlna": "TVs and receivers",
+      "subsonic": "Symfonium and other apps",
+      "jellyfin": "Finamp and other apps",
+      "webdav": "Finder and Explorer"
+    },
+    "address": "Address",
+    "listed": "Name on the network"
   },
   "accounts": {
     "adminNote": "An admin changes what is here; the others listen, here and in the apps.",
@@ -73,7 +69,7 @@
   },
   "installed": "installed",
   "backup": {
-    "name": "Backup",
+    "name": "Backup / Restore",
     "note": "rooms, services and accounts in one file",
     "export": "Export",
     "restore": "Restore",
@@ -83,7 +79,7 @@
       "one": "Restored from {file}. {names} did not come along: another server sealed that password. Add it again under accounts.",
       "other": "Restored from {file}. {names} did not come along: another server sealed those passwords. Add them again under accounts."
     },
-    "stands": "Save or clear",
+    "stands": "Or clear this server",
     "exportNote": "downloads everything as one file",
     "restoreNote": "puts a file you exported back"
   },
@@ -98,27 +94,20 @@
     "note": "every room, service and account goes"
   },
   "playing": {
-    "between": "between tracks",
+    "title": "Gapless playback",
     "fadeRange": "A fade is 0 to 20 seconds.",
     "fades": "Fades {seconds} s",
-    "gapless": "Gapless",
-    "shortGap": "A short gap",
     "fade": "Fade",
     "fadeNote": "seconds one track fades into the next; 0 is none",
     "gaplessName": "Gapless",
     "gaplessFade": "the fade takes its place while one is set",
     "gaplessNote": "one track runs into the next where the music allows",
-    "alerts": "announcements",
-    "sub": "in every room",
-    "betweenFor": "from one into the next",
-    "alertsFor": "the voice and the sounds"
+    "sub": "in every room"
   },
   "listening": {
-    "name": "listening",
-    "title": "Listening",
-    "kept": "Kept",
+    "title": "Listening history",
+    "kept": "Kept on this server",
     "notKept": "Not kept",
-    "for": "what Home goes by",
     "sub": "what the house plays, never who listened",
     "keep": "Keep what is played",
     "keepNote": "so Home can put forward what fits; it stays on this server",
@@ -134,10 +123,7 @@
   },
   "restart": {
     "name": "Restart",
-    "restarted": "restarted",
-    "note": "the engine starts again",
-    "keep": "Keep running",
-    "restart": "Restart",
+    "restarted": "Restarted. Every room is back.",
     "restarting": "Restarting. This takes a few seconds.",
     "ask": "What plays stops for a few seconds, and every room comes back as it is set up.",
     "now": "Restart now"
@@ -150,20 +136,24 @@
     "name": "For a bug report"
   },
   "subjects": {
-    "upkeep": "Upkeep",
+    "upkeep": "Maintenance",
     "home": "Smart home",
-    "access": "Access",
     "accounts": "Accounts",
-    "playing": "Playback"
+    "playing": "Playback",
+    "ways": "Sharing",
+    "people": "People",
+    "say": {
+      "upkeep": "Keep Sonn up to date and running well.",
+      "home": "Connect Sonn to the system that runs your home.",
+      "playing": "How Sonn plays in every room, and what it remembers.",
+      "ways": "Access Sonn from other apps, TVs and computers.",
+      "people": "Who can sign in, here and in the apps."
+    }
   },
   "off": "Off",
   "mqtt": {
     "connected": "Connected",
-    "notConnected": "Not connected",
-    "for": "for home automation"
-  },
-  "self": {
-    "title": "The server itself"
+    "notConnected": "Not connected"
   },
   "ready": {
     "one": "An update is ready for {what}.",

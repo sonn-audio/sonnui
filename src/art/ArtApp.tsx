@@ -244,11 +244,17 @@ export function ArtApp() {
   const youPopOut = useLeaving(pop === 'you', SHEET_OUT_MS);
   const session = useSession();
   const admin = session?.admin === true;
-  /* Configure, the rooms as an admin sets them up, from Home's rooms. */
+  /* Configure, the rooms as an admin sets them up: from Home's rooms, or from Loxone at the server. */
   const startConfigure = useCallback((): void => {
     void api
       .roomsConfig()
-      .then((config) => swap(() => setConfigure(config), 'rooms'))
+      .then((config) =>
+        swap(() => {
+          setViewNow({ kind: 'house' });
+          setPlace({ kind: 'house' });
+          setConfigure(config);
+        }, 'rooms'),
+      )
       .catch(() => undefined);
   }, [api]);
   /* Back from the sign-in at Home Assistant: it goes on where it was begun, on the Server page or in configure. */
@@ -836,7 +842,7 @@ export function ArtApp() {
                   {firstRun ? (
                     <FirstRun zones={serverZones} />
                   ) : place.kind === 'server' ? (
-                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} />
+                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} />
                   ) : place.kind === 'heard' ? (
                     <Heard opened={place.period} onBack={leaveHeard} />
                   ) : place.kind === 'house' && configure && admin ? (
@@ -972,7 +978,7 @@ export function ArtApp() {
                 )}
               </>
             ) : view.kind === 'server' ? (
-              <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} />
+              <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} />
             ) : view.kind === 'heard' ? (
               <Heard opened={view.period} onBack={leaveHeard} />
             ) : view.kind === 'browse' ? (

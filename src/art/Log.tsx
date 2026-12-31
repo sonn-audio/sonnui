@@ -6,7 +6,7 @@
  * reader scrolls up to read, and takes up following again at the way back down. Debug and finer
  * are left out until asked for: they are for whoever chases a bug, and drown the rest.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { copy } from '@/art/FirstMusic';
 import { Btn, SettingsPanel } from '@/art/settings/Panel';
 import { locale, useT } from '@/i18n';
@@ -59,7 +59,7 @@ function readLine(raw: string, n: number): Line {
   return { n, raw, time, level, module, message: rest };
 }
 
-export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function LogPanel({ open, onClose, foot }: { open: boolean; onClose: () => void; /** What stands under the log. */ foot?: ReactNode }) {
   const api = useApi();
   const t = useT();
   const [text, setText] = useState('');
@@ -158,6 +158,7 @@ export function LogPanel({ open, onClose }: { open: boolean; onClose: () => void
       open={open}
       onClose={onClose}
       label={t('log.title')}
+      foot={foot}
       title={t('log.title')}
       sub={t(live ? (following ? 'log.following' : 'log.paused') : 'log.notReceiving', { lines: count })}
       acts={

@@ -15,20 +15,14 @@
     }
   },
   "standing": {
-    "version": "",
-    "lastHour": "",
     "fine": "",
     "warnings": {
       "one": "",
       "other": ""
     },
-    "log": "",
     "paired": "",
     "waiting": "",
-    "waitingLine": "",
     "notUsed": "",
-    "homeFor": "",
-    "notUsedLine": "",
     "rooms": {
       "one": "",
       "other": ""
@@ -39,12 +33,14 @@
   "turnOn": "",
   "on": "",
   "ways": {
-    "listedAs": "",
-    "sub": "",
-    "apps": "",
-    "appsFor": "",
-    "network": "",
-    "networkFor": ""
+    "for": {
+      "dlna": "",
+      "subsonic": "",
+      "jellyfin": "",
+      "webdav": ""
+    },
+    "address": "",
+    "listed": ""
   },
   "accounts": {
     "adminNote": "",
@@ -98,27 +94,20 @@
     "note": ""
   },
   "playing": {
-    "between": "",
+    "title": "",
     "fadeRange": "",
     "fades": "",
-    "gapless": "",
-    "shortGap": "",
     "fade": "",
     "fadeNote": "",
     "gaplessName": "",
     "gaplessFade": "",
     "gaplessNote": "",
-    "alerts": "",
-    "sub": "",
-    "betweenFor": "",
-    "alertsFor": ""
+    "sub": ""
   },
   "listening": {
-    "name": "",
     "title": "",
     "kept": "",
     "notKept": "",
-    "for": "",
     "sub": "",
     "keep": "",
     "keepNote": "",
@@ -135,9 +124,6 @@
   "restart": {
     "name": "",
     "restarted": "",
-    "note": "",
-    "keep": "",
-    "restart": "",
     "restarting": "",
     "ask": "",
     "now": ""
@@ -152,18 +138,22 @@
   "subjects": {
     "upkeep": "",
     "home": "",
-    "access": "",
     "accounts": "",
-    "playing": ""
+    "playing": "",
+    "ways": "",
+    "people": "",
+    "say": {
+      "upkeep": "",
+      "home": "",
+      "playing": "",
+      "ways": "",
+      "people": ""
+    }
   },
   "off": "",
   "mqtt": {
     "connected": "",
-    "notConnected": "",
-    "for": ""
-  },
-  "self": {
-    "title": ""
+    "notConnected": ""
   },
   "ready": {
     "one": "",

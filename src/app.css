@@ -750,6 +750,13 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   box-shadow: inset 0 1px 0 var(--hair);
 }
 
+/* A row at the foot has its whole width. */
+.cx-root .cx-sx-foot > .cx-sx-row {
+  flex: 1;
+  border: 0;
+  box-shadow: none;
+}
+
 /* A page turned to fades in, as a tab's list does. */
 .cx-sx-turn {
   animation: cx-room-part-in 0.32s var(--cx-ease) both;
@@ -6399,15 +6406,34 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /*
  * The server as a place (`ServerPlace`): the lines of the rooms' setup (`.cx-cfg-dev`), a subject
- * where a device stands and its parts in the four columns after it, each its label, how it stands
- * and a word on it. One form for all of it, so it is read down and across.
+ * small at the left and its parts in the four columns after it. A part is its name, which is what is
+ * looked for, and under it how it stands; only what asks for something is lit there.
  */
-.cx-server .cx-cfg-dev {
-  padding: 20px 0;
+.cx-server-facts {
+  margin: -4px 0 0;
+  font-size: var(--f-13h5);
+  font-weight: 300;
+  line-height: 20px;
+  color: var(--t5);
 }
 
-.cx-server .cx-cfg-dev-name {
+.cx-server .cx-cfg-dev {
+  padding: 26px 0 28px;
+}
+
+.cx-root .cx-server-subject > h2 {
   margin: 0;
+  /* On the line of the names. */
+  line-height: 28px;
+}
+
+.cx-server-subject > p {
+  max-width: 30ch;
+  margin: 3px 0 0;
+  font-size: var(--f-13h5);
+  font-weight: 300;
+  line-height: 20px;
+  color: var(--t5);
 }
 
 .cx-server-parts {
@@ -6430,55 +6456,69 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   cursor: pointer;
 }
 
-.cx-root .cx-server-part > .cx-home-lbl {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .cx-server-part > b {
   display: block;
-  margin: 8px 0 4px;
-  overflow: hidden;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 300;
   letter-spacing: -0.01em;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 26px;
   color: var(--t1);
 }
 
-.cx-server-part > b::first-letter {
-  text-transform: uppercase;
-}
-
-.cx-server-part[data-off] > b {
-  color: var(--t5);
+/* In the line of the words, so it follows the last of them. */
+.cx-root .cx-server-part svg {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-left: 9px;
+  vertical-align: 0.05em;
+  color: var(--t6);
+  transition:
+    color 0.18s,
+    translate 0.18s var(--cx-ease);
 }
 
 .cx-server-part > i {
-  display: block;
+  display: -webkit-box;
+  margin-top: 5px;
   overflow: hidden;
-  font-size: var(--f-12h5);
+  font-size: var(--f-13h5);
   font-style: normal;
   font-weight: 300;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--t5);
+  line-height: 20px;
+  color: var(--t4);
   transition: color 0.18s;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.cx-root button.cx-server-part:hover > b,
-.cx-root button.cx-server-part:hover > i,
-.cx-root .cx-server-part[data-open]:not([data-off]) > b,
-.cx-root .cx-server-part[data-open] > .cx-home-lbl {
+.cx-server-part[data-off] > i {
+  color: var(--t6);
+}
+
+.cx-server-part[data-asks] > i {
+  font-weight: 400;
   color: var(--t1);
 }
 
-.cx-root button.cx-server-part:focus-visible {
+.cx-root .cx-server-part[data-open] > i,
+.cx-root .cx-server-part[data-open] svg {
+  color: var(--t1);
+}
+
+@media (hover: hover) {
+  .cx-root button.cx-server-part:hover > i,
+  .cx-root .cx-server-part:hover svg {
+    color: var(--t1);
+  }
+
+  .cx-root .cx-server-part:hover svg {
+    translate: 3px 0;
+  }
+}
+
+.cx-root .cx-server-part:focus-visible {
   outline: 1px solid var(--t5);
   outline-offset: 6px;
 }
@@ -6487,6 +6527,77 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 @container pane (max-width: 900px) {
   .cx-server .cx-cfg-house {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cx-server .cx-cfg-dev {
+    row-gap: 6px;
+    padding: 18px 0 22px;
+  }
+
+  .cx-server .cx-server-subject {
+    grid-column: 1 / -1;
+  }
+
+  .cx-server-subject > p {
+    max-width: none;
+    margin: -2px 0 4px;
+  }
+
+  .cx-server-part > b {
+    font-size: 16px;
+    letter-spacing: 0;
+    line-height: 24px;
+  }
+
+  .cx-root .cx-server-part svg {
+    margin-left: 6px;
+  }
+}
+
+/* A phone: a list, the name at the left, how it stands at the right, the arrow at the edge. */
+@media (max-width: 979px) {
+  .cx-server .cx-cfg-dev {
+    display: block;
+    padding: 24px 0 12px;
+  }
+
+  .cx-server-subject > p {
+    max-width: none;
+  }
+
+  .cx-server .cx-server-parts {
+    display: block;
+    margin-top: 6px;
+  }
+
+  .cx-root .cx-server-part {
+    position: relative;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 8px 24px 8px 0;
+  }
+
+  .cx-server-parts > li + li {
+    border-top: 1px solid var(--hair-soft);
+  }
+
+  .cx-server-part > b {
+    flex: none;
+    font-size: 18px;
+  }
+
+  .cx-root .cx-server-part svg {
+    position: absolute;
+    top: calc(50% - 6px);
+    right: 2px;
+  }
+
+  .cx-server-part > i {
+    margin: 0;
+    text-align: right;
   }
 }
 
