@@ -686,6 +686,8 @@ export interface ApiSession {
   paired?: ApiPaired;
   /** Before a sign-in: the server is integrated with Loxone, and its users sign in with their Loxone user account. */
   loxone?: boolean;
+  /** Where the rooms come from; absent on a server from before it said so. */
+  roomsFrom?: 'sonn' | 'loxone' | 'homeassistant';
 }
 
 /** A new server, still to be set up: whether its Loxone side is started, and the serial it shows. */

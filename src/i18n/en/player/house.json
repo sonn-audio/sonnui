@@ -24,5 +24,10 @@
   "unheard": "{input} is playing",
   "listenIn": "listen in {room}",
   "playsIn": "plays in {room}",
-  "configure": "configure"
+  "configure": "configure",
+  "roomsFrom": {
+    "sonn": "Managed in Sonn",
+    "loxone": "Loxone integrated",
+    "homeassistant": "Home Assistant integrated"
+  }
 }

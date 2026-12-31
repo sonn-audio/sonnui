@@ -27,6 +27,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { locale, useT } from '@/i18n';
+import { RoomsFrom } from '@/art/RoomsFrom';
 import { zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
@@ -129,6 +130,7 @@ export function House({
       <RoomsRow
         count={count}
         label={!roomless ? t('house.rooms') : onConfigure ? t('house.noRoomsLately') : undefined}
+        mark={!roomless && <RoomsFrom />}
         onConfigure={onConfigure}
         trouble={trouble}
         row={row}
@@ -291,6 +293,7 @@ const STEPS = ['', 'line', 'rooms', 'lines'] as const;
 export function RoomsRow({
   count,
   label,
+  mark,
   onConfigure,
   trouble = false,
   row: house,
@@ -299,6 +302,8 @@ export function RoomsRow({
   count: number;
   /** The row's name over it; none, no head. */
   label?: string | undefined;
+  /** Before the name: where the rooms come from. */
+  mark?: ReactNode;
   /** An admin's way to set the rooms up (`Configure`). */
   onConfigure?: (() => void) | undefined;
   /** A room cannot play: `configure` carries a mark. */
@@ -378,7 +383,10 @@ export function RoomsRow({
     <div className="cx-home-rooms" style={{ '--across': side } as React.CSSProperties}>
       {label && (
         <div className="cx-home-sec-head cx-home-rooms-head">
-          <span className="cx-home-lbl mono">{label}</span>
+          <span className="cx-home-lbl mono">
+            {mark}
+            {label}
+          </span>
           {onConfigure && (
             <button type="button" className="cx-home-lbl mono" data-act data-trouble={trouble || undefined} onClick={() => onConfigure()}>
               {t('house.configure')}

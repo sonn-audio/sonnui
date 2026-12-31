@@ -28,5 +28,10 @@
   "unheard": "",
   "listenIn": "",
   "playsIn": "",
-  "configure": ""
+  "configure": "",
+  "roomsFrom": {
+    "sonn": "",
+    "loxone": "",
+    "homeassistant": ""
+  }
 }

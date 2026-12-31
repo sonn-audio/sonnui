@@ -4441,6 +4441,40 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   box-shadow: inset 0 -1px 0 var(--hair);
 }
 
+/* Where the rooms come from, a mark before the row's name. It takes no height of its own. */
+.cx-rooms-from {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* The phone's head keeps its parts further apart than a mark stands from its word. */
+.cx-hsec-head > .cx-rooms-from {
+  margin-right: -10px;
+  color: var(--t5);
+}
+
+.cx-home-lbl > .cx-rooms-from {
+  height: 0;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.cx-root .cx-rooms-from svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Drawn with air around it: out of the way, so it stands on the edge the row stands on. */
+.cx-root .cx-rooms-from[data-from='loxone'] svg {
+  margin: 0 -2px;
+}
+
+/* Our own is wider than high. */
+.cx-root .cx-rooms-from[data-from='sonn'] svg {
+  width: 20px;
+}
+
 /* A room that cannot play: a mark after `configure`, in white, the verdict's colour. */
 .cx-root .cx-home-rooms-head [data-trouble]::after {
   content: '';

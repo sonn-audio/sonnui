@@ -8,8 +8,11 @@
  * the house would want to hear now is a row of sleeves to push along sideways, large enough to know
  * by their picture.
  */
+import type { ReactNode } from 'react';
+
 import { zoneSleeveCss } from '@/art/cover';
 import { ControlGlyph } from '@/art/glyphs';
+import { RoomsFrom } from '@/art/RoomsFrom';
 import { greeting, partOfDay } from '@/art/Stage';
 import { UnheardLines } from '@/art/Unheard';
 import { houseTally, isLit, lengthOf, type HouseRoom } from '@/art/useCur';
@@ -52,7 +55,7 @@ export function PhoneHome({
       <h1 className="disp cx-welcome-greet">{t('artApp.welcome.greeting', { greeting: greeting() })}</h1>
 
       <section className="cx-hsec">
-        <Head label={t('artApp.welcome.house')} right={houseTally(rooms)} />
+        <Head mark={<RoomsFrom />} label={t('artApp.welcome.house')} right={houseTally(rooms)} />
         <UnheardLines zone={rooms.find(({ room }) => room.id === currentId)?.room ?? null} />
         {music.map((together) => (
           <Playing key={together[0]!.key} together={together} currentId={currentId} onOpen={onOpen} />
@@ -150,9 +153,10 @@ function Shelf({ label, right, items }: { label: string; right?: string | undefi
 }
 
 /** A section's head: the label, a hairline running out to the right, and one optional fact. */
-function Head({ label, right }: { label: string; right?: string | undefined }) {
+function Head({ label, mark, right }: { label: string; mark?: ReactNode; right?: string | undefined }) {
   return (
     <div className="cx-hsec-head">
+      {mark}
       <span className="cx-hsec-lbl mono">{label}</span>
       <span className="cx-hsec-rule" aria-hidden="true" />
       {right && <span className="cx-hsec-right mono">{right}</span>}
