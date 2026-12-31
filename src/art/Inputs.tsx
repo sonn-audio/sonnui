@@ -196,6 +196,7 @@ function Player({
       room={zone?.name}
       here={here}
       disabled={!zone}
+      goShort={t('browse.sources.listen')}
       go={here || !zone ? undefined : waits ? t('browse.sources.chooseDisc') : t('house.listenIn', { room: zone.name })}
       goes={waits ? null : <SpeakerGlyph size={24} waves />}
       onPress={put}
@@ -246,6 +247,7 @@ export function Piece({
   here = false,
   disabled = false,
   go,
+  goShort,
   goes = <ControlGlyph kind="play" />,
   onPress,
   children,
@@ -270,6 +272,8 @@ export function Piece({
   disabled?: boolean;
   /** What a press does, when that is something else than to play it in the room. */
   go?: string | undefined;
+  /** The same without the room, for a phone: there the room stands right above it, in the page's head. */
+  goShort?: string | undefined;
   /** Its figure, before the words; without one the press only leads on, and the arrow stands after them. */
   goes?: React.ReactNode;
   onPress: () => void;
@@ -304,7 +308,16 @@ export function Piece({
                   {goes}
                 </i>
               )}
-              {go ?? (here ? t('browse.sources.open') : t('browse.sources.playIn', { room }))}
+              {here || !goes ? (
+                (go ?? t('browse.sources.open'))
+              ) : (
+                <>
+                  <span className="cx-wired-far">{go ?? t('browse.sources.playIn', { room })}</span>
+                  <span className="cx-wired-near" aria-hidden="true">
+                    {goShort ?? t('browse.play')}
+                  </span>
+                </>
+              )}
               {(here || !goes) && <ForwardGlyph size={12} />}
             </span>
           )}

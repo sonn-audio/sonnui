@@ -4,14 +4,17 @@
  * The desk's Home is one screen that never scrolls; it hangs on a wall and is read from across a
  * room. This one is held, and a page in the hand is pushed along with the thumb. So it is not that
  * page made narrow. What plays comes first and large, each music once with its rooms and a pause of
- * its own; the rooms with nothing playing stand two abreast under it, all of them, small; and what
+ * its own; the rooms with nothing playing stand two abreast under it, all of them, small, those that
+ * hold one music together on one line with all their names; and what
  * the house would want to hear now is a row of sleeves to push along sideways, large enough to know
  * by their picture.
  */
 import type { ReactNode } from 'react';
 
-import { zoneSleeveCss } from '@/art/cover';
+import { artKeyOf } from '@/art/artKey';
+import { lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { ControlGlyph } from '@/art/glyphs';
+import { useLight } from '@/art/PaneLight';
 import { RoomsFrom } from '@/art/RoomsFrom';
 import { greeting, partOfDay } from '@/art/Stage';
 import { UnheardLines } from '@/art/Unheard';
@@ -44,10 +47,18 @@ export function PhoneHome({
   onOpen: (room: HouseRoom) => void;
 }) {
   const t = useT();
+  const api = useApi();
   const on = rooms.filter((room) => room.playing && room.hasTrack);
   const rest = rooms.filter((room) => !on.includes(room));
+  /* A held group is one music as well; it takes the whole width, so it goes before the pairs. */
+  const held = [...new Set(rest.filter((room) => room.members.length > 1 && isLit(room)).map((room) => room.key))].map((key) => rest.filter((room) => room.key === key));
+  const alone = rest.filter((room) => !held.some((together) => together.includes(room)));
   /* A group is one music, whichever of its rooms you come in by: the one you are in, if it is one of them. */
   const music = [...new Set(on.map((room) => room.key))].map((key) => on.filter((room) => room.key === key));
+  /* The page's light, as on the desk: what plays, the room you are in before any other. */
+  const lit = on.find((room) => room.room.id === currentId) ?? on[0];
+  const glow = lit && lightOf(lit.music) > 0.3 ? zoneCoverCss(api, lit.music, 160) : undefined;
+  useLight(lit && glow ? { key: `${lit.music.id}|${artKeyOf(lit.music.track)}`, cover: glow } : null);
 
   return (
     <div className="cx-welcome">
@@ -61,7 +72,20 @@ export function PhoneHome({
           <Playing key={together[0]!.key} together={together} currentId={currentId} onOpen={onOpen} />
         ))}
         <div className="cx-hrooms">
-          {rest.map((room) => {
+          {held.map((together) => {
+            const room = together.find((one) => one.room.id === currentId) ?? together[0]!;
+            const track = room.music.track;
+            return (
+              <button type="button" className="cx-hroom" data-together key={room.key} data-current={room.room.id === currentId || undefined} onClick={() => onOpen(room)}>
+                <Sleeve room={room} lit />
+                <span className="cx-hroom-txt">
+                  <span className="cx-hroom-name">{namesOf(together)}</span>
+                  <span className="cx-hroom-track">{[mainTitle(track?.title ?? ''), track?.artist].filter(Boolean).join(' — ')}</span>
+                </span>
+              </button>
+            );
+          })}
+          {alone.map((room) => {
             const lit = isLit(room);
             return (
               <button
@@ -94,6 +118,11 @@ export function PhoneHome({
   );
 }
 
+/** The rooms of one music; a line that is full ends between two of them, never inside a name. */
+function namesOf(together: HouseRoom[]): string {
+  return together.map(({ room }) => room.name.replace(/ /g, '\u00a0')).join(' +\u00a0');
+}
+
 function Sleeve({ room, lit, size = 160 }: { room: HouseRoom; lit: boolean; size?: number }) {
   const api = useApi();
   return <span className="cx-hroom-cov" style={{ backgroundImage: lit ? zoneSleeveCss(api, room.music, size) : undefined }} aria-hidden="true" />;
@@ -111,7 +140,7 @@ function Playing({ together, currentId, onOpen }: { together: HouseRoom[]; curre
       <button type="button" className="cx-hplay-go" onClick={() => onOpen(room)}>
         <Sleeve room={room} lit size={320} />
         <span className="cx-hroom-txt">
-          <span className="cx-hplay-rooms mono">{together.map((one) => one.room.name).join(' + ')}</span>
+          <span className="cx-hplay-rooms mono">{namesOf(together)}</span>
           <span className="disp cx-hplay-title">{mainTitle(track?.title ?? '')}</span>
           <span className="cx-hroom-track">{track?.artist || music.source?.name}</span>
         </span>

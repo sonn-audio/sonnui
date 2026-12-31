@@ -1119,7 +1119,11 @@ export function ArtApp() {
       )}
 
       {phone ? (
-        body
+        <>
+          {/* Only Home has a light in the hand: the others push their own sleeves along under the thumb. */}
+          <PaneLight light={light} on={!firstRun && view.kind === 'home'} />
+          <LightProvider set={setLight}>{body}</LightProvider>
+        </>
       ) : (
         <div className="cx-shell">
           <TopLine
@@ -1444,7 +1448,7 @@ function NavTab({
   return (
     <button type="button" className="cx-bnav-tab" data-on={on || undefined} onClick={onClick}>
       {children}
-      <span className="mono">
+      <span>
         {label}
         {figure}
       </span>

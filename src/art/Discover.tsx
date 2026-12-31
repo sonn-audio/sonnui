@@ -23,6 +23,7 @@ import { Motion } from '@/art/Motion';
 import { sourceMark } from '@/art/setup/SourcesSetup';
 import { captureCoverFrom } from '@/shell/coverMorph';
 import { t, useT } from '@/i18n';
+import { splitTitle } from '@/lib/title';
 
 type Pick = { item: ContentItem; shelf: DiscoverShelf };
 
@@ -108,6 +109,8 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
   const { item, shelf } = pick;
   const open = opener(item, onOpen, onPlay);
   const { name, form } = nameOf(item);
+  /* Large there is room for the name; which edition it is stands small behind it, as with a song. */
+  const { main, tags } = splitTitle(name);
   const cover = (): HTMLElement | null => document.querySelector<HTMLElement>('.cx-disc-lead-cov');
   return (
     <div
@@ -135,7 +138,11 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
           {marks && <Marks services={[item.service]} />}
         </span>
         <button type="button" className="disp cx-disc-lead-name" onClick={() => open(cover())}>
-          {name}
+          {/* The lines are counted on a span: Safari does not count them on a button. */}
+          <span>
+            {main}
+            {tags.length > 0 && <span className="cx-edition"> {tags.join(' · ')}</span>}
+          </span>
         </button>
         <span className="cx-disc-lead-who">{whoOf(item, form)}</span>
         <span className="cx-disc-lead-acts">
@@ -186,7 +193,11 @@ function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolea
                 <span className="cx-upnext-art" style={{ backgroundImage: itemCoverCss(item.coverUrl) }} aria-hidden="true" />
                 <span className="cx-upnext-txt">
                   <span className="cx-upnext-title">{name}</span>
-                  <i className="cx-upnext-artist">{whoOf(item, form)}</i>
+                  <i className="cx-upnext-artist">
+                    {whoOf(item, form)}
+                    {/* On a phone why stands here: at the right it took the name's room. */}
+                    <span className="cx-disc-why-in"> · {shelf.name}</span>
+                  </i>
                 </span>
                 {/* Why, where Home's lists say the room: in the same small capitals. */}
                 <span className="cx-disc-from mono">

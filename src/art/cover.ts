@@ -66,3 +66,24 @@ export function itemCoverCss(url: string | undefined): string | undefined {
 export function largeItemCoverCss(url: string | undefined): string | undefined {
   return itemCoverCss(url?.replace(/(\.mzstatic\.com\/.*\/)\d+x\d+[a-z]{2}\.(jpg|png|webp)$/i, `$1${LARGE}x${LARGE}bb.$2`));
 }
+
+/** From this much colour on, of 1, a sleeve lights the wall in full. */
+const FULL_COLOUR = 0.35;
+
+/**
+ * How much light a room's sleeve throws, 0–1: as much as it has colour. One in black and white has
+ * none to give, and lit as bright as the others it laid a grey mist over the page. A picture whose
+ * colours the server does not know counts as coloured.
+ */
+export function lightOf({ track }: ApiZoneState): number {
+  if (!track?.coverUrl) {
+    return 0;
+  }
+  if (!track.colors) {
+    return 1;
+  }
+  const colour = Math.max(
+    ...[track.colors.primary, track.colors.accent].map((rgb) => (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb, 1)),
+  );
+  return Math.min(1, colour / FULL_COLOUR);
+}

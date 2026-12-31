@@ -97,6 +97,7 @@
     "controllable": "pause and skip work",
     "uncontrollable": "plays whenever it is on",
     "playIn": "play in {room}",
+    "listen": "listen",
     "off": "off",
     "chooseDisc": "choose a disc",
     "lately": "last on it",

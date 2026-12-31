@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
-import { itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import { itemCoverCss, lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import type { ApiDisc } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { tick } from '@/art/pull';
@@ -227,6 +227,9 @@ function PhoneTransport({ cur }: { cur: Cur }) {
   );
 }
 
+/** This many rooms the player's head names; of a larger group the first, and how many more. */
+const NAMED_ROOMS = 3;
+
 /** How long the place that was let go of is shown, until the server reports from there. */
 const SEEK_SETTLE_MS = 1500;
 
@@ -427,16 +430,17 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
  * It moves from where it stands, wherever the thumb lands, and while it is held the sleeve is its
  * readout (`cx-np-level`): the one place on the screen the hand is not in front of.
  *
- * In a group it is the level of all its rooms, as pause and next are theirs together, and says so;
- * each by itself is in the rooms' sheet. That word, or alone the speaker with a plus, is the way there:
- * where a hand looks for which speaker this plays on, and for one more.
+ * In a group it is the level of all its rooms, as pause and next are theirs together: the head names
+ * them, and the sleeve says so while it is held. Each by itself is in the rooms' sheet, and the speaker
+ * with a plus is the way there. It is a glyph with a group too: a word there pushed the line in, and
+ * this line and the one of the time are a pair, drawn alike between the same two edges.
  */
-function PhoneVolume({ control, together, onOpenRooms }: { control: VolumeControl; together: string | null; onOpenRooms: () => void }) {
+function PhoneVolume({ control, onOpenRooms }: { control: VolumeControl; onOpenRooms: () => void }) {
   const t = useT();
   return (
     <span className="cx-np-vol">
       <button type="button" className="cx-np-vol-rooms mono" onClick={onOpenRooms} aria-label={t('stage.whoPlaysAlong')}>
-        {together ?? <AddRoomGlyph size={22} />}
+        <AddRoomGlyph size={22} />
       </button>
       <span className="cx-vol-slider" data-held={control.active || undefined} onPointerDown={control.onPointerDownBy}>
         <i style={{ width: control.pct }} />
@@ -1402,6 +1406,20 @@ export function MobileStage({
 
   return (
     <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={isStill(cur) || undefined}>
+      {/* The light of the sleeve on the wall behind it: full while it plays, low while it is held. */}
+      <div
+        className="cx-np-light"
+        data-on={cur.isPlaying || undefined}
+        style={{ '--light': cur.hasTrack && music && !isStill(cur) ? (cur.ahead ? 1 : lightOf(music)) : 0 } as React.CSSProperties}
+        aria-hidden="true"
+      >
+        <Crossfade
+          artKey={cur.ahead ?? artKey}
+          cover={itemCoverCss(cur.ahead) ?? zoneCoverCss(api, music, 160)}
+          ms={1200}
+          render={(slot) => slot.cover && <span className="cx-np-light-art" style={{ backgroundImage: slot.cover }} />}
+        />
+      </div>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
@@ -1415,10 +1433,18 @@ export function MobileStage({
             {cur.hasTrack && cur.isPlaying
               ? t('stage.playingIn', { count: Math.max(1, cur.groupExtra + 1) })
               : t('stage.roomCount', { count: Math.max(1, cur.groupExtra + 1) })}
+            {/* With the word, not the names: those stand in the middle and need the width. */}
+            <ChevronGlyph size={11} />
           </span>
-          <span className="cx-np-room-name">
-            <span>{cur.rooms.join(' + ') || t('stage.rooms')}</span>
-            <ChevronGlyph size={12} />
+          <span className="cx-np-room-name" data-many={cur.rooms.length > 1 || undefined}>
+            {/* Every room by its whole name, on two lines when it takes two; more than that are counted. */}
+            <span>
+              {cur.rooms.length === 0 && t('stage.rooms')}
+              {(cur.rooms.length > NAMED_ROOMS ? cur.rooms.slice(0, 1) : cur.rooms).map((name, at) => (
+                <i key={name}>{at > 0 ? `+ ${name}` : name}</i>
+              ))}
+              {cur.rooms.length > NAMED_ROOMS && <i>+ {t('artApp.moreRooms', { count: cur.rooms.length - 1 })}</i>}
+            </span>
           </span>
         </button>
         {/* The room's sheet: what follows, what was, what it keeps — so a stream has the door too. */}
@@ -1615,7 +1641,7 @@ export function MobileStage({
 
         <PhoneTransport cur={cur} />
 
-        <PhoneVolume control={level} together={together} onOpenRooms={onOpenRooms} />
+        <PhoneVolume control={level} onOpenRooms={onOpenRooms} />
       </div>
     </div>
   );

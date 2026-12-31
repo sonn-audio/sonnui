@@ -28,10 +28,10 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import { useApi } from '@/state/ServerContext';
 import { locale, useT } from '@/i18n';
 import { RoomsFrom } from '@/art/RoomsFrom';
-import { zoneSleeveCss } from '@/art/cover';
+import { lightOf, zoneSleeveCss } from '@/art/cover';
 import { artKeyOf } from '@/art/artKey';
 import { useLight } from '@/art/PaneLight';
-import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomMore, RoomName, stretchOf, useSliding } from '@/art/houseRow';
+import { groupPlace, orderOf, RoomCover, RoomLine, RoomMore, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { greeting, partOfDay } from '@/art/Stage';
 import { UnheardLines } from '@/art/Unheard';
 import { mainTitle } from '@/lib/title';

@@ -7,8 +7,8 @@
 import { useRef } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { useT } from '@/i18n';
-import { zoneSleeveCss } from '@/art/cover';
-import { groupPlace, lightOf, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
+import { lightOf, zoneSleeveCss } from '@/art/cover';
+import { groupPlace, orderOf, RoomCover, RoomLine, RoomName, stretchOf, useSliding } from '@/art/houseRow';
 import { mainTitle } from '@/lib/title';
 import { isLit, type HouseRoom } from '@/art/useCur';
 
