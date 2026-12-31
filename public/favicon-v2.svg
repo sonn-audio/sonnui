@@ -1,9 +1,8 @@
-<!-- The mark (see src/components/Mark.tsx) on the page's own near-black: a roofline over a waveform,
-     rooms above, the audio below. The block is part of it, so that a light browser shows what the
-     web UI shows. Colours baked in rather than currentColor, because a favicon inherits nothing.
-     The app icons and those of sonn-ha and the site are this same drawing. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10.3 112 112">
-  <rect x="-6" y="-10.3" width="112" height="112" rx="25" fill="#0a0a0c" />
+<!-- The mark (see src/components/Mark.tsx): a roofline over a waveform — rooms above, the audio
+     below. Colours baked in rather than currentColor, because a favicon inherits nothing: the
+     accent green of the technical face, which is the brand's own. Bare, without the app icons'
+     block: a tab is no place for a tile, and Safari puts a light plate behind a dark one. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 12 84 68">
   <g fill="#4ade80">
     <rect x="20" y="63.1" width="2.17" height="5.78" rx="1.08" fill-opacity="0.4" />
     <rect x="25.78" y="59.5" width="2.17" height="13.01" rx="1.08" fill-opacity="0.6" />
