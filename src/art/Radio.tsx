@@ -106,7 +106,6 @@ export function Radio({
               key={item.id}
               label={t('browse.radio.wasIn', { room: late.room })}
               name={called(item.name, source)}
-              mark={itemCoverCss(item.coverUrl)}
               line={source}
               cover={itemCoverCss(item.coverUrl)}
               glyph={<EmptyArtGlyph size={96} />}
