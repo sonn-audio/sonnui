@@ -5102,9 +5102,10 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   border-radius: 14px;
   background: var(--cx-surface);
   color: var(--t2);
-  box-shadow:
+  --modal-shadow:
     0 30px 80px -20px rgb(0 0 0 / 95%),
     0 0 0 1px rgb(0 0 0 / 40%);
+  box-shadow: var(--modal-shadow);
   scrollbar-width: none;
   animation: cx-modal-in var(--m-in) var(--m-ease) both;
 }
@@ -5129,8 +5130,11 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   padding: 28px 30px 24px;
 }
 
-.cx-modal:focus {
+/* It holds the focus itself when it opens, which is no reason to draw a ring around it. */
+.cx-root .cx-modal:focus,
+.cx-root .cx-modal:focus-visible {
   outline: none;
+  box-shadow: var(--modal-shadow);
 }
 
 /* What taking it does, and beside it the button that does it. */
@@ -5624,6 +5628,28 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-root .cx-cfg-add:hover {
   border-color: rgb(255 255 255 / 30%);
   color: var(--t1);
+}
+
+/* An area of Home Assistant that is no room yet: where its sleeve will stand is still open. */
+.cx-root .cx-cfg-spare .cx-home-room-name,
+.cx-root .cx-cfg-spare .cx-home-room-title {
+  color: var(--t6);
+}
+
+.cx-root .cx-cfg-spare .cx-cfg-free {
+  color: var(--t5);
+  transition:
+    color 0.18s,
+    border-color 0.18s;
+}
+
+.cx-root .cx-cfg-spare:is(:hover, :focus-visible) .cx-cfg-free {
+  border-color: rgb(255 255 255 / 30%);
+  color: var(--t1);
+}
+
+.cx-root .cx-cfg-spare:is(:hover, :focus-visible) :is(.cx-home-room-name, .cx-home-room-title) {
+  color: var(--t2);
 }
 
 /*
@@ -6775,6 +6801,12 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   cursor: progress;
 }
 
+@media (min-width: 1000px) {
+  .cx-first-picks[data-three] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /*
  * One answer alone (the welcome's): the way on rather than a choice. It stands lit, with its arrow
  * after its title, on a brighter rule; what else there is follows as a line under it.
@@ -6814,6 +6846,152 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-root .cx-first-link:hover:not(:disabled) {
   color: var(--t1);
+}
+
+/*
+ * Home Assistant's areas: answers as the others are, on a hairline, but smaller and more than one may
+ * be taken. One that is a room stands lit with a tick; the others wait with a plus.
+ */
+.cx-ha-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 10px 40px;
+  max-width: 1360px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-ha-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 2px 20px 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-align: left;
+  color: var(--t4);
+  box-shadow: inset 0 1px 0 var(--hair-soft);
+  cursor: pointer;
+  transition:
+    color 0.25s var(--cx-ease),
+    box-shadow 0.25s var(--cx-ease);
+}
+
+.cx-ha-area span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-ha-area svg {
+  flex: none;
+  color: var(--t6);
+  transition: color 0.25s var(--cx-ease);
+}
+
+.cx-ha-area:hover,
+.cx-ha-area:focus-visible {
+  outline: none;
+  color: var(--t2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+.cx-ha-area[aria-pressed='true'],
+.cx-ha-area[aria-pressed='true'] svg {
+  color: var(--t1);
+}
+
+.cx-ha-area[aria-pressed='true'] {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%);
+}
+
+/* The way on, once there is one: what it goes on with, and the arrow. */
+.cx-ha-go {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 14px;
+  min-height: 44px;
+  margin-top: 18px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-align: left;
+  color: var(--t1);
+  cursor: pointer;
+}
+
+.cx-ha-go svg {
+  color: var(--t2);
+  transition: translate 0.25s var(--cx-ease);
+}
+
+.cx-ha-go:hover:not(:disabled) svg,
+.cx-ha-go:focus-visible svg {
+  translate: 4px 0;
+}
+
+.cx-ha-go:disabled {
+  color: var(--t6);
+  cursor: default;
+}
+
+/*
+ * In configure most are rooms already, so a lit rule over each would light the whole list: there the
+ * name and its tick say it, on quiet rules, and what is let go is what stands out.
+ */
+.cx-cfg-ask .cx-ha-areas {
+  gap: 0 40px;
+  margin-top: 14px;
+}
+
+.cx-root .cx-cfg-ask .cx-ha-area {
+  padding: 13px 2px;
+  font-size: 17px;
+  letter-spacing: 0;
+  color: var(--t6);
+  box-shadow: inset 0 -1px 0 var(--hair-soft);
+}
+
+.cx-root .cx-cfg-ask .cx-ha-area[aria-pressed='true'] {
+  color: var(--t1);
+}
+
+.cx-root .cx-cfg-ask .cx-ha-area[aria-pressed='true'] svg {
+  color: var(--t4);
+}
+
+.cx-root .cx-cfg-ask .cx-ha-area:hover {
+  color: var(--t2);
+}
+
+.cx-cfg-ask .cx-ha-going {
+  min-height: 21px;
+  color: var(--t3);
+}
+
+.cx-root .cx-first-form.cx-ha-form {
+  grid-template-columns: minmax(0, 400px) 44px;
+}
+
+/* One field, so its round stays beside it on a phone as well. */
+.cx-root .cx-ha-form .cx-first-input:first-child {
+  grid-column: auto;
+}
+
+/* In configure's question the page has its title already: the answer a step smaller. */
+.cx-cfg-ask .cx-first-pick b {
+  font-size: 24px;
+}
+
+.cx-root .cx-ha-go {
+  align-self: flex-start;
 }
 
 /* What follows, and what to do: under the answers, in the grey of a line that explains. */
@@ -7006,11 +7184,13 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 }
 
-.cx-first-pair[data-done] .cx-first-pair-state {
+.cx-first-pair[data-done] .cx-first-pair-state,
+.cx-first-pair-state[data-done] {
   color: var(--t1);
 }
 
-.cx-first-pair[data-done] .cx-first-pair-state i {
+.cx-first-pair[data-done] .cx-first-pair-state i,
+.cx-first-pair-state[data-done] i {
   background: var(--accent);
   animation: none;
 }

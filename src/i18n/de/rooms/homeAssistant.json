@@ -1,0 +1,98 @@
+{
+  "signIn": "",
+  "next": "",
+  "address": "",
+  "addressPlaceholder": "",
+  "findFoot": "",
+  "typeIt": "",
+  "searchingFoot": "",
+  "areas": "",
+  "noAreas": "",
+  "players": {
+    "name": "",
+    "added": "",
+    "restarting": "",
+    "note": {
+      "by-hand": "",
+      "prepare": "",
+      "install": "",
+      "restart": "",
+      "restarting": "",
+      "add": "",
+      "added": ""
+    },
+    "act": {
+      "install": "",
+      "restart": "",
+      "add": "",
+      "by-hand": "",
+      "prepare": ""
+    },
+    "taking": {
+      "install": "",
+      "restart": "",
+      "add": ""
+    },
+    "failed": {
+      "install": "",
+      "restart": "",
+      "add": ""
+    },
+    "waiting": {
+      "prepare": "",
+      "restart": "",
+      "by-hand": "",
+      "install": "",
+      "add": ""
+    }
+  },
+  "panel": {
+    "off": "",
+    "connected": "",
+    "connecting": "",
+    "unreachable": "",
+    "refused": "",
+    "signed-out": "",
+    "lead": "",
+    "found": "",
+    "different": "",
+    "searching": "",
+    "leave": "",
+    "leaveNote": "",
+    "leaveNoteRooms": "",
+    "leaveAsk": "",
+    "leaveNow": ""
+  },
+  "joining": {
+    "working": "",
+    "added": "",
+    "meanwhile": "",
+    "goOn": "",
+    "say": {
+      "prepare": "",
+      "restart": "",
+      "by-hand": "",
+      "install": "",
+      "add": ""
+    },
+    "next": {
+      "prepare": "",
+      "restart": "",
+      "by-hand": "",
+      "install": "",
+      "add": ""
+    },
+    "later": "",
+    "laterSay": "",
+    "laterNext": ""
+  },
+  "refused": {
+    "unreachable": "",
+    "address": "",
+    "tooMany": "",
+    "notConnected": "",
+    "failed": "",
+    "tooOld": "",
+    "notReached": ""
+  }
+}

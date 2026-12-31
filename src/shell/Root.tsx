@@ -36,6 +36,8 @@ import { t } from '@/i18n';
 import { Intro, WELCOME_READ_MS } from '@/shell/Intro';
 import { UpdateWords, Updating, UpdatingContext, cameBack, type Update } from '@/shell/Updating';
 import { useApi, useServer } from '@/state/ServerContext';
+import { refusalOf } from '@/art/setup/HomeAssistant';
+import { backFromHomeAssistant, finishHomeAssistantReturn } from '@/state/homeAssistantReturn';
 import { FirstRunContext, type FirstRun } from '@/state/FirstRunContext';
 import { SessionContext, type Session } from '@/state/SessionContext';
 
@@ -58,6 +60,13 @@ const INTRO_MAX_MS = 4200;
  * comes up under it (`Intro`'s `who`), and is read before it goes home.
  */
 const GREETING_MS = 1500;
+
+/**
+ * Back from the sign-in at Home Assistant: how long the splash says at least that it connects, and
+ * then what came of it. Most servers answer at once, and a word that is gone at once was not read.
+ */
+const LINKING_MS = 1700;
+const LINKED_MS = 1500;
 
 /** How long to wait before asking again a server that did not answer who this is. */
 const DOOR_RETRY_MS = 2000;
@@ -124,8 +133,9 @@ export function Root() {
     let live = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const ask = () => {
-      api
-        .getSession()
+      // Back from the sign-in at Home Assistant, the server has it before it is asked how it stands.
+      finishHomeAssistantReturn(api)
+        .then(() => api.getSession())
         .then((session) => {
           if (!live) return;
           // A new server opens even when it asks for a sign-in: with Loxone started before a pairing,
@@ -201,6 +211,25 @@ export function Root() {
       connectLoxone: async (enabled) => {
         try {
           await api.setLoxone(enabled);
+          const session = await api.getSession();
+          if (!session.setup) return refusal(new ApiError(409, 'already-set-up'));
+          setFirstRun({ setup: session.setup, paired: null, restored: firstRun.restored });
+          return null;
+        } catch (err) {
+          return refusal(err);
+        }
+      },
+      chooseAreas: async (areas) => {
+        try {
+          await api.chooseAreas(areas);
+          return null;
+        } catch (err) {
+          return refusalOf(err);
+        }
+      },
+      leaveHomeAssistant: async () => {
+        try {
+          await api.leaveHomeAssistant();
           const session = await api.getSession();
           if (!session.setup) return refusal(new ApiError(409, 'already-set-up'));
           setFirstRun({ setup: session.setup, paired: null, restored: firstRun.restored });
@@ -386,7 +415,25 @@ export function Root() {
   const [minElapsed, setMinElapsed] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   /* A new server, nobody in it yet: the splash welcomes it to Sonn and gives the welcome time. */
-  const fresh = firstRun?.setup != null && !who;
+  // Integrated with Home Assistant already, or just back from there, it is in the middle of its first run.
+  const fresh = firstRun?.setup != null && !firstRun.setup.homeAssistant && !who && !backFromHomeAssistant;
+  const [link, setLink] = useState<'connecting' | 'connected' | 'notConnected'>('connecting');
+  const [linkRead, setLinkRead] = useState(!backFromHomeAssistant);
+  useEffect(() => {
+    if (!backFromHomeAssistant) return undefined;
+    let live = true;
+    const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    void (async () => {
+      const [came] = await Promise.all([finishHomeAssistantReturn(api), wait(LINKING_MS)]);
+      if (!live) return;
+      setLink(came?.code ? 'notConnected' : 'connected');
+      await wait(LINKED_MS);
+      if (live) setLinkRead(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [api]);
   const [welcomed, setWelcomed] = useState(false);
   useEffect(() => {
     if (!fresh) return undefined;
@@ -407,7 +454,7 @@ export function Root() {
    * Resolved means "we know how this went, or we have waited long enough to stop pretending".
    * The stream is up, or the cap expired — see `INTRO_MAX_MS`.
    */
-  const resolved = door === 'open' && !greeting && (!fresh || welcomed) && ((status === 'open' && minElapsed) || gaveUp);
+  const resolved = door === 'open' && !greeting && linkRead && (!fresh || welcomed) && ((status === 'open' && minElapsed) || gaveUp);
 
   useEffect(() => {
     if (resolved) {
@@ -460,7 +507,17 @@ export function Root() {
           fresh={fresh}
           loxone={loxoneDoor}
           standing={cameBack !== null}
-          words={cameBack && <UpdateWords update={cameBack} how={cameBack.how} />}
+          named={backFromHomeAssistant}
+          words={
+            backFromHomeAssistant ? (
+              <div className="intro-you-row" data-part="welcome" role="status" key={link}>
+                <span className="intro-you-hello">{t(`intro.homeAssistant.${link}`)}</span>
+                <span className="intro-you">Home Assistant</span>
+              </div>
+            ) : (
+              cameBack && <UpdateWords update={cameBack} how={cameBack.how} />
+            )
+          }
         />
       )}
       {updating && <Updating update={updating} />}

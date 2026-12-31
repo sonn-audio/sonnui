@@ -492,6 +492,46 @@ export class ApiClient {
     return this.admin('POST', '/setup/loxone', { enabled });
   }
 
+  /** Home Assistant: the ones on the network, how the integration stands, and its areas. */
+  homeAssistant(): Promise<HomeAssistantStatus> {
+    return this.admin('GET', '/homeassistant');
+  }
+
+  /** Begins the sign-in at Home Assistant: the address the browser goes to, and comes back from. */
+  async connectHomeAssistant(url: string, returnTo: string, rooms: boolean): Promise<string> {
+    return (await this.admin<{ authorize: string }>('POST', '/homeassistant/connect', { url, returnTo, rooms })).authorize;
+  }
+
+  /** What the browser came back with. The server signs in with it, which may take a moment. */
+  finishHomeAssistant(code: string, state: string): Promise<HomeAssistantStatus> {
+    return this.admin('POST', '/homeassistant/finish', { code, state }, 30_000);
+  }
+
+  /** The areas that are rooms, all of them: one left out is a room no longer. */
+  chooseAreas(areas: string[]): Promise<HomeAssistantStatus> {
+    return this.admin('POST', '/homeassistant/rooms', { areas });
+  }
+
+  /** How far the rooms are from being media players there. Not for polling: it asks a lot of Home Assistant. */
+  homeAssistantPlayers(): Promise<HomeAssistantPlayers> {
+    return this.admin('GET', '/homeassistant/players', undefined, 30_000);
+  }
+
+  /** Takes the step it stands at. Installing downloads there, which may take a while. */
+  takePlayersStep(step: 'install' | 'restart' | 'add'): Promise<HomeAssistantPlayers> {
+    return this.admin('POST', '/homeassistant/players', { step }, 180_000);
+  }
+
+  /** Whether its areas are the rooms, on the connection there is. The rooms are players there either way. */
+  supplyRooms(rooms: boolean): Promise<HomeAssistantStatus> {
+    return this.admin('POST', '/homeassistant/supplies', { rooms });
+  }
+
+  /** Leaves Home Assistant; the rooms stay. */
+  leaveHomeAssistant(): Promise<void> {
+    return this.admin('DELETE', '/homeassistant');
+  }
+
   /**
    * Whether the rooms are set up here: on, the admin adds them; off, there are none and apps fetch
    * the music from the server. Loxone, when it is connected, supplies them either way.
@@ -1631,6 +1671,8 @@ export type RoomConfig = {
   volumes?: Partial<Record<'default' | 'alarm' | 'fire' | 'bell' | 'buzzer' | 'tts' | 'volstep' | 'maxVolume', number>> | undefined;
   /** The serial of the AudioServer or extension the Miniserver put this room on. */
   sourceSerial?: string | undefined;
+  /** The Home Assistant area this room is. */
+  homeAssistantArea?: string | undefined;
 };
 
 /** What a room plays through: the kind, and that kind's own fields. */
@@ -1724,6 +1766,26 @@ export type AlertSound = { id: string; filename: string; url: string; hasBackup?
 
 export type PowerGroup = { id: string; name?: string | undefined; powerManager?: PowerManager | null | undefined };
 
+/** How the integration with Home Assistant stands. */
+/** How far the rooms are from being media players in Home Assistant; `step` is null while it is not connected. */
+export type HomeAssistantPlayers = { step: 'by-hand' | 'prepare' | 'install' | 'restart' | 'restarting' | 'add' | 'added' | null; working: boolean };
+
+export type HomeAssistantStatus = {
+  enabled: boolean;
+  /** Its areas are the rooms; otherwise the rooms are only players there. */
+  suppliesRooms: boolean;
+  url: string | null;
+  name: string | null;
+  connected: boolean;
+  problem: 'unreachable' | 'refused' | 'signed-out' | null;
+  /** The ones on the network. */
+  found: { name: string; url: string }[];
+  /** Its areas, each with the room it is here. */
+  areas: { id: string; name: string; zoneId: number | null }[];
+  /** Rooms that are no area of it, by id: only these are removed here. */
+  elsewhere: number[];
+};
+
 export type RoomsConfig = {
   /** The line-ins: a turntable or a CD player, recorded and offered as a source. */
   inputs?: { lineIn?: { inputs?: LineIn[] } };
@@ -1734,6 +1796,7 @@ export type RoomsConfig = {
   rawAudioConfig?: { crc32?: string; changedAt?: string };
   system?: {
     miniserver?: { ip?: string; serial?: string };
+    homeAssistant?: { enabled?: boolean; url?: string; name?: string; playersOnly?: boolean };
     audioserver?: {
       loxoneEnabled?: boolean;
       paired?: boolean;
@@ -1956,3 +2019,9 @@ export type AccessWays = {
   jellyfin: { on: boolean; url: string } | null;
   webdav: { on: boolean; url: string };
 };
+
+/** Whether the areas of Home Assistant are the rooms. */
+export function homeSupplies(config: RoomsConfig | null): boolean {
+  const system = config?.system;
+  return system?.audioserver?.loxoneEnabled !== true && system?.homeAssistant?.enabled === true && system.homeAssistant.playersOnly !== true;
+}

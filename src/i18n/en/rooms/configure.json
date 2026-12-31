@@ -2,7 +2,8 @@
   "modes": {
     "none": { "label": "Disabled", "say": "No rooms: your own apps fetch the music", "use": "Use disabled" },
     "manual": { "label": "Set up here", "say": "You add the rooms and give each a speaker", "use": "Use set up here" },
-    "loxone": { "label": "Loxone integrated", "say": "Your Miniserver supplies the rooms", "use": "Use loxone integrated" }
+    "loxone": { "label": "Loxone integrated", "say": "Your Miniserver supplies the rooms", "use": "Use loxone integrated" },
+    "homeassistant": { "label": "Home Assistant integrated", "say": "Areas in Home Assistant are the rooms", "use": "Use home assistant integrated" }
   },
   "extensionName": "Extension {index}",
   "noSpeaker": "No speaker yet",
@@ -37,6 +38,25 @@
       "other": "The {count} rooms set up here are set aside while Loxone is connected. Your Miniserver then says which rooms there are."
     },
     "connect": "connect",
+    "connectFromHomeText": {
+      "one": "The room from Home Assistant is set aside. Your Miniserver then says which rooms there are.",
+      "other": "The {count} rooms from Home Assistant are set aside. Your Miniserver then says which rooms there are."
+    },
+    "leaveHomeText": "The rooms stay, and you manage them here. They no longer follow the areas in Home Assistant.",
+    "leaveHomeOffText": "The areas in Home Assistant are no longer rooms, and the server only shares content.",
+    "homeTitle": "Use Home Assistant instead?",
+    "homeText": "This disconnects the Loxone integration first. After that you sign in to Home Assistant and choose which areas are rooms.",
+    "homeTextJoined": "This disconnects the Loxone integration first. After that you choose which areas in Home Assistant are rooms.",
+    "findTitle": "Which Home Assistant?",
+    "findText": "You sign in there, and then choose which areas are rooms.",
+    "findTextRooms": "You sign in there, and then choose which areas are rooms. A room with the same name as an area becomes that area and keeps its speaker; your other rooms stay.",
+    "areasTitle": "Where do you want music?",
+    "areasText": "Your areas in Home Assistant. The ones you choose are the rooms in Sonn.",
+    "areasGoing": {
+      "one": "{names} is removed from Sonn, with its speaker and settings.",
+      "other": "{names} are removed from Sonn, with their speakers and settings."
+    },
+    "areasSave": "save",
     "addTitle": "Add a room",
     "addText": "Give the room a name. You choose its speaker next.",
     "addPlaceholder": "Room name (e.g. Kitchen)",
@@ -47,6 +67,17 @@
     "removeExtension": "remove extension"
   },
   "remove": "remove",
+  "homeAssistant": {
+    "supplies": "Connected · its areas are the rooms",
+    "connected": "connected",
+    "unreachable": "not reachable",
+    "refused": "refused the connection",
+    "signed-out": "signed out",
+    "choose": "Choose areas",
+    "spare": "not in Sonn",
+    "add": "Add as a room",
+    "strays": "not in Home Assistant"
+  },
   "connectedSupplies": "Connected · your Miniserver supplies the rooms",
   "connectedWaiting": "Connected · waiting for its rooms",
   "label": "rooms · configure",
@@ -55,6 +86,8 @@
     "none": "No rooms.",
     "received": { "one": "{count} room received from your Miniserver.", "other": "{count} rooms received from your Miniserver." },
     "noneFromMiniserver": "No rooms yet, from your Miniserver.",
+    "noneFromHome": "No rooms yet, from Home Assistant.",
+    "fromHome": { "one": "{count} room, from Home Assistant.", "other": "{count} rooms, from Home Assistant." },
     "noneHere": "No rooms yet, set up here.",
     "fromMiniserver": { "one": "{count} room, from your Miniserver.", "other": "{count} rooms, from your Miniserver." },
     "here": { "one": "{count} room, set up here.", "other": "{count} rooms, set up here." }
@@ -78,6 +111,6 @@
   "playsNoRoom": "plays no room yet",
   "addExtension": "Add an extension",
   "elsewhere": "on no extension the server knows",
-  "empty": { "title": "No rooms yet", "sub": "Add your first room, then choose its speaker." },
+  "empty": { "title": "No rooms yet", "sub": "Add your first room, then choose its speaker.", "home": "Choose which areas are rooms, then give each its speaker." },
   "addRoom": "+ add room"
 }

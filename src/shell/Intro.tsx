@@ -33,6 +33,9 @@
  * grows out of the form: the name stays where it was typed, the rest of the form goes, and
  * "Welcome," comes up before the name. It is read, and then it all goes home.
  *
+ * Back from the sign-in at Home Assistant, what is said there is that the server connects to it, and
+ * then that it has.
+ *
  * After an update that started the player again, the mark stands here already (`standing`, see
  * `Updating`): what became of it is said where the welcome is, and then it goes home as always.
  */
@@ -143,6 +146,7 @@ export function Intro({
   loxone = false,
   standing = false,
   words,
+  named = false,
 }: {
   /** The server has answered (or been given up on): go home. */
   leaving: boolean;
@@ -160,8 +164,10 @@ export function Intro({
   loxone?: boolean;
   /** The mark stood here already when the page was loaded (`Updating`): it is not drawn again. */
   standing?: boolean;
-  /** What is said under the mark instead of the welcome: what became of an update. */
+  /** What is said under the mark instead of the welcome: what became of an update, or of Home Assistant. */
   words?: ReactNode;
+  /** Those words say what is waited for, so the wait gets no word of its own. */
+  named?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const t = useT();
@@ -368,7 +374,7 @@ export function Intro({
       )}
 
       {/* Only a wait that has become one says so. */}
-      {waited && !asking && (
+      {waited && !asking && !named && (
         <div className="intro-wait" data-part="wait" role="status">
           {t('intro.connecting')}
         </div>

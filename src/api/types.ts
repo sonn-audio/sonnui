@@ -692,6 +692,8 @@ export interface ApiSession {
 export interface ApiSetup {
   loxone: boolean;
   serial: string;
+  /** Integrated with Home Assistant, and how many of its areas are rooms so far. */
+  homeAssistant?: { rooms: number };
 }
 
 /** A Miniserver just paired: its rooms by device, the AudioServer first, then its extensions. */

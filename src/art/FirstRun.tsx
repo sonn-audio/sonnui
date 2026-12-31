@@ -13,8 +13,9 @@
  *  - **Multiroom or music server.** Rooms made here with speakers in them, which Sonn plays; or apps
  *    and devices connected to Sonn, which play its music themselves. Each answer says what it means
  *    and what comes next. Both is multiroom: apps and devices connect beside the rooms at any time.
- *  - **Where the rooms come from.** Managed from Sonn, or Loxone integrated: the Miniserver pairs and
- *    pushes its config, so the rooms made in Loxone Config come to Sonn. First-class, never a
+ *  - **Where the rooms come from.** Managed from Sonn; Loxone integrated: the Miniserver pairs and
+ *    pushes its config, so the rooms made in Loxone Config come to Sonn; or Home Assistant
+ *    integrated: areas made there are the rooms. First-class, never a
  *    condition, so it is the second answer of the second question and not the first thing a new
  *    server asks.
  *  - **Loxone.** The Loxone side starts and the server shows up in Loxone Config under its serial. One
@@ -22,7 +23,10 @@
  *    how many rooms the Miniserver's config brought. If it is slow to come, the page says the one
  *    thing that keeps it away. A moment after the rooms the first run is over, and ends at the door
  *    (`Root`), where a Loxone user signs in as anywhere else.
- *  - **An account.** The other two answers end with the first account, which signs in at once.
+ *  - **Home Assistant.** Which one, then its own sign-in in this page, then which of its areas are
+ *    rooms. The server makes them media players there by itself, and only what that needs
+ *    from its owner is asked. The page starts again on the way back and goes on where it was (`homeAssistantReturn`).
+ *  - **An account.** The other answers end with the first account, which signs in at once.
  *
  * The ways in and the music are not asked here: Home has them, set up as everything else is.
  *
@@ -32,12 +36,15 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { swap } from '@/art/movement';
+import { HomeAssistantAreas, HomeAssistantFind, HomeAssistantJoining, homeAssistantRefusal, useHomeAssistant } from '@/art/setup/HomeAssistant';
+import { Arrow, Picks } from '@/art/setup/Picks';
 import { PairSteps, useArrival, useSlowPairing } from '@/art/setup/Arrival';
 import { locale, t, useT } from '@/i18n';
+import { homeAssistantReturn, homeAssistantReturned } from '@/state/homeAssistantReturn';
 import { useFirstRun, type FirstRun as Run } from '@/state/FirstRunContext';
 
-type Step = 'welcome' | 'use' | 'from' | 'account' | 'loxone';
-type Path = 'rooms' | 'loxone' | 'apps' | 'restored';
+type Step = 'welcome' | 'use' | 'from' | 'account' | 'loxone' | 'homeassistant' | 'areas' | 'joining';
+type Path = 'rooms' | 'loxone' | 'homeassistant' | 'apps' | 'restored';
 
 /** Where the answers so far have led, said above the question, and how far along it is. */
 function crumb(path: Path, step?: number, steps?: number): string {
@@ -52,36 +59,6 @@ function names(list: string[]): string {
 
 /** A press this soon after a step came is the second half of the press that brought it. */
 const SETTLE_MS = 450;
-
-/** The way forward: here, and after the word that takes a step in configure (`Configure`). */
-export function Arrow({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-/**
- * The answers side by side, each a title, a line on what it means, and what comes after it. One
- * answer alone is the way on rather than a choice: it stands lit, its arrow after its title.
- */
-function Picks({ picks, busy, settled }: { picks: { id: string; name: string; say: string; next: string; pick: () => void }[]; busy: boolean; settled: () => boolean }) {
-  return (
-    <div className="cx-first-picks" data-one={picks.length === 1 || undefined}>
-      {picks.map((item) => (
-        <button type="button" className="cx-first-pick" key={item.id} onClick={() => settled() && item.pick()} disabled={busy}>
-          <b>
-            {item.name}
-            <Arrow />
-          </b>
-          <span>{item.say}</span>
-          <small className="mono">{item.next}</small>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** A new name and password, and the round to send them: the door's, on Home's line. */
 function Account({ onSend }: { onSend: (username: string, password: string) => Promise<string | null> }) {
@@ -246,11 +223,21 @@ function Asking({ run }: { run: Run }) {
    * once it has paired, to the wait its rooms are about to leave.
    */
   const pairing = run.setup?.loxone === true || run.paired !== null;
-  const [step, setStepNow] = useState<Step>(pairing ? 'loxone' : run.restored ? 'account' : 'welcome');
-  const [path, setPath] = useState<Path>(pairing ? 'loxone' : run.restored ? 'restored' : 'rooms');
+  /* Signed in at Home Assistant, it goes on with the areas; turned away there, it asks which one again. */
+  const joined = run.setup?.homeAssistant;
+  const [turnedAway] = useState(() => homeAssistantReturn()?.code ?? null);
+  useEffect(homeAssistantReturned, []);
+  const [step, setStepNow] = useState<Step>(
+    pairing ? 'loxone' : run.restored ? 'account' : joined ? (joined.rooms > 0 ? 'account' : 'areas') : turnedAway ? 'homeassistant' : 'welcome',
+  );
+  const [path, setPath] = useState<Path>(pairing ? 'loxone' : run.restored ? 'restored' : joined || turnedAway ? 'homeassistant' : 'rooms');
+  const home = useHomeAssistant(step === 'areas' || step === 'joining');
+  const [chosen, setChosen] = useState<Set<string> | null>(null);
+  /* Until something is switched, the areas that are rooms already. */
+  const areas = chosen ?? new Set((home.status?.areas ?? []).filter((area) => area.zoneId !== null).map((area) => area.id));
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(turnedAway && !joined ? homeAssistantRefusal(turnedAway) : null);
   const slow = useSlowPairing(step === 'loxone' && run.paired === null);
   const cameAt = useRef(0);
   const settled = (): boolean => Date.now() - cameAt.current > SETTLE_MS;
@@ -270,6 +257,25 @@ function Asking({ run }: { run: Run }) {
     }
     go(enabled ? 'loxone' : 'from');
   };
+  const leaveHome = async (): Promise<void> => {
+    setBusy(true);
+    const refused = await run.leaveHomeAssistant();
+    setBusy(false);
+    if (refused) {
+      setSaid(refused);
+      return;
+    }
+    setChosen(null);
+    go('from');
+  };
+  const chooseAreas = async (): Promise<void> => {
+    setBusy(true);
+    setSaid(null);
+    const refused = await run.chooseAreas([...areas]);
+    setBusy(false);
+    if (refused) setSaid(refused);
+    else go('joining');
+  };
   const restore = async (chosen: File): Promise<void> => {
     setBusy(true);
     setSaid(null);
@@ -288,8 +294,12 @@ function Asking({ run }: { run: Run }) {
         ? () => go('welcome')
         : step === 'loxone'
           ? () => void loxone(false)
-          : step === 'account' && path === 'rooms'
-            ? () => go('from')
+          : step === 'areas'
+            ? () => void leaveHome()
+            : (step === 'account' && path === 'homeassistant') || step === 'joining'
+              ? () => go('areas')
+              : step === 'homeassistant' || (step === 'account' && path === 'rooms')
+                ? () => go('from')
             : () => go('use');
 
   /* Escape goes back, but not out of a field being typed in. */
@@ -352,6 +362,7 @@ function Asking({ run }: { run: Run }) {
   } else if (step === 'use') {
     label = t('firstRun.use.label');
     title = t('firstRun.use.title');
+    lead = t('firstRun.use.lead');
     body = (
       <Picks
         busy={busy}
@@ -384,6 +395,7 @@ function Asking({ run }: { run: Run }) {
   } else if (step === 'from') {
     label = crumb('rooms', 2, 3);
     title = t('firstRun.from.title');
+    lead = t('firstRun.from.lead');
     body = (
       <Picks
         busy={busy}
@@ -409,12 +421,59 @@ function Asking({ run }: { run: Run }) {
               void loxone(true);
             },
           },
+          {
+            id: 'homeassistant',
+            name: t('firstRun.from.homeAssistant'),
+            say: t('firstRun.from.homeAssistantSay'),
+            next: t('firstRun.from.homeAssistantNext'),
+            pick: () => {
+              setPath('homeassistant');
+              go('homeassistant');
+            },
+          },
         ]}
       />
     );
+  } else if (step === 'homeassistant') {
+    label = crumb('homeassistant', 3, 5);
+    title = t('firstRun.homeAssistant.title');
+    lead = t('firstRun.homeAssistant.lead');
+    body = <HomeAssistantFind />;
+  } else if (step === 'areas') {
+    label = crumb('homeassistant', 4, 5);
+    title = t('firstRun.homeAssistant.areasTitle');
+    lead = t('firstRun.homeAssistant.areasLead');
+    body = (
+      <div className="cx-first-next">
+        <HomeAssistantAreas status={home.status} chosen={areas} onChosen={setChosen} busy={busy} />
+        {(home.status?.areas.length ?? 0) > 0 && (
+          <button type="button" className="cx-ha-go" onClick={() => settled() && void chooseAreas()} disabled={busy || areas.size === 0}>
+            {areas.size === 0 ? t('firstRun.homeAssistant.areasNone') : t('firstRun.homeAssistant.areasGo', { count: areas.size })}
+            {areas.size > 0 && <Arrow />}
+          </button>
+        )}
+      </div>
+    );
+    const all = home.status?.areas ?? [];
+    foot =
+      areas.size < all.length && all.length > 1
+        ? t.rich('firstRun.homeAssistant.areasFootAll', {
+            all: (
+              <button type="button" className="cx-first-link" onClick={() => setChosen(new Set(all.map((area) => area.id)))} disabled={busy}>
+                {t('firstRun.homeAssistant.areasAll')}
+              </button>
+            ),
+          })
+        : t('firstRun.homeAssistant.areasFoot');
+  } else if (step === 'joining') {
+    label = crumb('homeassistant', 4, 5);
+    title = t('firstRun.homeAssistant.joiningTitle');
+    lead = t('firstRun.homeAssistant.joiningLead');
+    body = <HomeAssistantJoining url={home.status?.url} settled={settled} onDone={() => go('account')} />;
   } else if (step === 'account') {
-    label = path === 'restored' ? crumb('restored') : path === 'rooms' ? crumb('rooms', 3, 3) : crumb('apps', 2, 2);
+    label = path === 'restored' ? crumb('restored') : path === 'rooms' ? crumb('rooms', 3, 3) : path === 'homeassistant' ? crumb('homeassistant', 5, 5) : crumb('apps', 2, 2);
     title = t('firstRun.account.title');
+    lead = t(path === 'homeassistant' ? 'firstRun.account.leadHome' : 'firstRun.account.lead');
     body = (
       <div className="cx-first-next">
         <Account onSend={run.makeAccount} />
@@ -428,7 +487,7 @@ function Asking({ run }: { run: Run }) {
         </>
       ) : (
         <>
-          {t('firstRun.account.nameRule')} {t(path === 'rooms' ? 'firstRun.account.thenRooms' : 'firstRun.account.thenApps')}
+          {t('firstRun.account.nameRule')} {t(path === 'rooms' ? 'firstRun.account.thenRooms' : path === 'homeassistant' ? 'firstRun.account.thenSpeakers' : 'firstRun.account.thenApps')}
         </>
       );
   } else {

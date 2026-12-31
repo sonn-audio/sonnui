@@ -14,6 +14,11 @@
       "label": "",
       "say": "",
       "use": ""
+    },
+    "homeassistant": {
+      "label": "",
+      "say": "",
+      "use": ""
     }
   },
   "extensionName": "",
@@ -51,6 +56,25 @@
       "other": ""
     },
     "connect": "",
+    "connectFromHomeText": {
+      "one": "",
+      "other": ""
+    },
+    "leaveHomeText": "",
+    "leaveHomeOffText": "",
+    "homeTitle": "",
+    "homeText": "",
+    "homeTextJoined": "",
+    "findTitle": "",
+    "findText": "",
+    "findTextRooms": "",
+    "areasTitle": "",
+    "areasText": "",
+    "areasGoing": {
+      "one": "",
+      "other": ""
+    },
+    "areasSave": "",
     "addTitle": "",
     "addText": "",
     "addPlaceholder": "",
@@ -61,6 +85,17 @@
     "removeExtension": ""
   },
   "remove": "",
+  "homeAssistant": {
+    "supplies": "",
+    "connected": "",
+    "unreachable": "",
+    "refused": "",
+    "signed-out": "",
+    "choose": "",
+    "spare": "",
+    "add": "",
+    "strays": ""
+  },
   "connectedSupplies": "",
   "connectedWaiting": "",
   "label": "",
@@ -72,6 +107,11 @@
       "other": ""
     },
     "noneFromMiniserver": "",
+    "noneFromHome": "",
+    "fromHome": {
+      "one": "",
+      "other": ""
+    },
     "noneHere": "",
     "fromMiniserver": {
       "one": "",
@@ -106,7 +146,8 @@
   "elsewhere": "",
   "empty": {
     "title": "",
-    "sub": ""
+    "sub": "",
+    "home": ""
   },
   "addRoom": ""
 }

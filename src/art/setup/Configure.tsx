@@ -15,18 +15,20 @@
  * Everything is the admin API's, as the admin UI's rooms were.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { LoxoneLink, RoomConfig, RoomsConfig, SonnDevice } from '@/api/client';
+import { homeSupplies, type LoxoneLink, type RoomConfig, type RoomsConfig, type SonnDevice } from '@/api/client';
 import type { ApiZoneState } from '@/api/types';
 import { useApi } from '@/state/ServerContext';
 import { zoneSleeveCss } from '@/art/cover';
-import { LoudspeakerGlyph, LoxoneGlyph, NoneGlyph } from '@/art/glyphs';
+import { HomeAssistantGlyph, LoudspeakerGlyph, LoxoneGlyph, NoneGlyph } from '@/art/glyphs';
 import { Mark } from '@/components/Mark';
+import { HomeAssistantAreas, HomeAssistantFind, homeAssistantRefusal, refusalOf, useHomeAssistant } from '@/art/setup/HomeAssistant';
 import { RoomDialog } from '@/art/setup/RoomDialog';
 import { deviceLabel, deviceOfPlayer, outputName, outputOf, protocolWord, satellitesOf, sendspinClientOf } from '@/art/setup/room';
 import { AwaitingRow, DeviceRow, RoomSleeve, WaitSteps, outputSlot, serialWords, useArrival, useSlowPairing } from '@/art/setup/Arrival';
-import { Arrow } from '@/art/FirstRun';
+import { Arrow } from '@/art/setup/Picks';
 import { Modal } from '@/art/Modal';
 import { Act, Acts, Row, SetupRow } from '@/art/setup/parts';
+import { homeAssistantReturn, homeAssistantReturned, signInAtHomeAssistant } from '@/state/homeAssistantReturn';
 import { locale, t as translate, useT } from '@/i18n';
 
 /** As many extensions as one AudioServer takes. */
@@ -34,19 +36,20 @@ const MAX_EXTENSIONS = 10;
 /** Rooms set up here, as many as Loxone's AudioServer can have. */
 const MAX_ROOMS = 24;
 
-/** Who says which rooms there are: nobody, the admin here, or the Miniserver. */
-type Mode = 'none' | 'manual' | 'loxone';
+/** Who says which rooms there are: nobody, the admin here, the Miniserver, or Home Assistant. */
+type Mode = 'none' | 'manual' | 'loxone' | 'homeassistant';
 
-const MODES: Mode[] = ['none', 'manual', 'loxone'];
+const MODES: Mode[] = ['none', 'manual', 'loxone', 'homeassistant'];
 
 const MODE_MARK: Record<Mode, ReactNode> = {
   none: <NoneGlyph size={24} />,
   manual: <LoudspeakerGlyph size={24} />,
   loxone: <LoxoneGlyph size={24} />,
+  homeassistant: <HomeAssistantGlyph size={24} />,
 };
 
 /** A question configure asks before it changes something: in place, under the choice. */
-type Ask = { kind: 'switch'; to: 'none' | 'manual' } | { kind: 'connect' } | { kind: 'add' } | { kind: 'remove'; serial: string; name: string };
+type Ask = { kind: 'switch'; to: 'none' | 'manual' | 'homeassistant' } | { kind: 'find' } | { kind: 'areas' } | { kind: 'connect' } | { kind: 'add' } | { kind: 'remove'; serial: string; name: string };
 
 type Device = {
   serial: string;
@@ -252,8 +255,12 @@ export function Configure({
   const { devices, soloist } = useRoomWords();
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
-  const [ask, setAsk] = useState<Ask | null>(null);
+  /* Back from the sign-in at Home Assistant: which areas are rooms comes next, or why it did not work. */
+  const [back] = useState(homeAssistantReturn);
+  useEffect(homeAssistantReturned, []);
+  const [said, setSaid] = useState<string | null>(back?.code ? homeAssistantRefusal(back.code) : null);
+  const [ask, setAsk] = useState<Ask | null>(back && !back.code ? { kind: 'areas' } : null);
+  const [chosen, setChosen] = useState<Set<string> | null>(null);
   const [name, setName] = useState('');
   /* The question of how rooms are set up, opened again from its word once it is answered. */
   const [choosing, setChoosing] = useState(false);
@@ -264,15 +271,17 @@ export function Configure({
   }, [api, onConfig]);
 
   /* A change, then the configuration as it now is; a question that led to it is answered. */
-  const change = async (work: () => Promise<unknown>): Promise<void> => {
+  const change = async (work: () => Promise<unknown>, why?: (err: unknown) => string): Promise<boolean> => {
     setBusy(true);
     setSaid(null);
     try {
       await work();
       setAsk(null);
       await reload();
+      return true;
     } catch (err) {
-      setSaid(err instanceof Error ? err.message : t('configure.failed'));
+      setSaid(why ? why(err) : err instanceof Error ? err.message : t('configure.failed'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -340,7 +349,18 @@ export function Configure({
   const paired = audioserver?.paired === true;
   // Said or not: rooms that are there were set up here, so an older server that never said keeps them.
   const managed = audioserver?.managedPlayers ?? rooms.length > 0;
-  const mode: Mode = loxone ? 'loxone' : managed ? 'manual' : 'none';
+  const home = homeSupplies(config);
+  /* Connected, whether or not its areas are the rooms: then there is no signing in for it. */
+  const joined = config.system?.homeAssistant?.enabled === true;
+  const mode: Mode = loxone ? 'loxone' : home ? 'homeassistant' : managed ? 'manual' : 'none';
+  const { status: house, reload: reloadHouse } = useHomeAssistant(home);
+  const areas = chosen ?? new Set((house?.areas ?? []).filter((area) => area.zoneId !== null).map((area) => area.id));
+  const strays = new Set(house?.elsewhere ?? []);
+  /* Areas that are no room yet: each stands ready to become one. */
+  const spare = (house?.areas ?? []).filter((area) => area.zoneId === null);
+  /* What saving the areas would change: the rooms that go are named before they do. */
+  const going = (house?.areas ?? []).filter((area) => area.zoneId !== null && !areas.has(area.id)).map((area) => area.name);
+  const coming = (house?.areas ?? []).filter((area) => area.zoneId === null && areas.has(area.id)).length;
   const machines = loxone ? devicesOf(config) : [];
   const serialOf = (zone: ApiZoneState): string => hex(listed(zone)?.sourceSerial);
   const placed = new Set(machines.map((device) => device.serial));
@@ -353,7 +373,7 @@ export function Configure({
    * Answered: rooms set up here, or the Miniserver's arrived. Then the question is a word at the
    * foot, and opens again from there; nothing answered, or still waiting, it stays asked in full.
    */
-  const settled = !busy && ask === null && (mode === 'manual' || (mode === 'loxone' && paired && !waiting));
+  const settled = !busy && ask === null && (mode === 'manual' || mode === 'homeassistant' || (mode === 'loxone' && paired && !waiting));
 
   /* The Miniserver's link, read on coming here and every little while after: since when moves on. */
   const linked = mode === 'loxone' && paired;
@@ -382,20 +402,46 @@ export function Configure({
     if (next === mode) {
       setAsk(null);
     } else if (next === 'loxone') {
-      if (mode === 'manual' && count > 0) setAsk({ kind: 'connect' });
+      if ((mode === 'manual' || mode === 'homeassistant') && count > 0) setAsk({ kind: 'connect' });
       else void change(() => api.setLoxone(true));
-    } else if (mode === 'loxone') {
+    } else if (mode === 'loxone' || mode === 'homeassistant') {
       setAsk({ kind: 'switch', to: next });
+    } else if (next === 'homeassistant') {
+      if (joined) takeAreas();
+      else setAsk({ kind: 'find' });
     } else {
       void change(() => api.setManagedPlayers(next === 'manual'));
     }
   };
-  const leaveLoxone = (to: 'none' | 'manual'): void => {
+  /* Its areas are the rooms from here on; which, is asked next. */
+  const takeAreas = (): void => {
+    void change(() => api.supplyRooms(true), refusalOf).then((done) => done && setAsk({ kind: 'areas' }));
+  };
+  const leave = (to: 'none' | 'manual' | 'homeassistant'): void => {
     void change(async () => {
-      // Said first, so the rooms that come after Loxone are the ones asked for.
-      await api.setManagedPlayers(to === 'manual');
-      await api.setLoxone(false);
+      // Said first, so the rooms that come after it are the ones asked for.
+      await api.setManagedPlayers(to !== 'none');
+      if (mode === 'homeassistant') await api.supplyRooms(false);
+      else await api.setLoxone(false);
+    }).then((done) => {
+      if (!done || to !== 'homeassistant') return;
+      if (joined) takeAreas();
+      else setAsk({ kind: 'find' });
     });
+  };
+  const chooseAreas = (): void => {
+    void change(() => api.chooseAreas([...areas]), refusalOf).then((done) => {
+      if (!done) return;
+      setChosen(null);
+      reloadHouse();
+    });
+  };
+  const addArea = (id: string): void => {
+    const now = (house?.areas ?? []).filter((area) => area.zoneId !== null).map((area) => area.id);
+    void change(() => api.chooseAreas([...now, id]), refusalOf).then((done) => done && reloadHouse());
+  };
+  const signInAgain = (url: string): void => {
+    void signInAtHomeAssistant(api, url, true).catch((err: unknown) => setSaid(refusalOf(err)));
   };
   const addExtension = (): void => {
     if (extensions >= MAX_EXTENSIONS) {
@@ -409,6 +455,12 @@ export function Configure({
     if (named) void change(() => api.addRoom(named)).then(() => setName(''));
   };
 
+  const cancelAsk = (): void => {
+    if (busy) return;
+    setAsk(null);
+    setChosen(null);
+  };
+
   const asking = (() => {
     if (!ask) return null;
     let title: string;
@@ -417,15 +469,37 @@ export function Configure({
     let act: { label: string; run: () => void; ok?: boolean } | null = null;
     const cancel = t('configure.ask.cancel');
     if (ask.kind === 'switch') {
-      title = ask.to === 'manual' ? t('configure.ask.manualTitle') : t('configure.ask.offTitle');
+      title = t(ask.to === 'homeassistant' ? 'configure.ask.homeTitle' : ask.to === 'manual' ? 'configure.ask.manualTitle' : 'configure.ask.offTitle');
       text =
-        ask.to === 'manual'
-          ? t('configure.ask.manualText')
-          : t('configure.ask.offText');
-      act = { label: t('configure.ask.switch'), run: () => leaveLoxone(ask.to) };
+        mode === 'homeassistant'
+          ? t(ask.to === 'manual' ? 'configure.ask.leaveHomeText' : 'configure.ask.leaveHomeOffText')
+          : t(ask.to === 'homeassistant' ? (joined ? 'configure.ask.homeTextJoined' : 'configure.ask.homeText') : ask.to === 'manual' ? 'configure.ask.manualText' : 'configure.ask.offText');
+      act = { label: t('configure.ask.switch'), run: () => leave(ask.to) };
+    } else if (ask.kind === 'find') {
+      title = t('configure.ask.findTitle');
+      text = t(count > 0 ? 'configure.ask.findTextRooms' : 'configure.ask.findText');
+      body = <HomeAssistantFind />;
+    } else if (ask.kind === 'areas') {
+      title = t('configure.ask.areasTitle');
+      text = t('configure.ask.areasText');
+      body = (
+        <>
+          <HomeAssistantAreas status={house} chosen={areas} onChosen={setChosen} busy={busy} />
+          {/* Always its line, so the dialog does not jump when the first one is let go. */}
+          <p className="cx-first-foot cx-ha-going" role="status">
+            {going.length > 0 && t('configure.ask.areasGoing', { count: going.length, names: new Intl.ListFormat(locale(), { type: 'conjunction' }).format(going) })}
+          </p>
+          {said && (
+            <p className="cx-first-said" role="alert">
+              {said}
+            </p>
+          )}
+        </>
+      );
+      act = { label: t('configure.ask.areasSave'), run: chooseAreas, ok: house?.connected === true && going.length + coming > 0 };
     } else if (ask.kind === 'connect') {
       title = t('configure.ask.connectTitle');
-      text = t('configure.ask.connectText', { count });
+      text = t(mode === 'homeassistant' ? 'configure.ask.connectFromHomeText' : 'configure.ask.connectText', { count });
       act = { label: t('configure.ask.connect'), run: () => void change(() => api.setLoxone(true)) };
     } else if (ask.kind === 'add') {
       title = t('configure.ask.addTitle');
@@ -462,7 +536,7 @@ export function Configure({
         <p className="cx-cfg-lead">{text}</p>
         {body}
         <span className="cx-cfg-ask-acts">
-          <button type="button" className="cx-modal-btn" onClick={() => setAsk(null)} disabled={busy}>
+          <button type="button" className="cx-modal-btn" onClick={cancelAsk} disabled={busy}>
             {cancel}
           </button>
           {act && (
@@ -517,6 +591,9 @@ export function Configure({
   const full = count >= MAX_ROOMS;
   /* What the one that is on says of itself: for Loxone, how far it is. */
   const status = (option: Mode): string => {
+    if (option === 'homeassistant' && home) {
+      return house?.problem ? t(`configure.homeAssistant.${house.problem}`) : t('configure.homeAssistant.supplies');
+    }
     if (option !== 'loxone' || !loxone) return t(`configure.modes.${option}.say`);
     return paired ? t('configure.connectedSupplies') : t('configure.connectedWaiting');
   };
@@ -533,7 +610,7 @@ export function Configure({
       <ol className="cx-setup-list" aria-label={t('configure.questionLabel')}>
         {MODES.map((option) => {
           const on = option === mode;
-          const asked = (ask?.kind === 'connect' && option === 'loxone') || (ask?.kind === 'switch' && ask.to === option);
+          const asked = (ask?.kind === 'connect' && option === 'loxone') || (ask?.kind === 'find' && option === 'homeassistant') || (ask?.kind === 'switch' && ask.to === option);
           return (
             <SetupRow
               key={option}
@@ -571,9 +648,9 @@ export function Configure({
                 ? t('configure.head.none')
                 : received
                   ? t('configure.head.received', { count })
-                  : count === 0
-                    ? t(mode === 'loxone' ? 'configure.head.noneFromMiniserver' : 'configure.head.noneHere')
-                    : t(mode === 'loxone' ? 'configure.head.fromMiniserver' : 'configure.head.here', { count })}
+                  : count - strays.size === 0
+                    ? t(mode === 'loxone' ? 'configure.head.noneFromMiniserver' : home ? 'configure.head.noneFromHome' : 'configure.head.noneHere')
+                    : t(mode === 'loxone' ? 'configure.head.fromMiniserver' : home ? 'configure.head.fromHome' : 'configure.head.here', { count: count - strays.size })}
           </h1>
           {/* Waiting, the steps below say what to do, and the serial that it waits. */}
           {!waiting && (
@@ -600,11 +677,11 @@ export function Configure({
 
       <RoomDialog zone={room} onClose={() => openRoom(null)} />
 
-      <Modal open={asking !== null} label={t('configure.modalLabel')} onClose={() => !busy && setAsk(null)}>
+      <Modal open={asking !== null} label={t('configure.modalLabel')} onClose={cancelAsk}>
         {asking}
       </Modal>
 
-      {mode === 'loxone' || mode === 'manual' ? (
+      {mode !== 'none' ? (
         newcomers.length > 0 && !waiting && (
           <section className="cx-home-sec cx-setup-sec">
             <div className="cx-home-sec-head">
@@ -646,6 +723,49 @@ export function Configure({
               </section>
             )}
           </>
+        ) : mode === 'homeassistant' ? (
+          <>
+            {count === 0 && empty(t('configure.empty.title'), t('configure.empty.home'))}
+            {count > strays.size && (
+              <section className="cx-cfg-dev">
+                <div className="cx-cfg-dev-rooms" data-alone>
+                  {ordered.filter((zone) => !strays.has(zone.id)).map((zone) => tile(zone))}
+                </div>
+              </section>
+            )}
+            {spare.length > 0 && (
+              <section className="cx-cfg-dev">
+                <div className="cx-cfg-dev-head">
+                  <span className="cx-cfg-dev-name">{t('configure.homeAssistant.spare')}</span>
+                </div>
+                <div className="cx-cfg-dev-rooms">
+                  {spare.map((area) => (
+                    <button type="button" className="cx-home-room cx-cfg-room cx-cfg-spare" key={area.id} onClick={() => addArea(area.id)} disabled={busy}>
+                      <span className="cx-cfg-free" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                          <path d="M12 6v12M6 12h12" />
+                        </svg>
+                      </span>
+                      <span className="cx-cfg-words">
+                        <span className="cx-home-room-name mono">
+                          <span>{area.name}</span>
+                        </span>
+                        <span className="cx-home-room-title">{t('configure.homeAssistant.add')}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {strays.size > 0 && (
+              <section className="cx-cfg-dev">
+                <div className="cx-cfg-dev-head">
+                  <span className="cx-cfg-dev-name">{t('configure.homeAssistant.strays')}</span>
+                </div>
+                <div className="cx-cfg-dev-rooms">{ordered.filter((zone) => strays.has(zone.id)).map((zone) => tile(zone))}</div>
+              </section>
+            )}
+          </>
         ) : mode === 'manual' ? (
           <>
             {count === 0 && empty(t('configure.empty.title'), t('configure.empty.sub'))}
@@ -670,7 +790,20 @@ export function Configure({
       {settled && (
         <footer className="cx-cfg-foot">
           {linked && <LoxoneFacts config={config} link={link} machines={machines} />}
+          {home && house && (
+            <Row
+              name="Home Assistant"
+              note={[house.name, house.url?.replace(/^https?:\/\//, '')].filter(Boolean).join(' · ')}
+              value={house.problem ? t(`configure.homeAssistant.${house.problem}`) : house.connected ? t('configure.homeAssistant.connected') : undefined}
+              act={house.problem === 'signed-out' && house.url ? <Act onClick={() => signInAgain(house.url ?? '')}>{t('homeAssistant.signIn')}</Act> : undefined}
+            />
+          )}
           <Acts>
+            {home && (
+              <Act quiet onClick={() => setAsk({ kind: 'areas' })} disabled={busy || !house?.connected}>
+                {t('configure.homeAssistant.choose')}
+              </Act>
+            )}
             {mode === 'loxone' && base && extensions < MAX_EXTENSIONS && (
               <Act quiet onClick={addExtension} disabled={busy}>
                 {t('configure.addExtension')}

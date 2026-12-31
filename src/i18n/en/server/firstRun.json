@@ -2,6 +2,7 @@
   "path": {
     "rooms": "Multiroom",
     "loxone": "Multiroom · Loxone integrated",
+    "homeassistant": "Multiroom · Home Assistant integrated",
     "apps": "Music server",
     "restored": "Restored"
   },
@@ -29,7 +30,7 @@
     "title": "Let’s set up your Sonn.",
     "lead": "Sonn brings your music together in one place: your own library, radio and the services you subscribe to. It can play that music itself, in the rooms of your house, or serve it to the apps and devices you already have.",
     "setUp": "Set it up",
-    "setUpSay": "Start fresh. Choose how Sonn plays, then make your account or bring in your Loxone rooms.",
+    "setUpSay": "Start fresh. Choose how Sonn plays, then make your account or bring in the rooms you have in Loxone or Home Assistant.",
     "setUpNext": "Next · how you will use it",
     "restoreFoot": "Moving from another Sonn instance? {restore} instead.",
     "restoringFoot": "Moving from another Sonn instance? {restore}…",
@@ -39,6 +40,7 @@
   "use": {
     "label": "Set up",
     "title": "How will you use Sonn?",
+    "lead": "Your music is the same either way. What differs is who plays it: Sonn itself, or the apps and devices you already have. You can change this later.",
     "multiroom": "Multiroom",
     "multiroomSay": "You make rooms and give each its speakers. Sonn plays in them, a room on its own or several together, started from here, Spotify, AirPlay or your home automation.",
     "multiroomNext": "Next · where the rooms come from",
@@ -49,14 +51,33 @@
   },
   "from": {
     "title": "Where do the rooms come from?",
+    "lead": "A room is a place with its own speakers, such as the kitchen. Do you already have your rooms in Loxone or Home Assistant? Then Sonn takes them over from there. You can change this later.",
     "managed": "Managed from Sonn",
     "managedSay": "You make each room here and give it its speakers.",
     "loxone": "Loxone integrated",
     "loxoneSay": "Your Miniserver pairs with Sonn and pushes its config: the rooms you make in Loxone Config come to Sonn.",
-    "loxoneNext": "Next · pair in Loxone Config"
+    "loxoneNext": "Next · pair in Loxone Config",
+    "homeAssistant": "Home Assistant integrated",
+    "homeAssistantSay": "The areas you have in Home Assistant become the rooms in Sonn. You choose which ones.",
+    "homeAssistantNext": "Next · sign in to Home Assistant"
+  },
+  "homeAssistant": {
+    "title": "Which Home Assistant?",
+    "lead": "You sign in on Home Assistant’s own page, so Sonn never sees your password. After that you come back here and choose your rooms.",
+    "areasTitle": "Where do you want music?",
+    "areasLead": "These are the areas you have in Home Assistant. Take over the ones where you want a player: each becomes a room in Sonn with the same name, and a media player in Home Assistant. Speakers come later.",
+    "areasNone": "Choose at least one",
+    "areasGo": { "one": "Go on with {count} room", "other": "Go on with {count} rooms" },
+    "areasFoot": "You can change this at any time.",
+    "areasFootAll": "Music everywhere? {all}. You can change this at any time.",
+    "areasAll": "Choose them all",
+    "joiningTitle": "Your rooms in Home Assistant.",
+    "joiningLead": "Each room becomes a media player there, in its own area, for your dashboards, automations and spoken messages."
   },
   "account": {
     "title": "Make your account.",
+    "lead": "The last step. With this account you open Sonn and manage it: the rooms, the music and who else may sign in.",
+    "leadHome": "The last step. With this account you open Sonn and manage it: the rooms, the music and who else may sign in. It is separate from your Home Assistant user.",
     "sealed": {
       "one": "The backup's account, {names}, was sealed by the server that exported it and cannot sign in here.",
       "other": "The backup's accounts, {names}, were sealed by the server that exported it and cannot sign in here."
@@ -65,6 +86,7 @@
     "nameRuleRestored": "A name of letters, digits, dots, dashes or underscores; it is what you sign in with from now on.",
     "nameRule": "A name of letters, digits, dots, dashes or underscores. It is what you sign in with from now on.",
     "thenRooms": "Then Home, where you add the rooms and your music.",
+    "thenSpeakers": "Then Home, where you give each room its speaker.",
     "thenApps": "Then Home, where you open Sonn to your apps and devices and bring in your music."
   }
 }

@@ -47,6 +47,7 @@ import { FirstRun } from '@/art/FirstRun';
 import { House } from '@/art/House';
 import { PhoneHome } from '@/art/PhoneHome';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
+import { homeAssistantReturn } from '@/state/homeAssistantReturn';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
 import { UnheardFigure } from '@/art/Unheard';
@@ -250,6 +251,12 @@ export function ArtApp() {
       .then((config) => swap(() => setConfigure(config), 'rooms'))
       .catch(() => undefined);
   }, [api]);
+  /* Back from the sign-in at Home Assistant: it goes on where it was begun, on the Server page or in configure. */
+  useEffect(() => {
+    const back = admin ? homeAssistantReturn() : null;
+    if (back?.server) setView({ kind: 'server' });
+    else if (back) startConfigure();
+  }, [admin, startConfigure, setView]);
   const endConfigure = useCallback((): void => swap(() => setConfigure(null), 'rooms'), []);
   covered.current = sheet !== null || pop !== null || (phone && playerOpen);
   const [services, setServices] = useState<ContentService[]>([]);

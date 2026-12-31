@@ -15,5 +15,6 @@
   "stillOn": "Not updated, still on",
   "updating": "Updating",
   "updated": "Updated",
+  "homeAssistant": { "connecting": "Connecting to", "connected": "Connected to", "notConnected": "Not connected to" },
   "takingLong": "taking longer than usual"
 }

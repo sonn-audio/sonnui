@@ -27,6 +27,7 @@
     "waiting": "Waiting",
     "waitingLine": "for a Miniserver to pair",
     "notUsed": "Not used",
+    "homeFor": "your rooms as players there",
     "notUsedLine": "the rooms are set up here",
     "rooms": {
       "one": "{count} room",

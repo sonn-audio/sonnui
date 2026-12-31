@@ -22,6 +22,10 @@ export type FirstRun = {
   restored: string[] | null;
   /** Starts the Loxone side so a Miniserver can find and pair the server, or stops it again. */
   connectLoxone: (enabled: boolean) => Promise<string | null>;
+  /** The areas of Home Assistant that are rooms. */
+  chooseAreas: (areas: string[]) => Promise<string | null>;
+  /** Leaves Home Assistant again, back to the question where the rooms come from. */
+  leaveHomeAssistant: () => Promise<string | null>;
   /**
    * Puts back a configuration exported earlier, read from the file chosen. Set up after it, the
    * player starts again at the door; still new, the first run goes on from what it brought.

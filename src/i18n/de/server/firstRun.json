@@ -2,6 +2,7 @@
   "path": {
     "rooms": "",
     "loxone": "",
+    "homeassistant": "",
     "apps": "",
     "restored": ""
   },
@@ -42,6 +43,7 @@
   "use": {
     "label": "",
     "title": "",
+    "lead": "",
     "multiroom": "",
     "multiroomSay": "",
     "multiroomNext": "",
@@ -52,14 +54,36 @@
   },
   "from": {
     "title": "",
+    "lead": "",
     "managed": "",
     "managedSay": "",
     "loxone": "",
     "loxoneSay": "",
-    "loxoneNext": ""
+    "loxoneNext": "",
+    "homeAssistant": "",
+    "homeAssistantSay": "",
+    "homeAssistantNext": ""
+  },
+  "homeAssistant": {
+    "title": "",
+    "lead": "",
+    "areasTitle": "",
+    "areasLead": "",
+    "areasNone": "",
+    "areasGo": {
+      "one": "",
+      "other": ""
+    },
+    "areasFoot": "",
+    "areasFootAll": "",
+    "areasAll": "",
+    "joiningTitle": "",
+    "joiningLead": ""
   },
   "account": {
     "title": "",
+    "lead": "",
+    "leadHome": "",
     "sealed": {
       "one": "",
       "other": ""
@@ -68,6 +92,7 @@
     "nameRuleRestored": "",
     "nameRule": "",
     "thenRooms": "",
+    "thenSpeakers": "",
     "thenApps": ""
   }
 }

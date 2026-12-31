@@ -11,9 +11,12 @@
  * Music, where the sources are (`SourcesSetup`).
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { AccessWays, Account, MqttStatus, RoomsConfig, ServerInfo } from '@/api/client';
+import { homeSupplies, type AccessWays, type Account, type HomeAssistantStatus, type MqttStatus, type RoomsConfig, type ServerInfo } from '@/api/client';
 import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
+import { HomeAssistantPanel } from '@/art/HomeAssistantPanel';
 import { MqttPanel } from '@/art/Mqtt';
+import { homeAssistantRefusal, useHomeAssistantPlayers } from '@/art/setup/HomeAssistant';
+import { homeAssistantReturn, homeAssistantReturned } from '@/state/homeAssistantReturn';
 import { LogPanel } from '@/art/Log';
 import { Btn, Group, SettingsPanel } from '@/art/settings/Panel';
 import { Act, Acts, Field, Row, Said, Toggle, numberOf, useChange } from '@/art/setup/parts';
@@ -41,7 +44,7 @@ function upSpan(seconds: number): { unit: 'minutes' | 'hours' | 'days'; count: n
 }
 
 /** What is open beside the page. */
-type Open = 'listening' | 'updates' | 'log' | 'backup' | 'self' | 'mqtt' | 'access' | 'accounts' | 'between' | 'alerts';
+type Open = 'listening' | 'updates' | 'log' | 'backup' | 'self' | 'mqtt' | 'homeassistant' | 'access' | 'accounts' | 'between' | 'alerts';
 
 /** A subject's line: its name, then how its parts stand. */
 function Subject({ name, children }: { name: string; children: ReactNode }) {
@@ -83,7 +86,16 @@ function Part({ label, stands, line, off, opened, onOpen }: { label: string; sta
 export function ServerPlace({ onHeard }: { onHeard: () => void }) {
   const api = useApi();
   const t = useT();
-  const [open, setOpen] = useState<Open | null>(null);
+  /* Back from the sign-in at Home Assistant begun here: its panel is open again, with why when it did not work. */
+  const [back] = useState(() => (homeAssistantReturn()?.server ? homeAssistantReturn() : null));
+  useEffect(() => {
+    if (back) homeAssistantReturned();
+  }, [back]);
+  const [open, setOpen] = useState<Open | null>(back ? 'homeassistant' : null);
+  const [home, setHome] = useState<HomeAssistantStatus | null>(null);
+  const { players } = useHomeAssistantPlayers(home?.enabled === true && home.connected && open !== 'homeassistant');
+  /* What the rooms there still wait for. */
+  const homeWaits = players && !players.working && players.step && players.step !== 'added' && players.step !== 'restarting' ? players.step : null;
   const [config, setConfig] = useState<RoomsConfig | null>(null);
   const [problems, setProblems] = useState<number | null>(null);
   const [ways, setWays] = useState<AccessWays | null>(null);
@@ -110,6 +122,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
     api.problemCount(LOG_HOUR_MS).then(setProblems, () => undefined);
     api.accessWays().then(setWays, () => undefined);
     api.mqtt().then(setMqtt, () => undefined);
+    api.homeAssistant().then(setHome, () => undefined);
     api.listeningKept().then((next) => setKept(next.enabled), () => undefined);
   }, [api, readInfo, readConfig, readAccounts, rights]);
 
@@ -163,6 +176,15 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
                   : t(info.loxoneEnabled ? 'server.standing.waitingLine' : 'server.standing.notUsedLine')
             }
           />
+          {home && (
+            <Part
+              label="Home Assistant"
+              stands={t(!home.enabled ? 'server.off' : home.connected ? 'server.mqtt.connected' : 'server.mqtt.notConnected')}
+              off={!home.enabled}
+              line={homeWaits && home.connected ? t(`homeAssistant.players.waiting.${homeWaits}`) : home.enabled ? [home.name, home.url?.replace(/^https?:\/\//, '')].filter(Boolean).join(' · ') : t('server.standing.homeFor')}
+              {...opens('homeassistant')}
+            />
+          )}
           {mqtt && (
             <Part
               label="MQTT"
@@ -202,6 +224,7 @@ export function ServerPlace({ onHeard }: { onHeard: () => void }) {
       <SettingsPanel open={open === 'backup'} onClose={close} label={t('server.backup.name')} title={t('server.backup.name')} sub={t('server.backup.note')}>
         <Backup />
       </SettingsPanel>
+      <HomeAssistantPanel open={open === 'homeassistant'} onClose={close} refused={back?.code ? homeAssistantRefusal(back.code) : null} changed={setHome} />
       <MqttPanel open={open === 'mqtt'} onClose={close} changed={setMqtt} />
       <SettingsPanel open={open === 'access'} onClose={close} label={t('server.subjects.access')} title={t('server.subjects.access')} sub={t('server.ways.sub')}>
         <Access ways={ways} setWays={setWays} />
@@ -577,7 +600,7 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
   const audioserver = config?.system?.audioserver;
   const host = info?.host;
   const lines: Array<[string, string | null | undefined]> = [
-    ['mode', info ? (info.loxoneEnabled ? 'loxone' : 'standalone') : null],
+    ['mode', info ? (info.loxoneEnabled ? 'loxone' : homeSupplies(config) ? 'home assistant' : 'standalone') : null],
     ['server', info?.name],
     ['core', info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : null],
     ['sonn ui', info?.sonnUi?.installed ?? __APP_VERSION__],

@@ -15,5 +15,10 @@
   "stillOn": "",
   "updating": "",
   "updated": "",
+  "homeAssistant": {
+    "connecting": "",
+    "connected": "",
+    "notConnected": ""
+  },
   "takingLong": ""
 }

@@ -1,0 +1,98 @@
+{
+  "signIn": "sign in",
+  "next": "Next · sign in there",
+  "address": "Address",
+  "addressPlaceholder": "homeassistant.local",
+  "findFoot": "A different one? {type} instead.",
+  "typeIt": "Type its address",
+  "searchingFoot": "None found on your network yet, still looking. You can also type its address here.",
+  "areas": "Areas",
+  "noAreas": "Home Assistant has no areas yet. Make them there, and they appear here.",
+  "players": {
+    "name": "Rooms in Home Assistant",
+    "added": "added",
+    "restarting": "restarting",
+    "note": {
+      "by-hand": "Install the Sonn integration there, and each room is a media player for your dashboards and automations.",
+      "prepare": "Each room as a media player there. The Marketplace in Home Assistant first asks you to read its warning and connect GitHub; that happens once.",
+      "install": "Each room as a media player there, for your dashboards and automations. Sonn installs its integration for you.",
+      "restart": "Installed. Home Assistant has to restart to find it, and your automations pause until it is back.",
+      "restarting": "Home Assistant is restarting. The rooms are added once it is back.",
+      "add": "The Sonn integration is there. Add this server, and each room is a media player.",
+      "added": "Each room is a media player there, in its own area, for your dashboards and automations."
+    },
+    "act": {
+      "install": "Install",
+      "restart": "Restart Home Assistant",
+      "add": "Add the rooms",
+      "by-hand": "How to install",
+      "prepare": "Open the Marketplace"
+    },
+    "taking": {
+      "install": "Installing",
+      "restart": "Restarting",
+      "add": "Adding"
+    },
+    "failed": {
+      "install": "Home Assistant could not install it. Its own log says why.",
+      "restart": "Home Assistant did not restart. Its own log says why.",
+      "add": "Home Assistant did not add the rooms. Try again."
+    },
+    "waiting": {
+      "prepare": "the Marketplace there is waiting for you",
+      "restart": "needs a restart for your rooms",
+      "by-hand": "your rooms are not there yet",
+      "install": "your rooms are not there yet",
+      "add": "your rooms are not there yet"
+    }
+  },
+  "panel": {
+    "off": "Not connected",
+    "connected": "Connected",
+    "connecting": "Connecting",
+    "unreachable": "Not reachable",
+    "refused": "Refused the connection",
+    "signed-out": "Signed out",
+    "lead": "Sign in to Home Assistant, and every room in Sonn is a media player there, for your dashboards, automations and spoken messages. You sign in on its own page, so Sonn never sees your password.",
+    "found": "On your network",
+    "different": "A different one",
+    "searching": "none found on your network yet, still looking",
+    "leave": "Disconnect",
+    "leaveNote": "your rooms in Sonn stay as they are",
+    "leaveNoteRooms": "the rooms stay, but no longer follow the areas there",
+    "leaveAsk": "Disconnect Sonn from Home Assistant? The players there keep working until you remove the Sonn integration.",
+    "leaveNow": "Disconnect"
+  },
+  "joining": {
+    "working": "Adding your rooms",
+    "added": "Your rooms are in Home Assistant",
+    "meanwhile": "This can take a minute. You can {goOn} meanwhile.",
+    "goOn": "go on",
+    "say": {
+      "prepare": "Home Assistant first wants you to read a warning and connect GitHub in its Marketplace. That happens once. Come back here after it.",
+      "restart": "The Sonn integration is installed, and Home Assistant only finds it after a restart. Your automations pause until it is back.",
+      "by-hand": "This Home Assistant has no Marketplace or HACS, so you install the Sonn integration yourself.",
+      "install": "Installing did not work yet. Try it again.",
+      "add": "The Sonn integration is there, but adding your rooms did not work yet. Try it again."
+    },
+    "next": {
+      "prepare": "Opens Home Assistant",
+      "restart": "Next · your account",
+      "by-hand": "Opens the instructions",
+      "install": "Try again",
+      "add": "Try again"
+    },
+    "later": "Later",
+    "laterSay": "Sonn works without it. You find this again under Server, at Home Assistant.",
+    "laterNext": "Next · your account"
+  },
+  "refused": {
+    "unreachable": "Home Assistant does not answer at that address.",
+    "address": "That is not an address Home Assistant can be at.",
+    "tooMany": "That is more than the 24 rooms Sonn can have.",
+    "notConnected": "Home Assistant is not connected right now.",
+    "failed": "Signing in to Home Assistant did not work. Try again.",
+    "tooOld": "This Home Assistant is too old for the Sonn integration. Update it first.",
+    "notReached": "Home Assistant cannot reach Sonn. Are they on the same network?"
+  }
+}

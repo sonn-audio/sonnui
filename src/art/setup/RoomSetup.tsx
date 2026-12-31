@@ -7,8 +7,9 @@
  *
  * Everything is the admin API's, as the admin UI's room dialog was, and saved as it is changed.
  */
+import { useHomeAssistant } from '@/art/setup/HomeAssistant';
 import { useCallback, useEffect, useState } from 'react';
-import type { RoomConfig, RoomsConfig, SonnDevice } from '@/api/client';
+import { homeSupplies, type RoomConfig, type RoomsConfig, type SonnDevice } from '@/api/client';
 import type { ApiZoneState } from '@/api/types';
 import { useApi } from '@/state/ServerContext';
 import { Act, ChoiceRow, Field, Row, Said, Toggle, useChange, type Option } from '@/art/setup/parts';
@@ -124,6 +125,10 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
   const output = outputOf(room);
   const inputs = room.inputs ?? {};
   const loxone = config.system?.audioserver?.loxoneEnabled === true;
+  /* From Home Assistant, a room goes by not choosing its area; only one that is no area goes here. */
+  const home = homeSupplies(config);
+  const { status: house } = useHomeAssistant(home);
+  const removable = !loxone && (!home || house?.elsewhere.includes(room.id) === true);
 
   useEffect(() => {
     let live = true;
@@ -234,7 +239,7 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
       <Row name={t('roomSetup.remotes')} value={remote?.enabled ? `Beoremote ${remoteModels}` : t('roomSetup.none')} onOpen={() => open('remotes')} />
       <Said text={said?.what === 'controller' ? said.text : null} />
 
-      {!loxone && <RemoveRoom room={room} />}
+      {removable && <RemoveRoom room={room} />}
         </>
       )}
     </div>
