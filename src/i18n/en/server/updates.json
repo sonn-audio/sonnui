@@ -107,5 +107,7 @@
   "isNew": "What is new",
   "runsNow": "Runs now",
   "readyDev": "A new dev build is ready.",
-  "devBuild": "Dev build"
+  "devBuild": "Dev build",
+  "devNotDaily": "Dev builds are not for everyday use!",
+  "devBreaks": "They are rebuilt on every change and can break at any time."
 }

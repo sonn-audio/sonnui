@@ -107,5 +107,7 @@
   "isNew": "",
   "runsNow": "",
   "readyDev": "",
-  "devBuild": ""
+  "devBuild": "",
+  "devNotDaily": "",
+  "devBreaks": ""
 }

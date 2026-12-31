@@ -444,6 +444,12 @@ export function UpdatesDialog({
           </SubPage>
         ) : (
           <>
+            {/* For as long as the server runs a dev build or is offered one, also when it is up to date. */}
+            {[stand.core, readyOf('core')?.next].some((version) => version && isDevBuild(version)) && (
+              <p className="cx-upd-dev">
+                <b>{t('updates.devNotDaily')}</b> {t('updates.devBreaks')}
+              </p>
+            )}
             {(waits || ready.length > 0) && (
               <div className="cx-upd-does">
                 <p>{waits ?? (busy ? t('updates.updating') : does)}</p>
