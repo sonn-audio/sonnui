@@ -377,6 +377,8 @@ export function PlayerBar({
   const t = useT();
   const music = cur.music;
   const artKey = artKeyOf(music?.track);
+  /* Between songs a station names itself as the artist; it stands beside its logo already. */
+  const words = [cur.artist !== cur.station?.name && cur.artist, cur.album && bareAlbum(cur.album), cur.via].filter(Boolean).join(' · ');
 
   return (
     <footer className="cx-pbar" data-empty={!cur.hasTrack || undefined}>
@@ -406,7 +408,21 @@ export function PlayerBar({
              thing to aim at for the way to the record. Not named twice for a reader. */
           <button type="button" className="cx-pbar-meta" onClick={onPlayer} tabIndex={-1} aria-hidden="true">
             <span className="cx-pbar-title">{mainTitle(cur.title)}</span>
-            <span className="cx-pbar-sub">{[cur.artist, cur.album && bareAlbum(cur.album), cur.via ?? cur.station?.name].filter(Boolean).join(' · ')}</span>
+            <span className="cx-pbar-sub">
+              {words && <span className="cx-pbar-who">{words}</span>}
+              {cur.station && (
+                <span className="cx-pbar-station">
+                  {cur.station.logoUrl && <i style={{ backgroundImage: itemCoverCss(cur.station.logoUrl) }} />}
+                  <span>{cur.station.name}</span>
+                </span>
+              )}
+              {!cur.showBar && cur.isLive && !cur.isLineIn && (
+                <span className="cx-pbar-live">
+                  <i />
+                  {t('shell.bar.live')}
+                </span>
+              )}
+            </span>
           </button>
         ) : (
           <div className="cx-pbar-meta">
@@ -428,14 +444,7 @@ export function PlayerBar({
       )}
       <div className="cx-pbar-mid">
         <span className="cx-pbar-time mono" data-side="start">
-          {cur.showBar ? (
-            cur.elapsed
-          ) : cur.isLive && !cur.isLineIn ? (
-            <span className="cx-pbar-live">
-              <i aria-hidden="true" />
-              {t('shell.bar.live')}
-            </span>
-          ) : null}
+          {cur.showBar ? cur.elapsed : null}
         </span>
         <Transport cur={cur} size="bar" />
         <span className="cx-pbar-time mono">{cur.showBar ? cur.remain : null}</span>

@@ -1418,7 +1418,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-pbar-np {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -1427,8 +1427,8 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 54px;
+  height: 54px;
   overflow: hidden;
   border-radius: 3px;
   background: var(--cx-cover);
@@ -1450,11 +1450,12 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-pbar-meta {
   display: flex;
-  /* One width whatever plays, so the heart after it keeps its place. */
-  flex: 0 1 260px;
+  /* As wide as the words, so the heart stands with what it is about; a short name keeps it where it was. */
+  flex: 0 1 auto;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+  gap: 4px;
+  min-width: min(180px, 50%);
+  max-width: 400px;
   text-align: left;
 }
 
@@ -1465,8 +1466,8 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-pbar-title {
   overflow: hidden;
-  font-size: var(--f-13h5);
-  font-weight: 500;
+  font-size: var(--f-15);
+  font-weight: 400;
   color: var(--t1);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1478,6 +1479,40 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
   color: var(--t6);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* On the radio: who sings, the station with its logo, and that it is live. The singer gives way first. */
+span.cx-pbar-sub {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cx-pbar-who,
+.cx-pbar-station > span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.cx-pbar-who {
+  flex: 0 1 auto;
+}
+
+.cx-pbar-station {
+  display: inline-flex;
+  flex: 0 0.5 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cx-pbar-station i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: center / contain no-repeat;
 }
 
 .cx-pbar-link {
@@ -1555,16 +1590,19 @@ button.cx-pbar-meta:hover .cx-pbar-sub {
 
 .cx-pbar-live {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  font-family: var(--font-label);
+  text-transform: uppercase;
   font-size: var(--f-9h5);
   letter-spacing: calc(0.2em * var(--engrave));
-  color: var(--t3);
+  color: var(--t4);
 }
 
 .cx-pbar-live i {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--t1);
   animation: cx-breathe 2s ease-in-out infinite;
@@ -11297,6 +11335,11 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 @media (max-width: 1139px) {
   .cx-pbar-vol .cx-vol-slider {
     width: 72px;
+  }
+
+  /* And the logo speaks for the station. */
+  .cx-pbar-station i + span {
+    display: none;
   }
 }
 
