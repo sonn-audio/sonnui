@@ -914,6 +914,11 @@ export class ApiClient {
     return { latest: { ...NO_LATEST, ...answer.latest }, checkedAt: answer.checkedAt ?? null };
   }
 
+  /** What was written with each release of a part, newest first. A server from before this has no such route. */
+  async releaseNotes(part: NotedPart): Promise<ReleaseNotes[]> {
+    return (await this.admin<{ releases: ReleaseNotes[] }>('GET', `/updates/notes?part=${part}`, undefined, TRYING_TIMEOUT_MS)).releases;
+  }
+
   /** Every published version of the core, to install any of them. */
   coreVersions(): Promise<CoreVersions> {
     return this.admin('GET', '/server/versions', undefined, TRYING_TIMEOUT_MS);
@@ -1564,6 +1569,12 @@ export type LatestVersions = {
   coreOffered: string | null;
   coreChannel: string | null;
 };
+
+/** The parts that are released with notes. */
+export type NotedPart = 'core' | 'sonnUi' | 'speakers';
+
+/** One release and what was written with it, as markdown. */
+export type ReleaseNotes = { version: string; prerelease: boolean; publishedAt: string | null; url: string | null; notes: string };
 
 const NO_LATEST: LatestVersions = {
   core: null,

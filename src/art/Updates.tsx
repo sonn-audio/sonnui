@@ -19,9 +19,10 @@
  * word Server from anywhere.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, type CoreVersions, type LatestVersions, type ServerInfo } from '@/api/client';
+import { ApiError, type CoreVersions, type LatestVersions, type NotedPart, type ServerInfo } from '@/api/client';
 import { bundleOffer, chooseDevBuilds, compareVersions, devBuildsChosen, isDevBuild, isPrerelease, isStepBack, lessSteady, readVersion, withoutDevBuilds } from '@/api/versions';
 import { refused } from '@/art/FirstMusic';
+import { ReleaseNotesPage, type NotesAsked } from '@/art/settings/ReleaseNotes';
 import { Btn, Item, Lead, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Said, Toggle } from '@/art/setup/parts';
 import { locale, t, useT } from '@/i18n';
@@ -34,15 +35,6 @@ const VERSIONS_SHOWN = 6;
 
 /** How often the server is asked again while the page is open, so a new release shows by itself. */
 const RECHECK_MS = 60_000;
-
-/** Where each part's releases are published, for its notes. */
-const REPOS = { core: 'sonn-audio/core', sonnUi: 'sonn-audio/sonnui', speakers: 'sonn-audio/sonn-client' } as const;
-
-/** A release's notes on GitHub; a dev build is no release and has none. */
-function notesOf(repo: string, version: string | null | undefined): string | null {
-  if (!version || isDevBuild(version)) return null;
-  return `https://github.com/${repo}/releases/tag/v${version.replace(/^v/i, '')}`;
-}
 
 // --- what stands where ---------------------------------------------------------
 
@@ -292,7 +284,13 @@ export function UpdatesDialog({
   /* The speakers were told; each takes it once it is quiet. */
   const [told, setTold] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [page, setPage] = useState<'main' | 'versions' | 'components'>('main');
+  const [page, setPage] = useState<'main' | 'versions' | 'components' | 'notes'>('main');
+  /* Whose notes are read, and from which version to which. */
+  const [notes, setNotes] = useState<NotesAsked | null>(null);
+  const read = (asked: NotesAsked): void => {
+    setNotes(asked);
+    setPage('notes');
+  };
   const startAgain = useStartAgain();
 
   /**
@@ -356,16 +354,17 @@ export function UpdatesDialog({
           : t(updates.failed === 'rights' ? 'updates.notChecked' : updates.failed ? 'updates.feedSilent' : 'updates.lookingHead');
 
   /** Under a part's name: the version it runs, what the newer one changed, and a way to take it alone. */
-  const newer = (part: ReadyPart | undefined, repo?: string): ReactNode => {
+  const newer = (part: ReadyPart | undefined, noted?: NotedPart): ReactNode => {
     if (!part) return undefined;
-    const notes = repo ? notesOf(repo, part.next) : null;
     return (
       <>
         {part.now && t('updates.instead', { version: versionWords(part.now) })}
-        {notes && (
+        {noted && !isDevBuild(part.next) && (
           <>
             {' · '}
-            <Notes href={notes}>{t('updates.whatChanged')}</Notes>
+            <button type="button" className="cx-upd-only" onClick={() => read({ part: noted, from: part.now, to: part.next })}>
+              {t('updates.whatChanged')}
+            </button>
           </>
         )}
         {ready.length > 1 && (
@@ -380,8 +379,14 @@ export function UpdatesDialog({
     );
   };
   /** A part's version, at the right: the newer one lit, else the one it runs. */
-  const version = (part: ReadyPart | undefined, runs: string | null | undefined, repo?: string): ReactNode =>
-    part ? <b className="cx-upd-next">{versionWords(part.next)}</b> : <Notes href={repo ? notesOf(repo, runs) : null}>{versionWords(runs)}</Notes>;
+  const version = (part: ReadyPart | undefined, runs: string | null | undefined, noted?: NotedPart): ReactNode =>
+    part ? <b className="cx-upd-next">{versionWords(part.next)}</b> : noted && runs && !isDevBuild(runs) ? (
+      <button type="button" className="cx-upd-notes" title={t('updates.notesTitle')} onClick={() => read({ part: noted, from: null, to: runs })}>
+        {versionWords(runs)}
+      </button>
+    ) : (
+      versionWords(runs)
+    );
 
   const behind = stand.components.filter((c) => c.behind);
   const installedComponents = stand.components.filter((c) => c.installed).length;
@@ -413,6 +418,10 @@ export function UpdatesDialog({
             />
             {waits && <p className="cx-set-say">{waits}</p>}
             <Said text={said} />
+          </SubPage>
+        ) : page === 'notes' && notes ? (
+          <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={notes.part === 'core' ? t('updates.serverCore') : notes.part === 'sonnUi' ? 'Sonn UI' : t('updates.speakers')}>
+            <ReleaseNotesPage {...notes} />
           </SubPage>
         ) : page === 'components' ? (
           <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={t('updates.componentsTitle')} lead={t('updates.componentsLead')}>
@@ -446,19 +455,19 @@ export function UpdatesDialog({
             <Said text={said} />
 
             <span className="cx-sx-lbl">{t('updates.parts')}</span>
-            <Item name={t('updates.serverCore')} desc={newer(readyOf('core'), REPOS.core)} value={version(readyOf('core'), stand.core, REPOS.core)} />
+            <Item name={t('updates.serverCore')} desc={newer(readyOf('core'), 'core')} value={version(readyOf('core'), stand.core, 'core')} />
             <Item
               name="Sonn UI"
-              desc={newer(readyOf('sonnUi'), REPOS.sonnUi) ?? (stand.sonnUi.needs ? t('updates.needsTitle', { version: versionWords(stand.sonnUi.needs) }) : undefined)}
-              value={version(readyOf('sonnUi'), info?.sonnUi?.installed, REPOS.sonnUi)}
+              desc={newer(readyOf('sonnUi'), 'sonnUi') ?? (stand.sonnUi.needs ? t('updates.needsTitle', { version: versionWords(stand.sonnUi.needs) }) : undefined)}
+              value={version(readyOf('sonnUi'), info?.sonnUi?.installed, 'sonnUi')}
             >
               {!readyOf('sonnUi') && <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />}
             </Item>
             {stand.speakers && (
               <Item
                 name={t('updates.speakers')}
-                desc={told ? t('updates.updatingIdle') : newer(readyOf('speakers'), REPOS.speakers)}
-                value={version(readyOf('speakers'), stand.speakers, REPOS.speakers)}
+                desc={told ? t('updates.updatingIdle') : newer(readyOf('speakers'), 'speakers')}
+                value={version(readyOf('speakers'), stand.speakers, 'speakers')}
               />
             )}
             <Item
@@ -488,17 +497,6 @@ export function UpdatesDialog({
 /** Components in a sentence: by name while they are few, else how many. */
 function partsWord(names: string[]): string {
   return names.length > NAMED ? t('updates.forComponents', { count: names.length }) : new Intl.ListFormat(locale()).format(names.map(componentName));
-}
-
-/** A version that links to what changed in it, when it is a release. */
-function Notes({ href, children }: { href: string | null; children: ReactNode }) {
-  const t = useT();
-  if (!href) return <>{children}</>;
-  return (
-    <a className="cx-upd-notes" href={href} target="_blank" rel="noreferrer" title={t('updates.notesTitle')}>
-      {children}
-    </a>
-  );
 }
 
 /** A word at a row's right that says how a thing stands, and does nothing. */

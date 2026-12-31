@@ -77,6 +77,12 @@
     "other": "{count} updates are ready."
   },
   "instead": "you run {version}",
+  "notes": {
+    "reading": "Reading what changed",
+    "none": "Nothing was written with this version.",
+    "notRead": "What changed could not be read here.",
+    "onGitHub": "Read it on GitHub"
+  },
   "whatChanged": "what changed",
   "installs": "This installs {version}. {restart}",
   "forServer": "the server",
