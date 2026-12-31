@@ -366,10 +366,12 @@ function runsAs(info: ServerInfo | null, installed: string = t('server.installed
   return info.gitBranch ? `git ${info.gitBranch}` : installed;
 }
 
-/** Its configuration, kept as a file and put back from one. */
+/** Its configuration: kept as a file, put back from one, and cleared, under the file that would bring it back. */
 function Backup() {
   const api = useApi();
   const t = useT();
+  const session = useSession();
+  const [clearing, setClearing] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [restored, setRestored] = useState<string | null>(null);
@@ -440,6 +442,19 @@ function Backup() {
         {restored && <p className="cx-set-say">{restored}</p>}
       </Row>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(event) => void restore(event.target.files?.[0])} />
+      {session?.clearServer && (
+        <Row
+          name={t('server.clear.name')}
+          note={t('server.clear.note')}
+          act={
+            <Act onClick={() => setClearing((now) => !now)} expanded={clearing}>
+              {t(clearing ? 'server.clear.keep' : 'server.clear.clear')}
+            </Act>
+          }
+        >
+          {clearing && <Clear clear={session.clearServer} />}
+        </Row>
+      )}
     </Group>
   );
 }
@@ -624,12 +639,10 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
     .join('\n');
 }
 
-/** The server itself: starting it again, what to send with a bug report, and starting it over. */
+/** The server itself: starting it again, and what to send with a bug report. */
 function Self({ info, config, readInfo }: { info: ServerInfo | null; config: RoomsConfig | null; readInfo: () => Promise<ServerInfo | null> }) {
   const t = useT();
-  const session = useSession();
   const [copied, setCopied] = useState<boolean | null>(null);
-  const [clearing, setClearing] = useState(false);
   const take = async (): Promise<void> => {
     setCopied(await copy(diagnostics(info, config)));
     window.setTimeout(() => setCopied(null), 2000);
@@ -648,19 +661,6 @@ function Self({ info, config, readInfo }: { info: ServerInfo | null; config: Roo
       >
         {copied === false && <Said text={t('server.diagnostics.notCopied')} />}
       </Row>
-      {session?.clearServer && (
-        <Row
-          name={t('server.clear.name')}
-          note={t('server.clear.note')}
-          act={
-            <Act onClick={() => setClearing((now) => !now)} expanded={clearing}>
-              {t(clearing ? 'server.clear.keep' : 'server.clear.clear')}
-            </Act>
-          }
-        >
-          {clearing && <Clear clear={session.clearServer} />}
-        </Row>
-      )}
     </Group>
   );
 }

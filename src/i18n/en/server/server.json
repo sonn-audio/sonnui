@@ -83,7 +83,7 @@
       "one": "Restored from {file}. {names} did not come along: another server sealed that password. Add it again under accounts.",
       "other": "Restored from {file}. {names} did not come along: another server sealed those passwords. Add them again under accounts."
     },
-    "stands": "Save or restore",
+    "stands": "Save or clear",
     "exportNote": "downloads everything as one file",
     "restoreNote": "puts a file you exported back"
   },
