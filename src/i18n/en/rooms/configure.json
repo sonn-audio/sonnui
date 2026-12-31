@@ -84,12 +84,12 @@
   "head": {
     "waiting": "Waiting for your Miniserver.",
     "none": "No rooms.",
-    "received": { "one": "{count} room received from your Miniserver.", "other": "{count} rooms received from your Miniserver." },
-    "noneFromMiniserver": "No rooms yet, from your Miniserver.",
+    "received": { "one": "{count} room received from Loxone.", "other": "{count} rooms received from Loxone." },
+    "noneFromMiniserver": "No rooms yet, from Loxone.",
     "noneFromHome": "No rooms yet, from Home Assistant.",
     "fromHome": { "one": "{count} room, from Home Assistant.", "other": "{count} rooms, from Home Assistant." },
     "noneHere": "No rooms yet, set up here.",
-    "fromMiniserver": { "one": "{count} room, from your Miniserver.", "other": "{count} rooms, from your Miniserver." },
+    "fromMiniserver": { "one": "{count} room, from Loxone.", "other": "{count} rooms, from Loxone." },
     "here": { "one": "{count} room, set up here.", "other": "{count} rooms, set up here." }
   },
   "lead": {
