@@ -49,7 +49,6 @@
     "other": ""
   },
   "none": "",
-  "notesTitle": "",
   "updating": "",
   "fitTooOld": "",
   "fitAhead": "",
@@ -81,9 +80,17 @@
     "reading": "",
     "none": "",
     "notRead": "",
-    "onGitHub": ""
+    "onGitHub": "",
+    "about": "",
+    "more": {
+      "one": "",
+      "other": ""
+    },
+    "subjects": {
+      "one": "",
+      "other": ""
+    }
   },
-  "whatChanged": "",
   "installs": "",
   "forServer": "",
   "forSpeakers": "",
@@ -95,9 +102,10 @@
   "upToDate": "",
   "readyOne": "",
   "restartToFinish": "",
-  "updatingOne": "",
   "onlyThis": "",
-  "componentsFor": "",
   "componentsWithCore": "",
-  "parts": ""
+  "isNew": "",
+  "runsNow": "",
+  "readyDev": "",
+  "devBuild": ""
 }

@@ -914,9 +914,14 @@ export class ApiClient {
     return { latest: { ...NO_LATEST, ...answer.latest }, checkedAt: answer.checkedAt ?? null };
   }
 
-  /** What was written with each release of a part, newest first. A server from before this has no such route. */
-  async releaseNotes(part: NotedPart): Promise<ReleaseNotes[]> {
-    return (await this.admin<{ releases: ReleaseNotes[] }>('GET', `/updates/notes?part=${part}`, undefined, TRYING_TIMEOUT_MS)).releases;
+  /**
+   * What was written with each release of a part, newest first. Between two cores of which one is a dev
+   * build, what their commits say, as one release. A server from before this has no such route.
+   */
+  async releaseNotes(part: NotedPart, from: string | null, to: string): Promise<ReleaseNotes[]> {
+    const query = new URLSearchParams({ part, ...(from ? { from } : {}), to });
+    // Read along with the screen, so never a reason to ask for the password.
+    return (await this.admin<{ releases: ReleaseNotes[] }>('GET', `/updates/notes?${query}`, undefined, TRYING_TIMEOUT_MS, false)).releases;
   }
 
   /** Every published version of the core, to install any of them. */

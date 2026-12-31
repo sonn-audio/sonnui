@@ -5164,18 +5164,127 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   color: var(--t1);
 }
 
-/* The way to take one part and leave the rest, in its own line. */
-.cx-root .cx-upd-only {
-  padding: 0;
-  font: inherit;
-  color: var(--t3);
-  text-decoration: underline;
-  text-decoration-color: var(--hair);
-  text-underline-offset: 3px;
+/* A part with something new (`News`): what the screen is for, so larger than the rows of what runs. */
+.cx-root .cx-upd-news {
+  display: block;
+  width: 100%;
+  padding: 22px 0 24px;
+  text-align: left;
+  border-bottom: 1px solid var(--hair-soft);
 }
 
-.cx-root .cx-upd-only:hover:not(:disabled) {
+.cx-upd-news-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  align-items: baseline;
+}
+
+.cx-upd-news-head > b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   color: var(--t1);
+}
+
+.cx-upd-news-head > .cx-sx-chev {
+  align-self: center;
+}
+
+.cx-upd-step {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  margin-left: auto;
+  font-size: var(--f-14);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  color: var(--t5);
+}
+
+.cx-upd-step > i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--t1);
+}
+
+.cx-root .cx-upd-step > svg {
+  width: 13px;
+  height: 13px;
+  color: var(--t6);
+}
+
+.cx-upd-news-head > b:nth-last-child(2) {
+  margin-right: auto;
+}
+
+.cx-upd-points {
+  display: grid;
+  gap: 6px;
+  max-width: 58ch;
+  margin-top: 12px;
+  font-size: var(--f-14);
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--t3);
+  transition: color 0.18s;
+  animation: cx-upd-points-in 0.3s var(--cx-ease) both;
+}
+
+@keyframes cx-upd-points-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.cx-upd-point {
+  position: relative;
+  padding-left: 20px;
+}
+
+.cx-upd-point::before {
+  content: '';
+  position: absolute;
+  top: 0.72em;
+  left: 0;
+  width: 9px;
+  height: 1px;
+  background: var(--t6);
+}
+
+.cx-upd-rest {
+  padding-left: 20px;
+  color: var(--t5);
+}
+
+@media (hover: hover) {
+  .cx-root .cx-upd-news:hover :is(.cx-upd-points, .cx-sx-chev) {
+    color: var(--t1);
+  }
+
+  .cx-root .cx-upd-news:hover .cx-sx-chev {
+    translate: 3px 0;
+  }
+}
+
+/* On a phone the versions stand under the name, on a line of their own. */
+@media (max-width: 979px) {
+  .cx-upd-news-head > b {
+    margin-right: auto;
+  }
+
+  .cx-upd-news-head > .cx-upd-step {
+    order: 1;
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+.cx-root .cx-upd-news:focus-visible {
+  outline: 1px solid var(--t5);
+  outline-offset: 2px;
 }
 
 /* How many updates are ready, at the word that leads to them: a figure in white, raised. */
@@ -5191,18 +5300,6 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 }
 
 /* A version that opens its release notes: itself, underlined only when pointed at. */
-.cx-root .cx-upd-notes {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-decoration: none;
-  text-underline-offset: 3px;
-}
-
-.cx-root .cx-upd-notes:hover {
-  text-decoration: underline;
-}
-
 /* What was written with a release (`ReleaseNotes`): reading, so set as text and not as rows. */
 .cx-rel {
   max-width: 62ch;

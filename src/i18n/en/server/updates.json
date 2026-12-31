@@ -49,7 +49,6 @@
     "other": "{count} packages"
   },
   "none": "None",
-  "notesTitle": "What changed in this version",
   "updating": "Updating. This takes a moment.",
   "fitTooOld": "This server works best with {name} {version} or later. Update to get everything it offers.",
   "fitAhead": "Built for server {version} or later, so parts of it may not work until the core is updated.",
@@ -81,9 +80,17 @@
     "reading": "Reading what changed",
     "none": "Nothing was written with this version.",
     "notRead": "What changed could not be read here.",
-    "onGitHub": "Read it on GitHub"
+    "onGitHub": "Read it on GitHub",
+    "about": "Changes to {what}.",
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    },
+    "subjects": {
+      "one": "{count} more",
+      "other": "{count} more"
+    }
   },
-  "whatChanged": "what changed",
   "installs": "This installs {version}. {restart}",
   "forServer": "the server",
   "forSpeakers": "the speakers",
@@ -95,9 +102,10 @@
   "upToDate": "Up to date.",
   "readyOne": "{name} {version} is ready.",
   "restartToFinish": "Restart to finish.",
-  "updatingOne": "updating",
-  "onlyThis": "update only this",
-  "componentsFor": "newer for {what}",
+  "onlyThis": "Update only this",
   "componentsWithCore": "the newer ones come with the server",
-  "parts": "Parts"
+  "isNew": "What is new",
+  "runsNow": "Runs now",
+  "readyDev": "A new dev build is ready.",
+  "devBuild": "Dev build"
 }

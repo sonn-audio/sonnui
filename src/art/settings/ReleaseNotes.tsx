@@ -10,7 +10,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import type { NotedPart, ReleaseNotes } from '@/api/client';
-import { compareVersions, isPrerelease, readVersion } from '@/api/versions';
+import { compareVersions, isDevBuild, isPrerelease, readVersion } from '@/api/versions';
 import { locale, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
@@ -19,8 +19,75 @@ export type NotesAsked = { part: NotedPart; from: string | null; to: string };
 
 const REPOS: Record<NotedPart, string> = { core: 'sonn-audio/core', sonnUi: 'sonn-audio/sonnui', speakers: 'sonn-audio/sonn-client' };
 
+/** The releases between two versions, as last read: the points in the list and the page after them are one reading. */
+const kept = new Map<string, ReleaseNotes[]>();
+
+/** The notes asked for: null while they are read, `failed` when they cannot be. */
+function useReleases(asked: NotesAsked): ReleaseNotes[] | 'failed' | null {
+  const api = useApi();
+  const { part, from, to } = asked;
+  const key = `${part} ${from ?? ''} ${to}`;
+  const [found, setFound] = useState<{ key: string; releases: ReleaseNotes[] | 'failed' } | null>(null);
+  useEffect(() => {
+    if (kept.has(key)) return undefined;
+    let live = true;
+    api.releaseNotes(part, from, to).then(
+      (all) => {
+        const releases = between(all, { part, from, to });
+        if (releases.length > 0) kept.set(key, releases);
+        if (live) setFound({ key, releases: releases.length > 0 ? releases : 'failed' });
+      },
+      () => live && setFound({ key, releases: 'failed' }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, key, part, from, to]);
+  return kept.get(key) ?? (found?.key === key ? found.releases : null);
+}
+
+/** How many of its points stand at a part that is ready; the rest is on its page. */
+const POINTS = 3;
+/** How many of its subjects, when there are many. */
+const SUBJECTS = 5;
+
+/**
+ * What an update brings, in a few lines: its first points, or what it is about when the notes are a
+ * long read under headings. Nothing while they are read or when they cannot be.
+ */
+export function Points(asked: NotesAsked) {
+  const t = useT();
+  const releases = useReleases(asked);
+  if (releases === null || releases === 'failed') return null;
+  const blocks = releases.flatMap((release) => read(release.notes));
+  const heads = [...new Set(blocks.flatMap((block) => (block.is === 'head' && !/^(new|fixed|features|bug fixes|other|performance improvements)$/i.test(block.text) ? [block.text] : [])))];
+  if (heads.length > POINTS) {
+    const named = heads.length > SUBJECTS + 1 ? [...heads.slice(0, SUBJECTS), t('updates.notes.subjects', { count: heads.length - SUBJECTS })] : heads;
+    return <span className="cx-upd-points">{t('updates.notes.about', { what: new Intl.ListFormat(locale()).format(named) })}</span>;
+  }
+  const points = blocks.flatMap((block) => (block.is === 'list' ? block.items : []));
+  if (points.length === 0) return null;
+  return (
+    <span className="cx-upd-points">
+      {points.slice(0, POINTS).map((point, at) => (
+        <span key={at} className="cx-upd-point">
+          {plain(point)}
+        </span>
+      ))}
+      {points.length > POINTS && <span className="cx-upd-rest">{t('updates.notes.more', { count: points.length - POINTS })}</span>}
+    </span>
+  );
+}
+
+/** A point as bare words, its first sentence: it stands in a button, where a link cannot. */
+function plain(text: string): string {
+  return text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/([.!?]) [A-Z].*$/, '$1');
+}
+
 /** The releases an update brings; a beta among them only for who runs or takes one. */
 function between(releases: ReleaseNotes[], { from, to }: NotesAsked): ReleaseNotes[] {
+  // Between dev builds the server compared for us: one answer, by the version it leads to.
+  if (isDevBuild(to) || (from && isDevBuild(from))) return releases.filter((release) => release.version === to);
   if (!from) return releases.filter((release) => release.version === to);
   const betas = isPrerelease(from) || isPrerelease(to);
   return releases
@@ -28,21 +95,14 @@ function between(releases: ReleaseNotes[], { from, to }: NotesAsked): ReleaseNot
     .sort((a, b) => compareVersions(b.version, a.version));
 }
 
+/** When it came out; a dev build says so in its version. */
+function when(release: ReleaseNotes): Date | null {
+  return release.publishedAt ? new Date(release.publishedAt) : readVersion(release.version).built;
+}
+
 export function ReleaseNotesPage({ part, from, to }: NotesAsked) {
-  const api = useApi();
   const t = useT();
-  const [releases, setReleases] = useState<ReleaseNotes[] | 'failed' | null>(null);
-  useEffect(() => {
-    let live = true;
-    setReleases(null);
-    api.releaseNotes(part).then(
-      (read) => live && setReleases(read),
-      () => live && setReleases('failed'),
-    );
-    return () => {
-      live = false;
-    };
-  }, [api, part]);
+  const releases = useReleases({ part, from, to });
 
   if (releases === null) {
     return (
@@ -52,12 +112,11 @@ export function ReleaseNotesPage({ part, from, to }: NotesAsked) {
       </span>
     );
   }
-  const shown = releases === 'failed' ? [] : between(releases, { part, from, to });
-  if (shown.length === 0) {
+  if (releases === 'failed') {
     return (
       <p className="cx-rel">
         {t('updates.notes.notRead')}{' '}
-        <a href={`https://github.com/${REPOS[part]}/releases/tag/v${to.replace(/^v/i, '')}`} target="_blank" rel="noreferrer">
+        <a href={`https://github.com/${REPOS[part]}/${isDevBuild(to) ? 'commits/dev' : `releases/tag/v${to.replace(/^v/i, '')}`}`} target="_blank" rel="noreferrer">
           {t('updates.notes.onGitHub')}
         </a>
       </p>
@@ -65,13 +124,13 @@ export function ReleaseNotesPage({ part, from, to }: NotesAsked) {
   }
   return (
     <>
-      {shown.map((release) => {
+      {releases.map((release) => {
         const blocks = read(release.notes);
         return (
           <section key={release.version}>
             <span className="cx-sx-lbl">
-              {readVersion(release.version).number}
-              {release.publishedAt && <span className="cx-rel-date">{new Date(release.publishedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+              {isDevBuild(release.version) ? t('updates.devBuild') : readVersion(release.version).number}
+              {when(release) && <span className="cx-rel-date">{when(release)?.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
             </span>
             <div className="cx-rel">{blocks.length > 0 ? blocks.map(draw) : <p>{t('updates.notes.none')}</p>}</div>
           </section>
@@ -85,13 +144,13 @@ export function ReleaseNotesPage({ part, from, to }: NotesAsked) {
 
 type Block = { is: 'head'; text: string } | { is: 'text'; text: string } | { is: 'code'; text: string } | { is: 'list'; items: string[] };
 
-/** What a release tool writes around the words: its own title, commits, comparisons. */
+/** Without what stands around the words: a release tool's title, commits and comparisons, and the core it needs, which the server sees to. */
 function written(notes: string): string[] {
   return notes
     .replace(/\r\n/g, '\n')
     .replace(/<!--[\s\S]*?-->/g, '')
     .split('\n')
-    .filter((line) => !/^#+\s*\[?v?\d+\.\d+\.\d+/.test(line) && !/^\*\*Full Changelog\*\*/i.test(line))
+    .filter((line) => !/^#+\s*\[?v?\d+\.\d+\.\d+/.test(line) && !/^\*\*Full Changelog\*\*/i.test(line) && !/^Needs (server )?core \S+ or later\.$/.test(line.trim()))
     .map((line) => line.replace(/\s*\(\[[0-9a-f]{7,40}\]\([^)]*\)\)(, closes .*)?$/i, ''));
 }
 

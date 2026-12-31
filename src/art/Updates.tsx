@@ -3,8 +3,9 @@
  *
  * Opened from Server, in the settings panel, whose title is the verdict: what is ready, or that all is
  * up to date. Under it what taking it does, and beside that the button, which takes
- * all of it at once: one press, one restart. Under that every part with its version; one with a
- * newer one ready shows that, the one it takes the place of, and a way to take it alone.
+ * all of it at once: one press, one restart. Under that what is new, part by part: from
+ * which version to which and its first points, with all of them and a way to take it alone on its own
+ * page; and then, quieter, what runs now.
  *
  * The server's components come with the server, so while a newer server is ready they are not
  * offered beside it. They go by what they are for (`Snapcast`), not by their package.
@@ -18,11 +19,11 @@
  * How many there are is known to the whole player (`UpdatesProvider`), so an admin sees it at the
  * word Server from anywhere.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type CoreVersions, type LatestVersions, type NotedPart, type ServerInfo } from '@/api/client';
 import { bundleOffer, chooseDevBuilds, compareVersions, devBuildsChosen, isDevBuild, isPrerelease, isStepBack, lessSteady, readVersion, withoutDevBuilds } from '@/api/versions';
 import { refused } from '@/art/FirstMusic';
-import { ReleaseNotesPage, type NotesAsked } from '@/art/settings/ReleaseNotes';
+import { Points, ReleaseNotesPage, type NotesAsked } from '@/art/settings/ReleaseNotes';
 import { Btn, Item, Lead, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Said, Toggle } from '@/art/setup/parts';
 import { locale, t, useT } from '@/i18n';
@@ -289,9 +290,22 @@ export function UpdatesDialog({
   const [notes, setNotes] = useState<NotesAsked | null>(null);
   const read = (asked: NotesAsked): void => {
     setNotes(asked);
-    setPage('notes');
+    go('notes');
   };
   const startAgain = useStartAgain();
+
+  /* A page opens at its top, and the list is where it was left on the way back. */
+  const turn = useRef<HTMLDivElement>(null);
+  const leftAt = useRef(0);
+  const body = (): Element | null => turn.current?.closest('.cx-sx-body') ?? null;
+  const go = (to: typeof page): void => {
+    if (page === 'main') leftAt.current = body()?.scrollTop ?? 0;
+    setPage(to);
+  };
+  useLayoutEffect(() => {
+    const box = body();
+    if (box) box.scrollTop = page === 'main' ? leftAt.current : 0;
+  }, [page]);
 
   /**
    * Takes these parts, all in one go: what starts nothing again first, the server last, so that
@@ -346,47 +360,32 @@ export function UpdatesDialog({
   const verdict = waits
     ? t('updates.restartToFinish')
     : only
-      ? t('updates.readyOne', { name: nameOf(only), version: readVersion(only.next).number })
+      ? isDevBuild(only.next)
+        ? t('updates.readyDev')
+        : t('updates.readyOne', { name: nameOf(only), version: readVersion(only.next).number })
       : ready.length > 1
         ? t('updates.ready', { count: ready.length })
         : found
           ? t('updates.upToDate')
           : t(updates.failed === 'rights' ? 'updates.notChecked' : updates.failed ? 'updates.feedSilent' : 'updates.lookingHead');
 
-  /** Under a part's name: the version it runs, what the newer one changed, and a way to take it alone. */
-  const newer = (part: ReadyPart | undefined, noted?: NotedPart): ReactNode => {
-    if (!part) return undefined;
-    return (
-      <>
-        {part.now && t('updates.instead', { version: versionWords(part.now) })}
-        {noted && !isDevBuild(part.next) && (
-          <>
-            {' · '}
-            <button type="button" className="cx-upd-only" onClick={() => read({ part: noted, from: part.now, to: part.next })}>
-              {t('updates.whatChanged')}
-            </button>
-          </>
-        )}
-        {ready.length > 1 && (
-          <>
-            {' · '}
-            <button type="button" className="cx-upd-only" disabled={busy !== null} onClick={() => void take([part], part.id)}>
-              {t(busy === part.id ? 'updates.updatingOne' : 'updates.onlyThis')}
-            </button>
-          </>
-        )}
-      </>
-    );
-  };
-  /** A part's version, at the right: the newer one lit, else the one it runs. */
-  const version = (part: ReadyPart | undefined, runs: string | null | undefined, noted?: NotedPart): ReactNode =>
-    part ? <b className="cx-upd-next">{versionWords(part.next)}</b> : noted && runs && !isDevBuild(runs) ? (
-      <button type="button" className="cx-upd-notes" title={t('updates.notesTitle')} onClick={() => read({ part: noted, from: null, to: runs })}>
-        {versionWords(runs)}
-      </button>
-    ) : (
-      versionWords(runs)
-    );
+  /** A way to take one part and leave the rest, while there is a rest. */
+  const alone = (part: ReadyPart | undefined, words: string): ReactNode =>
+    part && ready.length > 1 ? (
+      <Btn onClick={() => void take([part], part.id)} busy={busy === part.id} disabled={busy !== null}>
+        {words}
+      </Btn>
+    ) : undefined;
+  /** What a ready part is: its name, from which version to which, and what that brings. Pressed, all of it. */
+  const news = (part: ReadyPart, noted: NotedPart): ReactNode => (
+    <News key={part.id} name={noted === 'core' ? t('updates.serverCore') : nameOf(part)} from={part.now} to={part.next} onOpen={() => read({ part: noted, from: part.now, to: part.next })}>
+      <Points part={noted} from={part.now} to={part.next} />
+    </News>
+  );
+  /* A part that runs opens what was written with its version; a dev build has nothing of its own. */
+  const opens = (noted: NotedPart, runs: string | null | undefined): (() => void) | undefined => (runs && !isDevBuild(runs) ? () => read({ part: noted, from: null, to: runs }) : undefined);
+  const newComponents = ready.filter((part) => part.kind === 'component');
+  const reading = notes && readyOf(notes.part);
 
   const behind = stand.components.filter((c) => c.behind);
   const installedComponents = stand.components.filter((c) => c.installed).length;
@@ -404,9 +403,9 @@ export function UpdatesDialog({
         </Btn>
       }
     >
-      <div className="cx-sx-turn" key={page}>
+      <div className="cx-sx-turn" key={page} ref={turn}>
         {page === 'versions' ? (
-          <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={t('updates.versionsTitle')} lead={t('updates.versionsLead')}>
+          <SubPage back={() => go('main')} backTo={t('updates.title')} title={t('updates.versionsTitle')} lead={t('updates.versionsLead')}>
             <OtherVersions
               running={stand.core}
               channel={stand.channel}
@@ -420,19 +419,23 @@ export function UpdatesDialog({
             <Said text={said} />
           </SubPage>
         ) : page === 'notes' && notes ? (
-          <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={notes.part === 'core' ? t('updates.serverCore') : notes.part === 'sonnUi' ? 'Sonn UI' : t('updates.speakers')}>
+          <SubPage back={() => go('main')} backTo={t('updates.title')} title={notes.part === 'core' ? t('updates.serverCore') : notes.part === 'sonnUi' ? 'Sonn UI' : t('updates.speakers')}>
+            {/* The part's own way to be taken, for who does not want the rest with it. */}
+            {alone(reading ?? undefined, t('updates.onlyThis'))}
+            <Said text={said} />
             <ReleaseNotesPage {...notes} />
           </SubPage>
         ) : page === 'components' ? (
-          <SubPage back={() => setPage('main')} backTo={t('updates.title')} title={t('updates.componentsTitle')} lead={t('updates.componentsLead')}>
+          <SubPage back={() => go('main')} backTo={t('updates.title')} title={t('updates.componentsTitle')} lead={t('updates.componentsLead')}>
             {stand.components.map((c) => {
               const part = readyOf(`component:${c.name}`);
               return (
                 <Item
                   key={c.name}
                   name={componentName(c.name)}
-                  desc={newer(part)}
-                  value={part || c.installed ? version(part, c.installed) : t('updates.none')}
+                  desc={part?.now ? t('updates.instead', { version: versionWords(part.now) }) : undefined}
+                  value={part ? <b className="cx-upd-next">{part.next}</b> : (c.installed ?? t('updates.none'))}
+                  control={alone(part, t('updates.update'))}
                   title={c.name}
                 />
               );
@@ -454,37 +457,48 @@ export function UpdatesDialog({
             {failed}
             <Said text={said} />
 
-            <span className="cx-sx-lbl">{t('updates.parts')}</span>
-            <Item name={t('updates.serverCore')} desc={newer(readyOf('core'), 'core')} value={version(readyOf('core'), stand.core, 'core')} />
-            <Item
-              name="Sonn UI"
-              desc={newer(readyOf('sonnUi'), 'sonnUi') ?? (stand.sonnUi.needs ? t('updates.needsTitle', { version: versionWords(stand.sonnUi.needs) }) : undefined)}
-              value={version(readyOf('sonnUi'), info?.sonnUi?.installed, 'sonnUi')}
-            >
-              {!readyOf('sonnUi') && <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />}
-            </Item>
-            {stand.speakers && (
+            {ready.length > 0 && (
+              <>
+                <span className="cx-sx-lbl">{t('updates.isNew')}</span>
+                {ready.flatMap((part) => (part.kind === 'component' ? [] : [news(part, part.kind)]))}
+                {newComponents.length > 0 && (
+                  <News name={t('updates.componentsTitle')} onOpen={() => go('components')}>
+                    <span className="cx-upd-points">
+                      {newComponents.map((part) => (
+                        <span key={part.id} className="cx-upd-point">
+                          {componentName(part.component ?? '')} {part.next}
+                        </span>
+                      ))}
+                    </span>
+                  </News>
+                )}
+              </>
+            )}
+
+            <span className="cx-sx-lbl">{t('updates.runsNow')}</span>
+            {!readyOf('core') && <Item name={t('updates.serverCore')} value={versionWords(stand.core)} onOpen={opens('core', stand.core)} />}
+            {!readyOf('sonnUi') && (
               <Item
-                name={t('updates.speakers')}
-                desc={told ? t('updates.updatingIdle') : newer(readyOf('speakers'), 'speakers')}
-                value={version(readyOf('speakers'), stand.speakers, 'speakers')}
+                name="Sonn UI"
+                desc={stand.sonnUi.needs ? t('updates.needsTitle', { version: versionWords(stand.sonnUi.needs) }) : undefined}
+                value={versionWords(info?.sonnUi?.installed)}
+                onOpen={opens('sonnUi', info?.sonnUi?.installed)}
+              >
+                <Fit installed={info?.sonnUi?.installed ?? null} wants={info?.requires?.sonnUi ?? null} minCore={info?.sonnUi?.minCore ?? null} core={stand.core} name="Sonn UI" />
+              </Item>
+            )}
+            {stand.speakers && !readyOf('speakers') && (
+              <Item name={t('updates.speakers')} desc={told ? t('updates.updatingIdle') : undefined} value={versionWords(stand.speakers)} onOpen={opens('speakers', stand.speakers)} />
+            )}
+            {newComponents.length === 0 && (
+              <Item
+                name={t('updates.componentsTitle')}
+                desc={behind.length > 0 && stand.coreBehind ? t('updates.componentsWithCore') : undefined}
+                value={installedComponents === 0 ? t('updates.none') : t('updates.packages', { count: installedComponents })}
+                onOpen={stand.components.length > 0 ? () => go('components') : undefined}
               />
             )}
-            <Item
-              name={t('updates.componentsTitle')}
-              desc={behind.length === 0 ? undefined : stand.coreBehind ? t('updates.componentsWithCore') : t('updates.componentsFor', { what: partsWord(behind.map((c) => c.name)) })}
-              value={
-                installedComponents === 0 ? (
-                  t('updates.none')
-                ) : behind.length > 0 && !stand.coreBehind ? (
-                  <b className="cx-upd-next">{t('updates.count', { count: behind.length })}</b>
-                ) : (
-                  t('updates.packages', { count: installedComponents })
-                )
-              }
-              onOpen={stand.components.length > 0 ? () => setPage('components') : undefined}
-            />
-            <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={() => setPage('versions')} />
+            <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={() => go('versions')} />
           </>
         )}
       </div>
@@ -497,6 +511,40 @@ export function UpdatesDialog({
 /** Components in a sentence: by name while they are few, else how many. */
 function partsWord(names: string[]): string {
   return names.length > NAMED ? t('updates.forComponents', { count: names.length }) : new Intl.ListFormat(locale()).format(names.map(componentName));
+}
+
+/** A part with something new: larger than what only runs, since this is what the screen is for. */
+function News({ name, from, to, onOpen, children }: { name: string; from?: string | null; to?: string; onOpen: () => void; children: ReactNode }) {
+  /* From one dev build to another only the moment differs, and that is all there is to say. */
+  const dev = Boolean(from && to && isDevBuild(from) && isDevBuild(to));
+  const words = (version: string): string => {
+    const { built } = readVersion(version);
+    return dev && built ? builtWords(built) : versionWords(version);
+  };
+  return (
+    <button type="button" className="cx-upd-news" onClick={onOpen}>
+      <span className="cx-upd-news-head">
+        <b>{name}</b>
+        {to && (
+          <span className="cx-upd-step">
+            {from && (
+              <>
+                {words(from)}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 12h18M15 6l6 6-6 6" />
+                </svg>
+              </>
+            )}
+            <i>{words(to)}</i>
+          </span>
+        )}
+        <svg className="cx-sx-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </span>
+      {children}
+    </button>
+  );
 }
 
 /** A word at a row's right that says how a thing stands, and does nothing. */
