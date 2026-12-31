@@ -17,7 +17,14 @@ import { useApi } from '@/state/ServerContext';
 /** Whose notes, and which: those after `from` up to `to`, or without `from` those of `to` alone. */
 export type NotesAsked = { part: NotedPart; from: string | null; to: string };
 
-const REPOS: Record<NotedPart, string> = { core: 'sonn-audio/core', sonnUi: 'sonn-audio/sonnui', speakers: 'sonn-audio/sonn-client' };
+const REPOS: Record<string, string> = { core: 'sonn-audio/core', sonnUi: 'sonn-audio/sonnui', speakers: 'sonn-audio/sonn-client' };
+
+/** Where its releases stand on GitHub. A component's repository has the name of its package, and not every version of it a release. */
+function onGitHub(part: NotedPart, version: string): string {
+  const repo = REPOS[part];
+  if (!repo) return `https://github.com/${part.replace(/^component:@?/, '')}/releases`;
+  return `https://github.com/${repo}/${isDevBuild(version) ? 'commits/dev' : `releases/tag/v${version.replace(/^v/i, '')}`}`;
+}
 
 /** The releases between two versions, as last read: the points in the list and the page after them are one reading. */
 const kept = new Map<string, ReleaseNotes[]>();
@@ -116,7 +123,7 @@ export function ReleaseNotesPage({ part, from, to }: NotesAsked) {
     return (
       <p className="cx-rel">
         {t('updates.notes.notRead')}{' '}
-        <a href={`https://github.com/${REPOS[part]}/${isDevBuild(to) ? 'commits/dev' : `releases/tag/v${to.replace(/^v/i, '')}`}`} target="_blank" rel="noreferrer">
+        <a href={onGitHub(part, to)} target="_blank" rel="noreferrer">
           {t('updates.notes.onGitHub')}
         </a>
       </p>

@@ -288,8 +288,11 @@ export function UpdatesDialog({
   const [page, setPage] = useState<'main' | 'versions' | 'components' | 'notes'>('main');
   /* Whose notes are read, and from which version to which. */
   const [notes, setNotes] = useState<NotesAsked | null>(null);
+  /* The page they were opened from, which is where they lead back to. */
+  const [notesFrom, setNotesFrom] = useState<'main' | 'components'>('main');
   const read = (asked: NotesAsked): void => {
     setNotes(asked);
+    setNotesFrom(page === 'components' ? 'components' : 'main');
     go('notes');
   };
   const startAgain = useStartAgain();
@@ -370,21 +373,22 @@ export function UpdatesDialog({
           : t(updates.failed === 'rights' ? 'updates.notChecked' : updates.failed ? 'updates.feedSilent' : 'updates.lookingHead');
 
   /** A way to take one part and leave the rest, while there is a rest. */
-  const alone = (part: ReadyPart | undefined, words: string): ReactNode =>
+  const alone = (part: ReadyPart | undefined): ReactNode =>
     part && ready.length > 1 ? (
       <Btn onClick={() => void take([part], part.id)} busy={busy === part.id} disabled={busy !== null}>
-        {words}
+        {t('updates.onlyThis')}
       </Btn>
     ) : undefined;
+  const notedName = (noted: NotedPart): string =>
+    noted === 'core' ? t('updates.serverCore') : noted === 'sonnUi' ? 'Sonn UI' : noted === 'speakers' ? t('updates.speakers') : componentName(noted.replace(/^component:/, ''));
   /** What a ready part is: its name, from which version to which, and what that brings. Pressed, all of it. */
   const news = (part: ReadyPart, noted: NotedPart): ReactNode => (
-    <News key={part.id} name={noted === 'core' ? t('updates.serverCore') : nameOf(part)} from={part.now} to={part.next} onOpen={() => read({ part: noted, from: part.now, to: part.next })}>
+    <News key={part.id} name={notedName(noted)} from={part.now} to={part.next} onOpen={() => read({ part: noted, from: part.now, to: part.next })}>
       <Points part={noted} from={part.now} to={part.next} />
     </News>
   );
   /* A part that runs opens what was written with its version; a dev build has nothing of its own. */
   const opens = (noted: NotedPart, runs: string | null | undefined): (() => void) | undefined => (runs && !isDevBuild(runs) ? () => read({ part: noted, from: null, to: runs }) : undefined);
-  const newComponents = ready.filter((part) => part.kind === 'component');
   const reading = notes && readyOf(notes.part);
 
   const behind = stand.components.filter((c) => c.behind);
@@ -419,23 +423,24 @@ export function UpdatesDialog({
             <Said text={said} />
           </SubPage>
         ) : page === 'notes' && notes ? (
-          <SubPage back={() => go('main')} backTo={t('updates.title')} title={notes.part === 'core' ? t('updates.serverCore') : notes.part === 'sonnUi' ? 'Sonn UI' : t('updates.speakers')}>
+          <SubPage back={() => go(notesFrom)} backTo={t(notesFrom === 'main' ? 'updates.title' : 'updates.componentsTitle')} title={notedName(notes.part)}>
             {/* The part's own way to be taken, for who does not want the rest with it. */}
-            {alone(reading ?? undefined, t('updates.onlyThis'))}
+            {alone(reading ?? undefined)}
             <Said text={said} />
             <ReleaseNotesPage {...notes} />
           </SubPage>
         ) : page === 'components' ? (
           <SubPage back={() => go('main')} backTo={t('updates.title')} title={t('updates.componentsTitle')} lead={t('updates.componentsLead')}>
             {stand.components.map((c) => {
-              const part = readyOf(`component:${c.name}`);
+              const noted: NotedPart = `component:${c.name}`;
+              const part = readyOf(noted);
               return (
                 <Item
                   key={c.name}
                   name={componentName(c.name)}
                   desc={part?.now ? t('updates.instead', { version: versionWords(part.now) }) : undefined}
                   value={part ? <b className="cx-upd-next">{part.next}</b> : (c.installed ?? t('updates.none'))}
-                  control={alone(part, t('updates.update'))}
+                  onOpen={part ? () => read({ part: noted, from: part.now, to: part.next }) : opens(noted, c.installed)}
                   title={c.name}
                 />
               );
@@ -466,18 +471,7 @@ export function UpdatesDialog({
             {ready.length > 0 && (
               <>
                 <span className="cx-sx-lbl">{t('updates.isNew')}</span>
-                {ready.flatMap((part) => (part.kind === 'component' ? [] : [news(part, part.kind)]))}
-                {newComponents.length > 0 && (
-                  <News name={t('updates.componentsTitle')} onOpen={() => go('components')}>
-                    <span className="cx-upd-points">
-                      {newComponents.map((part) => (
-                        <span key={part.id} className="cx-upd-point">
-                          {componentName(part.component ?? '')} {part.next}
-                        </span>
-                      ))}
-                    </span>
-                  </News>
-                )}
+                {ready.map((part) => news(part, part.kind === 'component' ? `component:${part.component ?? ''}` : part.kind))}
               </>
             )}
 
@@ -496,14 +490,12 @@ export function UpdatesDialog({
             {stand.speakers && !readyOf('speakers') && (
               <Item name={t('updates.speakers')} desc={told ? t('updates.updatingIdle') : undefined} value={versionWords(stand.speakers)} onOpen={opens('speakers', stand.speakers)} />
             )}
-            {newComponents.length === 0 && (
-              <Item
-                name={t('updates.componentsTitle')}
-                desc={behind.length > 0 && stand.coreBehind ? t('updates.componentsWithCore') : undefined}
-                value={installedComponents === 0 ? t('updates.none') : t('updates.packages', { count: installedComponents })}
-                onOpen={stand.components.length > 0 ? () => go('components') : undefined}
-              />
-            )}
+            <Item
+              name={t('updates.componentsTitle')}
+              desc={behind.length > 0 && stand.coreBehind ? t('updates.componentsWithCore') : undefined}
+              value={installedComponents === 0 ? t('updates.none') : t('updates.packages', { count: installedComponents })}
+              onOpen={stand.components.length > 0 ? () => go('components') : undefined}
+            />
             <Item name={t('updates.otherVersions')} desc={t('updates.otherVersionsDesc')} onOpen={() => go('versions')} />
           </>
         )}

@@ -1576,7 +1576,7 @@ export type LatestVersions = {
 };
 
 /** The parts that are released with notes. */
-export type NotedPart = 'core' | 'sonnUi' | 'speakers';
+export type NotedPart = 'core' | 'sonnUi' | 'speakers' | `component:${string}`;
 
 /** One release and what was written with it, as markdown. */
 export type ReleaseNotes = { version: string; prerelease: boolean; publishedAt: string | null; url: string | null; notes: string };
