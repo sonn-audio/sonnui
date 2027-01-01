@@ -11,6 +11,7 @@ import servicePage from './sources/servicePage.json';
 import sourcePanel from './sources/sourcePanel.json';
 import sourcesSetup from './sources/sourcesSetup.json';
 import spotifySource from './sources/spotifySource.json';
+import tuneInImport from './sources/tuneInImport.json';
 import youTubeHealth from './sources/youTubeHealth.json';
 
-export default { bluetooth, firstMusic, health, libraryPanel, libraryParts, lineInPanel, setupParts, radioPanel, servicePage, sourcePanel, sourcesSetup, spotifySource, youTubeHealth };
+export default { bluetooth, firstMusic, health, libraryPanel, libraryParts, lineInPanel, setupParts, radioPanel, servicePage, sourcePanel, sourcesSetup, spotifySource, tuneInImport, youTubeHealth };

@@ -562,7 +562,7 @@ export function ArtApp() {
   const openCollection = useCallback((only: Medium) => setView({ kind: 'browse', node: { tab: 'collection', only } }), []);
 
   /* The dial, for a room on a station: the others beside it, read the first time a room plays the radio. */
-  const dialStations = useDialStations(services.find((service) => service.id === 'radio')?.rootId, cur.hasTrack ? music?.source : null);
+  const dialStations = useDialStations(cur.hasTrack ? music?.source : null);
   const goHome = (): void => setView({ kind: 'home' });
   /*
    * The record on a desk: opened from the bar, and closed back to the place it stands over.

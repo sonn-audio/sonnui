@@ -1,14 +1,13 @@
-/** The stations of the house, by where they come from: for the page of the radio and the dial on the player. */
-import { useEffect, useMemo, useState } from 'react';
+/**
+ * The stations of the house, for the page of the radio, the heart on a station, and the dial on the
+ * player. One store for all three: a station kept in a folder deep in TuneIn stands on the page at once.
+ */
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import type { ApiClient } from '@/api/client';
 import type { ApiSource } from '@/api/types';
-import type { ContentItem } from '@/api/content';
-import { useServer } from '@/state/ServerContext';
+import type { ContentItem, Radio } from '@/api/content';
+import { useApi } from '@/state/ServerContext';
 
-/** One place stations come from, and what stands in it. */
-export type Shelf = { door: ContentItem; items: ContentItem[]; more: boolean };
-
-/** What a source with a hundred stations shows of itself here; the rest is behind its name. */
-const SHOWN = 20;
 /** Two spellings of one station: a room says `Radio Paradise – Main Mix`, the list `Radio Paradise - Main Mix`. */
 export const stationKey = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
@@ -20,39 +19,74 @@ export function called(name: string, source = ''): string {
 }
 
 /** Kept between visits, so the page and the dial stand at once and are read again behind it. */
-let held: { root: string; shelves: Shelf[] } | null = null;
+let held: Radio | null | undefined;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+const put = (next: Radio | null | undefined): void => {
+  held = next;
+  listeners.forEach((listener) => listener());
+};
 
-export function useShelves(root: string | undefined): Shelf[] | null {
-  const { content } = useServer();
-  const [shelves, setShelves] = useState<Shelf[] | null>(held && held.root === root ? held.shelves : null);
+export async function readRadio(api: ApiClient): Promise<void> {
+  try {
+    put(await api.getRadio());
+  } catch {
+    put(held ?? null);
+  }
+}
+
+/** The radio's page; undefined until it is read, null when the server has none. */
+export function useRadio(wanted = true): Radio | null | undefined {
+  const api = useApi();
+  const radio = useSyncExternalStore(subscribe, () => held);
   useEffect(() => {
-    if (!root) {
-      setShelves([]);
-      return undefined;
-    }
-    let current = true;
-    void (async () => {
-      const doors = (await content.browse(root)).items.filter((item) => item.browsable);
-      const read = await Promise.all(
-        doors.map(async (door) => {
-          const { items, total } = await content.browse(door.id, 0, SHOWN + 1);
-          return { door, items: items.slice(0, SHOWN), more: Math.max(items.length, total ?? 0) > SHOWN };
-        }),
-      );
-      /* What the house chose from everywhere comes before the channels of one broadcaster. */
-      const filled = read.filter((shelf) => shelf.items.length > 0);
-      const own = (shelf: Shelf): boolean => shelf.items.every((item) => called(item.name, shelf.door.name) !== called(item.name));
-      const next = [...filled.filter((shelf) => !own(shelf)), ...filled.filter(own)];
-      if (current) {
-        held = { root, shelves: next };
-        setShelves(next);
-      }
-    })().catch(() => current && setShelves((was) => was ?? []));
-    return () => {
-      current = false;
-    };
-  }, [content, root]);
-  return shelves;
+    if (wanted) void readRadio(api);
+  }, [api, wanted]);
+  return radio;
+}
+
+/** Whether a station is one of the house's own, and the way to make it one or let it go. */
+export function useKeep(): { kept: (id: string) => boolean; toggle: (station: ContentItem) => void } {
+  const api = useApi();
+  const radio = useSyncExternalStore(subscribe, () => held);
+  /* A folder opened from elsewhere, before the page of the radio was ever read. */
+  useEffect(() => {
+    if (held === undefined) void readRadio(api);
+  }, [api]);
+  const ids = useMemo(() => new Map((radio?.favorites ?? []).map((one) => [one.id, one.favoriteId])), [radio]);
+  const toggle = useCallback(
+    (station: ContentItem): void => {
+      if (!held) return;
+      const before = held.favorites;
+      const was = before.find((one) => one.id === station.id);
+      /* Still on its way to the server: it has no id to let go by yet. */
+      if (was && !was.favoriteId) return;
+      const { subtitle: _now, ...plain } = station;
+      put({ ...held, favorites: was ? before.filter((one) => one !== was) : [...before, { ...plain, favoriteId: '' }] });
+      const told = was
+        ? api.dropStation(was.favoriteId)
+        : api.keepStation(station).then((made) => {
+            if (held) put({ ...held, favorites: held.favorites.map((one) => (one.id === station.id ? made : one)) });
+          });
+      void told.catch(() => readRadio(api));
+    },
+    [api],
+  );
+  return { kept: useCallback((id) => ids.has(id), [ids]), toggle };
+}
+
+/** The lists on the radio's page, the house's own first. */
+export function shelvesOf(radio: Radio | null | undefined): Array<{ name: string; items: ContentItem[] }> {
+  return radio
+    ? [
+        { name: '', items: radio.favorites },
+        { name: radio.popular?.folder.name ?? '', items: radio.popular?.items ?? [] },
+        ...radio.shelves.map(({ folder, items }) => ({ name: folder.name, items })),
+      ].filter((shelf) => shelf.items.length > 0)
+    : [];
 }
 
 /** The stations beside the one that is on. */
@@ -66,14 +100,15 @@ export type Dial = {
 };
 
 /** The shelf the station on air stands on, in its own order; without one, the first, which is what the house chose. */
-export function useDialStations(root: string | undefined, source: ApiSource | null | undefined): Pick<Dial, 'stations' | 'on'> {
-  const shelves = useShelves(source?.kind === 'radio' ? root : undefined);
+export function useDialStations(source: ApiSource | null | undefined): Pick<Dial, 'stations' | 'on'> {
+  const radio = useRadio(source?.kind === 'radio');
   const id = source?.id;
   const name = stationKey(source?.station?.name ?? source?.name ?? '');
   return useMemo(() => {
+    const shelves = shelvesOf(radio);
     const plays = (item: ContentItem): boolean => item.id === id || stationKey(item.name) === name;
-    const shelf = shelves?.find(({ items }) => items.some(plays)) ?? shelves?.[0];
+    const shelf = shelves.find(({ items }) => items.some(plays)) ?? shelves[0];
     const stations = shelf?.items.filter((item) => item.playable) ?? [];
     return { stations, on: stations.find(plays)?.id };
-  }, [shelves, id, name]);
+  }, [radio, id, name]);
 }

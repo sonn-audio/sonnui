@@ -53,6 +53,8 @@ export interface ContentItem {
   service: string;
   artist?: string;
   album?: string;
+  /** One line that is neither: what a station plays now, or its slogan. */
+  subtitle?: string;
   /** Seconds, when known. */
   duration?: number;
   coverUrl?: string;
@@ -197,6 +199,21 @@ export interface Discover {
   shelves: DiscoverShelf[];
   /** Every service with a catalogue to put anything forward from, asked or not. */
   services: Array<{ service: string; name: string; updatedAt: string | null; failed?: true }>;
+}
+
+/** A station the house keeps: the station as it is listed anywhere, and the id to let it go by. */
+export interface StationFavorite extends ContentItem {
+  favoriteId: string;
+}
+
+/** The radio as one page. What comes from TuneIn is null or empty when that does not answer. */
+export interface Radio {
+  favorites: StationFavorite[];
+  /** What this country listens to; the folder is named after the country. */
+  popular: { folder: ContentItem; items: ContentItem[] } | null;
+  /** The ways into everything else: near you, music, by place. */
+  browse: ContentItem[];
+  shelves: Array<{ folder: ContentItem; items: ContentItem[]; total: number | null }>;
 }
 
 /** A configured content service, with what it can actually do. */

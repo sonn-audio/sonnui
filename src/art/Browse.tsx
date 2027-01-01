@@ -49,6 +49,7 @@ import { RecordPage, type HeldRecord, type Medium } from '@/art/Collection';
 import { Inputs } from '@/art/Inputs';
 import { pullUp } from '@/art/pull';
 import { Radio } from '@/art/Radio';
+import { StationGrid, Ways } from '@/art/StationGrid';
 import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
 import { SourceDoor, type Door } from '@/art/setup/SourcesSetup';
 import { askInputs } from '@/art/Unheard';
@@ -78,6 +79,8 @@ const HAS_KEYS = !window.matchMedia('(hover: none)').matches;
 
 /** How many children to ask for. One screenful of tiles and then some. */
 const PAGE = 120;
+/** Of stations fewer: TuneIn hands them out by the twenty-five, and every handful is a question to it. */
+const STATIONS_PAGE = 50;
 
 /**
  * A search bucket's name, as a shelf heading.
@@ -102,6 +105,8 @@ export type BrowseNode = {
   only?: Medium;
   /** The page of a record of the house's own: no service has it, so it is not browsed. */
   held?: HeldRecord;
+  /** A folder of stations: TuneIn's genres and places, or a broadcaster's channels. */
+  stations?: boolean;
   /** …and in what order, where the kind has more than one. */
   sort?: CatalogueSort;
   /**
@@ -1014,6 +1019,7 @@ export function Browse({
   const sentinel = useRef<HTMLDivElement>(null);
 
   const here = stack[stack.length - 1] ?? {};
+  const size = here.stations ? STATIONS_PAGE : PAGE;
 
   /*
    * The search key, from anywhere.
@@ -1072,7 +1078,7 @@ export function Browse({
     setPaging(false);
     inFlight.current = false;
     void content
-      .browse(here.id, 0, PAGE)
+      .browse(here.id, 0, size)
       .then(async (next) => {
         /*
          * A doors page is composed *before* it paints.
@@ -1086,7 +1092,7 @@ export function Browse({
          */
         const found: Record<string, ContentItem[]> = {};
         const pool = next.items ?? [];
-        if ((next.sections ?? []).length === 0 && doorlike(pool)) {
+        if ((next.sections ?? []).length === 0 && !here.stations && doorlike(pool)) {
           await Promise.race([
             Promise.all(
               pool.map(async (door) => {
@@ -1101,7 +1107,7 @@ export function Browse({
           setListing(next);
           cursor.current = pool.length;
           // A first page shorter than asked for is the whole listing, whatever `total` claims.
-          setDone(pool.length < PAGE);
+          setDone(pool.length < size);
           // Copied at the moment of the set: stragglers keep mutating `found` after the race and
           // must not reach under a page that has already decided its shape.
           setPeeks({ ...found });
@@ -1118,7 +1124,7 @@ export function Browse({
     return () => {
       cancelled = true;
     };
-  }, [content, here.id, here.held, attempt, atRoot]);
+  }, [content, here.id, here.held, here.stations, size, attempt, atRoot]);
 
   /*
    * The catalogue is left where it was.
@@ -1175,7 +1181,9 @@ export function Browse({
                 name: kind,
                 items: (items ?? []).filter(Boolean),
               }))
-              .filter((section) => section.items.length > 0),
+              .filter((section) => section.items.length > 0)
+              /* A station with the word in its name is rarely what was meant: after the music. */
+              .sort((a, b) => Number(a.id === 'radio') - Number(b.id === 'radio')),
           );
           setFailed(found.services.filter((entry) => entry.failed).map((entry) => entry.service));
           setSearching(false);
@@ -1187,12 +1195,6 @@ export function Browse({
 
   /* Do the results come from more than one service? Only then does a sleeve need to say whose it is. */
   const mixed = useMemo(() => new Set(results.flatMap((section) => section.items.map((item) => item.service))).size > 1, [results]);
-  const radio = services.find((service) => service.id === 'radio');
-  /* The radio, when the server has one and it declares nothing searchable. */
-  const radioService = useMemo(
-    () => services.find((service) => service.id === 'radio' && service.searchableKinds.length === 0) ?? null,
-    [services],
-  );
 
   /* Going a page deeper or back is a change of page: the heading goes with what is under it. */
   /* The frame's search, as it is now, for the movements below that leave a search for a record. */
@@ -1207,7 +1209,7 @@ export function Browse({
         if (prev.length === 1 && !prev[0]?.id && !prev[0]?.held) {
           frontScroll.current = scroller.current?.scrollTop ?? 0;
         }
-        return [...prev, { id: item.id, label: item.name, kind: item.kind, ...(item.coverUrl ? { seed: item } : {}) }];
+        return [...prev, { id: item.id, label: item.name, kind: item.kind, ...(item.service === 'radio' ? { stations: true } : {}), ...(item.coverUrl ? { seed: item } : {}) }];
       });
     });
   }, []);
@@ -1373,11 +1375,11 @@ export function Browse({
     inFlight.current = true;
     setPaging(true);
     void content
-      .browse(here.id, at, PAGE)
+      .browse(here.id, at, size)
       .then((next) => {
         const fresh = next.items ?? [];
         cursor.current = at + fresh.length;
-        if (fresh.length < PAGE) {
+        if (fresh.length < size) {
           setDone(true);
         }
         setListing((cur) => {
@@ -1402,7 +1404,7 @@ export function Browse({
         inFlight.current = false;
         setPaging(false);
       });
-  }, [content, here.id, listing]);
+  }, [content, here.id, size, listing]);
 
   /*
    * Paging by looking, not by pressing.
@@ -1442,7 +1444,7 @@ export function Browse({
    * categories (Apple Music's does) used to draw the categories as a grid of empty grey tiles under
    * its shelves; as doors they are the same table of contents they are everywhere else.
    */
-  const doors = !query && doorlike(items);
+  const doors = !query && !here.stations && doorlike(items);
 
   /**
    * The recording this room is playing, if it is in this listing.
@@ -1521,7 +1523,7 @@ export function Browse({
    * are the service's own idea of "put this forward", which is closer to an editor than a folder is.
    */
   const spotlight = ((): { item: ContentItem; from: string } | null => {
-    if (query || hero || trackish || loading || atRoot) {
+    if (query || hero || trackish || loading || atRoot || here.stations) {
       return null;
     }
     const fromSections = sections.flatMap((section) =>
@@ -1931,7 +1933,9 @@ export function Browse({
                   </button>
                 )}
               </div>
-              {section.items.length > 0 && section.items.every((item) => item.kind === 'track') ? (
+              {section.items.every((item) => item.kind === 'radio') ? (
+                <StationGrid items={section.items} zone={zone} zones={zones} onPlay={play} onDone={onExit} />
+              ) : section.items.length > 0 && section.items.every((item) => item.kind === 'track') ? (
                 /* Songs are rows. A song as a 160px tile is a sleeve with the wrong name under it —
                    the album's picture, the track's title — and eight of them in a row say nothing a
                    list does not say better, with the artist and the length beside each. */
@@ -2008,33 +2012,15 @@ export function Browse({
            * What a search cannot say for itself.
            *
            * A service that did not answer leaves a hole shaped exactly like a result that does not exist,
-           * so it is named. And the radio has no search of its own — its stations are dials to turn, not
-           * names to type — which is worth one line and a door rather than a shelf that never fills.
+           * so it is named.
            */}
-          {query && !searching && (failed.length > 0 || radioService) && (
+          {query && !searching && failed.length > 0 && (
             <div className="cx-search-notes">
-              {failed.length > 0 && (
-                <p className="cx-search-note mono">
-                  {t('browse.notAnswered', {
-                    services: failed.map((id) => services.find((service) => service.id === id)?.name ?? id).join(', '),
-                  })}
-                </p>
-              )}
-              {radioService && (
-                <p className="cx-search-note mono">
-                  {t.rich('browse.radioNoSearch', {
-                    open: (
-                      <button
-                        type="button"
-                        className="cx-search-note-go mono"
-                        onClick={() => enter({ id: radioService.rootId, label: radioService.name })}
-                      >
-                        {t('browse.openRadio')}
-                      </button>
-                    ),
-                  })}
-                </p>
-              )}
+              <p className="cx-search-note mono">
+                {t('browse.notAnswered', {
+                  services: failed.map((id) => services.find((service) => service.id === id)?.name ?? id).join(', '),
+                })}
+              </p>
             </div>
           )}
 
@@ -2048,7 +2034,7 @@ export function Browse({
               returning={returning}
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
-              radio={<Radio key={setUps} root={radio?.rootId} zone={zone} zones={zones} onOpen={open} onPlay={play} onDone={onExit} />}
+              radio={<Radio key={setUps} zone={zone} zones={zones} admin={Boolean(session?.admin)} onOpen={open} onPlay={play} onDone={onExit} />}
               inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={openRecord} onCollection={onCollection} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
               onOpen={open}
               onPlay={play}
@@ -2101,6 +2087,13 @@ export function Browse({
                 ) : null;
               })}
             </div>
+          ) : here.stations && !query ? (
+            <>
+              {items.some((item) => item.browsable) && <Ways items={items.filter((item) => item.browsable)} onOpen={open} />}
+              {items.some((item) => !item.browsable) && (
+                <StationGrid items={items.filter((item) => !item.browsable)} source={title} zone={zone} zones={zones} onPlay={play} onDone={onExit} />
+              )}
+            </>
           ) : portrait ? (
             <ArtistWork
               name={title}

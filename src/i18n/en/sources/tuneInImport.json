@@ -1,0 +1,11 @@
+{
+  "username": "your TuneIn username",
+  "import": "Import",
+  "importing": "Importing",
+  "added": { "one": "{count} station added.", "other": "{count} stations added." },
+  "allThere": "Every preset was already here.",
+  "empty": "This account has no presets with a station in them.",
+  "partly": { "one": "{count} station added, but TuneIn did not give all of them. Import again for the rest.", "other": "{count} stations added, but TuneIn did not give all of them. Import again for the rest." },
+  "unknown": "TuneIn does not know {username}.",
+  "unreachable": "TuneIn did not answer. Try again in a moment."
+}

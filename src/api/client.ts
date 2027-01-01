@@ -11,6 +11,7 @@
  * command surface plus the collection reads (queue, favourites, recents) that SSE does
  * not carry.
  */
+import { language } from '@/i18n';
 import { CLIENT_LABEL } from './identity';
 import type {
   Catalogue,
@@ -23,6 +24,8 @@ import type {
   ContentListing,
   ContentSearchResult,
   ContentService,
+  Radio,
+  StationFavorite,
   SearchOptions,
 } from './content';
 import type {
@@ -78,6 +81,9 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const TRYING_TIMEOUT_MS = 45_000;
 /** An update: the server downloads and installs before it answers. */
 const UPDATE_TIMEOUT_MS = 10 * 60_000;
+
+/** TuneIn names its folders in the language asked for: the one on the screen, not the browser's. */
+const inLanguage = (): Record<string, string> => ({ 'Accept-Language': language() });
 
 /**
  * Whether a body is the about panel's own shape.
@@ -218,7 +224,28 @@ export class ApiClient {
    */
   browse(id?: string, offset = 0, limit = 100): Promise<ContentListing> {
     const path = id ? `/browse/${encodeURIComponent(id)}` : '/browse';
-    return this.request(`GET`, `${path}?offset=${offset}&limit=${limit}`);
+    return this.request(`GET`, `${path}?offset=${offset}&limit=${limit}`, undefined, inLanguage());
+  }
+
+  /** The radio as one page; null from a server older than the route. */
+  async getRadio(): Promise<Radio | null> {
+    try {
+      return await this.request<Radio>('GET', '/radio', undefined, inLanguage());
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** Keep a station for the house, as it was listed. */
+  keepStation({ id, name, coverUrl }: ContentItem): Promise<StationFavorite> {
+    return this.request('POST', '/radio/favorites', { id, name, ...(coverUrl ? { coverUrl } : {}) });
+  }
+
+  dropStation(favoriteId: string): Promise<void> {
+    return this.request('DELETE', `/radio/favorites/${encodeURIComponent(favoriteId)}`);
   }
 
   /** Describes one id without browsing its parent — the deep-link / stored-id case. */
@@ -780,13 +807,13 @@ export class ApiClient {
   }
 
   /** The radio that comes with the server; what is left out stays as it is. */
-  saveRadio(radio: { tuneInUsername?: string | null; radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean }; songCovers?: { enabled: boolean } }): Promise<void> {
+  saveRadio(radio: { radioParadise?: { enabled: boolean }; somaFm?: { enabled: boolean }; songCovers?: { enabled: boolean } }): Promise<void> {
     return this.admin('POST', '/config/content', { radio });
   }
 
-  /** Whether a TuneIn account has presets to offer, and how many. */
-  checkTuneIn(username: string): Promise<{ valid: boolean; presetCount?: number; error?: string; message?: string }> {
-    return this.admin('POST', '/content/radio/tunein/validate', { username }, TRYING_TIMEOUT_MS);
+  /** Puts the presets of a TuneIn account among the favourites; the name is not kept. */
+  importTuneIn(username: string): Promise<{ presets: number; added: number; complete: boolean }> {
+    return this.admin('POST', '/content/radio/tunein/import', { username }, TRYING_TIMEOUT_MS);
   }
 
   /** The stations made here. */
@@ -1906,7 +1933,7 @@ export type YtMusicStatus = {
   }>;
 };
 
-/** The radio that comes with the server: TuneIn's presets of an account, Radio Paradise, SomaFM. */
+/** The radio that comes with the server: Radio Paradise, SomaFM. */
 export type RadioConfig = { tuneInUsername?: string; radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean }; songCovers?: { enabled?: boolean } };
 
 /** A station of one's own; `source` when it was picked from the station index. */

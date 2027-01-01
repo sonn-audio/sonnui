@@ -1,7 +1,7 @@
 /**
  * Radio, in the settings panel: the stations that come with the server (Radio Paradise, SomaFM),
- * TuneIn's presets of one's own account, and stations of one's own, found in the station index by
- * name or added by their address.
+ * and the favourites: kept with a heart, found in the station index by name, added by their address, or
+ * brought over from a TuneIn account.
  *
  * Opened from the head of the radio's page (`Browse`). Every change is saved as it is
  * made; a station found can be heard through the server before it is added.
@@ -11,7 +11,9 @@ import type { OwnStation, RadioConfig, StationHit } from '@/api/client';
 import { refused } from '@/art/FirstMusic';
 import { RadioGlyph } from '@/art/glyphs';
 import { Group, SettingsPanel } from '@/art/settings/Panel';
-import { Act, Acts, Field, Row, Said, Toggle, useChange } from '@/art/setup/parts';
+import { Act, Acts, Row, Said, Toggle, useChange } from '@/art/setup/parts';
+import { readRadio } from '@/art/stations';
+import { TuneInImport } from '@/art/TuneInImport';
 import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
@@ -21,7 +23,6 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [radio, setRadio] = useState<RadioConfig | null>(null);
   const [stations, setStations] = useState<OwnStation[] | null>(null);
   const { busy, said, run } = useChange();
-  const [tuneIn, setTuneIn] = useState<string | null>(null);
 
   const read = useCallback(async (): Promise<void> => {
     const [config, own] = await Promise.all([api.roomsConfig().catch(() => null), api.ownStations().catch(() => null)]);
@@ -30,14 +31,12 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
   }, [api]);
   useEffect(() => {
     if (!open) return;
-    setTuneIn(null);
     void read();
   }, [open, read]);
 
   const paradise = radio?.radioParadise?.enabled !== false;
   const soma = radio?.somaFm?.enabled === true;
   const covers = radio?.songCovers?.enabled === true;
-  const user = radio?.tuneInUsername?.trim() ?? '';
 
   const toggle = (key: 'radioParadise' | 'somaFm' | 'songCovers', enabled: boolean): Promise<boolean> =>
     run(key, async () => {
@@ -45,29 +44,10 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
       await read();
     });
 
-  /* A TuneIn account is asked for its presets first: one without any offers nothing. */
-  const saveTuneIn = (username: string): Promise<boolean> =>
-    run('tunein', async () => {
-      setTuneIn(null);
-      if (!username) {
-        await api.saveRadio({ tuneInUsername: null });
-        await read();
-        return;
-      }
-      const answer = await api.checkTuneIn(username);
-      if (!answer.valid) {
-        setTuneIn(answer.message || answer.error || t('radioPanel.tuneInNone', { username }));
-        return;
-      }
-      await api.saveRadio({ tuneInUsername: username });
-      setTuneIn(t('radioPanel.presets', { count: answer.presetCount ?? 0 }));
-      await read();
-    });
-
   const remove = (station: OwnStation): Promise<boolean> =>
     run(station.id, async () => {
       await api.removeStation(station.id);
-      await read();
+      await Promise.all([read(), readRadio(api)]);
     });
 
   return (
@@ -79,17 +59,13 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
       <Group label={t('radioPanel.whilePlaying')}>
         <Row name={t('radioPanel.songCovers')} note={t('radioPanel.songCoversNote')} on={covers} act={<Toggle on={covers} busy={busy === 'songCovers'} onChange={(next) => void toggle('songCovers', next)} title={t('radioPanel.songCovers')} />} />
       </Group>
-      <Group label="TuneIn">
-        <Field name={t('radioPanel.account')} note={t('radioPanel.accountNote')} value={user} placeholder={t('radioPanel.accountPlaceholder')} onSave={(value) => void saveTuneIn(value)} />
-        {tuneIn && <p className="cx-set-say">{tuneIn}</p>}
-      </Group>
       <Group label={t('radioPanel.ownStations')}>
         {stations?.length === 0 && <Row name={t('radioPanel.noneYet')} note={t('radioPanel.noneYetNote')} />}
         {stations?.map((station) => (
           <Row
             key={station.id}
             name={station.name}
-            note={station.stream}
+            note={station.stream.startsWith('tunein:') ? 'TuneIn' : station.stream}
             on
             act={
               <Act onClick={() => void remove(station)} busy={busy === station.id} disabled={busy !== null}>
@@ -100,7 +76,12 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
         ))}
         <Said text={said?.text} />
       </Group>
-      <Find onAdded={read} known={stations ?? []} open={open} />
+      <Group label={t('radioPanel.fromTuneIn')}>
+        <Row name={t('radioPanel.importPresets')} note={t('radioPanel.importNote')}>
+          <TuneInImport onDone={read} />
+        </Row>
+      </Group>
+      <Find onAdded={() => Promise.all([read(), readRadio(api)]).then(() => undefined)} known={stations ?? []} open={open} />
     </SettingsPanel>
   );
 }

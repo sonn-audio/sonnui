@@ -62,15 +62,21 @@
   "all": "all {count}",
   "versions": { "one": "{count} version", "other": "{count} versions" },
   "notAnswered": "{services} did not answer this time",
-  "radioNoSearch": "radio has no search of its own · {open}",
-  "openRadio": "open radio",
   "allShelf": "all",
   "more": "more…",
   "besideThis": "beside this",
   "radio": {
     "onIn": "on the air in {rooms}",
     "wasIn": "last on in {room}",
-    "none": "no stations yet"
+    "none": "no stations yet",
+    "find": "Find a station",
+    "notFound": "No station called “{query}”.",
+    "favorites": "Favourites",
+    "noFavorites": "Press the heart on a station to keep it here, for every room.",
+    "keep": "Keep {name}",
+    "letGo": "Take {name} off the favourites",
+    "orImport": "Or bring over the presets you have in TuneIn.",
+    "popular": "Most popular · {country}"
   },
   "sources": {
     "nothingWired": "nothing wired in yet",

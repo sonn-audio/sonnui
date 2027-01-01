@@ -1,9 +1,4 @@
 {
-  "tuneInNone": "",
-  "presets": {
-    "one": "",
-    "other": ""
-  },
   "radio": "",
   "sub": "",
   "comesWith": "",
@@ -12,9 +7,9 @@
   "whilePlaying": "",
   "songCovers": "",
   "songCoversNote": "",
-  "account": "",
-  "accountNote": "",
-  "accountPlaceholder": "",
+  "fromTuneIn": "",
+  "importPresets": "",
+  "importNote": "",
   "ownStations": "",
   "noneYet": "",
   "noneYetNote": "",
