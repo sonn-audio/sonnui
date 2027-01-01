@@ -582,6 +582,9 @@ function useChoosing(cur: Cur): boolean {
   return !cur.hasTrack || (held.room === room ? held.quiet : quiet);
 }
 
+/** What the page of a station asks for the others: two lines of them, under a name of two lines and the station's own. */
+const DIAL_HEIGHT = 370;
+
 /** How long music that was chosen may take to come on before the page no longer waits for it. */
 const COMING_MS = 8_000;
 
@@ -949,7 +952,7 @@ export function Stage({
       data-listed={listed || undefined}
       data-whole={(listed && whole !== undefined) || undefined}
       data-two={(inRoom && form.columns === 2) || undefined}
-      style={inRoom || waits ? ({ '--list': `${waits ? changer.discs * 61 : form.height}px` } as React.CSSProperties) : undefined}
+      style={inRoom || waits || (listed && hasRadio) ? ({ '--list': `${waits ? changer.discs * 61 : inRoom ? form.height : DIAL_HEIGHT}px` } as React.CSSProperties) : undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
