@@ -1676,6 +1676,15 @@ span.cx-pbar-sub {
   color: var(--t1);
 }
 
+/* On, the amplifier's switch is as light as what can be pressed gets; off, it is one of the quiet ones. */
+.cx-root .cx-pbar-power[aria-checked='true'] {
+  color: var(--t2);
+}
+
+.cx-root .cx-pbar-power:is(:hover, [aria-checked='true']:hover) {
+  color: #fff;
+}
+
 /* The glyphs are half their buttons: side by side they stand closer than the cluster's gap. */
 .cx-pbar-ic + .cx-pbar-ic {
   margin-left: -10px;

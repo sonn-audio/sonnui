@@ -29,7 +29,7 @@ import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Timeline, Transport, VolumeRow } from '@/art/Stage';
-import { ChevronGlyph, HeartGlyph, QueueGlyph, SearchGlyph } from '@/art/glyphs';
+import { ChevronGlyph, HeartGlyph, PowerGlyph, QueueGlyph, SearchGlyph } from '@/art/glyphs';
 
 import { bareAlbum, mainTitle } from '@/lib/title';
 import type { CatalogueTab } from '@/art/useCatalogue';
@@ -355,6 +355,49 @@ function BarFavourite({ cur }: { cur: Cur }) {
   );
 }
 
+/**
+ * The switch of the room's amplifier, where the house switches one (`powerManager`). Off is off now: it stops the
+ * music and does not wait for the time after which the amplifier goes off by itself. In a group the room leaves
+ * first, so the others play on; a group that is not ours to change has no switch here.
+ */
+function BarPower({ cur }: { cur: Cur }) {
+  const api = useApi();
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const { zone } = cur;
+  if (!zone?.powerState?.managed || (zone.group && zone.group.kind !== 'sonn')) {
+    return null;
+  }
+  const on = zone.powerState.power === 'on';
+  const turn = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      if (on && zone.group) {
+        await api.leave(zone.id);
+      }
+      await api.setPower(zone.id, on ? 'off' : 'on');
+    } catch {
+      /* The glyph goes on saying what the amplifier is. */
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      className="cx-pbar-ic cx-pbar-power"
+      role="switch"
+      aria-checked={on}
+      disabled={busy}
+      aria-label={t('shell.bar.power', { room: cur.name })}
+      title={t(on ? 'shell.bar.powerOff' : 'shell.bar.powerOn', { room: cur.name })}
+      onClick={() => void turn()}
+    >
+      <PowerGlyph size={16} />
+    </button>
+  );
+}
+
 export function PlayerBar({
   cur,
   playerOpen,
@@ -466,6 +509,7 @@ export function PlayerBar({
 
       <div className="cx-pbar-right">
         {cur.zone && <VolumeRow cur={cur} className="cx-vol cx-pbar-vol" />}
+        <BarPower cur={cur} />
         {/* The room's sheet: what follows, what was, what it keeps. A room always has the last. */}
         {cur.zone && (
           <button type="button" className="cx-pbar-ic" onClick={onQueue} aria-label={t('shell.bar.roomSheet')} title={t('shell.bar.roomSheetTitle')}>

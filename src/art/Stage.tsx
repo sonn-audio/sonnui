@@ -344,13 +344,17 @@ function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
   );
 }
 
-/** A changer goes on turning in a pause. This switches the machine off, where the heart is on other music. */
+/**
+ * A changer goes on turning in a pause. This switches the machine off, where the heart is on other music. A room
+ * with an amplifier to switch has that in the bar, and it stops the machine as well.
+ */
 function ChangerOff({ cur }: { cur: Cur }) {
   const api = useApi();
   const t = useT();
   const music = cur.music;
 
-  if (!cur.hasTrack || !music?.source?.changer || isStill(cur)) {
+  const inBar = cur.zone?.powerState?.managed && !cur.zone.group;
+  if (!cur.hasTrack || !music?.source?.changer || isStill(cur) || inBar) {
     return null;
   }
   return (
