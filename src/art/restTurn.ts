@@ -3,13 +3,12 @@
  *
  * The splash, run the other way (`shell/Intro`): there the mark flies home, the frame's two rules
  * draw themselves and the frame comes up. Here the frame steps back, so its rules withdraw to where
- * they were drawn from, the sleeve travels to where it now hangs with its meter under it, and the
+ * they were drawn from, the sleeve travels to where it now hangs, and the
  * words come up a beat behind. Leaving is the same again in reverse: the rules draw, the sleeve
  * goes back.
  *
  * The sleeve is not drawn again, it is moved (rule 1 in `movement.ts`): its place is read before
- * the change and after it, and it is carried from the one to the other. The meter hangs from the
- * sleeve, so it is carried by the same movement.
+ * the change and after it, and it is carried from the one to the other.
  */
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
@@ -22,9 +21,6 @@ const RULE_FOOT_MS = 700;
 const DIM_MS = 600;
 /* The words follow the sleeve: they are up when it has all but landed. */
 const WORDS = { at: 300, ms: 420 };
-
-/** How long the meter is kept while it leaves; `cx-smeter-out` in `app.css` is the same length. */
-export const METER_OUT_MS = 260;
 
 type Box = { left: number; top: number; width: number; height: number };
 
@@ -68,18 +64,16 @@ function frameRules(entering: boolean): Animation[] {
 }
 
 /**
- * Carry the sleeve, its meter and the words through the change of `resting`.
+ * Carry the sleeve and the words through the change of `resting`.
  *
- * Hand `cover` to the sleeve, `meter` to what hangs under it and `words` to the column beside it.
+ * Hand `cover` to the sleeve and `words` to the column beside it.
  * Asked for less motion, nothing is carried: the stylesheet's dissolves are the whole change.
  */
 export function useRestTurn(resting: boolean): {
   cover: (element: HTMLElement | null) => void;
-  meter: React.RefObject<HTMLSpanElement>;
   words: React.RefObject<HTMLDivElement>;
 } {
   const sleeve = useRef<HTMLElement | null>(null);
-  const meter = useRef<HTMLSpanElement>(null);
   const words = useRef<HTMLDivElement>(null);
   /* Where the sleeve stood when this was last drawn: the place it leaves from. */
   const stood = useRef<Box | null>(null);
@@ -115,14 +109,6 @@ export function useRestTurn(resting: boolean): {
       const timing = { duration: FLIGHT_MS, easing: EASE };
       const started = [element.animate(flight, timing)];
 
-      const hung = meter.current;
-      if (hung) {
-        /* The same movement about the same point, so the meter stays where it hangs. */
-        const own = hung.getBoundingClientRect();
-        hung.style.transformOrigin = `${centre.x - own.left}px ${centre.y - own.top}px`;
-        started.push(hung.animate(flight, timing));
-      }
-
       const down = { opacity: 0, transform: 'translateY(10px)' };
       const rise = [down, { ...down, offset: WORDS.at / (WORDS.at + WORDS.ms) }, { opacity: 1, transform: 'none' }];
       if (words.current) {
@@ -135,5 +121,5 @@ export function useRestTurn(resting: boolean): {
     stood.current = { left: now.left, top: now.top, width: now.width, height: now.height };
   });
 
-  return { cover, meter, words };
+  return { cover, words };
 }

@@ -46,6 +46,7 @@ import type { HeldRecord, Medium } from '@/art/Collection';
 import { FirstRun } from '@/art/FirstRun';
 import { House } from '@/art/House';
 import { PhoneHome } from '@/art/PhoneHome';
+import { Painting, PAINTING_OUT_MS } from '@/art/Painting';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { homeAssistantReturn } from '@/state/homeAssistantReturn';
 import { Configure, houseTrouble } from '@/art/setup/Configure';
@@ -387,6 +388,7 @@ export function ArtApp() {
    */
   const still = useIdle(6_000, !phone && !idle && cur.isPlaying && view.kind === 'home' && sheet === null && pop === null);
   const clock = useClock(idle);
+  const painting = useLeaving(rest === 'record' && !phone, PAINTING_OUT_MS);
 
   /* Leaving what was asked for. Any key at all, the way a screensaver has always ended. */
   useEffect(() => {
@@ -1072,6 +1074,18 @@ export function ArtApp() {
       <ItemMenuProvider zone={zone} zones={serverZones}>
       {/* The settings panel's column at the desk's right: see `SettingsPanel`. */}
       <SideHost.Provider value={side}>
+
+      {/* The record as paint, behind the full screen of it: see `Painting`. */}
+      {painting.shown && music?.track?.coverUrl && (
+        <Painting
+          zoneId={music.id}
+          cover={api.coverUrl(music.id, { size: 320, cacheKey: music.track.coverUrl })}
+          playing={cur.isPlaying}
+          heard={!cur.outside}
+          rate={cur.zone?.output?.capabilities?.visualizer?.rateMax ?? 30}
+          leaving={painting.leaving}
+        />
+      )}
 
       {/* The dimmed screen's one readout: a panel on a wall is also a clock — and a calendar. */}
       {idle && (

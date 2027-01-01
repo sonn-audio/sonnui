@@ -30,12 +30,10 @@ import { useZoneFavorite } from '@/state/useZoneFavorite';
 import { useCoverAnchor } from '@/shell/coverMorph';
 import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
-import { useLeaving as useLingering } from '@/art/movement';
-import { METER_OUT_MS, useRestTurn } from '@/art/restTurn';
+import { useRestTurn } from '@/art/restTurn';
 import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordFacts, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import type { HeldRecord } from '@/art/Collection';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs, useAsked } from '@/art/Changer';
-import { SleeveMeter } from '@/art/SleeveMeter';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
 import {
@@ -652,9 +650,8 @@ export function Stage({
   const plate = !cur.hasTrack ? 56 : letters > 30 ? 44 : letters > 16 ? 56 : 72;
   /* At rest the name is read from across the room: the same three steps, at the size of a poster. */
   const fit = { size: Math.round(plate * (resting ? 1.6 : spread ? 1.34 : 1)) };
-  /* The sleeve, its meter and the words are carried into the rest and out of it. See `useRestTurn`. */
+  /* The sleeve and the words are carried into the rest and out of it. See `useRestTurn`. */
   const turn = useRestTurn(resting);
-  const meter = useLingering(resting && cur.hasTrack, METER_OUT_MS);
   /* A line-in that is a CD changer has the machine standing past the words. See `Changer`. */
   const changer = cur.hasTrack ? music?.source?.changer : undefined;
   /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
@@ -870,23 +867,6 @@ export function Stage({
                   </span>
                 </span>
               </button>
-              {/*
-               * The mark's meter, under the sleeve: only at rest.
-               *
-               * On every other screen the sleeve stands alone; the rest is the one place that is
-               * about looking at a record rather than doing something with it, and there what moves
-               * is the room's own sound. A source of the speaker's own is not ours to read, so its
-               * meter stays at rest.
-               */}
-              {meter.shown && cur.zone && (
-                <SleeveMeter
-                  zoneId={cur.zone.id}
-                  active={resting && cur.isPlaying && !cur.outside}
-                  rate={cur.zone.output?.capabilities?.visualizer?.rateMax ?? 30}
-                  leaving={meter.leaving}
-                  anchor={turn.meter}
-                />
-              )}
             </>
           ) : lately && lately.length > 0 ? (
             /*

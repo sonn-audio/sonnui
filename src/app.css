@@ -1963,19 +1963,19 @@ span.cx-pbar-sub {
   outline-offset: 2px;
 }
 
-/* --- at rest: the record, with the mark's meter under it ------------------------- */
+/* --- at rest: the record, on a painting of itself --------------------------------- */
 
 /*
- * The frame has gone and the record is what is left: the sleeve hung left of the middle, the mark's
- * meter under it and as wide as it is (`SleeveMeter`), the name beside it at the size of a poster.
- *
- * One composition for every desk window. The sleeve and its meter are centred as one thing, which is
- * why the sleeve's holder keeps the meter's height free under it; the words keep the same, so they
- * are centred on the sleeve and not on the pair.
+ * The frame has gone and the record is what is left: the sleeve hung large at the left, on its own
+ * colours (`Painting`), and the name beside it at the size of a poster, standing on the sleeve's foot.
+ * With a machine beside it the sleeve leaves it the room.
  */
 .cx-root[data-shell] {
-  --smeter-h: clamp(44px, 7vh, 68px);
-  --smeter-gap: clamp(22px, 3vh, 30px);
+  --hung: min(74vh, 42vw);
+}
+
+.cx-root[data-shell] .cx-stage[data-changer] {
+  --hung: min(58vh, 34vw);
 }
 
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread] {
@@ -1997,9 +1997,8 @@ span.cx-pbar-sub {
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread] .cx-stage-art {
   display: block;
   flex: none;
-  width: min(58vh, 34vw);
+  width: var(--hung);
   height: auto;
-  margin-bottom: calc(var(--smeter-h) + var(--smeter-gap));
   overflow: visible;
 }
 
@@ -2021,10 +2020,10 @@ span.cx-pbar-sub {
   flex: 1 1 0;
   align-items: flex-start;
   align-self: center;
-  justify-content: center;
+  justify-content: flex-end;
   width: auto;
   min-width: 0;
-  margin-bottom: calc(var(--smeter-h) + var(--smeter-gap));
+  height: var(--hung);
   padding: 0;
   overflow: visible;
   text-align: left;
@@ -2063,8 +2062,7 @@ span.cx-pbar-sub {
   color: var(--t2);
 }
 
-/* What is next, in the corner under the clock's: the words are centred and never reach it, and
-   the corner under the sleeve is the meter's. */
+/* What is next, in the corner under the clock's, below the foot the words stand on. */
 .cx-root[data-shell][data-idle][data-rest='record'] .cx-idle-next {
   top: auto;
   right: clamp(24px, 3vw, 52px);
@@ -2073,72 +2071,77 @@ span.cx-pbar-sub {
   max-width: 30vw;
 }
 
-/*
- * The meter hangs from the sleeve's holder, so it is where the sleeve is in either composition and
- * can leave with it (`useRestTurn`). It draws itself from its middle, after the sleeve is under way.
- */
-.cx-smeter {
+/* Read from the same distance as the date over it, and the song a step larger than its label. */
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-idle-next {
+  gap: 18px;
+  max-width: 38vw;
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-idle-next-cov {
+  width: clamp(44px, 3.4vw, 64px);
+  height: clamp(44px, 3.4vw, 64px);
+  border-radius: 3px;
+  opacity: 1;
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-idle-next-lbl {
+  font-size: clamp(11px, 0.75vw, 14px);
+}
+
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-idle-next-txt {
+  font-size: clamp(17px, 1.3vw, 26px);
+  line-height: 1.3;
+  color: rgb(255 255 255 / 82%);
+}
+
+/* The sleeve as paint, behind everything (`Painting`). It comes up under the sleeve while that is on its way. */
+.cx-painting {
   position: absolute;
-  top: calc(100% + var(--smeter-gap));
-  right: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: var(--smeter-h);
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  animation: cx-smeter-in 520ms var(--m-ease) 380ms both;
+  opacity: 0;
+  transition: opacity 700ms var(--m-ease);
 }
 
-.cx-smeter[data-leaving] {
-  animation: cx-smeter-out 260ms var(--m-ease) both;
+.cx-painting[data-on] {
+  opacity: 1;
+  transition-duration: 1800ms;
 }
 
-/* One band: as tall as it is loud, and as bright. Silver, not green: it reads, it does not judge. */
-.cx-smeter i {
+.cx-painting[data-leaving] {
+  opacity: 0;
+  transition-duration: 700ms;
+}
+
+.cx-painting canvas {
   display: block;
-  width: 3px;
-  height: max(2px, calc(var(--v, 0) * 100%));
-  border-radius: 1.5px;
-  background: #f7f8fa;
-  opacity: calc(0.26 + var(--v, 0) * 0.64);
+  width: 100%;
+  height: 100%;
 }
 
-/* Coming to rest is a movement of the meter's own; while it reads, the reading is the movement. */
-.cx-smeter[data-quiet] i {
-  transition:
-    height 480ms var(--m-ease),
-    opacity 480ms var(--m-ease);
+/* The reading belongs to the page you work on, not to the picture. */
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-wire {
+  display: none;
 }
 
-@keyframes cx-smeter-in {
-  from {
-    opacity: 0;
-    clip-path: inset(0 50%);
-  }
-
-  to {
-    opacity: 1;
-    clip-path: inset(0 0);
-  }
+/* On paint the quiet words are light let through, not a grey of the page. */
+.cx-root[data-shell][data-idle][data-rest='record'] :is(.cx-eyebrow, .cx-eyebrow-src, .cx-idle-date, .cx-idle-next-lbl) {
+  color: rgb(255 255 255 / 62%);
 }
 
-@keyframes cx-smeter-out {
-  from {
-    opacity: 1;
-    clip-path: inset(0 0);
-  }
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-idle-clock {
+  color: rgb(255 255 255 / 78%);
+}
 
-  to {
-    opacity: 0;
-    clip-path: inset(0 50%);
-  }
+.cx-root[data-shell][data-idle][data-rest='record'] .cx-stage .cx-album {
+  color: rgb(255 255 255 / 64%);
 }
 
 /*
  * A CD changer (`Changer.tsx`): it closes the page at the right, as high as the sleeve that opens it
- * at the left, with the words between the two. At rest it stands on the foot of the meter, clear of
- * the clock. Silver lines, and the carriage the one thing that is filled.
+ * at the left, with the words between the two. At rest it is as high as the sleeve there. Silver lines, and the carriage the one thing that is filled.
  */
 .cx-chg {
   --stand: var(--cx-cover-size);
@@ -2162,8 +2165,7 @@ span.cx-pbar-sub {
 }
 
 .cx-root[data-idle] .cx-chg {
-  --stand: min(58vh, 34vw);
-  margin-top: calc(var(--smeter-h) + var(--smeter-gap));
+  --stand: var(--hung);
 }
 
 .cx-chg svg {
@@ -3467,13 +3469,6 @@ span.cx-pbar-sub {
   pointer-events: none;
   background: rgb(255 255 255 / 50%);
   transform-origin: 0 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cx-smeter,
-  .cx-smeter[data-leaving] {
-    animation: none;
-  }
 }
 
 /* --- left alone: the frame steps back and the record has the screen -------- */
