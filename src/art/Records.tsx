@@ -370,7 +370,7 @@ export function RecordEdge() {
   );
 }
 
-/** Under the edge of the record how fast it turns, and how far off it is. Nothing until it was heard. */
+/** Under the sleeve, at its end, how fast it turns, and how far off it is. Nothing until it was heard. */
 export function RecordSpeed({ speed }: { speed: ApiPlatterSpeed | null | undefined }) {
   const t = useT();
   if (!speed) {

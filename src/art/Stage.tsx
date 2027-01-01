@@ -31,7 +31,7 @@ import { useCoverAnchor } from '@/shell/coverMorph';
 import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
 import { useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdge, RecordEdition, RecordEditionEdit, RecordFacts, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
+import { RecordBands, RecordEdition, RecordEditionEdit, RecordFacts, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import type { HeldRecord } from '@/art/Collection';
 import { Changer, ChangerShelf, DiscsInside, DiscSongs, useAsked } from '@/art/Changer';
 import { Mark } from '@/components/Mark';
@@ -830,7 +830,6 @@ export function Stage({
 
           {cur.hasTrack ? (
             <>
-              {turntable && <RecordEdge />}
               {turntable && <RecordSpeed speed={turntable.speed} />}
               {turntable && <RecordEdition record={record} />}
               <button
@@ -1455,7 +1454,6 @@ export function MobileStage({
         </div>
       ) : (
       <div className="cx-np-art">
-        {turntable && <RecordEdge />}
         {turntable && <RecordEdition record={record} />}
         {cur.hasTrack ? (
           <div

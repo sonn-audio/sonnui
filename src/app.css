@@ -2904,7 +2904,7 @@ span.cx-pbar-sub {
 .cx-root .cx-record-speed {
   position: absolute;
   top: 0;
-  left: 18%;
+  left: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -3048,16 +3048,6 @@ span.cx-pbar-sub {
 /* Darker than a machine: it lies behind the sleeve. */
 .cx-record-edge .cx-chg-ribs {
   stroke: rgb(255 255 255 / 13%);
-}
-
-@media (min-width: 980px) {
-  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-turntable] .cx-stage-art {
-    margin-right: calc(var(--cx-cover-size) * 0.08);
-  }
-
-  .cx-root[data-shell][data-idle][data-rest='record'] .cx-stage[data-spread][data-turntable] .cx-stage-art {
-    margin-right: calc(min(58vh, 34vw) * 0.08);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3295,21 +3285,16 @@ span.cx-pbar-sub {
   padding-top: 22px;
 }
 
-/* The record on a turntable a little way out of its sleeve; the two together are as wide as the page. */
+/* The sleeve of a record, with its figures laid over the same place. */
 .cx-np[data-turntable] .cx-np-art {
-  --sleeve: min(100cqw / 1.12, 100cqh);
+  --sleeve: min(100cqw, 100cqh);
 }
 
 .cx-np[data-turntable] .cx-np-art > * {
   position: relative;
-  left: calc(var(--sleeve) * -0.06);
   grid-area: 1 / 1;
   width: var(--sleeve);
   height: var(--sleeve);
-}
-
-.cx-root .cx-np[data-turntable] .cx-record-edge {
-  left: calc(var(--sleeve) * 0.06);
 }
 
 .cx-np-record {
