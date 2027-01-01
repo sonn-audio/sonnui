@@ -433,7 +433,7 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
  * same either way.
  */
 /**
- * The phone's level: a hairline with a needle on it, where the timeline above has a knob.
+ * The phone's level: a hairline as the timeline above it, with a needle on it while it is held.
  *
  * It moves from where it stands, wherever the thumb lands, and while it is held the sleeve is its
  * readout (`cx-np-level`): the one place on the screen the hand is not in front of.
@@ -454,7 +454,7 @@ function PhoneVolume({ control, onOpenRooms }: { control: VolumeControl; onOpenR
         <i style={{ width: control.pct }} />
         <b style={{ left: control.pct }} />
       </span>
-      <span className="cx-np-vol-num mono">{control.value}</span>
+      <span className="cx-np-vol-num disp">{control.value}</span>
     </span>
   );
 }

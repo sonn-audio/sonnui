@@ -8226,7 +8226,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* The time and the level are two lines between the same two edges, figures at the ends. */
 :is(.cx-np-prog, .cx-np-vol) {
   display: grid;
-  grid-template-columns: minmax(40px, auto) minmax(0, 1fr) minmax(44px, auto);
+  grid-template-columns: minmax(44px, auto) minmax(0, 1fr) minmax(44px, auto);
   align-items: center;
   column-gap: 6px;
 }
@@ -8246,6 +8246,11 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-np-prog .cx-bar {
   flex: 1;
   height: 32px;
+}
+
+.cx-np-prog .cx-bar-rail,
+.cx-np-prog .cx-bar-fill {
+  border-radius: 1px;
 }
 
 .cx-np-prog .cx-bar-rail {
@@ -8406,10 +8411,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   margin-top: 18px;
 }
 
-/* The level along the foot. */
+/* The level along the foot, as far under the controls as the line of the time is over them. */
 .cx-np-vol {
   height: 52px;
-  margin-top: 22px;
+  margin-top: 4px;
   color: var(--t5);
 }
 
@@ -8433,7 +8438,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 22px;
 }
 
-/* The line of the time again, with a short needle: this one is there to be moved. The whole height is for the thumb. */
+/* The line of the time again. Its needle is there while it is held, and the whole height is for the thumb. */
 .cx-np-vol .cx-vol-slider {
   position: relative;
   flex: 1;
@@ -8447,6 +8452,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   top: 50%;
   left: 0;
   height: 2px;
+  border-radius: 1px;
   translate: 0 -50%;
 }
 
@@ -8464,8 +8470,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   position: absolute;
   top: 50%;
   width: 2px;
-  height: 14px;
+  height: 2px;
   margin-left: -1px;
+  border-radius: 1px;
   background: var(--t1);
   translate: 0 -50%;
   transition: height 0.2s var(--cx-ease);
@@ -8557,11 +8564,16 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t3);
 }
 
+/* In the letter of the title and as high as the glyph at the other end, so that the line lies between two of a weight. */
 .cx-np-vol-num {
-  font-size: var(--f-10);
-  letter-spacing: 0.04em;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
   text-align: right;
-  color: var(--t3);
+  /* The figures stand low in their line: this sets their middle on the line beside them. */
+  padding-bottom: 3px;
+  color: var(--t2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -8572,7 +8584,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 
   .cx-np-vol {
-    margin-top: 6px;
+    margin-top: -4px;
   }
 }
 
@@ -11600,7 +11612,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-root .cx-np-prog,
-.cx-root .cx-np-vol-num,
 .cx-root .cx-np-queue,
 .cx-root .cx-qnum,
 .cx-root .cx-qdur,
