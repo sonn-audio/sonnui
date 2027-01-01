@@ -30,6 +30,12 @@ export function Motion({
   const video = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
+    /*
+     * Let go of what it had. Another record: what moved belongs to the one before and would lie over this
+     * one's sleeve. No longer the one in view: a shelf that was swept across would hold ten decoded videos.
+     */
+    setPlaying(false);
+    setUrl(null);
     if (!src || !active) {
       return undefined;
     }
@@ -43,19 +49,6 @@ export function Motion({
       live = false;
     };
   }, [src, active]);
-
-  /*
-   * Reset when it stops being the one in view.
-   *
-   * Without this a tile keeps its decoded video around after the pointer has left, and a shelf you have
-   * swept across is holding ten of them. Dropping the url unmounts the element and with it the buffer.
-   */
-  useEffect(() => {
-    if (!active) {
-      setPlaying(false);
-      setUrl(null);
-    }
-  }, [active]);
 
   if (!url || !active) {
     return null;
