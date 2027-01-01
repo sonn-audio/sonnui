@@ -48,18 +48,37 @@ export function zoneCoverCss(
   return `url("${api.coverUrl(zone.id, { size, cacheKey: zone.track.coverUrl })}")`;
 }
 
+/**
+ * Said in the address of a picture that is a station's logo. A logo is as wide as it happens to be and has to be
+ * seen whole, where a sleeve is square and fills its place: `app.css` draws an address with this at its full width.
+ * It travels with the picture, so every place that shows one has it, a picture on its way elsewhere too.
+ */
+const LOGO = '#logo';
+
+/** Whether a room shows the logo of its station, and not the sleeve of a song on it. */
+function showsLogo({ source, track }: ApiZoneState): boolean {
+  return source?.kind === 'radio' && (!source.station?.logoUrl || source.station.logoUrl === track?.coverUrl);
+}
+
 /** What a room's sleeve wears: its artwork, or the outside mark for a source that is the speaker's own. */
 export function zoneSleeveCss(
   api: ApiClient,
   zone: ApiZoneState | null | undefined,
   size = LARGE,
 ): string | undefined {
-  return zoneCoverCss(api, zone, size) ?? (isOutside(zone) ? 'var(--cx-outside)' : undefined);
+  const cover = zoneCoverCss(api, zone, size);
+  if (cover && zone && showsLogo(zone)) {
+    return cover.replace(/"\)$/, `${LOGO}")`);
+  }
+  return cover ?? (isOutside(zone) ? 'var(--cx-outside)' : undefined);
 }
+
+/** Where the radio catalogue keeps the logos of its stations. */
+const STATION_LOGOS = /^https?:\/\/[^/]*radiotime-logos\./i;
 
 /** The same, for a row that carries its own url (a queue entry, a recent, a browse tile). */
 export function itemCoverCss(url: string | undefined): string | undefined {
-  return url ? `url("${url}")` : undefined;
+  return url ? `url("${url}${STATION_LOGOS.test(url) ? LOGO : ''}")` : undefined;
 }
 
 /** The same where it is drawn large. Apple's address names the size it comes in; any other stays as it is. */

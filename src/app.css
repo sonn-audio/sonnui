@@ -14564,3 +14564,11 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin-left: auto;
   padding-left: 24px;
 }
+
+/* A station's logo is seen whole, whatever its shape. The address says that it is one (`cover.ts`). */
+.cx-root [style*='#logo'],
+body > [style*='#logo'] {
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+}
