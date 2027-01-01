@@ -71,10 +71,10 @@
     "none": "no stations yet",
     "find": "Find a station",
     "notFound": "No station called “{query}”.",
-    "favorites": "Favourites",
+    "favorites": "My stations",
     "noFavorites": "Press the heart on a station to keep it here, for every room.",
     "keep": "Keep {name}",
-    "letGo": "Take {name} off the favourites",
+    "letGo": "Take {name} off your stations",
     "orImport": "Or bring over the presets you have in TuneIn.",
     "popular": "Most popular · {country}"
   },
