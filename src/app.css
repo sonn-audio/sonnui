@@ -2399,7 +2399,13 @@ span.cx-pbar-sub {
 
 /* The page of all of them, in Music: under the line of what is shown and in which order. */
 .cx-record-shelf[data-page] {
+  gap: 40px 44px;
   margin-top: 26px;
+}
+
+/* A few of them need not stand small in an empty room. */
+.cx-record-shelf[data-few] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 320px));
 }
 
 /* Filed by letter: the letter and its sleeves start on one line, clear of the one of today. */
@@ -2418,34 +2424,39 @@ span.cx-pbar-sub {
   letter-spacing: inherit;
 }
 
-/* The one of today, over the others: its sleeve with the record out of it, and how its story begins. */
+/* The one of today, over the others: its sleeve, and how its story begins. */
 .cx-root .cx-shelf-day {
   display: grid;
-  grid-template-columns: clamp(200px, 19vw, 280px) minmax(0, 640px);
-  gap: clamp(64px, 6vw, 96px);
+  position: relative;
+  z-index: 0;
+  grid-template-columns: clamp(220px, 23vw, 360px) minmax(0, 680px);
+  gap: clamp(44px, 5vw, 84px);
   align-items: center;
   width: 100%;
-  margin: 30px 0 14px;
+  margin: 34px 0 30px;
   text-align: left;
 }
 
+/* Light of the sleeve over the whole band, as on the record's own page. */
+.cx-shelf-day-light {
+  position: absolute;
+  z-index: -1;
+  inset: -12% 8% -18% -6%;
+  background-position: center;
+  background-size: cover;
+  filter: blur(90px) saturate(1.25);
+  opacity: 0.5;
+  pointer-events: none;
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+
 .cx-shelf-sleeve {
-  position: relative;
   display: block;
   aspect-ratio: 1;
-}
-
-.cx-root :is(.cx-shelf-sleeve, .cx-detail-art) .cx-record-edge {
-  animation: none;
-}
-
-.cx-shelf-sleeve-cov {
-  position: absolute;
-  inset: 0;
   border-radius: 3px;
   background: var(--cx-cover) center / cover;
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 9%),
+    inset 0 0 0 1px rgb(255 255 255 / 9%),
     0 40px 70px -40px #000;
 }
 
@@ -2457,10 +2468,10 @@ span.cx-pbar-sub {
 }
 
 .cx-root .cx-shelf-day-name {
-  margin-top: 12px;
-  font-size: clamp(30px, 3.2vw, 48px);
+  margin-top: 14px;
+  font-size: clamp(34px, 4.4vw, 68px);
   font-weight: 300;
-  line-height: 1.08;
+  line-height: 1.04;
   letter-spacing: -0.02em;
   color: var(--t1);
 }
@@ -2487,17 +2498,216 @@ span.cx-pbar-sub {
   color: var(--t3);
 }
 
-/* On its own page the record stays within the column of the sleeve. */
-.cx-detail-art[data-lp] .cx-detail-cover {
-  inset: 0 14% auto 0;
-  aspect-ratio: 1;
+/*
+ * A record on one screen.
+ *
+ * The sleeve with its story under it is the left page, as a sleeve note is. The songs have the right one, and share
+ * the height that is left: a row is as high as there is room for, between what reads well and what is not crowded.
+ * Only a record with more songs than that, or a story that is opened out, makes the page longer than the window.
+ */
+.cx-detail-side {
+  display: contents;
 }
 
-.cx-root .cx-detail-art[data-lp] .cx-record-edge {
-  left: 14%;
-  width: 86%;
-  height: auto;
-  aspect-ratio: 1;
+.cx-detail:has(> .cx-detail-side[data-pressed]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cx-detail-side > :is(.cx-story, .cx-about) {
+  /* Over the light of the sleeve, which reaches this far. */
+  position: relative;
+  z-index: 1;
+  order: 1;
+  margin: 24px 0 0;
+}
+
+@media (min-width: 980px) and (max-width: 1279px) {
+  .cx-detail-side > .cx-story .cx-story-lead {
+    font-size: var(--f-15);
+    color: var(--t3);
+    -webkit-line-clamp: 3;
+  }
+}
+
+.cx-places > span {
+  color: var(--t6);
+}
+
+.cx-root .cx-places .cx-wire:not([aria-current]) {
+  color: var(--t5);
+}
+
+.cx-root .cx-places .cx-wire:not([aria-current]):hover {
+  color: var(--t1);
+}
+
+@media (min-width: 1280px) {
+  .cx-root[data-shell] .cx-browse-inner[data-detail]:has(.cx-detail-side[data-pressed]) {
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-columns: min(calc(100cqh - 2 * var(--pane-pad) - 126px), 40vw) minmax(0, 1fr);
+    min-height: 100cqh;
+  }
+
+  .cx-detail-side[data-pressed] {
+    position: sticky;
+    top: var(--pane-pad);
+    display: block;
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .cx-detail-side[data-pressed]:has(> [data-all]) {
+    position: static;
+    padding-bottom: var(--pane-pad);
+  }
+
+  .cx-root[data-shell] .cx-browse-inner[data-detail]:has(.cx-detail) .cx-detail-side[data-pressed] > .cx-detail-art {
+    position: relative;
+    top: 0;
+  }
+
+  /* The note, in lines of its own size. */
+  .cx-detail-side > .cx-story .cx-story-lead {
+    font-size: var(--f-15);
+    line-height: 1.55;
+    color: var(--t3);
+    -webkit-line-clamp: 3;
+  }
+
+  .cx-detail-side > .cx-about .cx-about-text:not([data-open]) {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .cx-detail-side .cx-story-foot {
+    margin-top: 10px;
+  }
+
+  .cx-root[data-shell] .cx-browse-inner[data-detail]:has(.cx-detail-side[data-pressed]) > .cx-browse-body {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    padding-top: clamp(20px, 3.4cqh, 34px);
+    padding-bottom: clamp(16px, 3cqh, 36px);
+  }
+
+  .cx-root .cx-detail:has(.cx-detail-side[data-pressed]) > .cx-browse-actions {
+    margin-top: clamp(14px, 3cqh, 30px) !important;
+  }
+
+  .cx-fit {
+    --low: 27px;
+    --high: 44px;
+    --over: calc(var(--heads, 0) * 44px + var(--gaps, 0) * 24px + 2px);
+
+    flex: 1 1 calc(var(--rows) * var(--low) + var(--over));
+    max-height: calc(var(--rows) * var(--high) + var(--over));
+    container-type: size;
+  }
+
+  .cx-fit > .cx-trows,
+  .cx-fit > .cx-backside {
+    --row: clamp(var(--low), calc((100cqh - var(--over)) / var(--rows)), var(--high));
+  }
+
+  .cx-fit > .cx-backside {
+    row-gap: 24px;
+  }
+
+  .cx-fit .cx-backside-head {
+    height: 44px;
+  }
+
+  .cx-fit .cx-backside li {
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--row);
+    padding-block: 0;
+  }
+
+  .cx-fit .cx-backside-song {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cx-root[data-shell] .cx-browse-inner[data-detail]:has(.cx-detail) .cx-fit > .cx-trows {
+    display: grid;
+    grid-auto-rows: var(--row);
+    max-width: none;
+    border-top: 1px solid rgb(255 255 255 / 12%);
+  }
+
+  .cx-root[data-shell] .cx-browse-inner[data-detail]:has(.cx-detail) .cx-fit > .cx-trows[data-halves] {
+    grid-template-rows: repeat(var(--rows), var(--row));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    column-gap: 44px;
+  }
+
+  .cx-root .cx-browse-inner[data-detail] .cx-fit .cx-trow {
+    box-sizing: border-box;
+    height: var(--row);
+    min-height: 0;
+    padding: 0;
+  }
+
+  .cx-root .cx-browse-inner[data-detail] .cx-fit .cx-trow-main {
+    min-height: 0;
+    height: 100%;
+  }
+
+  /* The number begins where the line does, as everything over it. */
+  .cx-root .cx-browse-inner[data-detail] .cx-fit .cx-tidx {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  /* Who plays on it, where that is not who made it, behind the name instead of under it. */
+  .cx-fit .cx-tmeta {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    align-items: baseline;
+    min-width: 0;
+  }
+
+  .cx-fit .cx-tmeta > * {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cx-fit .cx-tmeta > .cx-tartist {
+    flex: 0 1 auto;
+  }
+
+  .cx-fit + .cx-edition-row {
+    min-height: clamp(30px, 6cqh - 4px, 44px);
+    margin-top: clamp(0px, 4cqh - 20px, 12px);
+  }
+
+  /* The same foot under both notes. */
+  .cx-detail-side .cx-about-foot {
+    gap: 22px;
+    font-size: var(--f-10);
+  }
+
+  .cx-root .cx-detail-side .cx-about-foot button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: var(--t3);
+  }
+
+  .cx-root .cx-detail-side .cx-about-foot button:hover {
+    color: var(--t1);
+  }
 }
 
 /* What is told of it, in the hand of a sleeve note: large and light how it begins, smaller what follows. */
@@ -2634,10 +2844,10 @@ span.cx-pbar-sub {
 
 @media (max-width: 979px) {
   .cx-root .cx-shelf-day {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 0 38px;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 0 22px;
     align-items: start;
-    margin: 24px 0 6px;
+    margin: 26px 0 10px;
   }
 
   .cx-root .cx-shelf-day-name {
@@ -2659,6 +2869,14 @@ span.cx-pbar-sub {
     grid-row: 1 / span 4;
   }
 
+  .cx-shelf-day .cx-shelf-day-story {
+    margin-top: 24px;
+  }
+
+  .cx-record-shelf[data-page] {
+    gap: 32px 34px;
+  }
+
   .cx-shelf-day-txt > * {
     grid-column: 2;
   }
@@ -2674,8 +2892,8 @@ span.cx-pbar-sub {
   }
 
   .cx-story .cx-story-lead {
-    font-size: 18px;
-    -webkit-line-clamp: 6;
+    font-size: 17px;
+    -webkit-line-clamp: 3;
   }
 
   .cx-root .cx-story-foot :is(button, a) {
@@ -14213,7 +14431,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   display: none;
 }
 
+/* All of them, as high as they are: what does not fit is scrolled to, as in the other lists. */
 .cx-stage[data-listed] .cx-dial {
+  flex: 1;
+  grid-template-rows: none;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   grid-auto-rows: max-content;
   align-content: start;

@@ -21,11 +21,12 @@ import type { ApiInput, ApiRecord, ApiRecordAbout, ApiZoneState } from '@/api/ty
 import { Actions, DAY } from '@/art/Browse';
 import { itemCoverCss } from '@/art/cover';
 import { ForwardGlyph } from '@/art/glyphs';
+import { Places, serviceName } from '@/art/Places';
 import { useItemMenu } from '@/art/ItemMenu';
 import { swap } from '@/art/movement';
-import { factsOf, lengthOf, RecordEdge, RecordEditionEdit, RecordTile, useTold } from '@/art/Records';
+import { factsOf, lengthOf, RecordEditionEdit, RecordTile, useTold } from '@/art/Records';
 import { Origin, titleStep } from '@/art/Stage';
-import { useRecordAlbum, useResolved } from '@/art/useOrigin';
+import { serviceAlone, useRecordAlbums, useResolved } from '@/art/useOrigin';
 import { useT } from '@/i18n';
 import { formatTime } from '@/lib/format';
 import { bareAlbum, mainTitle } from '@/lib/title';
@@ -191,7 +192,8 @@ function OfToday({ held, onOpen }: { held: HeldRecord; onOpen: () => void }) {
   const { record, medium } = held;
   return (
     <button type="button" className="cx-shelf-day" onClick={onOpen} title={t('rail.openRecord', { album: record.album })}>
-      <Sleeve record={record} medium={medium} />
+      <span className="cx-shelf-day-light" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
+      <span className="cx-shelf-sleeve" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
       <span className="cx-shelf-day-txt">
         <span className="cx-home-lbl mono">{t(`collection.today.${medium}`)}</span>
         <span className="disp cx-shelf-day-name">{bareAlbum(record.album)}</span>
@@ -203,16 +205,6 @@ function OfToday({ held, onOpen }: { held: HeldRecord; onOpen: () => void }) {
         )}
       </span>
     </button>
-  );
-}
-
-/** An LP comes a little way out of its sleeve, as on the turntable's own page. */
-function Sleeve({ record, medium }: Pick<HeldRecord, 'record' | 'medium'>) {
-  return (
-    <span className="cx-shelf-sleeve" data-lp={medium === 'lp' || undefined}>
-      {medium === 'lp' && <RecordEdge />}
-      <span className="cx-shelf-sleeve-cov" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} />
-    </span>
   );
 }
 
@@ -264,12 +256,15 @@ export function CollectionHead({ state, side, onOpen, onSetUp }: { state: Collec
   );
 }
 
-/** A stretch of the list. What each of them is, is said where the house has more than one sort. */
+/** A stretch of the list: each as the thing it is. When it was played is said where that is the order. */
 export function CollectionRows({ state, items, onOpen, onOpenItem }: { state: CollectionState; items: CatalogueItem[]; onOpen: (held: HeldRecord) => void; onOpenItem: (item: ContentItem) => void }) {
   const menu = useItemMenu();
+  const few = (state.only ? state.media[state.only] : (state.total ?? SHELF)) < SHELF;
+  /* Of what sort each is, where they stand together or the house has it as more than one. */
   const mixed = !state.only && MEDIA.filter((medium) => state.media[medium] > 0).length > 1;
+  const byPlayed = state.order === 'played' || state.order === 'longest';
   return (
-    <ol className="cx-record-shelf" data-page>
+    <ol className="cx-record-shelf" data-page data-few={few || undefined}>
       {items.map(({ owned }) => {
         if (!owned) return null;
         const held = heldOf(owned);
@@ -286,7 +281,7 @@ export function CollectionRows({ state, items, onOpen, onOpenItem }: { state: Co
           >
             <RecordTile
               record={record}
-              facts={held?.record ?? {}}
+              facts={held ? { ...(held.record.edition && { edition: held.record.edition }), ...(byPlayed && held.record.played && { played: held.record.played }), ...(state.order === 'clicks' && held.record.clicks && { clicks: held.record.clicks }) } : {}}
               media={mixed || owned.media.length > 1 ? owned.media : undefined}
               onOpen={() => (held ? onOpen(held) : owned.file && onOpenItem(owned.file))}
             />
@@ -304,7 +299,7 @@ function Story({ story, artist }: { story: ApiRecordAbout; artist: string }) {
   const [first = '', ...rest] = paragraphsOf(story);
   const long = rest.length > 0 || first.length > 420;
   return (
-    <div className="cx-story" data-open={open || !long || undefined}>
+    <div className="cx-story" data-open={open || !long || undefined} data-all={open || undefined}>
       {story.of === 'artist' && <span className="cx-home-lbl mono">{t('collection.about', { artist })}</span>}
       <p className="cx-story-lead">{first}</p>
       {open && rest.map((part) => <p key={part}>{part}</p>)}
@@ -332,35 +327,58 @@ function BackOfSleeve({ tracks }: Pick<ApiRecord, 'tracks'>) {
   const sides = [...new Set(tracks.flatMap(({ side }) => side ?? []))];
   const half = Math.ceil(tracks.length / 2);
   const parts = sides.length > 0 ? sides.map((side) => tracks.filter((song) => song.side === side)) : tracks.length > 8 ? [tracks.slice(0, half), tracks.slice(half)] : [tracks];
+  /* How many rows stand under each other, and how many headings: what the height of a row is worked out from. */
+  const pairs = parts.flatMap((songs, index) => (index % 2 === 0 ? [Math.max(songs.length, parts[index + 1]?.length ?? 0)] : []));
   return (
-    <div className="cx-backside">
-      {parts.map((songs, index) => {
-        const side = sides[index];
-        return (
-          <section key={side ?? index}>
-            {side && (
-              <h2 className="cx-backside-head">
-                <span className="disp" aria-label={t('stage.side', { side })}>
-                  {side}
-                </span>
-                {sides.length > 2 && <span className="mono">{t('collection.lpOf', { lp: Math.floor(index / 2) + 1 })}</span>}
-                <span className="mono cx-backside-long">{lengthOf(tracks, side)}</span>
-              </h2>
-            )}
-            <ol>
-              {songs.map((song) => (
-                <li key={song.track}>
-                  <span className="mono">{song.place ?? song.track}</span>
-                  <span className="cx-backside-song">{mainTitle(song.title)}</span>
-                  {song.duration > 0 && <span className="mono">{formatTime(song.duration)}</span>}
-                </li>
-              ))}
-            </ol>
-          </section>
-        );
-      })}
+    <div className="cx-fit" style={{ '--rows': pairs.reduce((sum, rows) => sum + rows, 0), '--heads': sides.length > 0 ? pairs.length : 0, '--gaps': pairs.length - 1 } as React.CSSProperties}>
+      <div className="cx-backside">
+        {parts.map((songs, index) => {
+          const side = sides[index];
+          return (
+            <section key={side ?? index}>
+              {side && (
+                <h2 className="cx-backside-head">
+                  <span className="disp" aria-label={t('stage.side', { side })}>
+                    {side}
+                  </span>
+                  {sides.length > 2 && <span className="mono">{t('collection.lpOf', { lp: Math.floor(index / 2) + 1 })}</span>}
+                  <span className="mono cx-backside-long">{lengthOf(tracks, side)}</span>
+                </h2>
+              )}
+              <ol>
+                {songs.map((song) => (
+                  <li key={song.track}>
+                    <span className="mono">{song.place ?? song.track}</span>
+                    <span className="cx-backside-song" title={song.title}>{mainTitle(song.title)}</span>
+                    {song.duration > 0 && <span className="mono">{formatTime(song.duration)}</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
+}
+
+/** The service last chosen for a record, where the next one starts too. The house's own files still come before it. */
+const PLACE_KEY = 'cx-record-place';
+
+function usualPlace(): string | null {
+  try {
+    return localStorage.getItem(PLACE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setUsualPlace(service: string): void {
+  try {
+    localStorage.setItem(PLACE_KEY, service);
+  } catch {
+    /* A browser that keeps nothing starts at the first every time. */
+  }
 }
 
 /** How long the page waits for the story, which would push the songs down when it came after them. */
@@ -402,8 +420,11 @@ export function RecordPage({
     };
   }, [api, inputId, id, told]);
   const record = now?.id === id ? now : held.record;
-  const found = useRecordAlbum(record);
-  const album = held.file ?? found;
+  const found = useRecordAlbums(record);
+  const places = held.file ? [held.file, ...(found ?? []).filter(({ service }) => service !== held.file?.service)] : found;
+  const [from, setFrom] = useState<string | null>(null);
+  const at = (place: string | null): ContentItem | undefined => places?.find(({ service }) => serviceAlone(service) === place);
+  const album = places && (at(from) ?? at('library') ?? at(usualPlace()) ?? places[0] ?? null);
   const story = useStory(held);
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -425,15 +446,16 @@ export function RecordPage({
     tracks.length > 0 && t('browse.run.tracks', { count: tracks.length }),
     known && (minutes >= 60 ? t('browse.run.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }) : t('browse.run.minutes', { minutes })),
   ].filter(Boolean);
-  const from = album && (services.find(({ id }) => id === album.service || album.service.startsWith(`${id}@`))?.name ?? album.service);
   return (
     <>
       <header className="cx-detail" data-listed="">
-        <span className="cx-detail-art" data-lp={medium === 'lp' || undefined}>
-          <span className="cx-detail-bloom" style={{ backgroundImage: cover }} />
-          {medium === 'lp' && <RecordEdge />}
-          <span className="cx-detail-cover" style={{ backgroundImage: cover }} />
-        </span>
+        <div className="cx-detail-side" data-pressed="">
+          <span className="cx-detail-art">
+            <span className="cx-detail-bloom" style={{ backgroundImage: cover }} />
+            <span className="cx-detail-cover" style={{ backgroundImage: cover }} />
+          </span>
+          {story && <Story story={story} artist={record.artist} />}
+        </div>
         <span className="mono cx-detail-kind">
           {line.join(' · ')}
           {held.others?.map((other) => (
@@ -450,12 +472,25 @@ export function RecordPage({
         {album ? (
           <Actions container={album} zone={zone} onPlay={onPlay} onOpenRooms={onOpenRooms}>
             {/* It is the album that plays, not what is on the shelf: from where, and the way to it there. */}
-            <span className="cx-browse-room mono">
-              <button type="button" className="cx-wire mono" onClick={() => onOpen(album)}>
-                {t(record.edition ? 'collection.albumFrom' : 'collection.from', { service: from ?? '' })}
-                <ForwardGlyph size={11} />
-              </button>
-            </span>
+            {places && places.length > 1 ? (
+              <Places
+                places={places}
+                from={album}
+                services={services}
+                onChoose={(place) => {
+                  setFrom(serviceAlone(place.service));
+                  setUsualPlace(serviceAlone(place.service));
+                }}
+                onOpen={onOpen}
+              />
+            ) : (
+              <span className="cx-browse-room mono">
+                <button type="button" className="cx-wire mono" onClick={() => onOpen(album)}>
+                  {t(record.edition ? 'collection.albumFrom' : 'collection.from', { service: serviceName(services, album.service) })}
+                  <ForwardGlyph size={11} />
+                </button>
+              </span>
+            )}
           </Actions>
         ) : (
           <div className="cx-browse-actions cx-record-nowhere">{t(album === null ? 'collection.nowhere' : 'collection.looking')}</div>
@@ -464,7 +499,6 @@ export function RecordPage({
       <div className="cx-browse-body cx-record-page">
         {(story !== undefined || waited) && (
           <>
-            {story && <Story story={story} artist={record.artist} />}
             <BackOfSleeve tracks={tracks} />
             <div className="cx-edition-row">
               <span className="cx-edition-is">{factsOf(t, record).join(' · ')}</span>

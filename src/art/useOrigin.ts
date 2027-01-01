@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useServer } from '@/state/ServerContext';
 import type { ContentItem, ContentKind, ContentService } from '@/api/content';
 import type { ApiRecord, ApiZoneState } from '@/api/types';
-import { bareAlbum } from '@/lib/title';
+import { bareAlbum, splitTitle } from '@/lib/title';
 
 /** How long the record has to stay put before we go looking, so skipping does not storm the server. */
 const SETTLE_MS = 400;
@@ -106,15 +106,66 @@ function letters(value: string): string {
   return value.normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]/gu, '') || norm(value);
 }
 
+/** What makes an album of the same name another recording of it, where a catalogue says so behind the name. */
+const OTHERWISE = /\b(live|unplugged|acoustic|instrumental|demos?|remix(?:es|ed)?|karaoke)\b/i;
+
+function sameRecording(one: string, other: string): boolean {
+  const [a, b] = [splitTitle(one), splitTitle(other)];
+  return OTHERWISE.test(a.main) || OTHERWISE.test(a.tags.join(' ')) === OTHERWISE.test(b.tags.join(' '));
+}
+
+/** The service of an item without the account it came through. */
+export const serviceAlone = (service: string): string => service.split('@')[0] ?? service;
+
+type Sought = Pick<ApiRecord, 'album' | 'artist'>;
+
 /**
- * The album of a record or a CD, in the library or at a service. The house's own files come before a stream, and
- * the edition that lies there before another. As strict as `pick`: without an artist only the whole name counts.
+ * The same album wherever it is, once for each place. The house's own files come before a stream, and the edition
+ * asked for before another. As strict as `pick`: without an artist only the whole name counts.
  */
-function pickRecord(items: ContentItem[], { album, artist }: Pick<ApiRecord, 'album' | 'artist'>): ContentItem | null {
+function pickAlbums(items: ContentItem[], { album, artist }: Sought): ContentItem[] {
   const whole = (item: ContentItem): boolean => letters(item.name) === letters(album);
-  const named = items.filter((item) => (artist ? letters(bareAlbum(item.name)) === letters(bareAlbum(album)) && letters(item.artist ?? '').includes(letters(artist)) : whole(item)));
+  const by = (item: ContentItem): boolean => {
+    const [theirs, ours] = [letters(item.artist ?? ''), letters(artist)];
+    return theirs !== '' && (theirs.includes(ours) || ours.includes(theirs));
+  };
+  const named = items.filter((item) =>
+    artist ? letters(bareAlbum(item.name)) === letters(bareAlbum(album)) && by(item) && sameRecording(album, item.name) : whole(item),
+  );
   const worth = (item: ContentItem): number => (item.service === 'library' ? 0 : 2) + (whole(item) ? 0 : 1);
-  return [...named].sort((a, b) => worth(a) - worth(b))[0] ?? null;
+  const places = new Map<string, ContentItem>();
+  for (const item of [...named].sort((a, b) => worth(a) - worth(b))) {
+    const place = serviceAlone(item.service);
+    if (!places.has(place)) {
+      places.set(place, item);
+    }
+  }
+  return [...places.values()];
+}
+
+const albums = new Map<string, Promise<ContentItem[]>>();
+
+/** One question for an album, kept for the session; one that failed is asked again. */
+function albumsOf(content: ReturnType<typeof useServer>['content'], sought: Sought): Promise<ContentItem[]> {
+  const key = `${letters(sought.album)}|${letters(sought.artist)}`;
+  const asked = albums.get(key);
+  if (asked) {
+    return asked;
+  }
+  const answer = content
+    .search([sought.artist, bareAlbum(sought.album)].filter(Boolean).join(' '), { kinds: ['album'], limit: 12 })
+    .then((result) => {
+      if (result.services.some(({ failed }) => failed)) {
+        albums.delete(key);
+      }
+      return pickAlbums(result.items.album ?? [], sought);
+    })
+    .catch(() => {
+      albums.delete(key);
+      return [];
+    });
+  albums.set(key, answer);
+  return answer;
 }
 
 /** By its number at Apple Music, for what no search finds, a compilation say. Not every country has every album. */
@@ -128,30 +179,61 @@ async function atApple(content: ReturnType<typeof useServer>['content'], { itemI
 
 /**
  * What stood on the turntable or lay in the changer as the album it is in the catalogue, from where it plays like
- * any other. Undefined while it is looked up, null when no source has it.
+ * any other: once for each place that has it. Undefined while it is looked up, empty when no source has it.
  */
-export function useRecordAlbum(record: ApiRecord): ContentItem | null | undefined {
+export function useRecordAlbums(record: ApiRecord): ContentItem[] | undefined {
   const { content } = useServer();
-  const [album, setAlbum] = useState<ContentItem | null | undefined>(undefined);
+  const [found, setFound] = useState<ContentItem[] | undefined>(undefined);
   const asked = useRef(record);
   asked.current = record;
   const { id } = record;
   useEffect(() => {
     let live = true;
     const { current } = asked;
-    setAlbum(undefined);
-    void content
-      .search([current.artist, bareAlbum(current.album)].filter(Boolean).join(' '), { kinds: ['album'], limit: 12 })
-      .then((result) => pickRecord(result.items.album ?? [], current))
-      .catch(() => null)
-      .then((item) => item ?? atApple(content, current))
-      .catch(() => null)
-      .then((item) => live && setAlbum(item));
+    setFound(undefined);
+    void albumsOf(content, current).then(async (places) => {
+      if (live && places.length > 0) {
+        setFound(places);
+      }
+      if (places.some(({ service }) => serviceAlone(service) === 'applemusic')) {
+        return;
+      }
+      const apple = await atApple(content, current).catch(() => null);
+      if (live) {
+        setFound(apple ? [...places, apple] : places);
+      }
+    });
     return () => {
       live = false;
     };
   }, [content, id]);
-  return album;
+  return found;
+}
+
+/** An album that is open, and the same one at every other service that has it. Itself first, and alone until they answered. */
+export function useAlbumElsewhere(album: ContentItem | null): ContentItem[] {
+  const { content } = useServer();
+  const [found, setFound] = useState<{ id: string; places: ContentItem[] } | null>(null);
+  const { id, name, artist } = album ?? {};
+  useEffect(() => {
+    if (!id || !name || !artist || !content.available) {
+      return undefined;
+    }
+    let live = true;
+    void albumsOf(content, { album: name, artist }).then((places) => live && setFound({ id, places }));
+    return () => {
+      live = false;
+    };
+  }, [content, id, name, artist]);
+  if (!album) {
+    return [];
+  }
+  const here = serviceAlone(album.service);
+  const places = found !== null && found.id === id ? found.places : [];
+  /* In the order they were found in, which is the same on the page of each: a word does not move when it is pressed. */
+  return places.some(({ service }) => serviceAlone(service) === here)
+    ? places.map((place) => (serviceAlone(place.service) === here ? album : place))
+    : [album, ...places];
 }
 
 /**

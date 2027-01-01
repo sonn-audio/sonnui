@@ -39,6 +39,9 @@
   "rowMenu": "Play next, queue, put on a list",
   "dragToReorder": "Drag to reorder",
   "playIn": "play in {room}",
+  "from": "from",
+  "playFrom": "Where it plays from",
+  "openAt": "Open it at {service}",
   "results": "Results",
   "music": "Music",
   "run": {

@@ -40,7 +40,8 @@ import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
 import { useLeaving } from '@/art/Leaving';
 import { Origin, titleStep } from '@/art/Stage';
-import { useResolved } from '@/art/useOrigin';
+import { Places } from '@/art/Places';
+import { useAlbumElsewhere, useResolved } from '@/art/useOrigin';
 import { ArtistWork, artistLine, useArtistRecords } from '@/art/Artist';
 import { LetterIndex, alphabetical } from '@/art/Index';
 import { serviceTag } from '@/art/serviceMark';
@@ -207,7 +208,7 @@ function About({ about }: { about: ContentAbout }) {
   }
   const long = text.length > ABOUT_CLAMP;
   return (
-    <div className="cx-about">
+    <div className="cx-about" data-all={(open && long) || undefined}>
       <p className="cx-about-text" data-open={open || !long || undefined}>
         {text}
       </p>
@@ -222,6 +223,9 @@ function About({ about }: { about: ContentAbout }) {
     </div>
   );
 }
+
+/** An album of more songs than this stands in two halves, as on the back of a sleeve. */
+const ONE_COLUMN = 8;
 
 const NOTHING: Peek = { items: [] };
 
@@ -1223,6 +1227,10 @@ export function Browse({
       setStack((prev) => [...prev, node]);
     });
   }, []);
+  /* The same album at another service, in the place of this one: back goes to where this one was opened from. */
+  const instead = useCallback((item: ContentItem) => {
+    swap(() => setStack((prev) => [...prev.slice(0, -1), { id: item.id, label: item.name, kind: item.kind, ...(item.coverUrl ? { seed: item } : {}) }]), 'inner');
+  }, []);
   const openRecord = useCallback((held: HeldRecord) => enter({ held, label: held.record.album }), [enter]);
   /* Searching keeps the page and its field; what is under them changes when a search starts or ends. */
   const ask = useCallback((next: string) => {
@@ -1512,6 +1520,9 @@ export function Browse({
    * and says who it is by.
    */
   const gathered = detail?.kind === 'playlist';
+  /* A record somebody made stands on one screen: its story under the sleeve, its songs in the height that is left. */
+  const pressed = detail !== null && !gathered && detail.kind !== 'artist';
+  const places = useAlbumElsewhere(detail?.kind === 'album' ? detail : null);
 
   /*
    * The record in the window — see `Billboard`.
@@ -1697,16 +1708,19 @@ export function Browse({
             data-photo={face ? '' : undefined}
             data-listed={detail ? '' : undefined}
           >
-            <span className="cx-detail-art">
-              <span className="cx-detail-bloom" style={{ backgroundImage: itemCoverCss(heroArt) }} />
-              <span
-                className="cx-detail-cover"
-                style={{ backgroundImage: itemCoverCss(heroArt) }}
-                {...detailLanding}
-              >
-                <Motion src={hero.animatedCoverUrl} />
+            <div className="cx-detail-side" data-pressed={pressed || undefined}>
+              <span className="cx-detail-art">
+                <span className="cx-detail-bloom" style={{ backgroundImage: itemCoverCss(heroArt) }} />
+                <span
+                  className="cx-detail-cover"
+                  style={{ backgroundImage: itemCoverCss(heroArt) }}
+                  {...detailLanding}
+                >
+                  <Motion src={hero.animatedCoverUrl} />
+                </span>
               </span>
-            </span>
+              {pressed && about && <About about={about} key={aboutId ?? 'none'} />}
+            </div>
 
             {runLine && <span className="mono cx-detail-kind">{runLine}</span>}
             <h1 className="disp cx-detail-title" data-len={titleStep(recordTitle)} ref={portrait ? nameLanding : undefined}>
@@ -1723,7 +1737,11 @@ export function Browse({
               />
             )}
 
-            {hero.playable && <Actions container={hero} zone={zone} onPlay={play} onOpenRooms={onOpenRooms} />}
+            {hero.playable && (
+              <Actions container={hero} zone={zone} onPlay={play} onOpenRooms={onOpenRooms}>
+                {places.length > 1 && <Places places={places} from={hero} services={services} onChoose={instead} />}
+              </Actions>
+            )}
           </header>
         ) : configuring && atRoot && !query ? null /* The sources' setup has a head of its own: see `Catalogue`. */ : (
           <div className="cx-browse-head">
@@ -1843,7 +1861,7 @@ export function Browse({
 
           {/* Who this is, when the server can say — see `About`. Keyed so a new container starts
               folded rather than inheriting the last one's `more`. */}
-          {!query && about && <About about={about} key={aboutId ?? 'none'} />}
+          {!query && !pressed && about && <About about={about} key={aboutId ?? 'none'} />}
 
           {/* Ghosts only when there is nothing else to look at: a re-search should not blank the results
               it is about to replace. */}
@@ -2111,23 +2129,25 @@ export function Browse({
               onPlay={play}
             />
           ) : trackish ? (
-            <div className="cx-trows" data-record={detail ? '' : undefined}>
-              {items.map((item, index) => (
-                <TrackRow
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  playing={nowPlaying !== '' && item.name.trim().toLowerCase() === nowPlaying}
-                  paused={zone?.state !== 'playing'}
-                  albumArtist={gathered ? undefined : detail?.artist}
-                  thumb={gathered}
-                  place={ownList && container ? { listId: container.id, position: index } : undefined}
-                  onGrip={ownList && items.length > 1 ? carry.grip(String(index)) : undefined}
-                  dragging={carry.dragId === String(index)}
-                  over={carry.landing(String(index))}
-                  onPlay={() => play(item)}
-                />
-              ))}
+            <div className={pressed ? 'cx-fit' : undefined} style={pressed ? ({ '--rows': items.length > ONE_COLUMN ? Math.ceil(items.length / 2) : items.length } as React.CSSProperties) : undefined}>
+              <div className="cx-trows" data-record={detail ? '' : undefined} data-halves={(pressed && items.length > ONE_COLUMN) || undefined}>
+                {items.map((item, index) => (
+                  <TrackRow
+                    key={item.id}
+                    item={item}
+                    index={index}
+                    playing={nowPlaying !== '' && item.name.trim().toLowerCase() === nowPlaying}
+                    paused={zone?.state !== 'playing'}
+                    albumArtist={gathered ? undefined : detail?.artist}
+                    thumb={gathered}
+                    place={ownList && container ? { listId: container.id, position: index } : undefined}
+                    onGrip={ownList && items.length > 1 ? carry.grip(String(index)) : undefined}
+                    dragging={carry.dragId === String(index)}
+                    over={carry.landing(String(index))}
+                    onPlay={() => play(item)}
+                  />
+                ))}
+              </div>
             </div>
           ) : (
             items.length > 0 &&
