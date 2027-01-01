@@ -4,13 +4,15 @@
  * The page held what was set up under `configure` and nothing else, so a house without a TuneIn account
  * had Radio Paradise. Now it opens on the way in: a name to type, and TuneIn's own folders under it.
  * Then what is on the air in the house, the stations that were given a heart, and what this country
- * listens to. While there are no hearts yet, the presets of a TuneIn account can be brought over.
+ * listens to. While there are no hearts yet, the presets of a TuneIn account can be brought over. What
+ * TuneIn does not have is added by its address: at the stations of the house, or pasted in the field.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import type { ContentItem } from '@/api/content';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
-import { EmptyArtGlyph, ForwardGlyph, SearchGlyph } from '@/art/glyphs';
+import { AddStream, isAddress } from '@/art/AddStream';
+import { CloseGlyph, EmptyArtGlyph, ForwardGlyph, PlusGlyph, SearchGlyph } from '@/art/glyphs';
 import { Piece } from '@/art/Inputs';
 import { onAir, StationGrid, Ways } from '@/art/StationGrid';
 import { TuneInImport } from '@/art/TuneInImport';
@@ -34,7 +36,7 @@ export function Radio({
 }: {
   zone: ApiZoneState | null;
   zones: ApiZoneState[];
-  /** May bring over the presets of a TuneIn account. */
+  /** May add a stream by its address, and bring over the presets of a TuneIn account. */
   admin: boolean;
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
@@ -46,7 +48,9 @@ export function Radio({
   const radio = useRadio();
   const lately = useHouseLately(zones, true);
   const [query, setQuery] = useState('');
-  const found = useStations(query);
+  const address = admin && isAddress(query);
+  const found = useStations(address ? '' : query);
+  const [adding, setAdding] = useState(false);
 
   const all = useMemo(
     () => new Map(shelvesOf(radio).reverse().flatMap(({ name, items }) => items.map((item) => [stationKey(item.name), { item, source: name }] as const))),
@@ -107,7 +111,9 @@ export function Radio({
         {!query && radio && <Ways items={radio.browse} onOpen={onOpen} large />}
       </div>
 
-      {query ? (
+      {address ? (
+        <AddStream address={query} onAdded={() => setQuery('')} />
+      ) : query ? (
         <section className="cx-radio-shelf" aria-live="polite">
           {found.items.length > 0
             ? grid(found.items)
@@ -157,10 +163,27 @@ export function Radio({
           )}
 
           {radio && (
-            <Shelf name={t('browse.radio.favorites')}>
+            <Shelf
+              name={t('browse.radio.favorites')}
+              act={
+                admin && (
+                  <button
+                    type="button"
+                    className="cx-radio-plus"
+                    aria-expanded={adding}
+                    aria-label={t('browse.radio.addStream')}
+                    title={t('browse.radio.addStream')}
+                    onClick={() => setAdding((was) => !was)}
+                  >
+                    {adding ? <CloseGlyph size={14} /> : <PlusGlyph size={14} />}
+                  </button>
+                )
+              }
+            >
+              {adding && <AddStream onAdded={() => setAdding(false)} />}
               {seen.length > 0 ? (
                 grid(seen)
-              ) : (
+              ) : adding ? null : (
                 <>
                   <p className="cx-radio-say">{t('browse.radio.noFavorites')}</p>
                   {admin && (
@@ -193,7 +216,7 @@ export function Radio({
   );
 }
 
-function Shelf({ name, onOpen, children }: { name: string; onOpen?: (() => void) | undefined; children: ReactNode }) {
+function Shelf({ name, onOpen, act, children }: { name: string; onOpen?: (() => void) | undefined; act?: ReactNode; children: ReactNode }) {
   return (
     <section className="cx-radio-shelf">
       <h2 className="cx-wired-lbl mono">
@@ -205,6 +228,7 @@ function Shelf({ name, onOpen, children }: { name: string; onOpen?: (() => void)
         ) : (
           name
         )}
+        {act}
       </h2>
       {children}
     </section>

@@ -76,7 +76,14 @@
     "keep": "Keep {name}",
     "letGo": "Take {name} off your stations",
     "orImport": "Or bring over the presets you have in TuneIn.",
-    "popular": "Most popular · {country}"
+    "popular": "Most popular · {country}",
+    "addStream": "Add a stream by its address",
+    "byAddress": "A stream that TuneIn does not have, by its address.",
+    "thisAddress": "Add this stream to your stations.",
+    "itsName": "Name",
+    "itsAddress": "Stream address",
+    "add": "Add station",
+    "adding": "Adding"
   },
   "sources": {
     "nothingWired": "nothing wired in yet",

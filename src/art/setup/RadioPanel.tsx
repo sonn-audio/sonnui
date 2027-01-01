@@ -1,15 +1,15 @@
 /**
  * Radio, in the settings panel: what the radio's page cannot do itself. Finding a station, keeping it and
- * letting it go happen there; here is which broadcasters come with the server, and a stream added to the
- * favourites by its address.
+ * letting it go happen there; here is which broadcasters come with the server, and whose cover stands
+ * there while a song plays.
  *
  * Opened from the head of the radio's page (`Browse`). Every change is saved as it is made.
  */
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RadioConfig } from '@/api/client';
 import { RadioGlyph } from '@/art/glyphs';
 import { Group, SettingsPanel } from '@/art/settings/Panel';
-import { Act, Row, Said, Toggle, useChange } from '@/art/setup/parts';
+import { Row, Said, Toggle, useChange } from '@/art/setup/parts';
 import { readRadio } from '@/art/stations';
 import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
@@ -48,49 +48,6 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
         <Row name={t('radioPanel.songCovers')} note={t('radioPanel.songCoversNote')} on={covers} act={<Toggle on={covers} busy={busy === 'songCovers'} onChange={(next) => void toggle('songCovers', next)} title={t('radioPanel.songCovers')} />} />
         <Said text={said?.text} />
       </Group>
-      <Group label={t('radioPanel.addToFavorites')}>
-        <ByAddress />
-      </Group>
     </SettingsPanel>
-  );
-}
-
-/** A stream TuneIn does not have. */
-function ByAddress() {
-  const api = useApi();
-  const t = useT();
-  const { busy, said, run } = useChange();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [stream, setStream] = useState('');
-  const ready = Boolean(name.trim()) && /^https?:\/\//i.test(stream.trim());
-
-  const add = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    if (!ready || busy) return;
-    const added = await run('add', async () => {
-      await api.addStation({ name: name.trim(), stream: stream.trim() });
-      await readRadio(api);
-    });
-    if (added) {
-      setName('');
-      setStream('');
-      setOpen(false);
-    }
-  };
-
-  return (
-    <Row name={t('radioPanel.byAddress')} note={t('radioPanel.byAddressNote')} act={<Act onClick={() => setOpen((was) => !was)} expanded={open}>{t(open ? 'radioPanel.close' : 'radioPanel.add')}</Act>}>
-      {open && (
-        <form className="cx-sx-form" onSubmit={(event) => void add(event)}>
-          <input className="cx-sx-input" aria-label={t('radioPanel.name')} placeholder={t('radioPanel.namePlaceholder')} value={name} onChange={(event) => setName(event.target.value)} />
-          <input className="cx-sx-input" aria-label={t('radioPanel.streamAddress')} placeholder="https://…" value={stream} onChange={(event) => setStream(event.target.value)} spellCheck={false} autoCapitalize="none" />
-          <button className="cx-sx-btn" type="submit" disabled={!ready || busy !== null}>
-            {t(busy ? 'radioPanel.adding' : 'radioPanel.addStationButton')}
-          </button>
-        </form>
-      )}
-      <Said text={said?.text} />
-    </Row>
   );
 }

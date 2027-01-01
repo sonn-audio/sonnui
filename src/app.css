@@ -13546,12 +13546,31 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t4);
 }
 
-.cx-radio-import {
+.cx-radio-import,
+.cx-radio-add {
   max-width: 560px;
 }
 
 .cx-radio-import .cx-sx-inline {
   margin-top: 12px;
+.cx-radio-add {
+  margin-bottom: 28px;
+}
+
+.cx-radio-add .cx-sx-form {
+  margin-top: 14px;
+}
+
+.cx-radio-find + .cx-radio-add {
+  margin-top: 30px;
+}
+
+/* A finger's width to press, without making the line of the heading higher. */
+.cx-radio-shelf .cx-wired-lbl .cx-radio-plus {
+  padding: 12px;
+  margin: -12px -2px;
+}
+
 }
 
 /* By the page's own width: an open settings panel takes half of the window. */
@@ -13644,6 +13663,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
   .cx-stations {
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  .cx-radio-add .cx-sx-form {
+    grid-template-columns: 1fr;
+  }
+
     gap: 20px 14px;
     margin-top: 12px;
   }

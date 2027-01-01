@@ -88,7 +88,14 @@
     "keep": "",
     "letGo": "",
     "orImport": "",
-    "popular": ""
+    "popular": "",
+    "addStream": "",
+    "byAddress": "",
+    "thisAddress": "",
+    "itsName": "",
+    "itsAddress": "",
+    "add": "",
+    "adding": ""
   },
   "sources": {
     "nothingWired": "",

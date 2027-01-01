@@ -6,15 +6,5 @@
   "somaNote": "some thirty channels from San Francisco",
   "whilePlaying": "While a station plays",
   "songCovers": "Song covers",
-  "songCoversNote": "the cover of the song instead of the station's logo; each song is looked up at Apple",
-  "add": "Add",
-  "byAddress": "By its address",
-  "byAddressNote": "a stream TuneIn does not have",
-  "close": "Close",
-  "name": "Name",
-  "namePlaceholder": "its name",
-  "streamAddress": "Stream address",
-  "adding": "Adding",
-  "addStationButton": "Add station",
-  "addToFavorites": "Add to your stations"
+  "songCoversNote": "the cover of the song instead of the station's logo; each song is looked up at Apple"
 }
