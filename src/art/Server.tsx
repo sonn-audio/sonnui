@@ -7,15 +7,16 @@
  * the server's upkeep, its smart home, the ways in for apps and devices, who can sign in, and how it
  * plays.
  *
- * The rooms are set up on Home, where they are (`Configure`), and where the music comes from on
- * Music, where the sources are (`SourcesSetup`).
+ * The line calls it Setup. The rooms are set up on Home, where they are (`Configure`), and where the
+ * music comes from on Music, where the sources are (`SourcesSetup`); there is a way to both from here.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { homeSupplies, type AccessWays, type Account, type HomeAssistantStatus, type MqttStatus, type RoomsConfig, type ServerInfo } from '@/api/client';
-import { WAYS, copy, refused, type Way } from '@/art/FirstMusic';
+import { homeSupplies, type AccessWays, type Account, type HomeAssistantStatus, type MqttStatus, type RoomsConfig, type ServerConfig, type ServerInfo } from '@/api/client';
+import { OWN, SERVICES, WAYS, copy, refused, sourcesIn, type Way } from '@/art/FirstMusic';
 import { ForwardGlyph } from '@/art/glyphs';
 import { HomeAssistantPanel } from '@/art/HomeAssistantPanel';
 import { MqttPanel } from '@/art/Mqtt';
+import { roomTrouble } from '@/art/setup/Configure';
 import { homeAssistantRefusal, useHomeAssistantPlayers } from '@/art/setup/HomeAssistant';
 import { homeAssistantReturn, homeAssistantReturned } from '@/state/homeAssistantReturn';
 import { LogPanel } from '@/art/Log';
@@ -24,7 +25,7 @@ import { Act, Acts, Field, Row, Said, Toggle, numberOf, useChange } from '@/art/
 import { AlertsDialog, voiceWord } from '@/art/Alerts';
 import { UpdatesDialog, readyNames, updatesWord, useServerUpdates, useUpdateCount, versionWords } from '@/art/Updates';
 import { locale, t, useT } from '@/i18n';
-import { useApi } from '@/state/ServerContext';
+import { useApi, useServer } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
 
 /** How long the log is looked back over for how many warnings it has. */
@@ -88,7 +89,7 @@ function Part({ name, stands, off, asks, title, opened, onOpen }: { name: string
   );
 }
 
-export function ServerPlace({ onHeard, onRooms }: { onHeard: () => void; /** To the rooms' setup, where Loxone is paired and left; a phone has none. */ onRooms?: (() => void) | undefined }) {
+export function ServerPlace({ onHeard, onRooms, onSources }: { onHeard: () => void; /** To the rooms' setup, where Loxone is paired and left too; a phone has none. */ onRooms?: (() => void) | undefined; /** To the sources' setup, on Music. */ onSources: () => void }) {
   const api = useApi();
   const t = useT();
   /* Back from the sign-in at Home Assistant begun here: its panel is open again, with why when it did not work. */
@@ -109,6 +110,8 @@ export function ServerPlace({ onHeard, onRooms }: { onHeard: () => void; /** To 
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const { info, readInfo, updates } = useServerUpdates();
   const waiting = useUpdateCount();
+  const { zones, synced } = useServer();
+  const silent = zones.filter((zone) => roomTrouble(zone) !== null).length;
   const rights = useSession()?.rights;
 
   const readConfig = useCallback(async (): Promise<void> => {
@@ -139,6 +142,10 @@ export function ServerPlace({ onHeard, onRooms }: { onHeard: () => void; /** To 
   const loxone = info?.paired === true || info?.loxoneEnabled === true;
   const fade = config?.system?.audioserver?.crossfadeSec ?? 0;
   const gapless = config?.system?.audioserver?.gapless !== false;
+
+  /* The same configuration, read here for its rooms and there for its sources. */
+  const ins = config && sourcesIn(config as ServerConfig);
+  const sources = ins && [...SERVICES, ...OWN].filter(({ id }) => ins[id] !== undefined).map(({ name }) => name);
 
   const facts = [info?.version ? versionWords(info.version) : null, info?.version ? runsAs(info) : null, config?.system?.audioserver?.ip].filter(Boolean).join(' · ');
   const list = (words: string[]): string => new Intl.ListFormat(locale()).format(words);
@@ -212,6 +219,21 @@ export function ServerPlace({ onHeard, onRooms }: { onHeard: () => void; /** To 
         </Subject>
 
         <Subject name={t('server.subjects.playing')} say={t('server.subjects.say.playing')}>
+          {onRooms && (
+            <Part
+              name={t('server.roomConfig')}
+              stands={
+                !synced
+                  ? null
+                  : zones.length === 0
+                    ? t('server.standing.noRooms')
+                    : [t('server.standing.rooms', { count: zones.length }), silent > 0 ? t('server.standing.silent', { count: silent }) : null].filter(Boolean).join(' · ')
+              }
+              asks={silent > 0}
+              onOpen={onRooms}
+            />
+          )}
+          <Part name={t('server.sources')} stands={sources && (sources.length > 0 ? list(sources) : t('server.standing.noSources'))} onOpen={onSources} />
           <Part name={t('server.playing.title')} stands={!config ? null : fade > 0 ? t('server.playing.fades', { seconds: fade }) : t(gapless ? 'server.on' : 'server.off')} off={config !== null && fade === 0 && !gapless} {...opens('between')} />
           <Part name={t('alerts.title')} stands={config && voiceWord(config.content?.tts)} {...opens('alerts')} />
           {kept !== null && <Part name={t('server.listening.title')} stands={t(kept ? 'server.listening.kept' : 'server.listening.notKept')} off={!kept} {...opens('listening')} />}

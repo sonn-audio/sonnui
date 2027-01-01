@@ -27,8 +27,16 @@
       "one": "",
       "other": ""
     },
+    "noRooms": "",
+    "noSources": "",
+    "silent": {
+      "one": "",
+      "other": ""
+    },
     "running": ""
   },
+  "roomConfig": "",
+  "sources": "",
   "turnOff": "",
   "turnOn": "",
   "on": "",

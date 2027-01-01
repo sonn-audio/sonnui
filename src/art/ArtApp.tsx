@@ -43,6 +43,7 @@ import { EarlierAside, useClearEarlier } from '@/art/useClearEarlier';
 import { KeptAside, KeptList, useKept } from '@/art/Kept';
 import { Browse, MiniBar, type BrowseNode } from '@/art/Browse';
 import type { HeldRecord, Medium } from '@/art/Collection';
+import { sourcesIn } from '@/art/FirstMusic';
 import { FirstRun } from '@/art/FirstRun';
 import { House } from '@/art/House';
 import { PhoneHome } from '@/art/PhoneHome';
@@ -132,7 +133,7 @@ function besideMusic(tab: BrowseNode['tab'], phone: boolean): Beside | undefined
  * even when Music was already open three records deep.
  */
 function browseKey(node: BrowseNode): string {
-  return node.held ? `record:${node.held.inputId}:${node.held.record.id}` : (node.id ?? `front:${node.tab ?? ''}`);
+  return node.held ? `record:${node.held.inputId}:${node.held.record.id}` : (node.id ?? `front:${node.tab ?? ''}${node.setUp ? ':setup' : ''}`);
 }
 
 type View =
@@ -261,7 +262,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   const youPopOut = useLeaving(pop === 'you', SHEET_OUT_MS);
   const session = useSession();
   const admin = session?.admin === true;
-  /* Configure, the rooms as an admin sets them up: from Home's rooms, or from Loxone at the server. */
+  /* Configure, the rooms as an admin sets them up: from Home's rooms or from Setup. Done, it is Home either way. */
   const startConfigure = useCallback((): void => {
     void api
       .roomsConfig()
@@ -274,7 +275,14 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
       )
       .catch(() => undefined);
   }, [api]);
-  /* Back from the sign-in at Home Assistant: it goes on where it was begun, on the Server page or in configure. */
+  /* The sources' setup on Music, from Setup. Which are in is asked first, so it opens with each in its place. */
+  const startSources = useCallback((): void => {
+    void api
+      .serverConfig()
+      .then(sourcesIn, () => undefined)
+      .then((known) => setView({ kind: 'browse', node: { setUp: { known } } }));
+  }, [api, setView]);
+  /* Back from the sign-in at Home Assistant: it goes on where it was begun, on the Setup page or in configure. */
   useEffect(() => {
     const back = admin ? homeAssistantReturn() : null;
     if (back?.server) setView({ kind: 'server' });
@@ -889,7 +897,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                   {firstRun ? (
                     <FirstRun zones={serverZones} />
                   ) : place.kind === 'server' ? (
-                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} />
+                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} onSources={startSources} />
                   ) : place.kind === 'heard' ? (
                     <Heard opened={place.period} onBack={leaveHeard} />
                   ) : place.kind === 'favourites' ? (
@@ -1032,7 +1040,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                 )}
               </>
             ) : view.kind === 'server' ? (
-              <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} />
+              <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} onSources={startSources} />
             ) : view.kind === 'heard' ? (
               <Heard opened={view.period} onBack={leaveHeard} />
             ) : view.kind === 'favourites' ? (

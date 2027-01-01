@@ -27,8 +27,16 @@
       "one": "{count} room",
       "other": "{count} rooms"
     },
+    "noRooms": "No rooms yet",
+    "noSources": "None yet",
+    "silent": {
+      "one": "{count} cannot play",
+      "other": "{count} cannot play"
+    },
     "running": "Running for {time}"
   },
+  "roomConfig": "Room config",
+  "sources": "Music services",
   "turnOff": "{name}: turn off",
   "turnOn": "{name}: turn on",
   "on": "On",

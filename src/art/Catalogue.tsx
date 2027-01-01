@@ -133,6 +133,7 @@ export function Catalogue({
   onSetUpLibrary,
   setUps,
   configuring = false,
+  known: knownBefore,
   onConfigure,
   phone = false,
 }: {
@@ -164,6 +165,8 @@ export function Catalogue({
   setUps: number;
   /** The sources set up in the catalogue's place (`SourcesSetup`), from the line of sources. */
   configuring?: boolean;
+  /** Which sources are in, when it opens on their setup. */
+  known?: Ins | undefined;
   /** An admin's way there and back; none for anyone else. */
   onConfigure?: ((on: boolean) => void) | undefined;
   /** Records two abreast, their sleeves out: a rack is thumbed with a pointer, not with a thumb. */
@@ -171,7 +174,7 @@ export function Catalogue({
 }) {
   const api = useApi();
   const t = useT();
-  const [known, setKnown] = useState<Ins | undefined>(undefined);
+  const [known, setKnown] = useState<Ins | undefined>(knownBefore);
   /* The artist pointed at, whose face stands under its letter. */
   const [face, setFace] = useState<ContentItem | null>(null);
   const foot = useRef<HTMLDivElement>(null);

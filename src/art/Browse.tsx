@@ -51,7 +51,7 @@ import { Inputs } from '@/art/Inputs';
 import { pullUp } from '@/art/pull';
 import { Radio } from '@/art/Radio';
 import { StationGrid, Ways } from '@/art/StationGrid';
-import { OWN, SERVICES, type Source } from '@/art/FirstMusic';
+import { OWN, SERVICES, type Ins, type Source } from '@/art/FirstMusic';
 import { SourceDoor, type Door } from '@/art/setup/SourcesSetup';
 import { askInputs } from '@/art/Unheard';
 import { useCatalogue, type CatalogueSort, type CatalogueTab } from '@/art/useCatalogue';
@@ -110,6 +110,8 @@ export type BrowseNode = {
   stations?: boolean;
   /** …and in what order, where the kind has more than one. */
   sort?: CatalogueSort;
+  /** At the front, opened on the sources' setup, with which of them are in as asked before it opened. */
+  setUp?: { known: Ins | undefined };
   /**
    * What the tile that opened this already knew about it.
    *
@@ -955,7 +957,7 @@ export function Browse({
   const session = useSession();
   const cat = useCatalogue(root.tab, root.sort, root.only, phone, Boolean(session?.admin));
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
-  const [configuring, setConfiguring] = useState(false);
+  const [configuring, setConfiguring] = useState(Boolean(root.setUp && session?.admin));
   /* Where the front's sources stand, in its head: see `Catalogue`. */
   const [catSide, setCatSide] = useState<HTMLElement | null>(null);
   /* A source's panel opened from this page: a refusal's account, or a line-in to wire in. */
@@ -2065,6 +2067,7 @@ export function Browse({
               onSetUpLibrary={session?.admin ? () => setDoor('library') : undefined}
               setUps={setUps}
               configuring={configuring}
+              known={root.setUp?.known}
               phone={phone}
               onConfigure={session?.admin ? setConfiguring : undefined}
             />

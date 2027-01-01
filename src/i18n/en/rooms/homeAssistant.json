@@ -83,7 +83,7 @@
       "add": "Try again"
     },
     "later": "Later",
-    "laterSay": "Sonn works without it. You find this again under Server, at Home Assistant.",
+    "laterSay": "Sonn works without it. You find this again under Setup, at Home Assistant.",
     "laterNext": "Next · your account"
   },
   "refused": {
