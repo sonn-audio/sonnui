@@ -1602,25 +1602,26 @@ export function MobileStage({
   const groupLevel = useGroupVolume(group);
   const level = group ? groupLevel : ownLevel;
   const together = group ? togetherWord(group.members.length) : null;
-  /* What the hand is on, large on the sleeve: the level or the place in the track. The last one stays
-     while it fades. */
+  /* What the hand is on, large on the sleeve: the level or the place in the track. What it was let go at
+     stays while it fades, whatever the room reports meanwhile. */
   const scrub = useScrub(cur);
-  const reading = useRef<'level' | 'time'>('level');
-  if (scrub.held) {
-    reading.current = 'time';
-  } else if (level.active) {
-    reading.current = 'level';
-  }
   const time = formatTime(scrub.elapsedSec);
+  const reading = useRef<{ time: string } | { level: number }>({ level: level.value });
+  if (scrub.held) {
+    reading.current = { time };
+  } else if (level.active) {
+    reading.current = { level: level.value };
+  }
+  const read = reading.current;
   const readout = (
     <span className="cx-np-level" data-held={level.active || scrub.held || undefined} aria-hidden="true">
-      {reading.current === 'time' ? (
-        <span className="disp" data-time={time.length > 5 ? 'long' : ''}>
-          {time}
+      {'time' in read ? (
+        <span className="disp" data-time={read.time.length > 5 ? 'long' : ''}>
+          {read.time}
         </span>
       ) : (
         <>
-          <span className="disp">{level.value}</span>
+          <span className="disp">{read.level}</span>
           <span className="mono">{together ?? cur.rooms[0]}</span>
         </>
       )}
