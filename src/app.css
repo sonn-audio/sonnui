@@ -7614,45 +7614,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 }
 
-/* --- the meters — see `VuPair` ---------------------------------------------------- */
-
-.cx-vu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-
-.cx-vu-face {
-  display: block;
-  width: 100%;
-  height: auto;
-  font-family: var(--font-display);
-  filter: drop-shadow(0 30px 34px rgb(0 0 0 / 70%));
-}
-
-.cx-vu-lamp-dot {
-  fill: #5b2a22;
-  transition: fill 0.12s;
-}
-
-.cx-vu-lamp-glow {
-  fill: #ff4b3a;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-
-.cx-vu-lamp[data-lit] .cx-vu-lamp-dot {
-  fill: #ff4b3a;
-}
-
-.cx-vu-lamp[data-lit] .cx-vu-lamp-glow {
-  opacity: 0.28;
-}
-
-.cx-vu-num {
-  font-family: var(--font-mono);
-}
-
 /* A row's name is set at a reading weight; the playing one is the white one. */
 .cx-root .cx-ttitle,
 .cx-root .cx-upnext-title {
