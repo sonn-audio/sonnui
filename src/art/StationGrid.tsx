@@ -2,6 +2,7 @@
  * Stations as they stand everywhere: a small logo, the name, what plays there, and the heart that
  * keeps one for the house. And the folders they are filed in, which have no picture, as words.
  */
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import type { ContentItem } from '@/api/content';
 import { itemCoverCss } from '@/art/cover';
@@ -25,6 +26,7 @@ export function onAir(zones: ApiZoneState[], zone: ApiZoneState | null, known?: 
 export function StationGrid({
   items,
   source,
+  rows,
   zone,
   zones,
   onPlay,
@@ -33,6 +35,8 @@ export function StationGrid({
   items: ContentItem[];
   /** Whose they are, when that stands over them: it is left off their names. */
   source?: string | undefined;
+  /** No more than so many full rows; twice as many where they are short. */
+  rows?: number | undefined;
   zone: ApiZoneState | null;
   zones: ApiZoneState[];
   onPlay: (item: ContentItem) => void;
@@ -43,11 +47,13 @@ export function StationGrid({
   const menu = useItemMenu();
   const { kept, toggle } = useKeep();
   const on = onAir(zones, zone);
+  const { list, columns } = useColumns(rows !== undefined);
+  const fits = rows && columns ? columns * (columns < SHORT_ROW ? rows * 2 : rows) : items.length;
   /* A broadcaster's name in front of every channel says nothing; `Jazz` in front of some is their name. */
   const over = source && items.every((item) => called(item.name, source) !== called(item.name)) ? source : undefined;
   return (
-    <ul className="cx-stations">
-      {items.map((item) => {
+    <ul className="cx-stations" ref={list}>
+      {items.slice(0, fits).map((item) => {
         const rooms = on.get(stationKey(item.name));
         const mine = kept(item.id);
         const name = called(item.name, over);
@@ -90,6 +96,25 @@ export function StationGrid({
       })}
     </ul>
   );
+}
+
+/** Fewer than this beside each other is a phone, or a page with a panel next to it. */
+const SHORT_ROW = 5;
+
+/** How many stations stand beside each other, as the page's width has it. */
+function useColumns(wanted: boolean) {
+  const list = useRef<HTMLUListElement>(null);
+  const [columns, setColumns] = useState(0);
+  useLayoutEffect(() => {
+    const grid = list.current;
+    if (!grid || !wanted) return undefined;
+    const count = (): void => setColumns(getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    count();
+    const watch = new ResizeObserver(count);
+    watch.observe(grid);
+    return () => watch.disconnect();
+  }, [wanted]);
+  return { list, columns };
 }
 
 /** Folders of stations: genres, countries, cities. */

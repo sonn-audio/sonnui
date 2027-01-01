@@ -76,8 +76,8 @@ export function Radio({
     onPlay(item);
     onDone();
   };
-  const grid = (items: ContentItem[], source?: string): ReactNode => (
-    <StationGrid items={items} source={source} zone={zone} zones={zones} onPlay={onPlay} onDone={onDone} />
+  const grid = (items: ContentItem[], rows?: number, source?: string): ReactNode => (
+    <StationGrid items={items} rows={rows} source={source} zone={zone} zones={zones} onPlay={onPlay} onDone={onDone} />
   );
 
   return (
@@ -178,12 +178,12 @@ export function Radio({
               name={t('browse.radio.popular', { country: radio.popular.folder.name })}
               onOpen={() => onOpen({ ...radio.popular!.folder, name: t('browse.radio.popular', { country: radio.popular!.folder.name }) })}
             >
-              {grid(radio.popular.items)}
+              {grid(radio.popular.items, 2)}
             </Shelf>
           )}
-          {radio?.shelves.map(({ folder, items, total }) => (
-            <Shelf key={folder.id} name={folder.name} onOpen={total === null || total > items.length ? () => onOpen(folder) : undefined}>
-              {grid(items, folder.name)}
+          {radio?.shelves.map(({ folder, items }) => (
+            <Shelf key={folder.id} name={folder.name} onOpen={() => onOpen(folder)}>
+              {grid(items, 1, folder.name)}
             </Shelf>
           ))}
           {!radio && <p className="cx-browse-empty mono">{t('browse.radio.none')}</p>}
