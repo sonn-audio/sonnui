@@ -13,6 +13,7 @@ import type { FoundSpeaker, OutputKind, RoomOutput, SonnDevice, SonnPlayer } fro
 import { copy } from '@/art/FirstMusic';
 import { useApi } from '@/state/ServerContext';
 import { Act, Acts, ChoiceRow, Choose, Field, Lbl, Row, Said, useChange, numberOf, type Option } from '@/art/setup/parts';
+import { CardRows } from '@/art/setup/CardRows';
 import { Item, Lead } from '@/art/settings/Panel';
 import type { SetupPage, SetupProps } from '@/art/setup/RoomSetup';
 import {
@@ -242,14 +243,9 @@ function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device
       await reloadDevices();
     });
 
-  const cardOptions: Option<string>[] = [
-    { value: '', label: t('speaker.cardDefault') },
-    ...cards.map((card) => ({ value: card.id, label: card.name?.split(',').pop()?.trim() || card.id.replace(/^alsa:/, '') })),
-    ...(player.output && !cards.some((card) => card.id === player.output) ? [{ value: player.output, label: t('speaker.cardGone', { card: player.output.replace(/^alsa:/, '') }) }] : []),
-  ];
   return (
     <>
-      <ChoiceRow name={t('speaker.soundCard')} value={player.output ?? ''} options={cardOptions} busy={busy === 'player'} onPick={(value) => void update({ output: value || undefined })} />
+      <CardRows name={t('speaker.soundCard')} listed={cards} inUse={player.output} byDefault={t('speaker.cardDefault')} busy={busy === 'player'} onPick={(output) => void update({ output })} />
       <ChoiceRow
         name={t('speaker.volume')}
         value={control}

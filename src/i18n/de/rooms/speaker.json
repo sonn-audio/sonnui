@@ -27,6 +27,13 @@
   "cardDefault": "",
   "cardGone": "",
   "soundCard": "",
+  "cardWay": "",
+  "cardWayLead": "",
+  "cardWays": {
+    "direct": "",
+    "converted": "",
+    "shared": ""
+  },
   "volume": "",
   "volumeAuto": "",
   "volumeAlsa": "",

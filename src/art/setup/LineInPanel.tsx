@@ -14,6 +14,8 @@ import type { BeolinkSource, LineIn, RoomsConfig, SendspinSource, SonnDevice, So
 import { refused } from '@/art/FirstMusic';
 import { Btn, Group, SettingsPanel, SubPage } from '@/art/settings/Panel';
 import { Act, ChoiceRow, Field, Row, Said, Toggle, useChange } from '@/art/setup/parts';
+import { CardRows } from '@/art/setup/CardRows';
+import { cardLabel } from '@/art/setup/cards';
 import { deviceLabel } from '@/art/setup/room';
 import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
@@ -56,10 +58,6 @@ function nextSourceId(device: SonnDevice): string {
   if (!used.has(base)) return base;
   for (let index = 2; index < 100; index += 1) if (!used.has(`${base}-${index}`)) return `${base}-${index}`;
   return `${base}-${Date.now()}`;
-}
-
-function cardName(card: { id: string; name?: string }): string {
-  return card.name?.split(',').pop()?.trim() || card.id.replace(/^alsa:/, '');
 }
 
 export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -208,7 +206,7 @@ export function LineInPanel({ open, onClose }: { open: boolean; onClose: () => v
                     <Row
                       key={source.clientId}
                       name={deviceLabel(device)}
-                      note={t('lineInPanel.notLineInYet', { input: source.input ? cardName({ id: source.input, ...((device.registration?.inputs ?? []).find((card) => card.id === source.input) ?? {}) }) : t('lineInPanel.anInput') })}
+                      note={t('lineInPanel.notLineInYet', { input: source.input ? cardLabel(device.registration?.inputs ?? [], source.input) : t('lineInPanel.anInput') })}
                       act={<Act onClick={() => makeOne(source.clientId, deviceLabel(device))}>{t('lineInPanel.makeLineIn')}</Act>}
                     />
                   ));
@@ -420,16 +418,13 @@ function LineInForm({
           />
           {sonn && (
             <>
-              <ChoiceRow
+              <CardRows
                 name={t('lineInPanel.soundCard')}
-                value={sonn.source.input ?? ''}
+                listed={cards}
+                inUse={sonn.source.input}
+                byDefault={t('lineInPanel.boxDefault')}
                 busy={device.busy === 'input'}
-                options={[
-                  { value: '', label: t('lineInPanel.boxDefault') },
-                  ...cards.map((card) => ({ value: card.id, label: cardName(card) })),
-                  ...(sonn.source.input && !cards.some((card) => card.id === sonn.source.input) ? [{ value: sonn.source.input, label: t('lineInPanel.notConnectedNow', { name: sonn.source.input.replace(/^alsa:/, '') }) }] : []),
-                ]}
-                onPick={(input) => void saveInput({ input: input || undefined })}
+                onPick={(input) => void saveInput({ input })}
                 lead={t('lineInPanel.soundCardLead', { device: deviceLabel(sonn.device) })}
               />
               {(draft.controllable || sonn.source.controlHook) && (

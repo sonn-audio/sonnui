@@ -27,6 +27,13 @@
   "cardDefault": "what the device uses by default",
   "cardGone": "{card} (not connected now)",
   "soundCard": "Sound card",
+  "cardWay": "Access to the card",
+  "cardWayLead": "Direct leaves every sample as it is and is the best choice. Take conversion if the card stays silent that way, and shared if other programs on the device use the card too.",
+  "cardWays": {
+    "direct": "direct",
+    "converted": "with conversion where needed",
+    "shared": "shared with other programs"
+  },
   "volume": "Volume",
   "volumeAuto": "on the sound card, if it has one",
   "volumeAlsa": "always on the sound card",
