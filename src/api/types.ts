@@ -548,6 +548,20 @@ export interface ApiGroupResult {
   rejected: Array<{ id: number; reason: 'zone-not-found' | 'speaker-group' }>;
 }
 
+/** An input of the speaker in a zone, such as the Apple TV on its television. There in that zone only. */
+export interface ApiSpeakerInput {
+  /** Opaque. For `PUT /zones/{id}/input` and as a favourite; `source.id` reports it. */
+  id: string;
+  name: string;
+  /** Open set. */
+  type: string;
+  icon: ApiInputIcon;
+  /** An admin can make it an input of the server, for every zone. */
+  shareable?: boolean;
+  /** The input of the server it was made; absent or null while it is only of this room. */
+  sharedAs?: string | null;
+}
+
 /** A configured physical input any zone can be switched to. */
 export interface ApiInput {
   /** Opaque. Hand back to `PUT /zones/{id}/input`; also what `source.id` reports. */

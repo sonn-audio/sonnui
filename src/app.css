@@ -13959,6 +13959,29 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   height: 32px;
 }
 
+.cx-ov-list > li:has(> .cx-ov-does) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.cx-ov-does {
+  display: flex;
+}
+
+.cx-root .cx-ov-keep {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--t5);
+  transition: color 0.18s;
+}
+
+.cx-root .cx-ov-keep:hover {
+  color: var(--t1);
+}
+
 /* Three lines beside the sleeve stand in the height of two, so the rows of the parts stay level. */
 .cx-ov .cx-upnext-item:has(.cx-home-why) {
   padding-block: 4px;

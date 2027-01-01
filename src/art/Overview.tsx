@@ -1,6 +1,8 @@
 /**
  * A room where nothing plays, and what it could: what it keeps, what it played, what plays in the other rooms, and what
- * is wired in.
+ * is wired in. That is of two kinds: the inputs of Sonn, which every room can play, and the local ones of the room's own
+ * speaker, such as the Apple TV on a television. An admin makes an input of Sonn of a local one where its speaker shares it. What the
+ * speaker has can be kept, which is also how it gets into the Loxone app.
  *
  * While music plays the page is the record and its list (`Playlist`). Without, one is choosing, and
  * these are the ways music starts in a room, under what was on last, side by side on the columns Home stands on, and every row does the same thing: a press
@@ -12,15 +14,15 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError } from '@/api/client';
-import type { ApiInput, ApiZoneState } from '@/api/types';
+import type { ApiFavorite, ApiInput, ApiSpeakerInput, ApiZoneState } from '@/api/types';
 import { refusal } from '@/art/Channels';
 import { zoneSleeveCss } from '@/art/cover';
-import { Bars } from '@/art/glyphs';
+import { Bars, HeartGlyph, HomeGlyph } from '@/art/glyphs';
 import { InputGlyph } from '@/art/Inputs';
 import { outsideLine } from '@/art/outside';
 import { SongName } from '@/art/SongName';
 import { EarlierAside } from '@/art/useClearEarlier';
-import { useInputs } from '@/art/Unheard';
+import { askInputs, useInputs } from '@/art/Unheard';
 import type { Channel } from '@/art/useCur';
 import { useT } from '@/i18n';
 import { mainTitle } from '@/lib/title';
@@ -58,16 +60,34 @@ function audible(channels: Channel[], zone: ApiZoneState, localId: number | null
   );
 }
 
+/** What the room's own speaker has. Asked when the room opens; what is wired to a television seldom changes. */
+function useSpeakerInputs(zoneId: number): [ApiSpeakerInput[], () => void] {
+  const api = useApi();
+  const [found, setFound] = useState<{ zoneId: number; inputs: ApiSpeakerInput[] } | null>(null);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api.getSpeakerInputs(zoneId).then((inputs) => live && setFound({ zoneId, inputs }), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, zoneId, asked]);
+  return [found?.zoneId === zoneId ? found.inputs : [], () => setAsked((times) => times + 1)];
+}
+
 export function RoomOverview({
   zone,
   channels,
   localId,
   kept,
+  favorites,
+  onFavorites,
   onKept,
   lately,
   earlier,
   onRooms,
   onInputs,
+  admin,
 }: {
   zone: ApiZoneState;
   channels: Channel[];
@@ -75,17 +95,37 @@ export function RoomOverview({
   localId: number | null;
   /** All the room keeps, in its order. */
   kept: OverviewItem[];
+  /** The same as the server has it, to see what is among it. */
+  favorites: ApiFavorite[];
+  /** Something was kept or let go. */
+  onFavorites: () => void;
   /** To the same as a list, to put in order and thin out. */
   onKept: () => void;
   lately: OverviewItem[];
   earlier: { held: boolean; clear: () => void; undo: () => void };
   onRooms: () => void;
   onInputs: () => void;
+  /** Whether one may set up the server. */
+  admin: boolean;
 }) {
   const api = useApi();
   const t = useT();
-  const rows = useRows();
+  const fit = useRows();
   const inputs = useInputs();
+  const [onSpeaker, askLocal] = useSpeakerInputs(zone.id);
+  const shareOf = ({ id, shareable }: ApiSpeakerInput): (() => void) | undefined =>
+    admin && shareable
+      ? () =>
+          void api.shareLocalInput(zone.id, id).then(
+            () => {
+              askLocal();
+              askInputs();
+            },
+            () => undefined,
+          )
+      : undefined;
+  /* One that is kept stands among the favourites and one of Sonn among those, and not here a second time. */
+  const own = onSpeaker.filter(({ id, sharedAs }) => !sharedAs && !favorites.some(({ source }) => source === id));
   const others = audible(channels, zone, localId);
 
   /* Why this room could not listen along, until it is another room or another press. */
@@ -108,7 +148,12 @@ export function RoomOverview({
   };
 
   const hasEarlier = lately.length > 0 || earlier.held;
-  const wide = COLUMNS - [hasEarlier, others.length > 0, inputs.length > 0].filter(Boolean).length;
+  const free = COLUMNS - [hasEarlier, others.length > 0, inputs.length > 0].filter(Boolean).length;
+  /* The speaker's inputs stand nowhere else, so none is left out: beside the rest where there are columns for them, else on a line of their own. */
+  const ownNeeds = Math.ceil(own.length / fit);
+  const ownWide = own.length === 0 ? 0 : ownNeeds < free ? ownNeeds : COLUMNS;
+  const rows = ownWide === COLUMNS ? Math.max(2, fit - Math.ceil(own.length / COLUMNS)) : fit;
+  const wide = ownWide === COLUMNS ? free : free - ownWide;
   const room = rows * wide;
 
   return (
@@ -118,9 +163,10 @@ export function RoomOverview({
         wide={wide}
         act={kept.length > 0 && <Act onPress={onKept}>{kept.length > room ? t('overview.allOf', { count: kept.length }) : t('stage.foot.edit')}</Act>}
       >
-        {kept.slice(0, room).map((item) => (
-          <ItemRow key={item.key} item={item} />
-        ))}
+        {kept.slice(0, room).map((item) => {
+          const input = onSpeaker.find(({ id }) => favorites.some((one) => String(one.id) === item.key && one.source === id));
+          return <ItemRow key={item.key} item={item} input={input} onShare={input && shareOf(input)} />;
+        })}
         {kept.length === 0 && <li className="cx-upnext-empty">{t('overview.keepsNothing')}</li>}
       </Part>
 
@@ -157,9 +203,17 @@ export function RoomOverview({
       )}
 
       {inputs.length > 0 && (
-        <Part label={t('shell.inputs')} act={<Act onPress={onInputs}>{t('stage.foot.all')}</Act>}>
+        <Part label={t('overview.sonnInputs')} act={<Act onPress={onInputs}>{t('stage.foot.all')}</Act>}>
           {inputs.slice(0, rows).map((input) => (
             <InputRow key={input.id} input={input} zone={zone} channels={channels} />
+          ))}
+        </Part>
+      )}
+
+      {own.length > 0 && (
+        <Part label={t('overview.localInputs')} wide={ownWide}>
+          {own.map((input) => (
+            <SpeakerInputRow key={input.id} input={input} zone={zone} onKept={onFavorites} onShare={shareOf(input)} />
           ))}
         </Part>
       )}
@@ -194,6 +248,7 @@ function Row({
   title,
   sub,
   hint,
+  aside,
   onPress,
 }: {
   art: ReactNode;
@@ -202,6 +257,8 @@ function Row({
   title: ReactNode;
   sub?: ReactNode;
   hint: string;
+  /** At the end of the row, a press of its own. */
+  aside?: ReactNode;
   onPress: () => void;
 }) {
   return (
@@ -214,19 +271,93 @@ function Row({
           {sub && <i className="cx-upnext-artist">{sub}</i>}
         </span>
       </button>
+      {aside}
     </li>
   );
 }
 
-function ItemRow({ item }: { item: OverviewItem }) {
+function ItemRow({
+  item,
+  input,
+  onShare,
+}: {
+  item: OverviewItem;
+  /** An input of the speaker has its picture for a sleeve. */
+  input?: ApiSpeakerInput | undefined;
+  onShare?: (() => void) | undefined;
+}) {
   const t = useT();
   return (
     <Row
-      art={<span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />}
+      art={input ? <InputArt icon={input.icon} /> : <span className="cx-upnext-art" style={{ backgroundImage: item.cover }} aria-hidden="true" />}
       title={item.artist ? <SongName title={item.title} /> : item.title}
       sub={item.artist}
       hint={item.artist ? t('stage.playEntryBy', { title: item.title, artist: item.artist }) : t('stage.playEntry', { title: item.title })}
+      aside={
+        onShare && (
+          <span className="cx-ov-does">
+            <ShareKey name={item.title} onPress={onShare} />
+          </span>
+        )
+      }
       onPress={item.play}
+    />
+  );
+}
+
+/** Makes a local input one of Sonn. */
+function ShareKey({ name, onPress }: { name: string; onPress: () => void }) {
+  const t = useT();
+  return (
+    <button type="button" className="cx-ov-keep" title={t('overview.share', { name })} aria-label={t('overview.share', { name })} onClick={onPress}>
+      <HomeGlyph size={17} />
+    </button>
+  );
+}
+
+function InputArt({ icon }: { icon: ApiInput['icon'] }) {
+  return (
+    <span className="cx-upnext-art cx-ov-input" aria-hidden="true">
+      <InputGlyph icon={icon} size={30} strokeWidth={1.1} />
+    </span>
+  );
+}
+
+/** The speaker goes there by itself, and comes on for it. With the heart it goes to the favourites, with the house to the inputs of Sonn. */
+function SpeakerInputRow({
+  input,
+  zone,
+  onKept,
+  onShare,
+}: {
+  input: ApiSpeakerInput;
+  zone: ApiZoneState;
+  onKept: () => void;
+  /** None where that cannot be done. */
+  onShare?: (() => void) | undefined;
+}) {
+  const api = useApi();
+  const t = useT();
+  return (
+    <Row
+      art={<InputArt icon={input.icon} />}
+      title={input.name}
+      hint={t('house.listenIn', { room: zone.name })}
+      aside={
+        <span className="cx-ov-does">
+          {onShare && <ShareKey name={input.name} onPress={onShare} />}
+          <button
+            type="button"
+            className="cx-ov-keep"
+            title={t('overview.keep', { name: input.name })}
+            aria-label={t('overview.keep', { name: input.name })}
+            onClick={() => void api.addFavorite(zone.id, input.id, input.name).then(onKept, () => undefined)}
+          >
+            <HeartGlyph size={17} />
+          </button>
+        </span>
+      }
+      onPress={() => void api.selectInput(zone.id, input.id).catch(() => undefined)}
     />
   );
 }
@@ -240,11 +371,7 @@ function InputRow({ input, zone, channels }: { input: ApiInput; zone: ApiZoneSta
   const sounds = on.length > 0 || input.signal === true;
   return (
     <Row
-      art={
-        <span className="cx-upnext-art cx-ov-input" aria-hidden="true">
-          <InputGlyph icon={input.icon} size={30} strokeWidth={1.1} />
-        </span>
-      }
+      art={<InputArt icon={input.icon} />}
       title={input.name}
       sub={
         sounds ? (

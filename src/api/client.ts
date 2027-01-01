@@ -49,6 +49,7 @@ import type {
   ApiInput,
   ApiInputType,
   ApiInputDetail,
+  ApiSpeakerInput,
   ApiQueue,
   ApiReadyReport,
   ApiRecents,
@@ -144,6 +145,12 @@ export class ApiClient {
   /** Server-level, not per zone: an input is selectable from anywhere. */
   async getInputs(): Promise<ApiInput[]> {
     const { inputs } = await this.request<{ inputs: ApiInput[] }>('GET', '/inputs');
+    return inputs;
+  }
+
+  /** The inputs of a zone's own speaker; none from a server that does not know of them yet. */
+  async getSpeakerInputs(zoneId: number): Promise<ApiSpeakerInput[]> {
+    const { inputs } = await this.request<{ inputs: ApiSpeakerInput[] }>('GET', `/zones/${zoneId}/inputs`);
     return inputs;
   }
 
@@ -865,6 +872,11 @@ export class ApiClient {
   /** Every line-in at once: the list as it should be. */
   saveLineIns(inputs: LineIn[]): Promise<void> {
     return this.admin('POST', '/config/inputs', { lineIn: { inputs } });
+  }
+
+  /** An input of a room's own speaker becomes one of the server, for every room. */
+  shareLocalInput(zoneId: number, input: string): Promise<void> {
+    return this.admin('POST', '/config/inputs/local', { zoneId, input });
   }
 
   /** The Sendspin clients that record, a Sonn Client's inputs among them. */

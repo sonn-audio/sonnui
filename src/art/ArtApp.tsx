@@ -987,12 +987,15 @@ export function ArtApp() {
                                   channels={channels}
                                   localId={local.zone?.id ?? null}
                                   kept={roomKept}
+                                  favorites={favorites}
+                                  onFavorites={refreshFavorites}
                                   onKept={() => openRoom('kept')}
                                   /* A quiet room has the last of them as its sleeve. */
                                   lately={roomLately.slice(cur.hasTrack ? 0 : 1)}
                                   earlier={earlier}
                                   onRooms={openRooms}
                                   onInputs={() => goFront('inputs')}
+                                  admin={admin}
                                 />
                               )
                             }
