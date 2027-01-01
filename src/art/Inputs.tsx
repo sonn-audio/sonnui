@@ -334,8 +334,8 @@ export function Piece({
  * The hint is an open set, so the switch has a default rather than an exhaustive list; a value this
  * build has never seen gets the plain jack.
  */
-function InputGlyph({ icon, size }: { icon: string; size: number }) {
-  const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 0.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+export function InputGlyph({ icon, size, strokeWidth = 0.6 }: { icon: string; size: number; /** Heavier where it is drawn small. */ strokeWidth?: number }) {
+  const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
   switch (icon) {
     case 'turntable':
       return (

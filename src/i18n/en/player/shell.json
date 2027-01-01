@@ -18,6 +18,8 @@
   "bar": {
     "closeNowPlaying": "Close now playing",
     "nowPlaying": "Now playing",
+    "openRoom": "This room",
+    "closeRoom": "Close this room",
     "noRoom": "No room",
     "nothingPlaying": "nothing playing · browse music",
     "live": "live",

@@ -32,7 +32,7 @@ import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types
  * One row: a mark on the left, two lines, and the actions that appear when you reach for them.
  *
  * The mark is either the entry's own artwork or its position in the running order — see `oneRecord` for
- * which and why. The row that is playing shows neither: it shows three moving bars, which is the only
+ * which and why. The row that is playing shows three moving bars, over its sleeve or for its number, the only
  * thing in the list that needs to be seen from across a room.
  */
 export function Row({
@@ -44,6 +44,7 @@ export function Row({
   sub,
   meta,
   current,
+  still = false,
   past,
   onPlay,
   onRemove,
@@ -64,9 +65,11 @@ export function Row({
   sub: string;
   meta?: string;
   current?: boolean;
+  /** It is on, and held: its bars stand. */
+  still?: boolean;
   past?: boolean;
   onPlay: () => void;
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
   removeLabel?: string;
   /** On its way out: it fades where it stands before the rows close up. */
   leaving?: boolean;
@@ -81,12 +84,14 @@ export function Row({
   const inner = (
     <>
       <span className="cx-qmark">
-        {current ? (
-          <Bars />
+        {current && numbered ? (
+          <Bars still={still} />
         ) : numbered ? (
           <span className="cx-qnum mono">{index}</span>
         ) : (
-          <span className="cx-qcov" style={{ backgroundImage: itemCoverCss(cover) }} />
+          <span className="cx-qcov" style={{ backgroundImage: itemCoverCss(cover) }}>
+            {current && <Bars still={still} />}
+          </span>
         )}
       </span>
       <span className="cx-qmeta">
@@ -154,7 +159,10 @@ export function useRowDrag(onDrop: (id: string, target: string) => void): {
     if (!row) {
       return;
     }
+    const startX = event.clientX;
     const startY = event.clientY;
+    /* Sideways only where there is a second column to carry it to. */
+    const two = row.closest('[data-two]') !== null;
     setDragId(id);
     const under = (x: number, y: number): HTMLElement | null => {
       const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-qid]');
@@ -162,7 +170,7 @@ export function useRowDrag(onDrop: (id: string, target: string) => void): {
       return hit && hit.dataset.qid !== id && hit.closest('ol') === row.closest('ol') ? hit : null;
     };
     const move = (moved: PointerEvent): void => {
-      row.style.translate = `0 ${moved.clientY - startY}px`;
+      row.style.translate = `${two ? moved.clientX - startX : 0}px ${moved.clientY - startY}px`;
       const hit = under(moved.clientX, moved.clientY);
       // Carried down it lands under the row it is over, carried up it lands above it.
       const below = hit !== null && (row.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -202,7 +210,7 @@ export function useRowDrag(onDrop: (id: string, target: string) => void): {
  * Judged on the album name, falling back to the artwork url — a provider that leaves `album` empty on
  * queue entries still sends one cover for all of them.
  */
-function oneRecord(items: ApiQueue['items']): boolean {
+export function oneRecord(items: ApiQueue['items']): boolean {
   if (items.length < 3) {
     return false;
   }

@@ -26,6 +26,8 @@
   "bar": {
     "closeNowPlaying": "",
     "nowPlaying": "",
+    "openRoom": "",
+    "closeRoom": "",
     "noRoom": "",
     "nothingPlaying": "",
     "live": "",

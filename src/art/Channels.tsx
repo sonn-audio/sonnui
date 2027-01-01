@@ -55,7 +55,7 @@ const REFUSED: Record<string, 'fixedGroup' | 'speakerGroup' | 'leadsGroup' | 'no
 };
 
 /** The house's refusal in words, or undefined for a reason it does not know. */
-function refusal(code: string): string | undefined {
+export function refusal(code: string): string | undefined {
   const key = REFUSED[code];
   return key ? translate(`channels.refused.${key}`) : undefined;
 }

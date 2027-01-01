@@ -14,13 +14,16 @@
  * Neither shows a codec, a bitrate or a signal path. That is not an omission; it is the difference
  * between the two faces, and anything technical that ends up here belongs in the other one.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { itemCoverCss, lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
-import type { ApiDisc } from '@/api/types';
+import type { ApiDisc, ApiQueue } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { tick } from '@/art/pull';
+import { AlbumSongs, placeOf, useSongsOf } from '@/art/Around';
+import { oneRecord } from '@/art/Rail';
+import { Playlist, usePlaylistForm } from '@/art/Playlist';
 import { SongName } from '@/art/SongName';
 import { togetherWord, useGroupVolume, useVolumeControl, type VolumeControl } from '@/art/volume';
 import { Crossfade } from '@/art/Crossfade';
@@ -30,10 +33,11 @@ import { useZoneFavorite } from '@/state/useZoneFavorite';
 import { useCoverAnchor } from '@/shell/coverMorph';
 import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
+import { swap } from '@/art/movement';
 import { useRestTurn } from '@/art/restTurn';
-import { RecordBands, RecordEdition, RecordEditionEdit, RecordFacts, RecordRows, recordDoor, RecordShelf, RecordSpeed, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
+import { RecordBands, RecordEdition, RecordEditionEdit, RecordFacts, recordDoor, RecordShelf, RecordSpeed, RecordTile, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import type { HeldRecord } from '@/art/Collection';
-import { Changer, ChangerShelf, DiscsInside, DiscSongs, useAsked } from '@/art/Changer';
+import { Changer, ChangerShelf, DiscsInside, SheetSongs, songRows, useAsked } from '@/art/Changer';
 import { Mark } from '@/components/Mark';
 import { EarlierAside } from '@/art/useClearEarlier';
 import {
@@ -533,8 +537,8 @@ function wireFigures(cur: Cur): string {
 // --- desktop ----------------------------------------------------------------
 
 /** The lists under the record, in the order their words stand. */
-type FootList = 'disc' | 'changer' | 'cds' | 'record' | 'records' | 'next' | 'radio' | 'earlier' | 'kept';
-const FOOT_LISTS: FootList[] = ['disc', 'changer', 'cds', 'record', 'records', 'next', 'radio', 'earlier', 'kept'];
+type FootList = 'album' | 'artist' | 'disc' | 'changer' | 'cds' | 'record' | 'records' | 'next' | 'radio' | 'earlier' | 'kept';
+const FOOT_LISTS: FootList[] = ['album', 'artist', 'disc', 'changer', 'cds', 'record', 'records', 'next', 'radio', 'earlier', 'kept'];
 const FOOT_KEY = 'sonn.player.stageList';
 
 function heldFoot(): FootList | null {
@@ -544,6 +548,33 @@ function heldFoot(): FootList | null {
   } catch {
     return null;
   }
+}
+
+/** How long a room that stopped keeps its record before the page asks what to play. */
+const CHOOSING_AFTER_MS = 15_000;
+
+/**
+ * Whether nothing plays here, so that the page is for choosing. Paused is not that: the music waits.
+ *
+ * Another room is what it is at once, and so is music that starts; a room that stops under your eyes
+ * keeps its record a while, as it also stops between two records and when it is only put out of the way.
+ */
+function useChoosing(cur: Cur): boolean {
+  const room = cur.zone?.id ?? null;
+  const quiet = !cur.hasTrack || cur.music?.state === 'stopped';
+  const [held, setHeld] = useState({ room, quiet });
+  useEffect(() => {
+    if (held.room === room && held.quiet === quiet) {
+      return undefined;
+    }
+    if (held.room !== room) {
+      setHeld({ room, quiet });
+      return undefined;
+    }
+    const timer = window.setTimeout(() => swap(() => setHeld({ room, quiet })), quiet ? CHOOSING_AFTER_MS : 0);
+    return () => window.clearTimeout(timer);
+  }, [held, room, quiet]);
+  return !cur.hasTrack || (held.room === room ? held.quiet : quiet);
 }
 
 export function Stage({
@@ -569,6 +600,8 @@ export function Stage({
   kept,
   onEditKept,
   earlier,
+  queue,
+  overview,
 }: {
   cur: Cur;
   /** What lies in the CD changer the room listens to. */
@@ -601,6 +634,14 @@ export function Stage({
   onEditKept?: (() => void) | undefined;
   /** Clearing what the room played earlier, and taking that back for a moment. See `useClearEarlier`. */
   earlier?: { held: boolean; clear: () => void; undo: () => void } | undefined;
+  /** The room's running order, whole: the list beside a record that plays. See `Playlist`. */
+  queue: ApiQueue;
+  /**
+   * What this room can play (`RoomOverview`), for a room where nothing plays: there one is choosing.
+   * While music plays the page is about that music. Not at rest, and not beside a machine, which has
+   * the page with its discs or records.
+   */
+  overview?: React.ReactNode;
   onOpenRooms: () => void;
   /** To give the music another room; none where it cannot go. */
   onMove?: (() => void) | undefined;
@@ -668,6 +709,42 @@ export function Stage({
   const sideLeft = useSideLeftSaid(turntable?.side);
   /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
   const shelf = isStill(cur) && !resting;
+  const choosing = useChoosing(cur);
+  const framed = !spread && !resting && !changer && !turntable;
+  const overviewed = Boolean(overview) && framed && choosing;
+  /* The record with its whole list beside it. */
+  const machine = Boolean(changer || turntable);
+  const listed = cur.hasTrack && (machine ? !spread && !resting && !shelf : framed && !overviewed);
+  /* What lies in the machine has its own songs, which stand there as an album's do. */
+  const lain = listed ? (disc ?? record) : undefined;
+  const lainRows = lain ? songRows(lain.tracks) : 0;
+  const playlist = listed && !machine && !cur.isLive && queue.items.length > 1;
+  /* One song by itself: the album it is from stands beside it, and what else the artist made. */
+  const alone = listed && !machine && !cur.isLive && queue.items.length <= 1;
+  const albumSongs = useSongsOf(alone ? origin?.album : null);
+  const artistSongs = useSongsOf(alone ? origin?.artist : null);
+  const albumAt = placeOf(albumSongs, cur.title);
+  /* Without the song that is on, it is not the album this song is from. */
+  const hasAlbum = alone && albumAt >= 0 && albumSongs.length > 1;
+  const hasArtist = alone && artistSongs.length > 1;
+  const numbered = useMemo(() => oneRecord(queue.items), [queue.items]);
+  const form = usePlaylistForm(lainRows || (hasAlbum ? albumSongs.length : queue.items.length), lainRows > 0 || hasAlbum || numbered);
+  const inRoom = playlist || hasAlbum || lainRows > 0;
+  /* The song that is on plays on, and the rest of its album comes after it, one by one to keep the order. */
+  const [following, setFollowing] = useState(false);
+  const playOn = async (): Promise<void> => {
+    if (!music) return;
+    setFollowing(true);
+    try {
+      for (const song of albumSongs.slice(albumAt + 1)) {
+        await api.queueAppend(music.id, song.id);
+      }
+    } catch {
+      /* What did get there is in the list for all to see. */
+    } finally {
+      setFollowing(false);
+    }
+  };
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -724,15 +801,18 @@ export function Stage({
    */
   const [footPicked, setFootPicked] = useState<FootList | null>(null);
   const laterFrom = cur.hasTrack ? 0 : 1;
-  const hasEarlier = !(cur.hasTrack && cur.isLive) && ((lately !== undefined && lately.length > laterFrom) || earlier?.held === true);
-  const hasKept = !spread && kept !== undefined && kept.length > 0;
+  const hasEarlier = !overviewed && !(cur.hasTrack && cur.isLive) && ((lately !== undefined && lately.length > laterFrom) || earlier?.held === true);
+  const hasKept = !overviewed && !spread && kept !== undefined && kept.length > 0;
   /* Only a station has a dial around it: a line-in is as live, and has none. */
-  const hasRadio = cur.hasTrack && cur.isLive && dial !== undefined;
-  const hasNext = cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept));
+  const hasRadio = cur.hasTrack && cur.isLive && !machine && dial !== undefined;
+  /* The ones to see beside what plays: what lies there now has the page already. */
+  const onNow = record ?? (disc && records.find((one) => bareAlbum(one.album) === bareAlbum(disc.album)));
+  const others = records.filter((one) => one !== onNow);
+  const hasNext = !machine && (playlist || (cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!overviewed && !hasEarlier && !hasKept && !hasAlbum && !hasArtist))));
   /* A disc and a record have their own running order; the queue, the dial and the favourites have nothing to do with it. */
   const lists: FootList[] = changer
-    ? [...(disc ? ['disc' as const] : []), 'changer', ...(records.length > 0 ? ['cds' as const] : [])]
-    : FOOT_LISTS.filter((list) => ({ record: record !== undefined, records: records.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept && !turntable, disc: false, changer: false, cds: false })[list]);
+    ? [...(disc ? ['disc' as const] : []), 'changer', ...(others.length > 0 ? ['cds' as const] : [])]
+    : FOOT_LISTS.filter((list) => ({ album: hasAlbum, artist: hasArtist, record: record !== undefined, records: others.length > 0, next: hasNext, radio: hasRadio, earlier: hasEarlier, kept: hasKept && !turntable, disc: false, changer: false, cds: false })[list]);
 
   const footHeld = heldFoot();
   const footShown: FootList | undefined =
@@ -740,9 +820,11 @@ export function Stage({
       ? footPicked
       : disc
         ? 'disc'
+      : hasAlbum
+        ? 'album'
       : record
         ? 'record'
-      : !changer && hasNext && upNext.length > 0
+      : !changer && hasNext && (playlist || upNext.length > 0)
         ? 'next'
         : !changer && hasRadio
           ? 'radio'
@@ -750,7 +832,13 @@ export function Stage({
             ? footHeld
             : lists[0];
   const footWord = (list: FootList): string =>
-    list === 'next' && upNextTotal > 0
+    list === 'album'
+      ? t('stage.foot.album', { count: albumSongs.length })
+      : list === 'artist'
+      ? t('stage.foot.artist', { artist: cur.artist })
+      : list === 'next' && playlist
+      ? t('stage.foot.playlist', { at: queue.start + (queue.currentIndex ?? 0) + 1, count: queue.start + queue.total })
+      : list === 'next' && upNextTotal > 0
       ? t('stage.foot.nextCount', { count: upNextTotal })
       : list === 'disc' && disc
         ? t('stage.foot.discCount', { count: disc.tracks.length })
@@ -759,9 +847,9 @@ export function Stage({
             ? [t('stage.foot.record'), sideUp, sideLeft].filter(Boolean).join(' · ')
             : t('stage.foot.recordCount', { count: record.tracks.length })
           : list === 'records'
-            ? t(turntable?.silent ? 'stage.foot.collectionCount' : 'stage.foot.recordsCount', { count: records.length })
+            ? t(turntable?.silent ? 'stage.foot.collectionCount' : 'stage.foot.recordsCount', { count: others.length })
             : list === 'cds'
-              ? t('stage.foot.cdsCount', { count: records.length })
+              ? t('stage.foot.cdsCount', { count: others.length })
               : t(`stage.foot.${list}`);
   const pickFoot = (list: FootList): void => {
     setFootPicked(list);
@@ -774,12 +862,17 @@ export function Stage({
     }
   };
   const footRows =
-    footShown === 'next'
+    footShown === 'artist'
+      ? artistSongs
+          .filter((song) => song.name !== cur.title)
+          .slice(0, 20)
+          .map((song) => ({ key: song.id, title: song.name, artist: song.album && song.album !== song.name ? bareAlbum(song.album) : '', cover: itemCoverCss(song.coverUrl), duration: song.duration ?? 0, play: () => music && void api.play(music.id, song.id) }))
+      : footShown === 'next'
       ? upNext.slice(0, upNextRows)
       : footShown === 'earlier'
-        ? (lately ?? []).slice(laterFrom, laterFrom + upNextRows)
+        ? (lately ?? []).slice(laterFrom, listed ? undefined : laterFrom + upNextRows)
         : footShown === 'kept'
-          ? (kept ?? []).slice(0, upNextRows)
+          ? (kept ?? []).slice(0, listed ? undefined : upNextRows)
           : [];
 
   return (
@@ -789,6 +882,10 @@ export function Stage({
       data-changer={changer ? '' : undefined}
       data-turntable={turntable ? '' : undefined}
       data-shelf={shelf || undefined}
+      data-overview={overviewed || undefined}
+      data-listed={listed || undefined}
+      data-two={(inRoom && form.columns === 2) || undefined}
+      style={inRoom ? ({ '--list': `${form.height}px` } as React.CSSProperties) : undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
@@ -949,12 +1046,13 @@ export function Stage({
            * at full size, and the record it came from set small underneath.
            */}
           <div className="cx-artistrow">
-            {gone.artist && (
+            {gone.artist && gone.artist.value !== cur.station?.name && (
               <span className="cx-artist cx-out" key={gone.artist.id} aria-hidden="true">
                 {gone.artist.value}
               </span>
             )}
-            {cur.artist && (
+            {/* Between songs a station names itself as the artist; it stands over the title already. */}
+            {cur.artist && cur.artist !== cur.station?.name && (
               <Origin
                 className="cx-artist cx-in"
                 key={cur.artist}
@@ -1047,7 +1145,7 @@ export function Stage({
               </span>
               {/* What the house is doing, as an invitation rather than a fact: one press and this room
                   is listening too. Only when there is something to join. */}
-              {elsewhere && (
+              {elsewhere && !overviewed && (
                 <button type="button" className="cx-else" onClick={elsewhere.join}>
                   <span className="cx-else-txt">
                     {t.rich('stage.elsewhere.playing', { room: <i className="cx-else-room mono">{elsewhere.room}</i>, title: elsewhere.title })}
@@ -1091,7 +1189,17 @@ export function Stage({
                       {footWord(footShown)}
                     </span>
                   )}
-                  {footShown === 'next' && upNext.length > 0 && (
+                  {footShown === 'album' && albumAt < albumSongs.length - 1 && (
+                    <button type="button" className="cx-qsec-act mono" title={t('stage.playOnTitle', { album: bareAlbum(cur.album) })} disabled={following} onClick={() => void playOn()}>
+                      {t('stage.playOn')}
+                    </button>
+                  )}
+                  {footShown === 'artist' && origin?.artist && onOpenOrigin && (
+                    <button type="button" className="cx-qsec-act mono" onClick={() => onOpenOrigin(origin.artist!)}>
+                      {t('stage.foot.all')}
+                    </button>
+                  )}
+                  {footShown === 'next' && !playlist && upNext.length > 0 && (
                     <button type="button" className="cx-qsec-act mono" onClick={onOpenQueue}>
                       {t('stage.foot.all')}
                     </button>
@@ -1110,11 +1218,17 @@ export function Stage({
                   )}
                 </div>
                 {footShown === 'disc' && disc ? (
-                  <DiscSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} />
+                  <SheetSongs id={disc.disc} tracks={disc.tracks} track={changer?.track ?? null} playing={cur.isPlaying} form={form} />
                 ) : footShown === 'record' && record ? (
-                  <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />
+                  <SheetSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} form={form} />
                 ) : footShown === 'records' || footShown === 'cds' ? (
-                  <RecordRows records={records} onOpen={recordDoor(music?.source, onOpenRecord)} />
+                  <ol className="cx-record-shelf cx-list-turn" key="records">
+                    {others.map((one) => (
+                      <li key={one.id}>
+                        <RecordTile record={one} onOpen={() => recordDoor(music?.source, onOpenRecord)?.(one)} />
+                      </li>
+                    ))}
+                  </ol>
                 ) : footShown === 'changer' && changer ? (
                   <DiscsInside changer={changer} discs={discs} playing={cur.isPlaying} onDisc={toDisc} onPoint={setPointed} />
                 ) : footShown === 'radio' && dial ? (
@@ -1123,6 +1237,10 @@ export function Stage({
                       <StationKey key={station.id} station={station} dial={dial} />
                     ))}
                   </div>
+                ) : footShown === 'album' ? (
+                  <AlbumSongs songs={albumSongs} at={albumAt} form={form} playing={cur.isPlaying} onPlay={(song) => music && void api.play(music.id, song.id)} onToggle={toggle} />
+                ) : footShown === 'next' && playlist && music ? (
+                  <Playlist zoneId={music.id} queue={queue} form={form} playing={cur.isPlaying} />
                 ) : (
                   /* Rows, each a record: sleeve, name, who, and for what comes next how long. */
                   <ol className="cx-upnext-list cx-list-turn" key={footShown}>
@@ -1152,6 +1270,7 @@ export function Stage({
         </div>
         {changer && <Changer changer={changer} discs={discs} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
+      {overviewed && overview}
     </div>
   );
 }

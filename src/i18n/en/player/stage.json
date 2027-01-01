@@ -10,6 +10,9 @@
   "favourite": { "remove": "Remove from favourites", "add": "Add to favourites" },
   "foot": {
     "next": "up next",
+    "playlist": "playlist · {at} of {count}",
+    "album": "on this album · {count}",
+    "artist": "more by {artist}",
     "nextCount": "up next · {count}",
     "radio": "stations",
     "disc": "on this cd",
@@ -31,6 +34,8 @@
   "last": { "playAgainTitle": "Play {title} again", "here": "last here", "playAgain": "play again" },
   "everythingBy": "Everything by {artist}",
   "open": "Open {album}",
+  "playOn": "play on",
+  "playOnTitle": "Let the rest of {album} follow",
   "browseMusic": "browse music",
   "rooms": "rooms",
   "elsewhere": { "playing": "{room} is playing {title}", "listen": "listen here" },

@@ -35,6 +35,9 @@
   },
   "foot": {
     "next": "",
+    "playlist": "",
+    "album": "",
+    "artist": "",
     "nextCount": "",
     "radio": "",
     "disc": "",
@@ -60,6 +63,8 @@
   },
   "everythingBy": "",
   "open": "",
+  "playOn": "",
+  "playOnTitle": "",
   "browseMusic": "",
   "rooms": "",
   "elsewhere": {

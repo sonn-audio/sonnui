@@ -8496,7 +8496,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   grid-auto-rows: 0;
   gap: 0 12px;
   margin: 4px -1px 0;
-  padding: 1px;
+  /* The rows left out lie right under it, and the lit edge of a station in them would show. */
+  clip-path: inset(0 0 2px);
+  padding: 1px 1px 0;
   overflow: hidden;
 }
 
@@ -13852,4 +13854,511 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-root {
     --engrave: 0.3;
   }
+}
+
+/* --- a room's page: the record, and under it what else the room can play (`RoomOverview`) --- */
+
+/*
+ * On Home's four columns, from margin to margin: the sleeve has the first, its words the two in the
+ * middle, what follows the last, and under each stands one of the room's lists. The sleeve gives up
+ * size for that; the record alone and large is the full screen.
+ */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] {
+  --ov-gap: clamp(20px, 2vw, 30px);
+  --ov-col: calc((100vw - 2 * var(--pane-pad) - 3 * var(--ov-gap)) / 4);
+
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: safe center;
+  gap: clamp(28px, 4.6vh, 48px);
+  padding: 30px var(--pane-pad) 24px;
+  scrollbar-width: none;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-inner {
+  --cx-cover-size: min(var(--ov-col), 38vh);
+
+  flex: none;
+  gap: calc(var(--ov-gap) + 14px);
+  width: 100%;
+  height: auto;
+  padding: 0;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-meta {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  justify-content: center;
+  width: auto;
+}
+
+/* What follows, over the last column and as high as the sleeve. */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-meta:has(.cx-upnext) {
+  padding-right: calc(var(--ov-col) + var(--ov-gap));
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-foot {
+  position: absolute;
+  inset: 0 0 0 auto;
+  align-items: flex-start;
+  width: var(--ov-col);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.cx-root[data-shell] .cx-stage[data-overview] .cx-upnext-list li:nth-child(n + 6) {
+  display: none;
+}
+
+.cx-ov {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px var(--ov-gap);
+}
+
+.cx-ov-part {
+  grid-column: span var(--wide);
+  min-width: 0;
+}
+
+.cx-ov-part > .cx-home-sec-head {
+  padding-bottom: 12px;
+  box-shadow: inset 0 -1px 0 var(--hair-soft);
+}
+
+.cx-ov-part > .cx-home-sec-head > h2 {
+  margin: 0;
+}
+
+.cx-ov-list {
+  display: grid;
+  grid-template-columns: repeat(var(--wide), minmax(0, 1fr));
+  column-gap: var(--ov-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-ov-list > .cx-upnext-empty {
+  grid-column: 1 / -1;
+  padding: 16px 0;
+  color: var(--t5);
+}
+
+.cx-root .cx-ov-input {
+  display: grid;
+  place-items: center;
+  color: var(--t3);
+}
+
+.cx-root .cx-upnext-item .cx-ov-input svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* Three lines beside the sleeve stand in the height of two, so the rows of the parts stay level. */
+.cx-ov .cx-upnext-item:has(.cx-home-why) {
+  padding-block: 4px;
+}
+
+.cx-ov .cx-upnext-txt:has(.cx-home-why) {
+  gap: 2px;
+}
+
+/* Four columns would leave no room for a name: two, and the page scrolls. */
+@media (max-width: 1179px) {
+  .cx-ov {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cx-ov-part {
+    grid-column: auto;
+  }
+
+  .cx-ov-part[data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .cx-ov-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cx-ov-part[data-wide] > .cx-ov-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] {
+    --ov-col: calc((100vw - 2 * var(--pane-pad) - 2 * var(--ov-gap)) / 3);
+
+    justify-content: flex-start;
+  }
+}
+
+.cx-root[data-shell][data-still] .cx-ov {
+  opacity: 0.55;
+}
+
+.cx-ov {
+  transition: opacity 0.6s;
+}
+
+/* A quiet room's name in the bar is a door as a record's words are, and stands where they stand. */
+.cx-pbar-meta > button.cx-pbar-title {
+  max-width: 100%;
+  text-align: left;
+}
+
+/* --- a room that plays: the record as large as the page allows, and its whole list beside it --- */
+
+/*
+ * The sleeve leaves the list its height: the words are as high as the whole list asks (`--list`), at
+ * least as the sleeve and at most as the page, so a record's songs all stand there without scrolling.
+ * The height follows from the list and not from what is shown of it, so another word over it or a
+ * longer name moves nothing else. Rows give up some air before the list has to scroll.
+ */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] .cx-stage-inner {
+  --cx-cover-size: min(660px, 34vw, 100vh - 300px);
+
+  gap: clamp(44px, 5vw, 96px);
+  transition: none;
+  padding-bottom: 0;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] .cx-stage-meta {
+  width: min(640px, 41vw);
+  height: clamp(var(--cx-cover-size), 240px + var(--list, 0px), max(var(--cx-cover-size), 100vh - 188px));
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] .cx-stage-meta > :not(.cx-stage-foot) {
+  flex: none;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] .cx-stage-foot {
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+  margin-top: clamp(24px, 4vh, 40px);
+  padding: 0;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] .cx-upnext {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  min-height: 0;
+}
+
+.cx-stage[data-listed] .cx-upnext-head {
+  flex: none;
+  padding-bottom: 12px;
+  box-shadow: inset 0 -1px 0 var(--hair-soft);
+}
+
+.cx-root[data-shell] .cx-stage[data-listed] :is(.cx-playlist, .cx-upnext-list) {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+/* It goes on past its edge, so it fades there instead of being cut. */
+.cx-stage[data-listed] :is(.cx-playlist[data-more], .cx-upnext-list) {
+  mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
+}
+
+.cx-root[data-shell] .cx-stage[data-listed] .cx-playlist {
+  display: flex;
+  flex-direction: column;
+}
+
+.cx-root[data-shell] .cx-stage[data-listed] .cx-playlist:not([data-more]) {
+  padding-bottom: 0;
+}
+
+/* The figures are `ROW` and `LEAST` in `Playlist.tsx`. */
+.cx-playlist > li {
+  display: grid;
+  /* A long name ends within its row. */
+  grid-template-columns: minmax(0, 1fr);
+  flex: 0 1 61px;
+  align-items: center;
+  min-height: 50px;
+}
+
+.cx-playlist > li:has(> [data-numbered]) {
+  flex-basis: 49px;
+  min-height: 34px;
+}
+
+.cx-playlist[data-more] > li {
+  flex-shrink: 0;
+}
+
+/*
+ * A longer record stands in two columns, read down the first and on at the top of the second. The sleeve
+ * gives them some more of its width, so that a name keeps as much as it had.
+ */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-two] .cx-stage-inner {
+  --cx-cover-size: min(600px, 30vw, 100vh - 300px);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-two] .cx-stage-meta {
+  width: min(980px, 54vw);
+}
+
+.cx-root[data-shell] .cx-stage[data-listed] .cx-playlist[data-two] {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), minmax(50px, 61px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  column-gap: clamp(28px, 2.6vw, 44px);
+  align-content: start;
+}
+
+.cx-root[data-shell] .cx-stage[data-listed] .cx-playlist[data-two]:has([data-numbered]) {
+  grid-template-rows: repeat(var(--rows), minmax(34px, 49px));
+}
+
+/* The rule over a row is its own: none over the first, and none over the one that begins the second column. */
+.cx-playlist[data-two] > li {
+  border-top: 0;
+  box-shadow: inset 0 -1px 0 var(--hair-soft);
+}
+
+.cx-stage[data-listed] :is(.cx-playlist, .cx-upnext-list)::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-root[data-shell] .cx-stage[data-listed] .cx-upnext-list li:nth-child(n) {
+  display: list-item;
+  flex: none;
+}
+
+.cx-stage[data-listed] .cx-dial {
+  margin-top: 16px;
+}
+
+/* The sheet's rows, at the size of the page's. */
+.cx-playlist > li + li {
+  border-top: 1px solid var(--hair-soft);
+}
+
+.cx-playlist .cx-qrow {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+.cx-playlist .cx-qrow:hover {
+  background: none;
+}
+
+.cx-playlist .cx-qrow:hover .cx-qtitle {
+  color: var(--t1);
+}
+
+.cx-playlist .cx-qmain {
+  gap: 16px;
+}
+
+.cx-root .cx-playlist .cx-qtitle {
+  font-size: var(--f-14);
+  font-weight: 450;
+}
+
+.cx-playlist .cx-qrow[data-current] .cx-qtitle {
+  text-shadow: none;
+}
+
+.cx-playlist .cx-qsub {
+  margin-top: 3px;
+  font-size: var(--f-12);
+}
+
+.cx-root .cx-playlist .cx-qdur {
+  font-family: var(--font-label);
+  font-size: var(--f-11);
+  letter-spacing: 0.1em;
+  color: var(--t6);
+  transition: opacity 0.15s;
+}
+
+/* What can be done with a row stands where its time is, while the hand is on it. */
+.cx-playlist .cx-qrm,
+.cx-playlist .cx-qgrip {
+  position: absolute;
+  top: 50%;
+  right: 28px;
+  translate: 0 -50%;
+}
+
+.cx-playlist .cx-qgrip,
+.cx-playlist .cx-qrm:last-child {
+  right: -6px;
+}
+
+.cx-playlist .cx-qrow:is(:hover, :focus-within, [data-dragging]):has(.cx-qrm) .cx-qdur {
+  opacity: 0;
+}
+
+.cx-playlist .cx-qrow:focus-within .cx-qrm {
+  opacity: 1;
+}
+
+.cx-playlist .cx-qrow[data-numbered] .cx-qmain {
+  gap: 10px;
+}
+
+.cx-playlist .cx-qrow[data-numbered] .cx-qmark {
+  justify-content: flex-start;
+  width: 26px;
+}
+
+.cx-root .cx-playlist .cx-qnum {
+  font-family: var(--font-label);
+  font-size: var(--f-11);
+  color: var(--t6);
+}
+
+/* On, over its sleeve: the bars stand out on a darker one. */
+.cx-qcov:has(> .cx-bars) {
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 44px rgb(10 10 12 / 62%);
+  color: #fff;
+}
+
+/* The list moves, the page does not: the light behind the sleeve reaches past it, and is no reason to scroll. */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] {
+  overflow: hidden;
+}
+
+.cx-stage[data-overview] .cx-bloom-far {
+  display: none;
+}
+
+.cx-stage[data-listed] .cx-dial {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+/* Without an artist before it, the heart's figure stands on the margin and not its reach. */
+.cx-stage[data-listed] .cx-artistrow > .cx-fav:first-child {
+  margin-left: -8px;
+}
+
+/* --- a machine that plays: the page of an album, with the machine closing it ------------------- */
+
+/* The sleeve and the songs leave the machine its place, and past it the name of a disc pointed at. */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer] .cx-stage-inner {
+  --cx-cover-size: min(600px, 31vw, 100vh - 300px);
+
+  gap: clamp(36px, 4.2vw, 84px);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer] .cx-stage-meta {
+  width: min(580px, 35vw);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer][data-two] .cx-stage-inner {
+  --cx-cover-size: min(560px, 27vw, 100vh - 300px);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer][data-two] .cx-stage-meta {
+  width: min(900px, 46vw);
+}
+
+.cx-root .cx-stage[data-listed] .cx-chg-say {
+  max-width: clamp(64px, 6vw, 180px);
+  -webkit-line-clamp: 3;
+}
+
+/* A song on a disc is read: there is nothing to press. */
+.cx-playlist .cx-qrow[data-read] {
+  pointer-events: none;
+}
+
+/* Where a side of a record begins: a row of the list, its words on the foot of it. */
+.cx-root .cx-playlist > .cx-playlist-side {
+  display: flex;
+  flex: 0 1 49px;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 34px;
+  padding-bottom: 9px;
+  font-size: var(--f-9h5);
+  letter-spacing: calc(0.18em * var(--engrave));
+  color: var(--t4);
+  text-transform: uppercase;
+}
+
+.cx-root .cx-stage[data-listed] .cx-chg {
+  margin-left: 0;
+}
+
+/* What is in the machine and what was in it: the height of the page's list, each in a row with its sleeve. */
+.cx-root[data-shell] .cx-stage[data-listed] .cx-disc-songs {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding-bottom: 20px;
+  scroll-snap-type: none;
+}
+
+.cx-root .cx-stage[data-listed] .cx-disc-songs .cx-upnext-item {
+  height: 61px;
+}
+
+/* The other records: their sleeves, in as many as the page is wide. */
+.cx-stage[data-listed] .cx-record-shelf {
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(112px, 9vw, 150px), 1fr));
+  align-content: start;
+  gap: 24px 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 20px 1px 44px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
+}
+
+.cx-stage[data-listed] .cx-record-shelf::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-stage[data-listed] .cx-record-shelf .cx-record-album {
+  margin-top: 10px;
+  font-size: var(--f-14);
+}
+
+.cx-root .cx-stage[data-listed] .cx-disc-songs .cx-upnext-art {
+  width: 44px;
+  height: 44px;
+}
+
+/* The places in the machine are few, so they give up some air rather than run out of sight. */
+.cx-root .cx-stage[data-listed][data-changer] .cx-disc-songs:not([data-sleeves]) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.cx-stage[data-listed][data-changer] .cx-disc-songs:not([data-sleeves]) > li {
+  flex: 0 1 61px;
+  min-height: 48px;
+}
+
+.cx-root .cx-stage[data-listed][data-changer] .cx-disc-songs:not([data-sleeves]) .cx-upnext-item {
+  height: 100%;
 }

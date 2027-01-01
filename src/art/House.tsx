@@ -51,7 +51,6 @@ export function House({
   lately,
   forNow,
   heldRoom,
-  onSelect,
   onOpen,
   onSaveScene,
   roomless = false,
@@ -70,9 +69,7 @@ export function House({
   forNow: (Shelf[number] & { why: string })[];
   /** The room a press plays in: the one held, by its name. Undefined when none is. */
   heldRoom?: string | undefined;
-  /** Stand in this room. */
-  onSelect: (zoneId: number) => void;
-  /** Stand in it and look at its record. */
+  /** Stand in it, on its own page: its record, or a quiet room's ways to start one. */
   onOpen: (zoneId: number) => void;
   /** Keep this moment. Absent when nothing is on in the room you stand in. */
   onSaveScene?: (() => void) | undefined;
@@ -167,7 +164,7 @@ export function House({
               data-current={room.id === currentId || undefined}
               data-on={(lit && channel.playing) || undefined}
               data-quiet={!lit || undefined}
-              onClick={() => (lit ? onOpen(room.id) : onSelect(room.id))}
+              onClick={() => onOpen(room.id)}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
               style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--art': cover, '--light': lightOf(music), '--together': together, '--before': before } as React.CSSProperties}

@@ -18,6 +18,10 @@ import { useZoneCollection } from '@/state/useZoneCollection';
 import type { ApiFavorite, ApiQueue, ApiRecentItem } from '@/api/types';
 
 const PAGE = 50;
+/** A running order is read as a whole beside the record (`Playlist`), so it gets a longer page. */
+const QUEUE_PAGE = 200;
+/** How much of what was played is kept in sight when the list is longer than that. */
+const BEFORE = 20;
 
 /** One list for "none", so a reader that watches the list does not see a new one every render. */
 const NO_FAVORITES: ApiFavorite[] = [];
@@ -46,7 +50,17 @@ export function useQueue(
 ): { queue: ApiQueue; refresh: () => void } {
   const api = useApi();
   const { data, refresh } = useZoneCollection<ApiQueue>(
-    (id) => api.getQueue(id, 0, PAGE),
+    async (id) => {
+      const first = await api.getQueue(id, 0, QUEUE_PAGE);
+      const at = first.currentIndex ?? 0;
+      if (at < QUEUE_PAGE - BEFORE) {
+        return first;
+      }
+      /* Far into a long list: the stretch around what plays, counted from its own beginning. */
+      const start = at - BEFORE;
+      const around = await api.getQueue(id, start, QUEUE_PAGE);
+      return { ...around, start, total: around.total - start, currentIndex: around.currentIndex === null ? null : around.currentIndex - start };
+    },
     zoneId,
     'queue',
     [playing],

@@ -402,9 +402,18 @@ export function PlayerBar({
             />
           </button>
         ) : (
-          <span className="cx-pbar-cov" data-empty aria-hidden="true">
+          /* A quiet room has a page as well: what it keeps, and what else could play here. */
+          <button
+            type="button"
+            className="cx-pbar-cov"
+            data-empty
+            disabled={!cur.zone}
+            onClick={onPlayer}
+            aria-label={playerOpen ? t('shell.bar.closeRoom') : t('shell.bar.openRoom')}
+            aria-pressed={playerOpen}
+          >
             <Mark className="cx-pbar-cov-mark" />
-          </span>
+          </button>
         )}
         {cur.hasTrack ? (
           /* The words are the same door as the sleeve beside them: one small picture was a small
@@ -429,7 +438,9 @@ export function PlayerBar({
           </button>
         ) : (
           <div className="cx-pbar-meta">
-            <span className="cx-pbar-title">{cur.name || t('shell.bar.noRoom')}</span>
+            <button type="button" className="cx-pbar-title" disabled={!cur.zone} onClick={onPlayer} tabIndex={-1} aria-hidden="true">
+              {cur.name || t('shell.bar.noRoom')}
+            </button>
             <button type="button" className="cx-pbar-sub cx-pbar-link" onClick={onBrowse}>
               {t('shell.bar.nothingPlaying')}
             </button>

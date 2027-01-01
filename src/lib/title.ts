@@ -50,3 +50,19 @@ export function mainTitle(title: string): string {
 export function bareAlbum(album: string): string {
   return splitTitle(album.replace(/\s+-\s+(single|ep)$/i, '')).main;
 }
+
+/**
+ * The names of a record's songs without the edition they all share: `2023 Remaster` behind every one of them
+ * says something of the record and nothing of a song. An edition that only some have stays where it is.
+ */
+export function songsOfOne(titles: string[]): string[] {
+  const split = titles.map(splitTitle);
+  const first = split[0]?.tags ?? [];
+  if (titles.length < 3 || first.length === 0) {
+    return titles;
+  }
+  const shared = first.filter((tag) => split.every(({ tags }) => tags.includes(tag)));
+  return shared.length === 0
+    ? titles
+    : split.map(({ main, tags }) => [main, ...tags.filter((tag) => !shared.includes(tag)).map((tag) => `(${tag})`)].join(' '));
+}

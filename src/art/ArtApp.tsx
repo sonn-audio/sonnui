@@ -62,6 +62,7 @@ import { Heard } from '@/art/Heard';
 import { useHouseLately } from '@/art/useHouseLately';
 import { useHouseAdded } from '@/art/useHouseAdded';
 import { useForNow } from '@/art/useForNow';
+import { RoomOverview } from '@/art/Overview';
 import { Favourites } from '@/art/Favourites';
 import { ItemMenuProvider } from '@/art/ItemMenu';
 import { mainTitle } from '@/lib/title';
@@ -315,6 +316,27 @@ export function ArtApp() {
     setSheet('queue');
   };
   const kept = useKept(zone?.id ?? null, favorites, sheet === 'queue' && roomTabNow === 'kept', refreshFavorites);
+  /* What the room played and what it keeps, as its page on a desk shows them. */
+  const roomLately = recents
+    /* A record, with a sleeve: an alert sound or a bare stream address is not something a room "played lately". */
+    .filter((item) => item.coverUrl && item.source !== music?.source?.id)
+    /* Nor is what is on now, which a service can give another id each time. */
+    .filter((item) => !(item.title && item.title === music?.track?.title && item.artist === music.track.artist))
+    .slice(0, 7)
+    .map((item) => ({
+      key: item.source,
+      title: item.title || item.album || item.source,
+      artist: item.artist,
+      cover: itemCoverCss(item.coverUrl),
+      play: () => zone && void api.play(zone.id, item.source),
+    }));
+  const roomKept = kept.shown.map((item) => ({
+    key: String(item.id),
+    title: item.name,
+    artist: [item.artist, item.album].find((part) => part && part !== item.name) ?? '',
+    cover: itemCoverCss(item.coverUrl),
+    play: () => zone && void api.play(zone.id, item.source),
+  }));
   const { scenes, recall, save } = useScenes();
 
   // The lock screen and the media keys follow the music of the room this face controls, read
@@ -897,7 +919,6 @@ export function ArtApp() {
                       onMusic={() => openBrowse()}
                       forNow={putForward}
                       heldRoom={zone?.name}
-                      onSelect={select}
                       onOpen={(zoneId) => {
                         select(zoneId);
                         setView({ kind: 'home' });
@@ -953,26 +974,28 @@ export function ArtApp() {
                                record has the window, which is the spread's own argument. */
                             spread={idle}
                             upNextRows={7}
-                            lately={recents
-                              /* A record, with a sleeve: an alert sound or a bare stream address is not something
-                                 a room "played lately". */
-                              .filter((item) => item.coverUrl && item.source !== music?.source?.id)
-                              .slice(0, 7)
-                              .map((item) => ({
-                                key: item.source,
-                                title: item.title || item.album || item.source,
-                                artist: item.artist,
-                                cover: itemCoverCss(item.coverUrl),
-                                play: () => zone && void api.play(zone.id, item.source),
-                              }))}
+                            lately={roomLately}
                             dial={dial}
-                            kept={kept.shown.slice(0, 12).map((item) => ({
-                              key: String(item.id),
-                              title: item.name,
-                              artist: [item.artist, item.album].find((part) => part && part !== item.name) ?? '',
-                              cover: itemCoverCss(item.coverUrl),
-                              play: () => zone && void api.play(zone.id, item.source),
-                            }))}
+                            kept={roomKept}
+                            origin={origin}
+                            onOpenOrigin={openOrigin}
+                            queue={queue}
+                            overview={
+                              zone && (
+                                <RoomOverview
+                                  zone={zone}
+                                  channels={channels}
+                                  localId={local.zone?.id ?? null}
+                                  kept={roomKept}
+                                  onKept={() => openRoom('kept')}
+                                  /* A quiet room has the last of them as its sleeve. */
+                                  lately={roomLately.slice(cur.hasTrack ? 0 : 1)}
+                                  earlier={earlier}
+                                  onRooms={openRooms}
+                                  onInputs={() => goFront('inputs')}
+                                />
+                              )
+                            }
                             onEditKept={() => openRoom('kept')}
                             earlier={earlier}
                             onSignal={openSignal}
