@@ -70,7 +70,7 @@
   },
   "delivered": {
     "card": "{samples} at the sound card",
-    "system": "{samples} at the system mixer",
+    "system": "{samples} handed to the system",
     "whole": "all as sent",
     "altered": "{samples} altered",
     "dropped": "{samples} left out",
