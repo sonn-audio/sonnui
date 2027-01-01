@@ -14,7 +14,7 @@
  * Neither shows a codec, a bitrate or a signal path. That is not an omission; it is the difference
  * between the two faces, and anything technical that ends up here belongs in the other one.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
 import { itemCoverCss, lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
@@ -746,7 +746,14 @@ export function Stage({
   const sideLeft = useSideLeftSaid(turntable?.side);
   const turnSaid = useTurnSaid(lp.sides, turntable?.side, cur.isPlaying);
   /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
-  const shelf = isStill(cur) && !resting && !away;
+  const shelf = isStill(cur) && !resting && !away && !changer;
+  /* A changer has the same page as when it plays, so nothing moves once a disc is chosen: the sleeve is the one pointed at. */
+  const waits = changer !== undefined && isStill(cur) && !resting;
+  const [looked, setLooked] = useState<number | null>(null);
+  useEffect(() => {
+    if (pointed !== null) setLooked(pointed);
+  }, [pointed]);
+  const offered = waits ? (discs.find((one) => one.disc === looked && one.album) ?? discs.find((one) => one.album)) : undefined;
   const choosing = useChoosing(cur);
   const framed = !spread && !resting && !changer && !turntable;
   const overviewed = Boolean(overview) && framed && (choosing || away);
@@ -774,8 +781,9 @@ export function Stage({
   const numbered = useMemo(() => oneRecord(queue.items), [queue.items]);
   const fits = usePlaylistForm(lainRows || (hasAlbum ? albumSongs.length : queue.items.length), lainRows > 0 || hasAlbum || numbered);
   /* A side is short: in two columns it leaves the page its air. */
-  const sideRows = Math.ceil(oneSide / 2);
-  const form = oneSide > 0 && fits.wide ? { ...fits, columns: 2 as const, scrolls: false, height: sideRows * 49 } : fits;
+  /* Every disc in two columns, as the machine beside them has one place. */
+  const halved = oneSide > 0 || (lain !== undefined && lain === disc && Math.ceil(lainRows / 2) * 49 <= fits.height);
+  const form = halved && fits.wide ? { ...fits, columns: 2 as const, scrolls: false, height: Math.ceil(lainRows / 2) * 49 } : fits;
   const inRoom = playlist || hasAlbum || lainRows > 0;
   /* The song that is on plays on, and the rest of its album comes after it, one by one to keep the order. */
   const [following, setFollowing] = useState(false);
@@ -853,7 +861,8 @@ export function Stage({
   /* Only a station has a dial around it: a line-in is as live, and has none. */
   const hasRadio = cur.hasTrack && cur.isLive && !machine && dial !== undefined;
   /* The ones to see beside what plays: what lies there now has the page already. */
-  const others = records.filter((one) => one !== onNow);
+  const inside = new Set(waits ? discs.map((one) => bareAlbum(one.album)) : []);
+  const others = records.filter((one) => one !== onNow && !inside.has(bareAlbum(one.album)));
   const hasNext = !machine && (playlist || (cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!overviewed && !hasEarlier && !hasKept && !hasAlbum && !hasArtist))));
   /* A disc and a record have their own running order; the queue, the dial and the favourites have nothing to do with it. */
   const lists: FootList[] = changer
@@ -936,7 +945,7 @@ export function Stage({
       data-listed={listed || undefined}
       data-whole={(listed && whole !== undefined) || undefined}
       data-two={(inRoom && form.columns === 2) || undefined}
-      style={inRoom ? ({ '--list': `${form.height}px` } as React.CSSProperties) : undefined}
+      style={inRoom || waits ? ({ '--list': `${waits ? changer.discs * 61 : form.height}px` } as React.CSSProperties) : undefined}
       onClick={leave}
     >
       {/* The composition is one block, centred: cover and column together, capped, rather than a cover
@@ -944,7 +953,7 @@ export function Stage({
           2560px monitor should look composed, not spread. */}
       <div className="cx-stage-inner">
         {!shelf && (
-        <div className="cx-stage-art" data-quiet={!cur.isPlaying || undefined}>
+        <div className="cx-stage-art" data-quiet={(!cur.isPlaying && !waits) || undefined}>
           {/*
            * The sleeve, blurred behind itself.
            *
@@ -958,7 +967,7 @@ export function Stage({
            * animation in this face and it is load-bearing — a still page with a still glow reads as a
            * screenshot, and this is the thing that says the room is live.
            */}
-          {cur.hasTrack && (
+          {cur.hasTrack && !waits && (
             /* The light dissolves too, and slower than the sleeve that throws it: 1.9s is the same
                beat the page's wash keeps, so the room settles into the new record after it has
                arrived rather than with it. One picture feeds both halos — at 52px and 130px of blur
@@ -976,7 +985,30 @@ export function Stage({
             />
           )}
 
-          {cur.hasTrack ? (
+          {waits ? (
+            <button
+              type="button"
+              className="cx-cover"
+              disabled={!offered}
+              aria-label={offered ? t('stage.changer.play', { disc: offered.disc }) : undefined}
+              title={offered && t('stage.changer.play', { disc: offered.disc })}
+              onClick={() => offered && void toDisc(offered.disc).catch(() => undefined)}
+            >
+              <Crossfade
+                artKey={offered?.coverUrl ?? ''}
+                cover={itemCoverCss(offered?.coverUrl ?? undefined)}
+                ms={420}
+                render={(slot) => <span className="cx-cover-art" style={{ backgroundImage: slot.cover }} />}
+              />
+              {offered && (
+                <span className="cx-cover-hover">
+                  <span className="cx-cover-glyph">
+                    <ControlGlyph kind="play" />
+                  </span>
+                </span>
+              )}
+            </button>
+          ) : cur.hasTrack ? (
             <>
               {turntable && <RecordSpeed speed={turntable.speed} />}
               {turntable && <RecordEdition record={record} known />}
@@ -1119,7 +1151,16 @@ export function Stage({
                 title={t('stage.everythingBy', { artist: by })}
               />
             )}
-            {cur.via && (
+            {/* Whose sleeve it is, in the words of a disc that plays. */}
+            {offered && (
+              <Fragment key={offered.disc}>
+                {offered.artist && <span className="cx-artist cx-in">{offered.artist}</span>}
+                <span className="cx-from-album">
+                  <span className="cx-artist cx-album cx-in">{bareAlbum(offered.album)}</span>
+                </span>
+              </Fragment>
+            )}
+            {cur.via && !waits && (
               <span className="cx-artist cx-outside-line cx-in" key={cur.via}>
                 {cur.via}
               </span>
@@ -1223,7 +1264,7 @@ export function Stage({
           <div className="cx-stage-foot">
             {shelf ? (
               <div className="cx-upnext">
-                <RecordShelf records={records} discs={changer && discs} onDisc={(number) => void toDisc(number)} onPoint={setPointed} onOpen={recordDoor(music?.source, onOpenRecord)} />
+                <RecordShelf records={records} onOpen={recordDoor(music?.source, onOpenRecord)} />
               </div>
             ) : footShown && (
               <div className="cx-upnext">

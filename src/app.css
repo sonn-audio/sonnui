@@ -2715,39 +2715,6 @@ span.cx-pbar-sub {
   margin-top: 5px;
 }
 
-/* The machine stands still beside its collection, which moves under the hand. */
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-inner {
-  width: min(1120px, 100% - 90px);
-  height: 100%;
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-meta {
-  flex: 1;
-  width: auto;
-  max-height: 100%;
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-meta > * {
-  flex-shrink: 0;
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-shelf][data-changer] .cx-stage-meta > .cx-stage-foot,
-.cx-stage[data-shelf][data-changer] .cx-upnext {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-  min-height: 0;
-}
-
-.cx-stage[data-shelf][data-changer] .cx-record-shelf {
-  min-height: 0;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
 /* On a phone where the sleeve stands, and pushed along with the thumb. */
 .cx-np-shelf {
   flex: 1 1 0;
@@ -14312,22 +14279,18 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 /* --- a machine that plays: the page of an album, with the machine closing it ------------------- */
 
-/* The sleeve and the songs leave the machine its place, and past it the name of a disc pointed at. */
+/*
+ * The sleeve and the songs leave the machine its place, and past it the name of a disc pointed at. One measure
+ * for every disc and for none, so the machine stays where it is whatever happens beside it.
+ */
 .cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer] .cx-stage-inner {
-  --cx-cover-size: min(600px, 31vw, 100vh - 300px);
+  --cx-cover-size: min(560px, 27vw, 100vh - 300px);
 
   gap: clamp(36px, 4.2vw, 84px);
 }
 
 .cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer] .cx-stage-meta {
-  width: min(580px, 35vw);
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer][data-two] .cx-stage-inner {
-  --cx-cover-size: min(560px, 27vw, 100vh - 300px);
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-changer][data-two] .cx-stage-meta {
+  flex: none;
   width: min(900px, 46vw);
 }
 

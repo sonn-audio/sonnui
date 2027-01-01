@@ -254,48 +254,25 @@ export function RecordTile({
 }
 
 /**
- * The records or the CDs as a shelf, each its sleeve: what there is to see while none of them plays. What lies in
- * the changer stands first, in its order, and is put on from here; the others open as what they are in the collection.
+ * The records as a shelf, each its sleeve: what there is to see while none of them plays. Each opens as what it is
+ * in the collection.
  */
-export function RecordShelf({
-  records,
-  discs,
-  onDisc,
-  onPoint,
-  onOpen,
-}: {
-  records: ApiRecord[];
-  /** What lies in the changer; none for a turntable. */
-  discs?: ApiDisc[] | undefined;
-  onDisc?: (disc: number) => void;
-  /** Which disc is under the hand, for the machine beside it. */
-  onPoint?: (disc: number | null) => void;
-  onOpen?: ((record: ApiRecord) => void) | undefined;
-}) {
+export function RecordShelf({ records, onOpen }: { records: ApiRecord[]; onOpen?: ((record: ApiRecord) => void) | undefined }) {
   const t = useT();
-  const inside = discs?.filter((disc) => disc.album) ?? [];
-  const lying = new Set(inside.map((disc) => bareAlbum(disc.album)));
-  const others = records.filter((record) => !lying.has(bareAlbum(record.album)));
-  const count = inside.length + others.length;
-  const label = discs ? 'cdCollection' : 'collection';
+  const count = records.length;
   return (
     <>
-      <span className="cx-upnext-lbl mono">{count > 0 ? t(`stage.foot.${label}Count`, { count }) : t(`rail.${label}`)}</span>
+      <span className="cx-upnext-lbl mono">{count > 0 ? t('stage.foot.collectionCount', { count }) : t('rail.collection')}</span>
       {count > 0 ? (
         <ol className="cx-record-shelf">
-          {inside.map((disc) => (
-            <li key={`in ${disc.disc}`}>
-              <DiscTile disc={disc} records={records} onDisc={() => onDisc?.(disc.disc)} onPoint={(on) => onPoint?.(on ? disc.disc : null)} />
-            </li>
-          ))}
-          {others.map((record) => (
+          {records.map((record) => (
             <li key={record.id}>
               <RecordTile record={record} onOpen={() => onOpen?.(record)} />
             </li>
           ))}
         </ol>
       ) : (
-        <p className="cx-qnone">{t(discs ? 'rail.noCds' : 'rail.noRecords')}</p>
+        <p className="cx-qnone">{t('rail.noRecords')}</p>
       )}
     </>
   );
