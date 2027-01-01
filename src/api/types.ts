@@ -132,11 +132,14 @@ export interface ApiRecord {
   played?: { times: number; last: number };
   /** How far its quiet and its loud passages are apart, in LU; absent until enough of it was heard. */
   loudnessRange?: number;
+  /** Its hard clicks, for a record on a turntable; absent until enough of it was heard, and from an older server. */
+  clicks?: { perMinute: number; /** Far more than most on this player. */ standsOut: boolean; change?: { to: 'fewer' | 'more'; since: number } };
   /**
    * In order. `duration` in seconds, 0 when it is not known. Of a record of which a pressing is known every song has
-   * the letter of its `side`, on over the records of a set, and its `place` there.
+   * the letter of its `side`, on over the records of a set, and its `place` there. `clicks` are the seconds into the
+   * song where it clicked the last time.
    */
-  tracks: Array<ApiDisc['tracks'][number] & { side?: string; place?: number }>;
+  tracks: Array<ApiDisc['tracks'][number] & { side?: string; place?: number; clicks?: number[] }>;
 }
 
 /** The story of a record, or of who it is by when nobody wrote about the album. */

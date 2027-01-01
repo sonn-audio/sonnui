@@ -44,7 +44,7 @@ export interface HeldRecord {
 export type Medium = 'lp' | 'cd';
 
 const MEDIA = ['lp', 'cd', 'file'] as const;
-const ORDERS: readonly OwnedSort[] = ['name', 'artist', 'played', 'longest'];
+const ORDERS: readonly OwnedSort[] = ['name', 'artist', 'played', 'longest', 'clicks'];
 /** Nobody keeps when files were played. */
 const FILE_ORDERS: readonly OwnedSort[] = ['name', 'artist'];
 
@@ -63,6 +63,8 @@ export interface CollectionState {
   setPlace: (place: string | null) => void;
   order: OwnedSort;
   setOrder: (order: OwnedSort) => void;
+  /** What it can be put in order by: clicks only where a record is known by them. */
+  orders: readonly OwnedSort[];
 }
 
 const NONE = { lp: 0, cd: 0, file: 0 };
@@ -97,11 +99,24 @@ export function useOwned(asked: OwnedMedium | undefined, revision: number, admin
       live = false;
     };
   }, [api, revision, told]);
+  const [clicking, setClicking] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void api.getOwned({ medium: 'lp', sort: 'clicks', limit: 1 }).then(
+      (page) => live && setClicking(page?.items[0]?.records.some(({ record }) => record.clicks) ?? false),
+      /* A server that does not know the order yet. */
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, revision]);
   /* One that is not there any more narrows nothing. */
   const there = MEDIA.filter((medium) => said.media[medium] > 0 || (medium === 'file' && admin));
   const narrowed = only && (said.total === undefined || there.includes(only)) ? only : null;
   const files = narrowed === 'file' || (said.total !== undefined && there.length === 1 && there[0] === 'file');
-  return { ...said, only: narrowed, setOnly, there, files, place: files ? place : null, setPlace, order: files && !FILE_ORDERS.includes(order) ? 'name' : order, setOrder };
+  const orders = files ? FILE_ORDERS : clicking && narrowed !== 'cd' ? ORDERS : ORDERS.filter((one) => one !== 'clicks');
+  return { ...said, only: narrowed, setOnly, there, files, place: files ? place : null, setPlace, order: orders.includes(order) ? order : 'name', setOrder, orders };
 }
 
 /** The page of a row that is an LP or a CD; null for one that is files alone, which is an album's page. */
@@ -204,9 +219,8 @@ function Sleeve({ record, medium }: Pick<HeldRecord, 'record' | 'medium'>) {
 /** What stands over the list: which of them and in what order, and the one of today. */
 export function CollectionHead({ state, side, onOpen, onSetUp }: { state: CollectionState; /** The other end of the head's line. */ side: HTMLElement | null; onOpen: (held: HeldRecord) => void; /** An admin's way to the house's folders. */ onSetUp?: (() => void) | undefined }) {
   const t = useT();
-  const { there, files, only, setOnly, order, setOrder } = state;
+  const { there, only, setOnly, order, setOrder, orders } = state;
   const row = [null, ...there];
-  const orders = files ? FILE_ORDERS : ORDERS;
   const today = useToday(state);
   return (
     <>

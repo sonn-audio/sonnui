@@ -9,6 +9,13 @@
   "editionKeep": "keep",
   "editionFailed": "not kept",
   "timesPlayed": { "one": "played once", "other": "played {count} times" },
+  "clicks": {
+    "none": "hardly a click",
+    "perMinute": { "one": "1 click a minute", "other": "{count} clicks a minute" },
+    "fewer": "fewer clicks since {since}",
+    "more": "more clicks since {since}",
+    "wash": "could use a wash"
+  },
   "evenLoudness": "even loudness",
   "wideDynamics": "wide dynamics",
   "cdCollection": "your cd collection",

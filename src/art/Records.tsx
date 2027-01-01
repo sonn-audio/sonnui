@@ -141,7 +141,7 @@ export function RecordEdition({ record, known = false }: { record: ApiRecord | u
     return null;
   }
   const dynamics = dynamicsOf(record.loudnessRange);
-  const said = [record.edition, ...(known ? [record.played && t('rail.timesPlayed', { count: record.played.times }), dynamics && t(`rail.${dynamics}`)] : [])].filter(Boolean);
+  const said = [record.edition, ...(known ? [record.played && t('rail.timesPlayed', { count: record.played.times }), clicksOf(t, record), dynamics && t(`rail.${dynamics}`)] : [])].filter(Boolean);
   return said.length > 0 ? (
     <span className="cx-record-edition">
       <span className="mono">{said.join(' · ')}</span>
@@ -183,10 +183,24 @@ function dynamicsOf(range: number | undefined): 'evenLoudness' | 'wideDynamics' 
   return range <= 5 ? 'evenLoudness' : range >= 12 ? 'wideDynamics' : null;
 }
 
+/** How much it clicks, in whole clicks: it is no finer measure than that. */
+function clicksOf(t: Translate, { clicks }: ApiRecord): string {
+  if (!clicks) return '';
+  const count = Math.round(clicks.perMinute);
+  return count === 0 ? t('rail.clicks.none') : t('rail.clicks.perMinute', { count });
+}
+
 /** What is known of a record from playing it. */
 export function factsOf(t: Translate, record: ApiRecord): string[] {
   const dynamics = dynamicsOf(record.loudnessRange);
-  return [playedOf(t, record), dynamics ? t(`rail.${dynamics}`) : ''].filter(Boolean);
+  const { clicks } = record;
+  return [
+    playedOf(t, record),
+    clicksOf(t, record),
+    clicks?.change ? t(`rail.clicks.${clicks.change.to}`, { since: addedWhen(new Date(clicks.change.since).toISOString()) }) : '',
+    clicks?.standsOut ? t('rail.clicks.wash') : '',
+    dynamics ? t(`rail.${dynamics}`) : '',
+  ].filter(Boolean);
 }
 
 /** One of them on a shelf: its sleeve, whose it is and small under it what is known of it. */

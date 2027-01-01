@@ -21,6 +21,16 @@
     "one": "",
     "other": ""
   },
+  "clicks": {
+    "none": "",
+    "perMinute": {
+      "one": "",
+      "other": ""
+    },
+    "fewer": "",
+    "more": "",
+    "wash": ""
+  },
   "evenLoudness": "",
   "wideDynamics": "",
   "cdCollection": "",

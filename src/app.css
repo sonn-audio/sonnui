@@ -14463,6 +14463,17 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   background: rgb(255 255 255 / 72%);
 }
 
+/* Where it clicked: specks over the groove. Many of them together become a smudge, which is what they are. */
+.cx-lpline u {
+  position: absolute;
+  bottom: 4px;
+  width: 2px;
+  height: 2px;
+  margin-left: -1px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 45%);
+}
+
 .cx-lpline b {
   position: absolute;
   bottom: -4px;

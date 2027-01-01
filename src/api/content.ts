@@ -174,7 +174,7 @@ export interface CataloguePage {
 
 /** How the house has an album of its own: on a record, on a disc, or as files. */
 export type OwnedMedium = 'lp' | 'cd' | 'file';
-export type OwnedSort = 'name' | 'artist' | 'played' | 'longest';
+export type OwnedSort = 'name' | 'artist' | 'played' | 'longest' | 'clicks';
 
 /** An album the house owns, once however many ways it has it. */
 export interface OwnedItem {

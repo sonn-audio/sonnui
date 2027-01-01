@@ -110,7 +110,7 @@ export function useTurnSaid(sides: string[], up: ApiRecordSide | null | undefine
 
 /**
  * The side itself, for a rule over its songs: a stretch for every song, as long as the song. On the side that
- * is up the needle stands where it is, and what it has had is lit.
+ * is up the needle stands where it is, and what it has had is lit. A dot over it is a click, where it was the last time.
  */
 export function SideLine({ songs, track, up, playing }: { /** Of this side. */ songs: ApiRecord['tracks']; track: number | null; /** Null for a side that is not up. */ up: ApiRecordSide | null | undefined; playing: boolean }) {
   const now = useSeconds(playing && Boolean(up));
@@ -130,6 +130,7 @@ export function SideLine({ songs, track, up, playing }: { /** Of this side. */ s
           data-had={index < on || undefined}
           style={{ '--long': song.duration || 200, '--done': index === on && done !== null ? done : undefined } as CSSProperties}
         >
+          {song.duration > 0 && song.clicks?.map((at, nth) => <u key={nth} style={{ left: `${Math.min(100, (at / song.duration) * 100)}%` }} />)}
           {index === on && done !== null && <b />}
         </i>
       ))}
