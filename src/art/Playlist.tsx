@@ -9,8 +9,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiQueue } from '@/api/types';
 import { oneRecord, Row, useRowDrag } from '@/art/Rail';
+import { albumWorthShowing } from '@/art/Stage';
 import { entryTitleOf, formatTime } from '@/lib/format';
-import { songsOfOne } from '@/lib/title';
+import { bareAlbum, songsOfOne } from '@/lib/title';
 import { useApi } from '@/state/ServerContext';
 
 /** How high a row likes to be, with a number and with a sleeve; the stylesheet has the same figures. */
@@ -95,7 +96,7 @@ export const Playlist = memo(function Playlist({ zoneId, queue, form, playing }:
               numbered={numbered}
               song
               title={names[index]!}
-              sub={numbered ? '' : [item.artist, item.album !== item.title && item.album].filter(Boolean).join(' — ')}
+              sub={numbered ? '' : [item.artist, albumWorthShowing(item.title, item.album) && bareAlbum(item.album)].filter(Boolean).join(' — ')}
               {...(item.duration > 0 ? { meta: formatTime(item.duration) } : {})}
               current={index === at}
               still={!playing}

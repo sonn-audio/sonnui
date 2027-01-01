@@ -14808,3 +14808,25 @@ body > [style*='#logo'] {
 .cx-root :is(.cx-home-room-cov, .cx-gal-cov)[data-wide] {
   background-color: #17191d;
 }
+
+/* A list longer than the page comes to rest on a whole row, and fades at either end it goes on past. */
+.cx-stage[data-listed] :is(.cx-playlist[data-more], .cx-upnext-list) {
+  scroll-snap-type: y proximity;
+}
+
+.cx-stage[data-listed] .cx-playlist:has([data-dragging]) {
+  scroll-snap-type: none;
+}
+
+.cx-stage[data-listed] :is(.cx-playlist[data-more], .cx-upnext-list) > li {
+  scroll-snap-align: start;
+}
+
+.cx-stage[data-listed] :is(.cx-playlist[data-more], .cx-upnext-list)[data-scrolled] {
+  mask-image: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 44px), transparent);
+}
+
+/* The air a large letter has before it is large too: without it the name stands on the line of what is under it. */
+.cx-root[data-shell] .cx-stage[data-listed] .cx-titlebox .cx-title {
+  margin-left: -0.05em;
+}

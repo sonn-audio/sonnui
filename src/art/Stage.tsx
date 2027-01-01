@@ -1255,7 +1255,8 @@ export function Stage({
            * under every view (see `art/Shell`). The column keeps what is this room's alone — the record's
            * words and its running order.
            */}
-          <div className="cx-stage-foot">
+          {/* A list that was scrolled goes on past its upper edge as well, and says so there. */}
+          <div className="cx-stage-foot" onScrollCapture={({ target }) => (target as HTMLElement).toggleAttribute('data-scrolled', (target as HTMLElement).scrollTop > 2)}>
             {shelf ? (
               <div className="cx-upnext">
                 <RecordShelf records={records} onOpen={recordDoor(music?.source, onOpenRecord)} />
