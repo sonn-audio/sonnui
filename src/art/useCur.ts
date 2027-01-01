@@ -239,10 +239,11 @@ export function turntableOf(cur: Cur): (NonNullable<NonNullable<ApiZoneState['so
 export function houseTally(rooms: HouseRoom[]): string {
   const lit = rooms.filter(isLit);
   const playing = lit.filter((channel) => channel.playing).length;
-  const paused = lit.length - playing;
-  /* Said as the room's own line says it: a speaker that is off is off, not quiet. */
-  const off = rooms.filter((entry) => !isLit(entry) && entry.room.powerState?.power === 'off').length;
-  const quiet = rooms.length - lit.length - off;
+  /* Said as the room's own line says it: a speaker that is off is off, whatever record it still has up. */
+  const isOff = (entry: HouseRoom): boolean => !(isLit(entry) && entry.playing) && entry.room.powerState?.power === 'off';
+  const paused = lit.filter((entry) => !entry.playing && !isOff(entry)).length;
+  const off = rooms.filter(isOff).length;
+  const quiet = rooms.length - playing - paused - off;
   return [
     playing > 0 ? translate('useCur.tally.playing', { count: playing }) : '',
     paused > 0 ? translate('useCur.tally.paused', { count: paused }) : '',

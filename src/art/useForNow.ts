@@ -42,7 +42,11 @@ function whyOf(reason: ApiForNowItem['reason'], now = new Date()): string {
   }
 }
 
-export function useForNow(lately: HouseLate[], added: CatalogueItem[]): ForNow[] {
+/** A name as it is compared: without its edition, and by the first of who made it. */
+const firstOf = (artist: string): string => artist.split(/,|&/)[0]!.trim().toLowerCase();
+
+/** `up`: the titles the rooms have up already, over this row. */
+export function useForNow(lately: HouseLate[], added: CatalogueItem[], up: string): ForNow[] {
   const { api } = useServer();
   const words = useT();
   const [items, setItems] = useState<ApiForNowItem[] | null>(null);
@@ -65,7 +69,7 @@ export function useForNow(lately: HouseLate[], added: CatalogueItem[]): ForNow[]
     const seen = new Set<string>();
     const row: ForNow[] = [];
     const put = (one: ForNow): void => {
-      const name = `${mainTitle(one.title).toLowerCase()}\n${one.artist.split(/,|&/)[0]!.trim().toLowerCase()}`;
+      const name = `${mainTitle(one.title).toLowerCase()}\n${firstOf(one.artist)}`;
       if (row.length < COUNT && !seen.has(name)) {
         seen.add(name);
         row.push(one);
@@ -78,7 +82,23 @@ export function useForNow(lately: HouseLate[], added: CatalogueItem[]): ForNow[]
     const last = lately.map((item): ForNow => ({ uri: item.source, title: called(mainTitle(nameOf(item))), artist: item.artist, coverUrl: item.coverUrl, why: t('forNow.why.lately', { room: item.room }) }));
     const fresh = added.map((item): ForNow => ({ uri: item.id, title: bareAlbum(item.name), artist: item.artist ?? '', coverUrl: item.coverUrl, why: t('forNow.why.added', { when: addedWhen(item.addedAt!) }) }));
     const half = Math.ceil((COUNT - row.length) / 2);
-    [...last.slice(0, half), ...fresh.slice(0, half), ...last.slice(half), ...fresh.slice(half)].forEach(put);
+    /*
+     * It is filled with something else each time: an evening with one record would fill it with that record's
+     * songs. What is from someone who has a place already, or is up in a room, comes after all the others.
+     */
+    const makers = new Set(row.map((one) => firstOf(one.artist)));
+    const above = new Set(up.split('\n'));
+    const again: ForNow[] = [];
+    for (const one of [...last.slice(0, half), ...fresh.slice(0, half), ...last.slice(half), ...fresh.slice(half)]) {
+      const maker = firstOf(one.artist);
+      if ((maker && makers.has(maker)) || above.has(mainTitle(one.title))) {
+        again.push(one);
+      } else {
+        makers.add(maker);
+        put(one);
+      }
+    }
+    again.forEach(put);
     return row;
-  }, [items, lately, added, words]);
+  }, [items, lately, added, up, words]);
 }

@@ -54,7 +54,7 @@ import type { RoomsConfig } from '@/api/client';
 import { UnheardFigure } from '@/art/Unheard';
 import { UpdateFigure } from '@/art/Updates';
 import { useDiscAhead, useDiscs } from '@/art/Changer';
-import { channelsOf, houseRooms, musicOf, useCur } from '@/art/useCur';
+import { channelsOf, houseRooms, isLit, musicOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
 import type { ApiListeningPeriod } from '@/api/types';
@@ -293,7 +293,7 @@ export function ArtApp() {
   const lately = useHouseLately(zones, true);
   const added = useHouseAdded(true);
   /* What the house would want to hear now, for Home on both. */
-  const forNow = useForNow(lately, added);
+  const forNow = useForNow(lately, added, rooms.filter(isLit).map(({ music }) => mainTitle(music.track?.title ?? '')).join('\n'));
   /* The light under the page, as the page shown sets it (`PaneLight`). */
   const [light, setLight] = useState<Light | null>(null);
   const putForward = forNow.map((item) => ({

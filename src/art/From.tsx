@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
 import { OWN, SERVICES } from '@/art/FirstMusic';
 import { ChangerGlyph, LineInGlyph, LoudspeakerGlyph } from '@/art/glyphs';
-import { itemCoverCss } from '@/art/cover';
+import { itemCoverCss, showsLogo } from '@/art/cover';
 import { systemOf } from '@/art/outside';
 import { sourceMark } from '@/art/setup/SourcesSetup';
 import { t, useT } from '@/i18n';
@@ -34,6 +34,10 @@ function fromOf(zone: ApiZoneState): { mark: ReactNode; name: string; drawn?: bo
       }
       return { mark: <LineInGlyph size={14} />, name: own || t('house.from.linein') };
     case 'radio':
+      /* The station has the sleeve, and its name stands under it: what is left to say is that it is radio. */
+      if (showsLogo(zone)) {
+        return { mark: sourceMark('radio'), name: t('house.from.radio') };
+      }
       /* While a song has the sleeve, the station by its own logo. */
       if (source.station?.logoUrl && own) {
         return { mark: <span className="cx-from-logo" style={{ backgroundImage: itemCoverCss(source.station.logoUrl) }} />, name: source.station.name };

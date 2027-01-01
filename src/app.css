@@ -4568,6 +4568,11 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   opacity: 0.5;
 }
 
+/* Off is further away than held. */
+.cx-home-room[data-off]:not([data-on], [data-quiet]) .cx-home-room-cov {
+  opacity: 0.32;
+}
+
 .cx-home-house > .cx-home-room:not([data-on], [data-quiet]):hover > .cx-home-room-cov {
   opacity: 0.8;
 }

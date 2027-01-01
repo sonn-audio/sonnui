@@ -164,6 +164,7 @@ export function House({
               data-current={room.id === currentId || undefined}
               data-on={(lit && channel.playing) || undefined}
               data-quiet={!lit || undefined}
+              data-off={(lit && !channel.playing && off) || undefined}
               onClick={() => onOpen(room.id)}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
               /* What moves to `Configure` and back: the sleeve and the name, by the room. */
