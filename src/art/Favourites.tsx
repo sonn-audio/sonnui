@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiFavorite, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
-import { ChevronGlyph, EmptyArtGlyph, GripGlyph } from '@/art/glyphs';
+import { BackGlyph, ChevronGlyph, EmptyArtGlyph, GripGlyph } from '@/art/glyphs';
 import { KeptAside, useKept } from '@/art/Kept';
 import { Toggle } from '@/art/setup/parts';
 import { useT } from '@/i18n';
@@ -64,7 +64,8 @@ export function Favourites({ zones, currentId, phone = false, onBack }: { zones:
     <div className="cx-home cx-favs">
       <header className="cx-home-head">
         <div className="cx-home-head-words">
-          <button type="button" className="cx-home-lbl mono" data-act onClick={onBack}>
+          <button type="button" className="cx-home-lbl mono cx-favs-back" data-act onClick={onBack}>
+            {phone && <BackGlyph size={13} />}
             {t('favourites.back')}
           </button>
           <h1 className="cx-home-greet">{t('favourites.title')}</h1>

@@ -60,12 +60,15 @@ function audible(channels: Channel[], zone: ApiZoneState, localId: number | null
   );
 }
 
-/** What the room's own speaker has. Asked when the room opens; what is wired to a television seldom changes. */
-function useSpeakerInputs(zoneId: number): [ApiSpeakerInput[], () => void] {
+/** What the room's own speaker has; nothing without a room. Asked when the room opens; what is wired to a television seldom changes. */
+function useSpeakerInputs(zoneId: number | null): [ApiSpeakerInput[], () => void] {
   const api = useApi();
   const [found, setFound] = useState<{ zoneId: number; inputs: ApiSpeakerInput[] } | null>(null);
   const [asked, setAsked] = useState(0);
   useEffect(() => {
+    if (zoneId === null) {
+      return undefined;
+    }
     let live = true;
     api.getSpeakerInputs(zoneId).then((inputs) => live && setFound({ zoneId, inputs }), () => undefined);
     return () => {
@@ -73,6 +76,41 @@ function useSpeakerInputs(zoneId: number): [ApiSpeakerInput[], () => void] {
     };
   }, [api, zoneId, asked]);
   return [found?.zoneId === zoneId ? found.inputs : [], () => setAsked((times) => times + 1)];
+}
+
+/** The local inputs of a room, and what makes one an input of Sonn, for an admin and where its speaker shares it. */
+export interface LocalInputs {
+  /** All the speaker has, but for those that are inputs of Sonn by now. */
+  inputs: ApiSpeakerInput[];
+  shareOf: (input: ApiSpeakerInput) => (() => void) | undefined;
+}
+
+export function useLocalInputs(zoneId: number | null, admin: boolean): LocalInputs {
+  const api = useApi();
+  const [onSpeaker, askLocal] = useSpeakerInputs(zoneId);
+  const shareOf = ({ id, shareable }: ApiSpeakerInput): (() => void) | undefined =>
+    admin && shareable && zoneId !== null
+      ? () =>
+          void api.shareLocalInput(zoneId, id).then(
+            () => {
+              askLocal();
+              askInputs();
+            },
+            () => undefined,
+          )
+      : undefined;
+  return { inputs: onSpeaker.filter(({ sharedAs }) => !sharedAs), shareOf };
+}
+
+/** The same as a list by itself, for the room's sheet: there the favourites are behind another word, so one that is kept stays and has its heart lit. */
+export function LocalInputRows({ local, zone, favorites, onFavorites }: { local: LocalInputs; zone: ApiZoneState; favorites: ApiFavorite[]; onFavorites: () => void }) {
+  return (
+    <ol className="cx-ov-list" style={{ '--wide': 1 } as React.CSSProperties}>
+      {local.inputs.map((input) => (
+        <SpeakerInputRow key={input.id} input={input} zone={zone} kept={favorites.find(({ source }) => source === input.id)} onKept={onFavorites} onShare={local.shareOf(input)} />
+      ))}
+    </ol>
+  );
 }
 
 export function RoomOverview({
@@ -327,11 +365,15 @@ function InputArt({ icon }: { icon: ApiInput['icon'] }) {
 function SpeakerInputRow({
   input,
   zone,
+  kept,
   onKept,
   onShare,
 }: {
   input: ApiSpeakerInput;
   zone: ApiZoneState;
+  /** As what the room keeps it, when it does. */
+  kept?: ApiFavorite | undefined;
+  /** It was kept or let go. */
   onKept: () => void;
   /** None where that cannot be done. */
   onShare?: (() => void) | undefined;
@@ -349,11 +391,12 @@ function SpeakerInputRow({
           <button
             type="button"
             className="cx-ov-keep"
-            title={t('overview.keep', { name: input.name })}
-            aria-label={t('overview.keep', { name: input.name })}
-            onClick={() => void api.addFavorite(zone.id, input.id, input.name).then(onKept, () => undefined)}
+            data-on={kept !== undefined || undefined}
+            title={kept ? t('stage.favourite.remove') : t('overview.keep', { name: input.name })}
+            aria-label={kept ? t('stage.favourite.remove') : t('overview.keep', { name: input.name })}
+            onClick={() => void (kept ? api.removeFavorite(zone.id, kept.id) : api.addFavorite(zone.id, input.id, input.name)).then(onKept, () => undefined)}
           >
-            <HeartGlyph size={17} />
+            <HeartGlyph size={17} filled={kept !== undefined} />
           </button>
         </span>
       }

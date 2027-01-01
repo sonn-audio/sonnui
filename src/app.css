@@ -8796,10 +8796,71 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 }
 
-/* A thumb's height on a phone. */
+/* A thumb's height on a phone. More words than it is wide are pushed along, and fade where they go on. */
 @media (max-width: 979px) {
   .cx-qtab {
     padding: 16px 0;
+  }
+
+  .cx-qtabs:has(> .cx-qtab:nth-of-type(4)) {
+    margin-right: calc(-1 * var(--sheet-pad));
+    padding-right: var(--sheet-pad);
+    overflow: auto hidden;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+  }
+
+  .cx-qtabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* What a desk has on the room's page, in the sheet: see `useRoomMore`. */
+  .cx-qlist .cx-liner {
+    padding-top: 10px;
+  }
+
+  .cx-root .cx-ov-keep[data-on] {
+    color: var(--t1);
+  }
+
+  .cx-root .cx-record-side:has(> .cx-lpline) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 22px;
+  }
+
+  .cx-record-side > .cx-lpline {
+    flex: 0 0 100%;
+    margin-top: 16px;
+  }
+
+  .cx-root .cx-record-facts[data-turn] {
+    color: var(--t1);
+  }
+
+  /* Lines of type as buttons: the reach is most of a row above and below. */
+  .cx-root :is(.cx-favs-back, .cx-disc-shelves-head .cx-home-lbl, .cx-radio-shelf > .cx-wired-lbl button) {
+    position: relative;
+  }
+
+  .cx-root :is(.cx-favs-back, .cx-disc-shelves-head .cx-home-lbl, .cx-radio-shelf > .cx-wired-lbl button)::after {
+    content: '';
+    position: absolute;
+    inset: -14px -8px;
+  }
+
+  .cx-root .cx-favs-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cx-favs-rooms {
+    mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+  }
+
+  .cx-root :is(.spectrum-rules text, .analysis-axis span) {
+    font-size: 11px;
   }
 }
 

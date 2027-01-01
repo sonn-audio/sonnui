@@ -14,7 +14,8 @@ import type { PlaylistForm } from '@/art/Playlist';
 import { SongName } from '@/art/SongName';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ApiClient } from '@/api/client';
-import type { ApiChanger, ApiDisc, ApiRecord } from '@/api/types';
+import type { ApiChanger, ApiDisc, ApiRecord, ApiRecordSide } from '@/api/types';
+import { SideLine } from '@/art/Platter';
 import { formatTime } from '@/lib/format';
 import { lengthOf, sideOf } from '@/art/Records';
 import { bareAlbum, mainTitle, songsOfOne } from '@/lib/title';
@@ -105,7 +106,7 @@ export function useDiscAhead(plain: Cur, discs: ApiDisc[]): Cur {
  * number stands where the sleeve would, as they share the one beside them. It turns along with the music. A record is
  * divided in its sides, each counted from one as on its label.
  */
-export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or record it is. */ id: number | string; tracks: ApiRecord['tracks']; track: number | null; playing: boolean }) {
+export function DiscSongs({ id, tracks, track, playing, up }: { /** Which disc or record it is. */ id: number | string; tracks: ApiRecord['tracks']; track: number | null; playing: boolean; /** The side that is up, to draw every side as a line, with its clicks (`SideLine`). */ up?: ApiRecordSide | null }) {
   const t = useT();
   const list = useRef<HTMLOListElement>(null);
   const shown = useRef<number | string | null>(null);
@@ -117,6 +118,7 @@ export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or re
     list.current?.scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
     shown.current = id;
   }, [id, tracks.length, track]);
+  const lies = up?.name ?? tracks.find((song) => song.track === track)?.side;
   return (
     <ol className="cx-disc-songs cx-list-turn" ref={list} key={id}>
       {tracks.map((song, index) => {
@@ -128,6 +130,7 @@ export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or re
               <li className="cx-record-side mono">
                 <span>{sideOf(t, tracks, song.side!)}</span>
                 <span>{lengthOf(tracks, song.side!)}</span>
+                {up !== undefined && <SideLine songs={tracks.filter(({ side }) => side === song.side)} track={track} up={song.side === lies ? up : null} playing={playing} />}
               </li>
             )}
             <li className="cx-upnext-item" data-playing={here || undefined} aria-current={here || undefined}>

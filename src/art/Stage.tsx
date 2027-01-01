@@ -22,7 +22,7 @@ import { Sleeve } from '@/art/Sleeve';
 import type { ApiDisc, ApiQueue } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { tick } from '@/art/pull';
-import { AlbumSongs, placeOf, useSongsOf } from '@/art/Around';
+import { AlbumSongs, placeOf, usePlayOn, useSongsOf } from '@/art/Around';
 import { oneRecord } from '@/art/Rail';
 import { Playlist, usePlaylistForm } from '@/art/Playlist';
 import { SongName } from '@/art/SongName';
@@ -793,21 +793,7 @@ export function Stage({
   const halved = oneSide > 0 || (lain !== undefined && lain === disc && Math.ceil(lainRows / 2) * 49 <= fits.height);
   const form = halved && fits.wide ? { ...fits, columns: 2 as const, scrolls: false, height: Math.ceil(lainRows / 2) * 49 } : fits;
   const inRoom = playlist || hasAlbum || lainRows > 0;
-  /* The song that is on plays on, and the rest of its album comes after it, one by one to keep the order. */
-  const [following, setFollowing] = useState(false);
-  const playOn = async (): Promise<void> => {
-    if (!music) return;
-    setFollowing(true);
-    try {
-      for (const song of albumSongs.slice(albumAt + 1)) {
-        await api.queueAppend(music.id, song.id);
-      }
-    } catch {
-      /* What did get there is in the list for all to see. */
-    } finally {
-      setFollowing(false);
-    }
-  };
+  const { following, playOn } = usePlayOn(music?.id, albumSongs, albumAt);
   const landed = useCallback(
     (element: HTMLElement | null) => {
       coverAnchor.ref(element);
@@ -1489,6 +1475,7 @@ export function MobileStage({
   const record = turntable && records.find((one) => one.id === turntable.id);
   /* Which side is up: where the song that plays is. */
   const side = record && record.tracks.find((song) => song.track === turntable.track)?.side;
+  const turnSaid = useTurnSaid(useSides(record || undefined, turntable?.track, turntable?.side).sides, turntable?.side, cur.isPlaying);
   const disc = record ?? (changer && discs.find((one) => one.disc === changer.disc));
   const discBy = disc ? (disc.artist ?? '') : cur.artist;
   const discAlbum = disc?.album || cur.album;
@@ -1841,7 +1828,7 @@ export function MobileStage({
           <div className="cx-np-record">
             <span className="cx-np-record-of">{ofDisc}</span>
             <RecordBands record={record} track={turntable.track} />
-            <RecordFacts side={side && record ? sideOf(t, record.tracks, side) : null} up={turntable.side} speed={turntable.speed} />
+            <RecordFacts side={side && record ? sideOf(t, record.tracks, side) : null} up={turntable.side} speed={turntable.speed} turn={turnSaid} />
           </div>
         )}
 

@@ -26,7 +26,11 @@ import { mainTitle } from '@/lib/title';
 import { discOn, DiscsInside, DiscSongs } from '@/art/Changer';
 import type { HeldRecord } from '@/art/Collection';
 import { recordDoor, RecordEditionEdit, RecordRows, useRecords } from '@/art/Records';
-import type { ApiDisc, ApiQueue, ApiRecentItem, ApiZoneState } from '@/api/types';
+import { LinerNotes } from '@/art/Platter';
+import { placeOf, SheetAlbum, usePlayOn, useSongsOf } from '@/art/Around';
+import { LocalInputRows, type LocalInputs } from '@/art/Overview';
+import type { ContentItem } from '@/api/content';
+import type { ApiDisc, ApiFavorite, ApiQueue, ApiRecentItem, ApiRecordAbout, ApiZoneState } from '@/api/types';
 
 /**
  * One row: a mark on the left, two lines, and the actions that appear when you reach for them.
@@ -220,25 +224,37 @@ export function oneRecord(items: ApiQueue['items']): boolean {
 }
 
 /** What the room's sheet can show under the record that is on. */
-export type RoomTab = 'stations' | 'next' | 'disc' | 'changer' | 'record' | 'records' | 'earlier' | 'kept';
+export type RoomTab = 'stations' | 'next' | 'disc' | 'changer' | 'record' | 'story' | 'records' | 'earlier' | 'kept' | 'inputs';
+
+/** What a phone has in this sheet and a desk on its page: what was written about the record or the CD, and the inputs of the room's own speaker. */
+export interface RoomMore {
+  story: ApiRecordAbout | null;
+  local: LocalInputs;
+}
 
 /** On a station, which has the others beside it. */
 const onRadio = (cur: Cur): boolean => cur.hasTrack && cur.music?.source?.kind === 'radio';
 
 /** Which of them this room has something to show for, in the order they stand. */
-export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[] {
+export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[], more?: RoomMore): RoomTab[] {
   const tabs: RoomTab[] = [];
   if (discOn(cur, discs)) {
     tabs.push('disc');
   }
   if (cur.hasTrack && cur.music?.source?.changer) {
     tabs.push('changer');
+    if (more?.story) {
+      tabs.push('story');
+    }
   }
   // What lies on a turntable, once it was recognized, and what lay on it before.
   const turntable = turntableOf(cur);
   if (turntable) {
     if (turntable.id) {
       tabs.push('record');
+      if (more?.story) {
+        tabs.push('story');
+      }
     }
     tabs.push('records');
   }
@@ -253,12 +269,15 @@ export function roomTabs(cur: Cur, earlier: boolean, discs: ApiDisc[]): RoomTab[
     tabs.push('earlier');
   }
   tabs.push('kept');
+  if (more && more.local.inputs.length > 0) {
+    tabs.push('inputs');
+  }
   return tabs;
 }
 
 /** The list that is up: the one asked for, or the first the room has when it has nothing for that. */
-export function roomTabShown(cur: Cur, earlier: boolean, tab: RoomTab, discs: ApiDisc[]): RoomTab {
-  const tabs = roomTabs(cur, earlier, discs);
+export function roomTabShown(cur: Cur, earlier: boolean, tab: RoomTab, discs: ApiDisc[], more?: RoomMore): RoomTab {
+  const tabs = roomTabs(cur, earlier, discs, more);
   return tabs.includes(tab) ? tab : tabs[0]!;
 }
 
@@ -302,6 +321,14 @@ function Tabs({
   const row = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<{ x: number; w: number } | null>(null);
   const index = tabs.indexOf(at);
+  /* More words than a phone is wide: the line is pushed along, and the one that is on comes into sight. */
+  useLayoutEffect(() => {
+    const line = row.current;
+    const word = line?.querySelectorAll<HTMLElement>('.cx-qtab')[index];
+    if (line && word && line.scrollWidth > line.clientWidth) {
+      line.scrollTo({ left: word.offsetLeft - (line.clientWidth - word.offsetWidth) / 2 });
+    }
+  }, [index]);
   useLayoutEffect(() => {
     const line = row.current;
     if (!line) {
@@ -374,6 +401,10 @@ export function RoomSheet({
   onTab,
   onBrowse,
   onOpenRecord,
+  album = null,
+  more,
+  favorites = [],
+  onFavorites,
 }: {
   /** On a phone what is done to the list has a line of its own, with repeat: the player has neither. */
   phone: boolean;
@@ -395,6 +426,11 @@ export function RoomSheet({
   /** The way to the catalogue, from an empty queue. */
   onBrowse: () => void;
   onOpenRecord: (held: HeldRecord) => void;
+  /** On a phone: the album of the song that is on, for when it is there by itself. */
+  album?: ContentItem | null;
+  more?: RoomMore | undefined;
+  favorites?: ApiFavorite[];
+  onFavorites?: () => void;
 }) {
   const api = useApi();
   const t = useT();
@@ -422,8 +458,12 @@ export function RoomSheet({
     void api.queueMove(zone.id, id, before);
   });
 
-  const tabs = roomTabs(cur, recents.length > 0 || earlierHeld, discs);
-  const shown = roomTabShown(cur, recents.length > 0 || earlierHeld, tab, discs);
+  const tabs = roomTabs(cur, recents.length > 0 || earlierHeld, discs, more);
+  const shown = roomTabShown(cur, recents.length > 0 || earlierHeld, tab, discs, more);
+  /* One song by itself: the album it is from stands where nothing follows. */
+  const albumSongs = useSongsOf(cur.hasTrack && !cur.isLive && queue.items.length <= 1 ? album : null);
+  const albumAt = placeOf(albumSongs, cur.title);
+  const { following, playOn } = usePlayOn(lead.id, albumSongs, albumAt);
   const disc = discOn(cur, discs);
   const changer = lead.source?.changer;
   const turntable = turntableOf(cur);
@@ -521,6 +561,17 @@ export function RoomSheet({
             />
           ))}
         </div>
+      ) : albumAt >= 0 && albumSongs.length > 1 ? (
+        <SheetAlbum
+          album={cur.album}
+          songs={albumSongs}
+          at={albumAt}
+          playing={cur.isPlaying}
+          following={following}
+          onPlayOn={() => void playOn()}
+          onPlay={(song) => void api.play(lead.id, song.id)}
+          onToggle={() => void (cur.isPlaying ? api.pause(lead.id) : api.play(lead.id))}
+        />
       ) : (
         <button type="button" className="cx-qadd mono" onClick={onBrowse}>
           <PlusGlyph size={14} />
@@ -585,7 +636,8 @@ export function RoomSheet({
           <RecordEditionEdit api={api} inputId={lead.source.id} record={record} />
         </div>
       )}
-      {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} />}
+      {shown === 'record' && record && <DiscSongs id={record.id} tracks={record.tracks} track={turntable?.track ?? null} playing={cur.isPlaying} {...(phone ? { up: turntable?.side ?? null } : {})} />}
+      {shown === 'story' && more?.story && <LinerNotes story={more.story} />}
       {shown === 'stations' && (dial ? <DialStations dial={dial} /> : <p className="cx-qnone">{t('browse.radio.none')}</p>)}
 
       {shown === 'records' && (records.length > 0 ? <RecordRows records={records} onOpen={recordDoor(lead.source, onOpenRecord)} /> : <p className="cx-qnone">{t('rail.noRecords')}</p>)}
@@ -606,6 +658,7 @@ export function RoomSheet({
       )}
 
       {shown === 'kept' && kept}
+      {shown === 'inputs' && more && <LocalInputRows local={more.local} zone={zone} favorites={favorites} onFavorites={() => onFavorites?.()} />}
       </div>
     </div>
   );

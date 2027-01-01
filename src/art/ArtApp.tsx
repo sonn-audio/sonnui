@@ -63,6 +63,7 @@ import { useHouseLately } from '@/art/useHouseLately';
 import { useHouseAdded } from '@/art/useHouseAdded';
 import { useForNow } from '@/art/useForNow';
 import { RoomOverview } from '@/art/Overview';
+import { useRoomMore } from '@/art/useRoomMore';
 import { Favourites } from '@/art/Favourites';
 import { ItemMenuProvider } from '@/art/ItemMenu';
 import { mainTitle } from '@/lib/title';
@@ -310,7 +311,8 @@ export function ArtApp() {
    * Opened without a wish it shows the one that fits the room at that moment — see `roomTabFor`.
    */
   const [roomTab, setRoomTab] = useState<RoomTab>('next');
-  const roomTabNow = roomTabShown(cur, recents.length > 0 || earlier.held, roomTab, discs);
+  const roomMore = useRoomMore(zone ?? null, cur, discs, admin, phone);
+  const roomTabNow = roomTabShown(cur, recents.length > 0 || earlier.held, roomTab, discs, roomMore);
   const openRoom = (tab?: RoomTab): void => {
     setRoomTab(tab ?? roomTabFor(cur));
     setSheet('queue');
@@ -1393,6 +1395,10 @@ export function ArtApp() {
           <RoomSheet
             onOpenRecord={openRecord}
             phone={phone}
+            album={phone ? origin.album : null}
+            more={roomMore}
+            favorites={favorites}
+            onFavorites={refreshFavorites}
             zone={zone}
             cur={cur}
             discs={discs}

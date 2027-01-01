@@ -393,10 +393,17 @@ function speedOf(t: Translate, { rpm, deviation }: ApiPlatterSpeed) {
   );
 }
 
-/** On a phone, on one line under the record's: which side is up and what is left of it, and at the far end how fast it turns. */
-export function RecordFacts({ side, up, speed }: { side: string | null; up: ApiRecordSide | null | undefined; speed: ApiPlatterSpeed | null | undefined }) {
+/** On a phone, on one line under the record's: which side is up and what is left of it, and at the far end how fast it turns. When it has to be turned, that alone. */
+export function RecordFacts({ side, up, speed, turn }: { side: string | null; up: ApiRecordSide | null | undefined; speed: ApiPlatterSpeed | null | undefined; /** See `useTurnSaid`. */ turn: string | null }) {
   const t = useT();
   const left = useSideLeftSaid(up);
+  if (turn) {
+    return (
+      <span className="cx-record-facts mono" data-turn role="status">
+        <span>{turn}</span>
+      </span>
+    );
+  }
   return (
     <span className="cx-record-facts mono">
       <span>
