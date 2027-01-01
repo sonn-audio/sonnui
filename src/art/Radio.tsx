@@ -8,6 +8,10 @@
  * to and the genres. While there are no hearts yet, what was on lately stands there, and the presets of
  * a TuneIn account can be brought over. What TuneIn does not have is added by its address: at the stations of the house,
  * or pasted in the field.
+ *
+ * On a desk it has Music's head (`RadioWords`): the stations of the house and TuneIn's folders are the words there,
+ * each over its own page. Looking for one by name is the search in the top line, which has the stations first when it
+ * is asked here, and a stream by its address is under `configure`. On a phone the field and the folders head the page.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ApiZoneState } from '@/api/types';
@@ -32,6 +36,7 @@ export function Radio({
   zone,
   zones,
   admin,
+  headed = false,
   onOpen,
   onPlay,
   onDone,
@@ -40,6 +45,8 @@ export function Radio({
   zones: ApiZoneState[];
   /** May add a stream by its address, and bring over the presets of a TuneIn account. */
   admin: boolean;
+  /** The words at the head of the page say already what this is and lead to the folders. */
+  headed?: boolean;
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
   /** To the player, where what was put on stands. */
@@ -96,7 +103,7 @@ export function Radio({
     return line ? { ...item, subtitle: line } : item;
   });
   const genres = radio?.genres?.items ?? [];
-  const ways = (radio?.browse ?? []).filter((way) => way.id !== radio?.genres?.folder.id);
+  const ways = waysOf(radio);
   const meant = genres.filter((genre) => ` ${genre.name.toLowerCase()}`.includes(` ${asked}`));
 
   const put = (item: ContentItem): void => {
@@ -109,7 +116,7 @@ export function Radio({
 
   return (
     <div className="cx-radio">
-      <div className="cx-radio-find">
+      {!headed && <div className="cx-radio-find">
         <label className="cx-radio-ask">
           <SearchGlyph size={22} />
           <input
@@ -132,7 +139,7 @@ export function Radio({
           />
         </label>
         {asked.length < ASK_FROM && ways.length > 0 && <Ways items={ways} onOpen={onOpen} large strip={1} />}
-      </div>
+      </div>}
 
       {address ? (
         <AddStream address={query} onAdded={() => setQuery('')} />
@@ -184,9 +191,9 @@ export function Radio({
 
           {radio && (
             <Shelf
-              name={t('browse.radio.favorites')}
+              name={headed ? undefined : t('browse.radio.favorites')}
               act={
-                admin && (
+                admin && !headed && (
                   <button
                     type="button"
                     className="cx-radio-plus"
@@ -248,20 +255,48 @@ export function Radio({
   );
 }
 
-function Shelf({ name, onOpen, act, children }: { name: string; onOpen?: (() => void) | undefined; act?: ReactNode; children: ReactNode }) {
+/** TuneIn's folders but the genres, which stand on the page itself. */
+const waysOf = (radio: ReturnType<typeof useRadio>): ContentItem[] => (radio?.browse ?? []).filter((way) => way.id !== radio?.genres?.folder.id);
+
+/** The head of the radio on a desk, in the type and the places of Music's kinds: the house's own stations, and the folders. */
+export function RadioWords({ at, onTune }: { /** The folder that is open. */ at: string | undefined; onTune: (way: ContentItem | null, dir: 1 | -1) => void }) {
+  const t = useT();
+  const words = [null, ...waysOf(useRadio())];
+  const open = Math.max(0, words.findIndex((way) => way !== null && way.id === at));
+  return (
+    <nav className="cx-kinds" aria-label={t('catalogue.radio')}>
+      {words.map((way, index) => (
+        <button
+          type="button"
+          className="cx-kind"
+          key={way?.id ?? 'own'}
+          data-on={index === open || undefined}
+          aria-current={index === open ? 'page' : undefined}
+          onClick={() => index !== open && onTune(way, index > open ? 1 : -1)}
+        >
+          <span className="cx-kind-name disp">{way ? way.name : t('browse.radio.favorites')}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function Shelf({ name, onOpen, act, children }: { /** None where the page's head says it. */ name: string | undefined; onOpen?: (() => void) | undefined; act?: ReactNode; children: ReactNode }) {
   return (
     <section className="cx-radio-shelf">
-      <h2 className="cx-wired-lbl mono">
-        {onOpen ? (
-          <button type="button" onClick={onOpen}>
-            {name}
-            <ForwardGlyph size={10} />
-          </button>
-        ) : (
-          name
-        )}
-        {act}
-      </h2>
+      {name && (
+        <h2 className="cx-wired-lbl mono">
+          {onOpen ? (
+            <button type="button" onClick={onOpen}>
+              {name}
+              <ForwardGlyph size={10} />
+            </button>
+          ) : (
+            name
+          )}
+          {act}
+        </h2>
+      )}
       {children}
     </section>
   );

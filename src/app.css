@@ -15840,3 +15840,14 @@ body > [style*='#logo'] {
     opacity var(--m-in) var(--m-ease),
     visibility 0s var(--m-in);
 }
+
+/* The radio under its words: the first line of stations stands where the sleeve that leads stands in Music. */
+.cx-browse-inner[data-dial] .cx-radio > .cx-radio-shelf:first-child,
+.cx-browse-inner[data-dial] .cx-radio > .cx-radio-shelf:first-child > .cx-stations:first-child {
+  margin-top: 0;
+}
+
+/* Folders are words: the first line of them stands at the top of the page too, not a button's height under it. */
+.cx-root .cx-browse-inner[data-dial] > .cx-browse-body > .cx-ways:first-child:not(.cx-setup-head) {
+  margin-top: 22px;
+}

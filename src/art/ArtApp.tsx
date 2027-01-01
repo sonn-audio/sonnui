@@ -730,7 +730,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     const music = view.kind === 'browse' && view.node.tab !== 'radio' && view.node.tab !== 'inputs' ? view.node : null;
     if (!music) searchedFrom.current = view;
     setFinding(true);
-    openBrowse({ ...music, find: Date.now() });
+    openBrowse({ ...music, find: Date.now(), fromRadio: view.kind === 'browse' && view.node.tab === 'radio' });
   };
   const endFind = useCallback((back: boolean): void => {
     setFinding(false);

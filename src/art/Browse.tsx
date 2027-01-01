@@ -49,7 +49,7 @@ import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
 import { RecordPage, type HeldRecord, type Medium } from '@/art/Collection';
 import { Inputs } from '@/art/Inputs';
 import { pullUp } from '@/art/pull';
-import { Radio } from '@/art/Radio';
+import { Radio, RadioWords } from '@/art/Radio';
 import { StationGrid, Ways } from '@/art/StationGrid';
 import { OWN, SERVICES, type Ins, type Source } from '@/art/FirstMusic';
 import { SourceDoor, type Door } from '@/art/setup/SourcesSetup';
@@ -108,6 +108,8 @@ export type BrowseNode = {
   held?: HeldRecord;
   /** A folder of stations: TuneIn's genres and places, or a broadcaster's channels. */
   stations?: boolean;
+  /** One of the words at the head of the radio, which stays there over it. */
+  way?: boolean;
   /** …and in what order, where the kind has more than one. */
   sort?: CatalogueSort;
   /** At the front, opened on the sources' setup, with which of them are in as asked before it opened. */
@@ -127,6 +129,8 @@ export type BrowseNode = {
    * so asking again from three records deep goes there again.
    */
   find?: number;
+  /** …on the radio, where a station is what is meant. */
+  fromRadio?: boolean;
 };
 
 /**
@@ -1055,6 +1059,14 @@ export function Browse({
      the top line, and on a phone its tab along the foot. */
   const own = atRoot && !query && (root.tab === 'radio' || root.tab === 'inputs' || (root.tab === 'collection' && !phone)) ? root.tab : null;
 
+  /* On a desk the radio has the head Music has: the house's own stations, and TuneIn's folders beside them. */
+  const dial = !phone && !query && root.tab === 'radio' && (atRoot || here.way === true);
+  const tune = useCallback((way: ContentItem | null, dir: 1 | -1) => {
+    frontScroll.current = 0;
+    if (scroller.current) scroller.current.scrollTop = 0;
+    swap(() => setStack((prev) => (way ? [...prev.slice(0, 1), { id: way.id, label: way.name, kind: way.kind, stations: true, way: true }] : prev.slice(0, 1))), 'inner', dir);
+  }, []);
+
   // Re-browse whenever the top of the stack changes. A search takes over the pane without touching
   // the stack, so clearing the field returns you to exactly where you were browsing.
   useEffect(() => {
@@ -1188,8 +1200,8 @@ export function Browse({
                 items: (items ?? []).filter(Boolean),
               }))
               .filter((section) => section.items.length > 0)
-              /* A station with the word in its name is rarely what was meant: after the music. */
-              .sort((a, b) => Number(a.id === 'radio') - Number(b.id === 'radio')),
+              /* A station with the word in its name is rarely what was meant: after the music. Asked on the radio it is. */
+              .sort((a, b) => (Number(a.id === 'radio') - Number(b.id === 'radio')) * (root.fromRadio ? -1 : 1)),
           );
           setFailed(found.services.filter((entry) => entry.failed).map((entry) => entry.service));
           setSearching(false);
@@ -1197,7 +1209,7 @@ export function Browse({
         .catch(() => setSearching(false));
     }, 260);
     return () => clearTimeout(timer);
-  }, [content, query]);
+  }, [content, query, root.fromRadio]);
 
   /* Do the results come from more than one service? Only then does a sleeve need to say whose it is. */
   const mixed = useMemo(() => new Set(results.flatMap((section) => section.items.map((item) => item.service))).size > 1, [results]);
@@ -1652,7 +1664,8 @@ export function Browse({
         data-detail={hero || held ? '' : undefined}
         data-search={query || asking ? '' : undefined}
         data-asking={(asking && !query) || undefined}
-        data-root={(atRoot && !query && !asking) || undefined}
+        data-root={((atRoot || dial) && !query && !asking) || undefined}
+        data-dial={dial || undefined}
         data-spotlight={(spotlight && !query) || undefined}
         data-depth={stack.length}
       >
@@ -1750,7 +1763,9 @@ export function Browse({
             <div className="cx-browse-title-row">
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}
-              {own ? (
+              {dial ? (
+                <RadioWords at={here.id} onTune={tune} />
+              ) : own ? (
                 <>
                   <h1 className="disp cx-browse-title">{t(own === 'radio' ? 'catalogue.radio' : `catalogue.tabs.${own}`)}</h1>
                   {own === 'collection' && <div className="cx-cat-side" ref={setCatSide} />}
@@ -1763,17 +1778,17 @@ export function Browse({
               ) : <h1 className="disp cx-browse-title">{title}</h1>}
               {/* How much of it there is. Only for a listing of things — the count of a page of
                   categories is a fact about the menu, not about the music. */}
-              {!query && !doors && listing?.total ? (
+              {!query && !doors && !dial && listing?.total ? (
                 <span className="mono cx-browse-count">{listing.total}</span>
               ) : null}
 
-              {own && own !== 'collection' && session?.admin && (
+              {(dial || (own && own !== 'collection')) && session?.admin && (
                 <div className="cx-narrow mono" data-own>
                   <button
                     type="button"
                     className="cx-narrow-cfg"
-                    title={t(own === 'radio' ? 'catalogue.configureStations' : 'catalogue.configureInputs')}
-                    onClick={() => setDoor(own === 'radio' ? 'radio' : 'linein')}
+                    title={t(dial || own === 'radio' ? 'catalogue.configureStations' : 'catalogue.configureInputs')}
+                    onClick={() => setDoor(dial || own === 'radio' ? 'radio' : 'linein')}
                   >
                     {t('catalogue.configure')}
                   </button>
@@ -2057,7 +2072,7 @@ export function Browse({
               returning={returning}
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
-              radio={<Radio key={setUps} zone={zone} zones={zones} admin={Boolean(session?.admin)} onOpen={open} onPlay={play} onDone={onExit} />}
+              radio={<Radio key={setUps} headed={dial} zone={zone} zones={zones} admin={Boolean(session?.admin)} onOpen={open} onPlay={play} onDone={onExit} />}
               inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={openRecord} onCollection={onCollection} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} locals={!phone} />}
               onOpen={open}
               onPlay={play}

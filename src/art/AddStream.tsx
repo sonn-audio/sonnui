@@ -12,7 +12,7 @@ import { useApi } from '@/state/ServerContext';
 /** Whether what was typed is an address and not the name of a station. */
 export const isAddress = (text: string): boolean => /^https?:\/\//i.test(text.trim());
 
-export function AddStream({ address, onAdded }: { address?: string | undefined; onAdded: () => void }) {
+export function AddStream({ address, focus = true, onAdded }: { address?: string | undefined; /** Not where it stands among other things. */ focus?: boolean; onAdded: () => void }) {
   const api = useApi();
   const t = useT();
   const [name, setName] = useState('');
@@ -48,7 +48,7 @@ export function AddStream({ address, onAdded }: { address?: string | undefined; 
           aria-label={t('browse.radio.itsName')}
           autoComplete="off"
           /* Opened by a press to type in; a pasted address keeps the field it was pasted in. */
-          autoFocus={address === undefined}
+          autoFocus={focus && address === undefined}
           onChange={(event) => setName(event.target.value)}
         />
         {address === undefined && (

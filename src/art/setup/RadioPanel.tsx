@@ -1,12 +1,13 @@
 /**
  * Radio, in the settings panel: what the radio's page cannot do itself. Finding a station, keeping it and
- * letting it go happen there; here is which broadcasters come with the server, and whose cover stands
- * there while a song plays.
+ * letting it go happen there; here is which broadcasters come with the server, whose cover stands
+ * there while a song plays, and the way to add a stream that TuneIn does not have.
  *
  * Opened from the head of the radio's page (`Browse`). Every change is saved as it is made.
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { RadioConfig } from '@/api/client';
+import { AddStream } from '@/art/AddStream';
 import { RadioGlyph } from '@/art/glyphs';
 import { Group, SettingsPanel } from '@/art/settings/Panel';
 import { Row, Said, Toggle, useChange } from '@/art/setup/parts';
@@ -47,6 +48,9 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
       <Group label={t('radioPanel.whilePlaying')}>
         <Row name={t('radioPanel.songCovers')} note={t('radioPanel.songCoversNote')} on={covers} act={<Toggle on={covers} busy={busy === 'songCovers'} onChange={(next) => void toggle('songCovers', next)} title={t('radioPanel.songCovers')} />} />
         <Said text={said?.text} />
+      </Group>
+      <Group label={t('browse.radio.add')}>
+        <AddStream focus={false} onAdded={onClose} />
       </Group>
     </SettingsPanel>
   );
