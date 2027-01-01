@@ -5,6 +5,17 @@
     "sound": "",
     "control": ""
   },
+  "parts": {
+    "streaming": "",
+    "devices": "",
+    "tone": "",
+    "volume": "",
+    "state": "",
+    "equipment": "",
+    "room": ""
+  },
+  "on": "",
+  "off": "",
   "tabsLabel": "",
   "unreadable": "",
   "reading": "",
@@ -16,7 +27,6 @@
   "dlnaNote": "",
   "beolinkNote": "",
   "beolinkOn": "",
-  "bluetoothOn": "",
   "bluetoothNote": "",
   "equalizer": "",
   "equalizerLead": "",
@@ -43,7 +53,8 @@
     "alarm": "",
     "fire": ""
   },
-  "removeAsk": "",
+  "removeNote": "",
+  "removeNow": "",
   "remove": "",
   "keepIt": "",
   "removeRoom": ""

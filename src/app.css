@@ -5712,8 +5712,12 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 
 /* Its four parts, as tabs are everywhere: words on a hairline, the open one on its lit stretch. */
 .cx-room-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   gap: 30px;
+  background: #09090a;
   box-shadow: inset 0 -1px 0 var(--hair);
 }
 
@@ -6965,6 +6969,180 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t5);
 }
 
+/*
+ * A room's setup (`RoomSetup`): each subject's name at the left with its rows beside it (`Part`), as
+ * the rooms and the server are laid out. Over the speaker's, what plays the room, by its mark.
+ */
+.cx-spk {
+  container: spk / inline-size;
+  padding-bottom: 0;
+}
+
+.cx-spk-now {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 28px 0;
+}
+
+.cx-root .cx-spk-now .cx-spk-sonn {
+  width: 36px;
+  height: 30px;
+}
+
+.cx-spk-id {
+  flex: 1;
+  min-width: 0;
+}
+
+.cx-root .cx-spk-id > h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--t1);
+  overflow-wrap: anywhere;
+}
+
+.cx-spk-id > p {
+  margin: 5px 0 0;
+  font-size: var(--f-13);
+  font-weight: 300;
+  line-height: 19px;
+  color: var(--t5);
+}
+
+.cx-spk-part {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 0 24px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hair);
+}
+
+/* Right under the tabs, whose line it hangs from. */
+.cx-spk > .cx-spk-part:first-child {
+  padding-top: 14px;
+  border-top: 0;
+}
+
+/* On the first row's line. */
+.cx-root .cx-spk-part > h4 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 54px;
+}
+
+.cx-root .cx-spk-rows .cx-sx-line {
+  min-height: 54px;
+  padding: 9px 0;
+}
+
+/* A first row of two lines has its name higher. */
+.cx-root .cx-spk-part:has(> .cx-spk-rows > .cx-sx-row:first-child > .cx-sx-line .cx-sx-d) > h4 {
+  line-height: 38px;
+}
+
+.cx-spk-rows .cx-sx-what {
+  flex-basis: 120px;
+}
+
+.cx-spk-rows > .cx-sx-row:last-child {
+  border-bottom: 0;
+}
+
+.cx-root .cx-spk > .cx-sx-back {
+  align-self: flex-start;
+  margin-top: 14px;
+}
+
+@container spk (width < 560px) {
+  .cx-spk-part {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 0 4px;
+  }
+
+  .cx-root .cx-spk-part > h4,
+  .cx-root .cx-spk-part:has(> .cx-spk-rows > .cx-sx-row:first-child > .cx-sx-line .cx-sx-d) > h4 {
+    line-height: 20px;
+  }
+}
+
+/* A number and what it counts. */
+.cx-sx-unit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--f-14);
+  font-weight: 300;
+  color: var(--t5);
+}
+
+.cx-root .cx-sx-unit > .cx-sx-input {
+  width: 64px;
+}
+
+/* The two ways a room can play, side by side: the one looked at lit, on a lit line, as a tab is. */
+.cx-spk-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+  margin: 18px 0 8px;
+}
+
+.cx-root .cx-spk-way {
+  padding: 12px 0 18px;
+  text-align: left;
+  color: var(--t5);
+  background:
+    linear-gradient(var(--t1), var(--t1)) 0 100% / 0 1px no-repeat,
+    linear-gradient(var(--hair), var(--hair)) 0 100% / 100% 1px no-repeat;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-size 0.25s var(--cx-ease);
+}
+
+.cx-root .cx-spk-way:hover,
+.cx-root .cx-spk-way[aria-checked='true'] {
+  color: var(--t1);
+}
+
+.cx-root .cx-spk-way[aria-checked='true'] {
+  background-size:
+    100% 1px,
+    100% 1px;
+}
+
+.cx-spk-way > b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+
+.cx-spk-way > i {
+  display: block;
+  margin-top: 5px;
+  font-size: var(--f-13);
+  font-style: normal;
+  font-weight: 300;
+  line-height: 19px;
+  color: var(--t5);
+}
+
+.cx-spk-none {
+  margin-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.cx-spk-none > .cx-sx-row {
+  border-bottom: 0;
+}
+
 /* What opens under a row: a sentence, the ways it can be, fields. */
 .cx-set-under {
   display: flex;
@@ -6997,10 +7175,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t5);
 }
 
-.cx-set-end {
-  margin-top: 22px;
-}
-
 /*
  * A room's volumes (`Volumes`), read and not set: figures under their words, how it plays above
  * how loud the house speaks in it.
@@ -7012,8 +7186,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-set-vols dl {
-  display: flex;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 76px);
+  gap: 16px 0;
   margin: 0;
 }
 

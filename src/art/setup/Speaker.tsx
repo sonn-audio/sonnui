@@ -1,20 +1,20 @@
 /**
- * The room's speaker, the first tab of its setup, as the admin UI had it: at the top the two things
- * a room can play through, a Sonn Client or a player of one's own, the one it uses said so.
+ * The room's speaker, the first tab of its setup. What plays the room stands at the top, by its mark,
+ * with the way to another; under it what is set on it, each subject's name at the left and its rows
+ * beside it, as the rooms and the server are laid out where they are set up.
  *
- *  - **Sonn Client**: the one playing the room, with what is set on it (sound card, volume, delay,
- *    the speakers that play along) and remove; with none, the Sonn Clients there are to pick from
- *    and the line that installs a new one.
- *  - **Another player**: what the room plays through, with change for what the network search
- *    found; by hand, what that player is set up with, and a player at an address or per kind.
+ * Another one is chosen on a page of its own (`Another`), which is also what a room without a speaker
+ * opens on: a Sonn Client, those there are and the line that installs a new one, or a player of
+ * one's own, from what the network search found or by hand.
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { FoundSpeaker, OutputKind, RoomOutput, SonnDevice, SonnPlayer } from '@/api/client';
 import { copy } from '@/art/FirstMusic';
+import { LoudspeakerGlyph } from '@/art/glyphs';
+import { Mark } from '@/components/Mark';
 import { useApi } from '@/state/ServerContext';
-import { Act, Acts, ChoiceRow, Choose, Field, Lbl, Row, Said, useChange, numberOf, type Option } from '@/art/setup/parts';
+import { Act, Acts, ChoiceRow, Choose, Field, Lbl, PageHead, Part, Row, Said, useChange, numberOf, type Option } from '@/art/setup/parts';
 import { CardRows } from '@/art/setup/CardRows';
-import { Item, Lead } from '@/art/settings/Panel';
 import type { SetupPage, SetupProps } from '@/art/setup/RoomSetup';
 import {
   SONN_CLIENT_INSTALL,
@@ -60,106 +60,190 @@ const NOT_TYPED: Record<string, string[]> = {
 /** Which of the two a room plays through: a Sonn Client, or a player of one's own. */
 type Side = 'sonn' | 'custom';
 
-/** The room's speaker tab (`RoomSetup`). */
+/** The room's speaker tab (`RoomSetup`): what plays the room, or the choice of it. */
 export function SpeakerPage(props: SetupProps & { open: (page: SetupPage) => void }) {
   const { room, devices } = props;
-  const t = useT();
+  const [changing, setChanging] = useState(false);
   const output = outputOf(room);
   const device = deviceOfPlayer(devices, sendspinClientOf(output)) ?? null;
-  const custom = output && !device ? output : null;
-  /* What is looked at is chosen here; what plays changes only when a speaker is picked under it. */
-  const [chosen, setChosen] = useState<Side | null>(null);
-  const side: Side = chosen ?? (device || (!output && devices.length > 0) ? 'sonn' : 'custom');
-  /* The two ways a room can play, as rows: the one looked at ticked, what plays said at its right. */
+  /* Another one taken, or none: the page turns back to what plays the room now. */
+  const plays = output ? [output.id, sendspinClientOf(output), hostOf(output), output.playerId, output.port].join(' ') : '';
+  useEffect(() => setChanging(false), [plays]);
+
+  if (!output || changing) return <Another {...props} output={output} device={device} back={output ? () => setChanging(false) : undefined} />;
+  return device ? <SonnNow {...props} device={device} output={output} change={() => setChanging(true)} /> : <PlayerNow {...props} output={output} change={() => setChanging(true)} />;
+}
+
+/** A Sonn Client that stands in this room and is not to play it any more is told so first: else the
+ *  room would be given back to it the next time it is saved. */
+function useFree({ room, devices }: SetupProps): (next?: string) => Promise<void> {
+  const api = useApi();
+  const device = deviceOfPlayer(devices, sendspinClientOf(outputOf(room)));
+  return async (next) => {
+    if (!device || device.config?.zoneId !== room.id) return;
+    if (next && device.config.players?.some((player) => player.clientId === next)) return;
+    await api.saveSonnClient(device.deviceId, { zoneId: null });
+  };
+}
+
+/** Makes an output the room's, with the controller that output brings. */
+function useOutput(props: SetupProps): (next: RoomOutput) => Promise<void> {
+  const { room, save } = props;
+  const free = useFree(props);
+  return async (next) => {
+    await free(sendspinClientOf(next));
+    await save({ output: next, state: { ...(room.state ?? {}), controller: controllerFor(next, room) } });
+  };
+}
+
+const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** What plays the room: its mark, its name, what it is, and the way to another. */
+function Now({ sonn, name, note, change }: { sonn?: boolean; name: string; note: string; change: () => void }) {
+  const t = useT();
   return (
-    <div className="cx-set">
-      <span className="cx-sx-lbl">{t('speaker.howItPlays')}</span>
-      <Item
-        lead={<Lead done={side === 'sonn'} n={1} />}
-        name="Sonn Client"
-        desc={t('speaker.sonnDesc')}
-        value={device ? t('speaker.inUse') : undefined}
-        onOpen={side === 'sonn' ? undefined : () => setChosen('sonn')}
-      />
-      <Item
-        lead={<Lead done={side === 'custom'} n={2} />}
-        name={t('speaker.another')}
-        desc={t('speaker.anotherDesc')}
-        value={custom ? protocolWord(custom.id) : undefined}
-        onOpen={side === 'custom' ? undefined : () => setChosen('custom')}
-      />
-      {side === 'sonn' ? device && output ? <SonnNow {...props} device={device} output={output} /> : <SonnChoice {...props} /> : <CustomSide {...props} output={custom} />}
+    <header className="cx-spk-now">
+      <span className="cx-sx-mark" aria-hidden="true">
+        {sonn ? <Mark className="cx-spk-sonn" /> : <LoudspeakerGlyph size={30} />}
+      </span>
+      <div className="cx-spk-id">
+        <h3>{name}</h3>
+        <p>{note}</p>
+      </div>
+      <Act onClick={change}>{t('speaker.change')}</Act>
+    </header>
+  );
+}
+
+// --- what plays the room -----------------------------------------------------
+
+/** The Sonn Client playing the room: what it is, then everything set on it. */
+function SonnNow(props: SetupProps & { device: SonnDevice; output: RoomOutput; change: () => void; open: (page: SetupPage) => void }) {
+  const { device, output, open, change, room } = props;
+  const t = useT();
+  const label = deviceLabel(device);
+  /* Its own name only where it is not the room's: the panel is headed with that already. */
+  const own = same(label, room.name ?? '') ? null : label;
+  const model = (device.registration?.model || device.config?.model)?.replace(/ Rev [\d.]+$/, '');
+  const version = device.status?.version || device.registration?.version;
+  return (
+    <div className="cx-set cx-spk">
+      <Now sonn name={own ?? 'Sonn Client'} note={[own ? 'Sonn Client' : null, model, version, device.online ? t('speaker.online') : t('speaker.offline')].filter(Boolean).join(' · ')} change={change} />
+      <SonnSettings {...props} clientId={sendspinClientOf(output)} />
+      <SendspinSettings {...props} output={output} />
+      <Part name={t('speaker.parts.device')}>
+        <Row name={t('speaker.device')} onOpen={() => open('device')} />
+      </Part>
     </div>
   );
 }
 
-/** Makes an output the room's, with the controller that output brings. */
-function useOutput({ room, save }: SetupProps): (next: RoomOutput) => Promise<void> {
-  return (next) => save({ output: next, state: { ...(room.state ?? {}), controller: controllerFor(next, room) } });
+/** A player of one's own: what it is, what can be chosen on it, and by hand what it is reached with. */
+function PlayerNow(props: SetupProps & { output: RoomOutput; change: () => void }) {
+  const { output, change, save, devices } = props;
+  const t = useT();
+  const kinds = useKinds();
+  const [hand, setHand] = useState(false);
+  const { found } = useFound();
+  const kind = kinds.find((entry) => entry.id === output.id);
+  /* A player the room has no name for has one once the search has met it. */
+  const met = metBySearch(found, output);
+  const said = outputName(output, devices);
+  const name = said === output.id && met ? met.name.replace(/^[0-9A-F]{12}@/i, '') : said;
+  const word = kind?.label ?? protocolWord(output.id);
+  const { chosen, typed } = fieldsOf(kind, output);
+  return (
+    <div className="cx-set cx-spk">
+      <Now name={same(name, output.id) ? word : name} note={[same(name, word) || same(name, output.id) ? null : word, hostOf(output) || met?.address].filter(Boolean).join(' · ')} change={change} />
+      {kind && chosen.length > 0 && (
+        <Part name={t('speaker.parts.output')}>
+          <KindFields kind={kind} fields={chosen} output={output} save={save} />
+        </Part>
+      )}
+      {output.id === 'sendspin' && <SendspinSettings {...props} output={output} />}
+      {kind && typed.length > 0 && (
+        <Part name={t('speaker.parts.connection')}>
+          <Row name={t('speaker.byHand')} note={t('speaker.byHandNote')} onOpen={() => setHand((was) => !was)} expanded={hand}>
+            {hand && <KindFields kind={kind} fields={typed} output={output} save={save} />}
+          </Row>
+        </Part>
+      )}
+    </div>
+  );
 }
 
-/** What plays the room, big, and the way to take it off. */
-function Now(props: SetupProps & { output: RoomOutput; note: string; name?: string | undefined }) {
-  const { output, note, name, devices, save, room } = props;
-  const api = useApi();
+// --- another one -------------------------------------------------------------
+
+/** What the room is to play through: a Sonn Client, or a player of one's own. Nothing changes until one is taken. */
+function Another(props: SetupProps & { output: RoomOutput | null; device: SonnDevice | null; back: (() => void) | undefined }) {
+  const { output, device, devices, back, room } = props;
   const t = useT();
+  const [side, setSide] = useState<Side>(device || (!output && devices.length > 0) ? 'sonn' : 'custom');
+  const ways: { way: Side; name: string; desc: string }[] = [
+    { way: 'sonn', name: 'Sonn Client', desc: t('speaker.sonnDesc') },
+    { way: 'custom', name: t('speaker.another'), desc: t('speaker.anotherDesc') },
+  ];
+  return (
+    <div className="cx-set cx-spk">
+      {back && <PageHead title={t('speaker.changeTitle')} lead={t('speaker.changeLead')} back={back} backTo={t('speaker.back')} />}
+      <div className="cx-spk-ways" role="radiogroup" aria-label={t('speaker.howItPlays')}>
+        {ways.map(({ way, name, desc }) => (
+          <button type="button" role="radio" key={way} className="cx-spk-way" aria-checked={side === way} onClick={() => setSide(way)}>
+            <b>{name}</b>
+            <i>{desc}</i>
+          </button>
+        ))}
+      </div>
+      <div className="cx-room-part" key={side}>
+        {side === 'sonn' ? <SonnChoice {...props} /> : <PlayerChoice {...props} />}
+      </div>
+      {output && <None {...props} name={room.name ?? ''} />}
+    </div>
+  );
+}
+
+/** No speaker for the room, asked once more on the row itself. */
+function None(props: SetupProps & { name: string }) {
+  const { room, save, name } = props;
+  const t = useT();
+  const free = useFree(props);
   const { busy, said, run } = useChange();
   const [asking, setAsking] = useState(false);
-  const device = deviceOfPlayer(devices, sendspinClientOf(output));
-
-  /* A Sonn Client stops saying it is in this room first: one that still does is given the room back
-     as its output the next time it is saved. */
   const release = async (): Promise<void> => {
-    if (device && device.config?.zoneId === room.id) await api.saveSonnClient(device.deviceId, { zoneId: null });
+    await free();
     await save({ output: null, state: { ...(room.state ?? {}), controller: controllerFor(null, room) } });
   };
-
   return (
-    <>
+    <div className="cx-spk-none">
       <Row
-        name={name ?? outputName(output, devices)}
-        note={note}
-        on
-        big
+        name={t('speaker.none')}
+        note={t('speaker.noneNote', { room: name })}
         act={
           asking ? (
             <Acts>
               <Act onClick={() => void run('release', release)} busy={busy === 'release'}>
                 {t('speaker.takeOff')}
               </Act>
-              <Act onClick={() => setAsking(false)}>{t('speaker.keep')}</Act>
+              <Act quiet onClick={() => setAsking(false)}>
+                {t('speaker.keep')}
+              </Act>
             </Acts>
           ) : (
-            <Act onClick={() => setAsking(true)}>{t('speaker.remove')}</Act>
+            <Act quiet onClick={() => setAsking(true)}>
+              {t('speaker.remove')}
+            </Act>
           )
         }
-      />
-      <Said text={said?.text} />
-    </>
+      >
+        {said && <Said text={said.text} />}
+      </Row>
+    </div>
   );
 }
 
-// --- a Sonn Client -----------------------------------------------------------
-
-/** The Sonn Client playing the room: what it is, then everything set on it. */
-function SonnNow(props: SetupProps & { device: SonnDevice; output: RoomOutput; open: (page: SetupPage) => void }) {
-  const { device, output, open } = props;
-  const t = useT();
-  const note = [device.registration?.model || device.config?.model, device.online ? t('speaker.online') : t('speaker.offline'), device.status?.version || device.registration?.version].filter(Boolean).join(' · ');
-  return (
-    <>
-      <Lbl>{t('speaker.playsThisRoom')}</Lbl>
-      <Now {...props} output={output} note={note} />
-      <SonnSettings {...props} clientId={sendspinClientOf(output)} />
-      <SendspinSettings {...props} output={output} />
-      <Row name={t('speaker.device')} note={t('speaker.deviceNote')} onOpen={() => open('device')} />
-    </>
-  );
-}
-
-/** No Sonn Client plays the room: those there are, to pick one, and how to add one. */
-function SonnChoice(props: SetupProps) {
-  const { room, config, devices } = props;
+/** The Sonn Clients there are, to take one, and how to add one. */
+function SonnChoice(props: SetupProps & { device: SonnDevice | null }) {
+  const { room, config, devices, device: now } = props;
   const t = useT();
   const { busy, said, run } = useChange();
   const take = useTakeSonnClient(props);
@@ -167,18 +251,19 @@ function SonnChoice(props: SetupProps) {
   const rooms = config.zones ?? [];
   return (
     <>
-      <Lbl>{t('speaker.chooseSpeaker')}</Lbl>
       {devices.length === 0 && <p className="cx-set-say">{t('speaker.noClients')}</p>}
       {devices.map((device) => {
         const elsewhere = device.claimed === false ? [] : roomsOfDevice(device, rooms, room.id);
         const noCard = (device.registration?.outputs ?? []).length === 0 && device.registration !== null;
-        const note = [device.registration?.model, device.claimed === false ? t('speaker.newOnNetwork') : noCard ? t('speaker.noCard') : elsewhere.length ? t('speaker.plays', { rooms: elsewhere.map((r) => r.name).join(', ') }) : t('speaker.free'), device.online ? null : t('speaker.offline')].filter(Boolean).join(' · ');
+        const here = device.deviceId === now?.deviceId;
+        const note = [device.registration?.model, here ? null : device.claimed === false ? t('speaker.newOnNetwork') : noCard ? t('speaker.noCard') : elsewhere.length ? t('speaker.plays', { rooms: elsewhere.map((r) => r.name).join(', ') }) : t('speaker.free'), device.online ? null : t('speaker.offline')].filter(Boolean).join(' · ');
         return (
           <Row
             key={device.deviceId}
             name={deviceLabel(device)}
             note={note}
-            act={noCard ? undefined : <Act onClick={() => void run(device.deviceId, () => take(device))} busy={busy === device.deviceId}>{elsewhere.length ? t('speaker.moveHere') : t('speaker.useHere')}</Act>}
+            value={here ? t('speaker.inUse') : undefined}
+            act={noCard || here ? undefined : <Act onClick={() => void run(device.deviceId, () => take(device))} busy={busy === device.deviceId}>{elsewhere.length ? t('speaker.moveHere') : t('speaker.useHere')}</Act>}
           />
         );
       })}
@@ -244,7 +329,7 @@ function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device
     });
 
   return (
-    <>
+    <Part name={t('speaker.parts.output')}>
       <CardRows name={t('speaker.soundCard')} listed={cards} inUse={player.output} byDefault={t('speaker.cardDefault')} busy={busy === 'player'} onPick={(output) => void update({ output })} />
       <ChoiceRow
         name={t('speaker.volume')}
@@ -276,7 +361,7 @@ function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device
         <Field name={t('speaker.script')} note={t('speaker.scriptNote')} value={player.volumeHook ?? ''} placeholder="/usr/local/bin/volume" wide onSave={(value) => void update({ volumeHook: value || undefined })} />
       )}
       <Said text={said?.text} />
-    </>
+    </Part>
   );
 }
 
@@ -299,11 +384,12 @@ function SendspinSettings({ zone, output, devices, save }: SetupProps & { output
     run('satellites', () => save({ output: { ...output, ...(next.length ? { satellites: next } : { satellites: undefined }) } }));
 
   return (
-    <>
+    <Part name={t('speaker.parts.sync')}>
       <Field
         name={t('speaker.delay')}
         note={t('speaker.delayNote')}
         type="number"
+        unit="ms"
         value={delay !== undefined ? String(delay) : ''}
         placeholder="0"
         onSave={(value) => void run('delay', () => api.setOutputDelay(zone.id, Math.max(0, Math.round(numberOf(value) ?? 0))))}
@@ -311,7 +397,6 @@ function SendspinSettings({ zone, output, devices, save }: SetupProps & { output
       <Row
         name={t('speaker.playingAlong')}
         note={satellites.length ? t('speaker.inSync', { count: satellites.length }) : t('speaker.noOthers')}
-        on={adding}
         act={
           <Act onClick={() => setAdding((was) => !was)} busy={busy === 'satellites'} expanded={adding}>
             {adding ? t('speaker.close') : t('speaker.add')}
@@ -339,8 +424,8 @@ function SendspinSettings({ zone, output, devices, save }: SetupProps & { output
         <Row key={satellite.clientId} name={nameOf(satellite.clientId)} note={t('speaker.playsAlong')} act={<Act onClick={() => void setSatellites(satellites.filter((s) => s.clientId !== satellite.clientId))}>{t('speaker.remove')}</Act>}>
           <Field
             name={t('speaker.itsDelay')}
-            note="ms"
             type="number"
+            unit="ms"
             value={satellite.latencyMs !== undefined ? String(satellite.latencyMs) : ''}
             placeholder="0"
             onSave={(value) => void run('delay', () => api.setOutputDelay(zone.id, Math.max(0, Math.round(numberOf(value) ?? 0)), satellite.clientId))}
@@ -348,84 +433,70 @@ function SendspinSettings({ zone, output, devices, save }: SetupProps & { output
         </Row>
       ))}
       <Said text={said?.text} />
-    </>
+    </Part>
   );
 }
 
 // --- another player ----------------------------------------------------------
 
-/**
- * A player of one's own: what the room plays through, with change for the others the network
- * shows; and by hand, what that player is set up with and the ways to a player the search misses.
- */
-function CustomSide(props: SetupProps & { output: RoomOutput | null }) {
-  const { output, save } = props;
-  const api = useApi();
+/** A player of one's own: those the network shows, and by hand the ones the search misses. */
+function PlayerChoice(props: SetupProps & { output: RoomOutput | null }) {
+  const { output } = props;
   const t = useT();
   const use = useOutput(props);
-  const [kinds, setKinds] = useState<OutputKind[]>([]);
-  const [changing, setChanging] = useState(false);
   const [hand, setHand] = useState(false);
+  const look = useFound();
+  return (
+    <>
+      <Found {...props} {...look} met={output ? metBySearch(look.found, output) : undefined} use={use} />
+      <Row name={t('speaker.byHand')} note={t('speaker.byHandNoteEmpty')} onOpen={() => setHand((was) => !was)} expanded={hand}>
+        {hand && (
+          <>
+            <Lbl>{t('speaker.atAddress')}</Lbl>
+            <ByAddress output={output} use={use} />
+            <Lbl>{t('speaker.perKind')}</Lbl>
+            <ByHand output={output} use={use} />
+          </>
+        )}
+      </Row>
+    </>
+  );
+}
+
+/** The kinds of output the server plays to. */
+function useKinds(): OutputKind[] {
+  const api = useApi();
+  const [kinds, setKinds] = useState<OutputKind[]>([]);
   useEffect(() => {
     void api
       .outputKinds()
       .then(setKinds)
       .catch(() => undefined);
   }, [api]);
-  const kind = output ? kinds.find((entry) => entry.id === output.id) : undefined;
-  const look = useFound();
-  /* A player the room has no name for has one once the search has met it. */
-  const met = output ? metBySearch(look.found, output) : undefined;
-  const said = output ? outputName(output, props.devices) : '';
-  const name = output && said === output.id && met ? met.name.replace(/^[0-9A-F]{12}@/i, '') : said;
-  const kindWord = output ? (kind?.label ?? protocolWord(output.id)) : '';
-  return (
-    <>
-      {output ? (
-        <>
-          <div className="cx-set-head">
-            <Lbl>{t('speaker.playsThrough')}</Lbl>
-            <Act onClick={() => setChanging((was) => !was)} expanded={changing}>
-              {changing ? t('speaker.close') : t('speaker.change')}
-            </Act>
-          </div>
-          <Now {...props} output={output} name={name} note={[name.toLowerCase() === kindWord.toLowerCase() ? null : kindWord, hostOf(output) || met?.address].filter(Boolean).join(' · ')} />
-        </>
-      ) : (
-        <Lbl>{t('speaker.choosePlayer')}</Lbl>
-      )}
-      {(!output || changing) && <Found {...props} {...look} met={met} use={use} />}
-      <Row
-        name={t('speaker.byHand')}
-        note={output ? t('speaker.byHandNote') : t('speaker.byHandNoteEmpty')}
-        onOpen={() => setHand((was) => !was)}
-        expanded={hand}
-      />
-      {hand && (
-        <div className="cx-set-under">
-          {output?.id === 'sendspin' && <SendspinSettings {...props} output={output} />}
-          {output && kind && <KindFields kind={kind} output={output} save={save} />}
-          <Lbl>{t('speaker.atAddress')}</Lbl>
-          <ByAddress output={output} use={use} />
-          <Lbl>{t('speaker.perKind')}</Lbl>
-          <ByHand output={output} use={use} />
-        </div>
-      )}
-    </>
-  );
+  return kinds;
+}
+
+type KindField = OutputKind['fields'][number];
+
+function valueOf(output: RoomOutput, id: string): string {
+  const raw = output[id];
+  return typeof raw === 'string' ? raw : typeof raw === 'number' || typeof raw === 'boolean' ? String(raw) : '';
+}
+
+/** What a kind is set up with: what is chosen from a few, and what is typed. */
+function fieldsOf(kind: OutputKind | undefined, output: RoomOutput): { chosen: KindField[]; typed: KindField[] } {
+  const skip = NOT_TYPED[output.id] ?? [];
+  // Hi-res only means something with lossless.
+  const all = (kind?.fields ?? []).filter((field) => !skip.includes(field.id) && !(output.id === 'dlna' && field.id === 'hiRes' && valueOf(output, 'streamFormat') !== 'lossless'));
+  const few = (field: KindField): boolean => field.id === 'streamFormat' || (field.type === 'select' && Boolean(field.options)) || field.type === 'boolean';
+  return { chosen: all.filter(few), typed: all.filter((field) => !few(field)) };
 }
 
 /** The fields a kind of output is set up with, as the server describes them. */
-function KindFields({ kind, output, save }: { kind: OutputKind; output: RoomOutput; save: SetupProps['save'] }) {
+function KindFields({ kind, fields, output, save }: { kind: OutputKind; fields: KindField[]; output: RoomOutput; save: SetupProps['save'] }) {
   const t = useT();
   const { busy, said, run } = useChange();
-  const skip = NOT_TYPED[kind.id] ?? [];
-  const fields = kind.fields.filter((field) => !skip.includes(field.id));
-  if (fields.length === 0) return null;
-  const value = (id: string): string => {
-    const raw = output[id];
-    return typeof raw === 'string' ? raw : typeof raw === 'number' || typeof raw === 'boolean' ? String(raw) : '';
-  };
+  const value = (id: string): string => valueOf(output, id);
   const set = (id: string, next: string): Promise<boolean> =>
     run(id, () => {
       const changed: RoomOutput = { ...output };
@@ -451,8 +522,6 @@ function KindFields({ kind, output, save }: { kind: OutputKind; output: RoomOutp
     <>
       {fields.map((field) => {
         const options = quality(field.id) ?? (field.type === 'select' && field.options ? field.options.map((option) => ({ value: option.value, label: option.label })) : field.type === 'boolean' ? [{ value: 'true', label: t('speaker.yes') }, { value: 'false', label: t('speaker.no') }] : null);
-        // Hi-res only means something with lossless.
-        if (kind.id === 'dlna' && field.id === 'hiRes' && value('streamFormat') !== 'lossless') return null;
         if (options) {
           const now = value(field.id) || (field.type === 'select' ? options[0]?.value ?? '' : '');
           return <ChoiceRow key={field.id} name={field.label ?? field.id} value={now} options={options} busy={busy === field.id} lead={field.description} onPick={(next) => void set(field.id, next)} />;

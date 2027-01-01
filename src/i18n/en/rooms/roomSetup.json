@@ -1,5 +1,8 @@
 {
   "tabs": { "speaker": "Speaker", "inputs": "Inputs", "sound": "Sound", "control": "Control" },
+  "parts": { "streaming": "Streaming", "devices": "Devices", "tone": "Tone", "volume": "Volume", "state": "State", "equipment": "Equipment", "room": "Room" },
+  "on": "on",
+  "off": "off",
   "tabsLabel": "{room}: its setup",
   "unreadable": "The setup could not be read.",
   "reading": "Reading how this room is set up…",
@@ -11,7 +14,6 @@
   "dlnaNote": "from DLNA apps and controllers",
   "beolinkNote": "from the Bang & Olufsen app and products",
   "beolinkOn": "in the Bang & Olufsen app as a {product}",
-  "bluetoothOn": "on",
   "bluetoothNote": "a phone pairs with the speaker",
   "equalizer": "Equalizer",
   "equalizerLead": "Where the equalizer set in the Loxone app is applied. Off keeps the bands without using them.",
@@ -29,8 +31,9 @@
   "volumes": "Volumes",
   "volumesNote": "set in the Loxone app, on the room",
   "volume": { "max": "max", "default": "starts at", "volstep": "step", "bell": "bell", "buzzer": "buzzer", "tts": "speech", "alarm": "alarm", "fire": "fire" },
-  "removeAsk": "Remove {room}, with its queue and favourites?",
+  "removeNote": "with its queue and favourites",
+  "removeNow": "Remove {room}",
   "remove": "Remove",
-  "keepIt": "keep it",
+  "keepIt": "Keep it",
   "removeRoom": "Remove this room"
 }

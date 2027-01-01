@@ -190,6 +190,7 @@ export function Field({
   note,
   type = 'text',
   wide,
+  unit,
 }: {
   name: string;
   value: string;
@@ -198,6 +199,8 @@ export function Field({
   note?: string;
   type?: 'text' | 'number' | 'password';
   wide?: boolean;
+  /** What a number counts, after it. */
+  unit?: string;
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
@@ -229,13 +232,36 @@ export function Field({
       {input}
     </Row>
   ) : (
-    <Row name={name} note={note} act={input} />
+    <Row
+      name={name}
+      note={note}
+      act={
+        unit ? (
+          <label className="cx-sx-unit">
+            {input}
+            {unit}
+          </label>
+        ) : (
+          input
+        )
+      }
+    />
   );
 }
 
 /** The name over a few rows. */
 export function Lbl({ children }: { children: ReactNode }) {
   return <span className="cx-sx-lbl">{children}</span>;
+}
+
+/** What is set about one subject: its name at the left, its rows beside it. */
+export function Part({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <section className="cx-spk-part">
+      <h4 className="cx-home-lbl mono">{name}</h4>
+      <div className="cx-spk-rows">{children}</div>
+    </section>
+  );
 }
 
 /** Why something did not go, under where it was tried. */

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { homeSupplies, type RoomConfig, type RoomsConfig, type SonnDevice } from '@/api/client';
 import type { ApiZoneState } from '@/api/types';
 import { useApi } from '@/state/ServerContext';
-import { Act, ChoiceRow, Field, Row, Said, Toggle, useChange, type Option } from '@/art/setup/parts';
+import { Act, Acts, ChoiceRow, Field, Part, Row, Said, Toggle, useChange, type Option } from '@/art/setup/parts';
 import { controllerRefused, outputOf } from '@/art/setup/room';
 import { SpeakerPage } from '@/art/setup/Speaker';
 import { PowerPage, powerSummary } from '@/art/setup/Power';
@@ -42,7 +42,6 @@ export type SetupProps = {
   reloadDevices: () => Promise<void>;
 };
 
-/** How long a room's problems are looked back over. */
 /** How often the Sonn Clients are asked again while the setup is open: they report on their own. */
 const DEVICES_MS = 5000;
 
@@ -159,87 +158,100 @@ function Overview(props: SetupProps & { part: Exclude<RoomTab, 'speaker'>; open:
   const remoteModels = remote?.enabled ? [remote.models?.one !== false && 'One', remote.models?.essence !== false && 'Essence'].filter(Boolean).join(' · ') : '';
 
   return (
-    <div className="cx-set">
+    <div className="cx-set cx-spk">
       {part === 'inputs' && (
         <>
-      <Row name="AirPlay" note={t('roomSetup.airplayNote')} on={inputs.airplay?.enabled === true} act={<Toggle on={inputs.airplay?.enabled === true} busy={busy === 'airplay'} onChange={(next) => void setInput('airplay', next)} />} />
-      <Row
-        name="Spotify Connect"
-        note={soloist ? t('roomSetup.spotifySoloist') : spotifyAccounts === 0 ? t('roomSetup.spotifyNoAccount') : t('roomSetup.spotifyNote')}
-        on={soloist || inputs.spotify?.enabled === true}
-        act={
-          <Toggle
-            on={soloist || inputs.spotify?.enabled === true}
-            busy={busy === 'spotify'}
-            disabled={soloist || spotifyAccounts === 0}
-            onChange={(next) => void setInput('spotify', next)}
-          />
-        }
-      />
-      <Row name="DLNA" note={t('roomSetup.dlnaNote')} on={inputs.dlna?.enabled === true} act={<Toggle on={inputs.dlna?.enabled === true} busy={busy === 'dlna'} onChange={(next) => void setInput('dlna', next)} />} />
-      {output?.id !== 'beolink' && (
-        <Row
-          name="BeoLink"
-          note={inputs.beolink?.enabled ? t('roomSetup.beolinkOn', { product: inputs.beolink.sourceManager ? 'Beoconnect Core' : 'BeoSound Core' }) : t('roomSetup.beolinkNote')}
-          on={inputs.beolink?.enabled === true}
-          onOpen={() => open('beolink')}
-        />
-      )}
-      <Row name="Bluetooth" note={bluetooth?.enabled ? t('roomSetup.bluetoothOn') : t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} onOpen={() => open('bluetooth')} />
-      <Said text={said && ['airplay', 'spotify', 'dlna'].includes(said.what) ? said.text : null} />
+          <Part name={t('roomSetup.parts.streaming')}>
+            <Row name="AirPlay" note={t('roomSetup.airplayNote')} on={inputs.airplay?.enabled === true} act={<Toggle on={inputs.airplay?.enabled === true} busy={busy === 'airplay'} onChange={(next) => void setInput('airplay', next)} />} />
+            <Row
+              name="Spotify Connect"
+              note={soloist ? t('roomSetup.spotifySoloist') : spotifyAccounts === 0 ? t('roomSetup.spotifyNoAccount') : t('roomSetup.spotifyNote')}
+              on={soloist || inputs.spotify?.enabled === true}
+              act={
+                <Toggle
+                  on={soloist || inputs.spotify?.enabled === true}
+                  busy={busy === 'spotify'}
+                  disabled={soloist || spotifyAccounts === 0}
+                  onChange={(next) => void setInput('spotify', next)}
+                />
+              }
+            />
+            <Row name="DLNA" note={t('roomSetup.dlnaNote')} on={inputs.dlna?.enabled === true} act={<Toggle on={inputs.dlna?.enabled === true} busy={busy === 'dlna'} onChange={(next) => void setInput('dlna', next)} />} />
+            <Said text={said && ['airplay', 'spotify', 'dlna'].includes(said.what) ? said.text : null} />
+          </Part>
+          <Part name={t('roomSetup.parts.devices')}>
+            {output?.id !== 'beolink' && (
+              <Row
+                name="BeoLink"
+                note={inputs.beolink?.enabled ? t('roomSetup.beolinkOn', { product: inputs.beolink.sourceManager ? 'Beoconnect Core' : 'BeoSound Core' }) : t('roomSetup.beolinkNote')}
+                on={inputs.beolink?.enabled === true}
+                value={t(inputs.beolink?.enabled ? 'roomSetup.on' : 'roomSetup.off')}
+                onOpen={() => open('beolink')}
+              />
+            )}
+            <Row name="Bluetooth" note={t('roomSetup.bluetoothNote')} on={bluetooth?.enabled === true} value={t(bluetooth?.enabled ? 'roomSetup.on' : 'roomSetup.off')} onOpen={() => open('bluetooth')} />
+          </Part>
         </>
       )}
 
       {part === 'sound' && (
         <>
-      <ChoiceRow
-        name={t('roomSetup.equalizer')}
-        value={eq}
-        busy={busy === 'eq'}
-        lead={t('roomSetup.equalizerLead')}
-        options={[
-          { value: 'off', label: t('roomSetup.equalizerOff') },
-          { value: 'builtin', label: t('roomSetup.equalizerBuiltIn') },
-          { value: 'squeezelite-mr', label: 'Squeezelite Multi-Room' },
-        ]}
-        onPick={(provider) => void run('eq', () => save({ equalizer: { ...(room.equalizer ?? {}), provider } }))}
-      />
-      {eq === 'squeezelite-mr' && (
-        <Field
-          name={t('roomSetup.callback')}
-          note={t('roomSetup.callbackNote')}
-          value={room.equalizer?.callbackUrl ?? ''}
-          placeholder="http://loxberry/plugins/…"
-          wide
-          onSave={(callbackUrl) => void run('eq', () => save({ equalizer: { ...(room.equalizer ?? {}), callbackUrl } }))}
-        />
-      )}
-      <Row
-        name={t('roomSetup.resetVolume')}
-        note={t('roomSetup.resetVolumeNote')}
-        on={room.playback?.resetVolumeOnPause === true}
-        act={<Toggle on={room.playback?.resetVolumeOnPause === true} busy={busy === 'pause'} onChange={(next) => void run('pause', () => save({ playback: { ...(room.playback ?? {}), resetVolumeOnPause: next } }))} />}
-      />
-      {loxone && room.volumes && <Volumes volumes={room.volumes} />}
-      <Said text={said && ['eq', 'pause'].includes(said.what) ? said.text : null} />
+          <Part name={t('roomSetup.parts.tone')}>
+            <ChoiceRow
+              name={t('roomSetup.equalizer')}
+              value={eq}
+              busy={busy === 'eq'}
+              lead={t('roomSetup.equalizerLead')}
+              options={[
+                { value: 'off', label: t('roomSetup.equalizerOff') },
+                { value: 'builtin', label: t('roomSetup.equalizerBuiltIn') },
+                { value: 'squeezelite-mr', label: 'Squeezelite Multi-Room' },
+              ]}
+              onPick={(provider) => void run('eq', () => save({ equalizer: { ...(room.equalizer ?? {}), provider } }))}
+            />
+            {eq === 'squeezelite-mr' && (
+              <Field
+                name={t('roomSetup.callback')}
+                note={t('roomSetup.callbackNote')}
+                value={room.equalizer?.callbackUrl ?? ''}
+                placeholder="http://loxberry/plugins/…"
+                wide
+                onSave={(callbackUrl) => void run('eq', () => save({ equalizer: { ...(room.equalizer ?? {}), callbackUrl } }))}
+              />
+            )}
+            <Said text={said?.what === 'eq' ? said.text : null} />
+          </Part>
+          <Part name={t('roomSetup.parts.volume')}>
+            <Row
+              name={t('roomSetup.resetVolume')}
+              note={t('roomSetup.resetVolumeNote')}
+              on={room.playback?.resetVolumeOnPause === true}
+              act={<Toggle on={room.playback?.resetVolumeOnPause === true} busy={busy === 'pause'} onChange={(next) => void run('pause', () => save({ playback: { ...(room.playback ?? {}), resetVolumeOnPause: next } }))} />}
+            />
+            {loxone && room.volumes && <Volumes volumes={room.volumes} />}
+            <Said text={said?.what === 'pause' ? said.text : null} />
+          </Part>
         </>
       )}
 
       {part === 'control' && (
         <>
-      <ChoiceRow
-        name={t('roomSetup.keptBy')}
-        value={controller}
-        busy={busy === 'controller'}
-        lead={t('roomSetup.keptByLead')}
-        options={controllerOptions}
-        onPick={(next) => void run('controller', () => save({ state: { ...(room.state ?? {}), controller: next } }))}
-      />
-      <Row name={t('roomSetup.power')} value={powerSummary(room, config)} onOpen={() => open('power')} />
-      <Row name={t('roomSetup.remotes')} value={remote?.enabled ? `Beoremote ${remoteModels}` : t('roomSetup.none')} onOpen={() => open('remotes')} />
-      <Said text={said?.what === 'controller' ? said.text : null} />
-
-      {removable && <RemoveRoom room={room} />}
+          <Part name={t('roomSetup.parts.state')}>
+            <ChoiceRow
+              name={t('roomSetup.keptBy')}
+              value={controller}
+              busy={busy === 'controller'}
+              lead={t('roomSetup.keptByLead')}
+              options={controllerOptions}
+              onPick={(next) => void run('controller', () => save({ state: { ...(room.state ?? {}), controller: next } }))}
+            />
+            <Said text={said?.what === 'controller' ? said.text : null} />
+          </Part>
+          <Part name={t('roomSetup.parts.equipment')}>
+            <Row name={t('roomSetup.power')} value={powerSummary(room, config)} onOpen={() => open('power')} />
+            <Row name={t('roomSetup.remotes')} value={remote?.enabled ? `Beoremote ${remoteModels}` : t('roomSetup.none')} onOpen={() => open('remotes')} />
+          </Part>
+          {removable && <RemoveRoom room={room} />}
         </>
       )}
     </div>
@@ -293,20 +305,30 @@ function RemoveRoom({ room }: { room: RoomConfig }) {
   const [asking, setAsking] = useState(false);
   const { busy, said, run } = useChange();
   return (
-    <div className="cx-set-end">
-      {asking ? (
-        <span className="cx-set-more">
-          <span className="cx-set-ask">{t('roomSetup.removeAsk', { room: room.name })}</span>
-          <Act onClick={() => void run('remove', () => api.removeRoom(room.id))} busy={busy === 'remove'}>
-            {t('roomSetup.remove')}
-          </Act>
-          <Act onClick={() => setAsking(false)}>{t('roomSetup.keepIt')}</Act>
-        </span>
-      ) : (
-        <Act onClick={() => setAsking(true)}>{t('roomSetup.removeRoom')}</Act>
-      )}
-      <Said text={said?.text} />
-    </div>
+    <Part name={t('roomSetup.parts.room')}>
+      <Row
+        name={t('roomSetup.removeRoom')}
+        note={t('roomSetup.removeNote')}
+        act={
+          asking ? (
+            <Acts>
+              <Act onClick={() => void run('remove', () => api.removeRoom(room.id))} busy={busy === 'remove'}>
+                {t('roomSetup.removeNow', { room: room.name ?? '' })}
+              </Act>
+              <Act quiet onClick={() => setAsking(false)}>
+                {t('roomSetup.keepIt')}
+              </Act>
+            </Acts>
+          ) : (
+            <Act quiet onClick={() => setAsking(true)}>
+              {t('roomSetup.remove')}
+            </Act>
+          )
+        }
+      >
+        {said && <Said text={said.text} />}
+      </Row>
+    </Part>
   );
 }
 
