@@ -14830,3 +14830,95 @@ body > [style*='#logo'] {
 .cx-root[data-shell] .cx-stage[data-listed] .cx-titlebox .cx-title {
   margin-left: -0.05em;
 }
+
+/*
+ * A list too long for the page is what the page is for: it has the whole height and the larger half of the
+ * width. The sleeve is what it belongs to, smaller, with its own words under it instead of over the list.
+ */
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-long] .cx-stage-inner {
+  --cx-cover-size: min(440px, 26vw, 100vh - 400px);
+  --apart: clamp(48px, 5vw, 96px);
+
+  display: grid;
+  grid-template-columns: auto;
+  align-items: start;
+  align-content: center;
+  justify-content: center;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-long] :is(.cx-stage-art, .cx-stage-meta) {
+  grid-area: 1 / 1;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-long] .cx-stage-art {
+  justify-self: start;
+}
+
+/* The words lie over the sleeve's shadow, and let a press on the sleeve through. */
+.cx-root .cx-stage[data-listed][data-long] .cx-stage-meta {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cx-root .cx-stage[data-listed][data-long] :is(.cx-eyebrow, .cx-stage-foot, .cx-artistrow, .cx-title, .cx-error) {
+  pointer-events: auto;
+}
+
+/* Who, with what can be done beside it, and under that what it is from: the sleeve is too narrow for one line. */
+.cx-root .cx-stage[data-listed][data-long] .cx-artistrow {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.cx-root .cx-stage[data-listed][data-long] .cx-artistrow > .cx-artist {
+  max-width: calc(100% - 124px);
+}
+
+.cx-root .cx-stage[data-listed][data-long] .cx-artistrow > .cx-from-album {
+  flex: 0 0 100%;
+  order: 1;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-long] .cx-stage-meta {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: var(--cx-cover-size) min(860px, 56vw);
+  column-gap: var(--apart);
+  width: auto;
+  height: calc(100vh - 188px);
+}
+
+.cx-root[data-shell] .cx-stage[data-listed][data-long] .cx-stage-meta > .cx-eyebrow {
+  grid-area: 1 / 2;
+  align-self: start;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed][data-long] .cx-stage-meta > .cx-stage-foot {
+  grid-area: 2 / 2 / -1 / 3;
+  margin-top: 26px;
+}
+
+.cx-root[data-shell] .cx-stage[data-listed][data-long] .cx-stage-meta > .cx-titlebox {
+  grid-area: 1 / 1 / 3 / 2;
+  margin-top: calc(var(--cx-cover-size) + 30px);
+}
+
+.cx-root[data-shell] .cx-stage[data-listed][data-long] .cx-stage-meta > .cx-artistrow {
+  grid-area: 3 / 1;
+  align-self: start;
+}
+
+.cx-root[data-shell] .cx-stage[data-listed][data-long] .cx-stage-meta > .cx-error {
+  grid-area: 3 / 1;
+  align-self: end;
+}
+
+.cx-root[data-shell] .cx-stage[data-listed][data-long] .cx-titlebox .cx-title {
+  font-size: min(var(--fs, 38px), 38px);
+  line-height: 1.1;
+  /* No room under the second line, or the tops of a third one show in it. */
+  padding-bottom: 0;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

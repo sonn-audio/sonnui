@@ -939,6 +939,7 @@ export function Stage({
       data-listed={listed || undefined}
       data-whole={(listed && whole !== undefined) || undefined}
       data-two={(inRoom && form.columns === 2) || undefined}
+      data-long={(playlist && form.scrolls && form.wide) || undefined}
       style={inRoom || waits || (listed && hasRadio) ? ({ '--list': `${waits ? changer.discs * 61 : inRoom ? form.height : DIAL_HEIGHT}px` } as React.CSSProperties) : undefined}
       onClick={leave}
     >
