@@ -55,9 +55,7 @@ export function House({
   onSaveScene,
   roomless = false,
   onMusic,
-  onConfigure,
   onFavourites,
-  trouble = false,
 }: {
   rooms: HouseRoom[];
   currentId: number | null;
@@ -77,12 +75,8 @@ export function House({
   roomless?: boolean;
   /** To the catalogue, from a row with nothing played yet. */
   onMusic?: () => void;
-  /** An admin's way to set the rooms up (`Configure`); absent for anyone else. */
-  onConfigure?: (() => void) | undefined;
   /** To what every room keeps (`Favourites`). */
   onFavourites?: (() => void) | undefined;
-  /** A room of the house cannot play: `configure` carries a mark. */
-  trouble?: boolean;
 }) {
   const api = useApi();
   const t = useT();
@@ -129,11 +123,9 @@ export function House({
       ) : (
       <RoomsRow
         count={count}
-        label={!roomless ? t('house.rooms') : onConfigure ? t('house.noRoomsLately') : undefined}
+        label={!roomless ? t('house.rooms') : undefined}
         mark={!roomless && <RoomsFrom />}
-        onConfigure={onConfigure}
         onFavourites={!roomless ? onFavourites : undefined}
-        trouble={trouble}
         row={row}
       >
         {(across) => roomless ?
@@ -167,7 +159,6 @@ export function House({
               data-off={(lit && !channel.playing && off) || undefined}
               onClick={() => onOpen(room.id)}
               title={lit ? `${room.name} — ${music.track?.title ?? ''}` : room.name}
-              /* What moves to `Configure` and back: the sleeve and the name, by the room. */
               style={{ '--vt-cov': `cx-room-${room.id}`, '--vt-name': `cx-room-name-${room.id}`, '--art': cover, '--light': lightOf(music), '--together': together, '--before': before } as React.CSSProperties}
             >
               <RoomCover channel={channel} cover={cover} className="cx-home-room-cov" />
@@ -282,7 +273,7 @@ const LEAST_SLEEVE = 96;
 const STEPS = ['', 'line', 'rooms', 'lines'] as const;
 
 /**
- * The house's row: every room the same width, under its name and an admin's way to set them up.
+ * The house's row: every room the same width, under its name.
  *
  * How many stand side by side: all of them, while each keeps a width worth a sleeve (`--least`). A
  * house with more rooms than the window has width for goes on to a second row, and then the rows are
@@ -296,9 +287,7 @@ export function RoomsRow({
   count,
   label,
   mark,
-  onConfigure,
   onFavourites,
-  trouble = false,
   row: house,
   children,
 }: {
@@ -307,12 +296,8 @@ export function RoomsRow({
   label?: string | undefined;
   /** Before the name: where the rooms come from. */
   mark?: ReactNode;
-  /** An admin's way to set the rooms up (`Configure`). */
-  onConfigure?: (() => void) | undefined;
   /** To what every room keeps (`Favourites`). */
   onFavourites?: (() => void) | undefined;
-  /** A room cannot play: `configure` carries a mark. */
-  trouble?: boolean;
   row: RefObject<HTMLDivElement>;
   /** Told how many stand side by side. */
   children: (across: number) => ReactNode;
@@ -396,11 +381,6 @@ export function RoomsRow({
             {onFavourites && (
               <button type="button" className="cx-home-lbl mono" data-act onClick={onFavourites}>
                 {t('favourites.door')}
-              </button>
-            )}
-            {onConfigure && (
-              <button type="button" className="cx-home-lbl mono" data-act data-trouble={trouble || undefined} onClick={() => onConfigure()}>
-                {t('house.configure')}
               </button>
             )}
           </span>

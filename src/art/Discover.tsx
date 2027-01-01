@@ -12,14 +12,20 @@
  * name them, as words on a line with the one chosen as a row of sleeves. The server reads the
  * fronts and makes one page of them — which shelves there are, in what order, what two services
  * share — so nothing is composed here but which records stand at the top (`todaysPicks`).
+ *
+ * It is measured as Home is (`app.css`), and chosen from as Home is: pointing at a sleeve, beside the large one or
+ * under it, brings it forward with its name and its light; leaving it, the one of today comes back.
  */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ContentItem, DiscoverShelf } from '@/api/content';
 import { DAY, Tile, Waiting } from '@/art/Browse';
-import { itemCoverCss } from '@/art/cover';
+import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
+import { Crossfade } from '@/art/Crossfade';
 import { ControlGlyph } from '@/art/glyphs';
 import { useItemMenu } from '@/art/ItemMenu';
+import { BACK_MS, REST_MS, sizeOf } from '@/art/Listen';
 import { Motion } from '@/art/Motion';
+import { useLight } from '@/art/PaneLight';
 import { sourceMark } from '@/art/setup/SourcesSetup';
 import { captureCoverFrom } from '@/shell/coverMorph';
 import { t, useT } from '@/i18n';
@@ -125,19 +131,21 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
       <button
         type="button"
         className="cx-disc-lead-cov"
+        /* Under the dissolve as well: a flight to the record's page takes its picture from here. */
         style={{ backgroundImage: itemCoverCss(item.coverUrl) }}
         data-person={item.kind === 'artist' || undefined}
         aria-label={item.name}
         onClick={(event) => open(event.currentTarget)}
       >
-        <Motion src={item.animatedCoverUrl} />
+        <Crossfade artKey={item.id} cover={largeItemCoverCss(item.coverUrl)} ms={520} render={(slot) => <span className="cx-listen-art" style={{ backgroundImage: slot.cover }} />} />
+        <Motion key={item.id} src={item.animatedCoverUrl} />
       </button>
-      <span className="cx-disc-lead-txt">
+      <span className="cx-disc-lead-txt" key={item.id}>
         <span className="cx-home-lbl mono cx-disc-why">
           {shelf.name}
           {marks && <Marks services={[item.service]} />}
         </span>
-        <button type="button" className="disp cx-disc-lead-name" onClick={() => open(cover())}>
+        <button type="button" className="disp cx-disc-lead-name" data-size={sizeOf(main)} onClick={() => open(cover())}>
           {/* The lines are counted on a span: Safari does not count them on a button. */}
           <span>
             {main}
@@ -164,7 +172,7 @@ function Lead({ pick, marks, onOpen, onPlay }: { pick: Pick; marks: boolean; onO
 }
 
 /** The others put forward, as Home lists what was played: sleeve, name, who, and at the right why. */
-function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolean; onOpen: (item: ContentItem) => void; onPlay: (item: ContentItem) => void }) {
+function Others({ picks, marks, point, onOpen, onPlay }: { picks: Pick[]; marks: boolean; point: Point; onOpen: (item: ContentItem) => void; onPlay: (item: ContentItem) => void }) {
   const t = useT();
   const menu = useItemMenu();
   return (
@@ -172,7 +180,7 @@ function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolea
       <div className="cx-home-sec-head">
         <span className="cx-home-lbl mono">{t('discover.alsoToday')}</span>
       </div>
-      <ol className="cx-disc-list">
+      <ol className="cx-disc-list" onPointerLeave={point.back}>
         {picks.map(({ item, shelf }) => {
           const open = opener(item, onOpen, onPlay);
           const { name, form } = nameOf(item);
@@ -181,6 +189,7 @@ function Others({ picks, marks, onOpen, onPlay }: { picks: Pick[]; marks: boolea
               <button
                 type="button"
                 className="cx-upnext-item"
+                onPointerEnter={(event) => event.pointerType === 'mouse' && point.at({ item, shelf })}
                 title={item.browsable ? t('discover.openItem', { name: item.name }) : t('discover.playItem', { name: item.name })}
                 onClick={(event) => open(event.currentTarget.querySelector<HTMLElement>('.cx-upnext-art'))}
                 onContextMenu={(event) => {
@@ -232,6 +241,7 @@ function heldShelf(): string | null {
 function Shelves({
   shelves,
   marks,
+  point,
   returning,
   onOpen,
   onPlay,
@@ -239,6 +249,7 @@ function Shelves({
 }: {
   shelves: DiscoverShelf[];
   marks: boolean;
+  point: Point;
   returning: string | null;
   onOpen: (item: ContentItem) => void;
   onPlay: (item: ContentItem) => void;
@@ -287,10 +298,10 @@ function Shelves({
           </button>
         )}
       </div>
-      <div className="cx-disc-row" key={shelf.id} role="tabpanel">
+      <div className="cx-disc-row" key={shelf.id} role="tabpanel" onPointerLeave={point.back}>
         {shelf.items.slice(0, ROW).map((item, index) => (
+          <div className="cx-disc-cell" key={item.id} onPointerEnter={(event) => event.pointerType === 'mouse' && item.coverUrl && point.at({ item, shelf })}>
           <Tile
-            key={item.id}
             item={item}
             index={index}
             anchor={item.id === returning}
@@ -299,10 +310,25 @@ function Shelves({
             onOpen={() => onOpen(item)}
             onPlay={() => onPlay(item)}
           />
+          </div>
         ))}
       </div>
     </section>
   );
+}
+
+/** What is pointed at, brought forward after a moment and let go of after another. */
+type Point = { at: (pick: Pick) => void; back: () => void };
+
+function usePoint(): [Pick | null, Point] {
+  const [pointed, setPointed] = useState<Pick | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const after = (ms: number, next: Pick | null): void => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPointed(next), ms);
+  };
+  return [pointed, { at: (pick) => after(REST_MS, pick), back: () => after(BACK_MS, null) }];
 }
 
 export function DiscoverSheet({
@@ -327,21 +353,24 @@ export function DiscoverSheet({
   onPlay: (item: ContentItem) => void;
   onOpenFolder: (shelf: DiscoverShelf) => void;
 }) {
+  const [pointed, point] = usePoint();
+  const [today, ...others] = loading ? [] : todaysPicks(shelves, DAY);
+  const lead = pointed ?? today;
+  const light = itemCoverCss(lead?.item.coverUrl);
+  useLight(lead && light ? { key: `discover|${lead.item.id}`, cover: light } : null);
   if (loading) {
     return <Waiting />;
   }
-  const picks = todaysPicks(shelves, DAY);
   const marks = names !== null;
-  const [lead, ...others] = picks;
   return (
     <div className="cx-disc">
       {lead && (
         <div className="cx-disc-top">
           <Lead pick={lead} marks={marks} onOpen={onOpen} onPlay={onPlay} />
-          {others.length > 0 && <Others picks={others} marks={marks} onOpen={onOpen} onPlay={onPlay} />}
+          {others.length > 0 && <Others picks={others} marks={marks} point={point} onOpen={onOpen} onPlay={onPlay} />}
         </div>
       )}
-      <Shelves shelves={shelves} marks={marks} returning={returning} onOpen={onOpen} onPlay={onPlay} onOpenFolder={onOpenFolder} />
+      <Shelves shelves={shelves} marks={marks} point={point} returning={returning} onOpen={onOpen} onPlay={onPlay} onOpenFolder={onOpenFolder} />
     </div>
   );
 }

@@ -561,6 +561,10 @@ export function RoomsSheet({
     .filter((channel) => channel !== mine)
     .flatMap((channel) => channel.members.map((zone) => ({ zone, channel })))
     .sort((a, b) => Number(a.zone.id === localId) - Number(b.zone.id === localId));
+  /* On the desk they stand in two stacks beside each other, and rooms that play together stay in one. */
+  const half = Math.ceil(others.length / 2);
+  const cut = phone ? others.length : others.findIndex((other, at) => at >= half && others[at - 1]?.channel !== other.channel);
+  const stacks = cut > 0 && cut < others.length ? [others.slice(0, cut), others.slice(cut)] : [others];
   /* The room you stand in first, then the others in the house's order. */
   const together = mine && selected ? [selected, ...mine.members.filter((member) => member.id !== selected.id)] : [];
   const changes = group !== null && movable(mine);
@@ -588,9 +592,9 @@ export function RoomsSheet({
   }
 
   return (
-    <div className="cx-rk" ref={sheet} data-phone={phone || undefined}>
+    <div className="cx-rk" ref={sheet} data-phone={phone || undefined} data-wide={!phone || undefined}>
       {mine && selected && (
-        <>
+        <section className="cx-rk-part" data-part="mine">
           <div className="cx-rk-head">
             <span className="cx-sec-lbl mono">{t('channels.thisMusic')}</span>
             <span className="cx-sec-rule" />
@@ -631,131 +635,137 @@ export function RoomsSheet({
               );
             })}
           </div>
-        </>
+        </section>
       )}
 
       {others.length > 0 && (
-        <>
+        <section className="cx-rk-part" data-part="others">
           <div className="cx-rk-head">
             <span className="cx-sec-lbl mono">{t(moving ? 'channels.moveTo' : mine ? 'channels.otherRooms' : 'channels.allRooms')}</span>
             <span className="cx-sec-rule" />
           </div>
           <div className="cx-rk-others" data-moving={moving || undefined}>
-            {others.map(({ zone, channel }) => {
-              const word = moving ? hereFor(zone, channel) : wordFor(zone, channel);
-              return (
-                <Other
-                  key={zone.id}
-                  zone={zone}
-                  channel={channel}
-                  word={word}
-                  pending={pending.has(zone.id) || (word?.label === t('channels.join') && selected !== null && pending.has(selected.id))}
-                  armed={armed === `add-${zone.id}` || armed === `move-${zone.id}`}
-                  onSelect={() => onSelect(zone.id)}
-                />
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {(awake.length > 0 || sceneable(music)) && (
-        <div className="cx-rk-foot">
-          {awake.length > 0 ? (
-            <button type="button" className="cx-rk-word mono" data-armed={armed === 'everything' || undefined} onClick={everythingOff}>
-              {armed === 'everything' ? t('channels.pressAgain') : t('channels.everythingOff')}
-            </button>
-          ) : (
-            <span />
-          )}
-          {sceneable(music) && armed !== 'everything' && (
-            <button type="button" className="cx-rk-word mono" onClick={saveScene}>
-              {t('channels.saveMoment')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* A refusal is information, not an error state: it says why the house cannot do what was
-          asked, in terms of the equipment. */}
-      {notes.length > 0 && (
-        <p className="cx-rooms-note">
-          {notes.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </p>
-      )}
-
-      {((mine && mine.members.length > 1) || scenes.length > 0) && (
-        <div className="cx-rk-more">
-          {/*
-           * Alignment, for a group: one row per room with the output delay. Behind a word, because it
-           * is the one thing here you set once and then leave alone.
-           */}
-          {mine && mine.members.length > 1 && (
-            <div>
-              <div className="cx-hsec-head cx-desk-head">
-                <span className="cx-hsec-lbl mono">{t('channels.align.title')}</span>
-                <span className="cx-hsec-rule" />
-                <button type="button" className="cx-hsec-right mono cx-desk-toggle" onClick={() => setAlignOpen((open) => !open)}>
-                  {alignOpen ? t('channels.hide') : t('channels.show')}
-                </button>
-              </div>
-              {alignOpen && (
-                <>
-                  <ul className="cx-align">
-                    {mine.members.map((member) => (
-                      <AlignRow key={member.id} zone={member} />
-                    ))}
-                  </ul>
-                  <p className="cx-align-note">
-                    {t('channels.align.note')}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          {scenes.length > 0 && (
-            <div>
-              <div className="cx-hsec-head cx-desk-head">
-                <span className="cx-hsec-lbl mono">{t('channels.scenes')}</span>
-                <span className="cx-hsec-rule" />
-              </div>
-              <div className="cx-desk-scenes">
-                {scenes.map((scene) => {
-                  const cover = itemCoverCss(scene.coverUrl);
+            {stacks.map((stack, at) => (
+              <div className="cx-rk-stack" key={at}>
+                {stack.map(({ zone, channel }) => {
+                  const word = moving ? hereFor(zone, channel) : wordFor(zone, channel);
                   return (
-                    <div className="cx-desk-scene" key={scene.id}>
-                      <button
-                        type="button"
-                        className="cx-desk-scene-hit"
-                        onClick={() =>
-                          void recall(scene).catch(() => setNotes([t('channels.sceneFailed')]))
-                        }
-                        title={t('channels.playScene', { name: scene.name })}
-                      >
-                        <span className="cx-desk-scene-art" style={{ backgroundImage: cover }} data-empty={!cover || undefined}>
-                          {!cover && <EmptyArtGlyph size={13} />}
-                        </span>
-                        <span className="cx-desk-scene-txt">
-                          <span className="cx-desk-scene-name mono">{scene.name}</span>
-                          <span className="cx-desk-scene-sub">
-                            {[scene.what, scene.rooms.map((room) => room.name).join(' + ')].filter(Boolean).join(' · ')}
-                          </span>
-                        </span>
-                      </button>
-                      <button type="button" className="cx-desk-word mono" onClick={() => forget(scene.id)}>
-                        {t('channels.forget')}
-                      </button>
-                    </div>
+                    <Other
+                      key={zone.id}
+                      zone={zone}
+                      channel={channel}
+                      word={word}
+                      pending={pending.has(zone.id) || (word?.label === t('channels.join') && selected !== null && pending.has(selected.id))}
+                      armed={armed === `add-${zone.id}` || armed === `move-${zone.id}`}
+                      onSelect={() => onSelect(zone.id)}
+                    />
                   );
                 })}
               </div>
-            </div>
-          )}
-        </div>
+            ))}
+          </div>
+        </section>
       )}
+
+      <section className="cx-rk-part" data-part="house">
+        {(awake.length > 0 || sceneable(music)) && (
+          <div className="cx-rk-foot">
+            {awake.length > 0 ? (
+              <button type="button" className="cx-rk-word mono" data-armed={armed === 'everything' || undefined} onClick={everythingOff}>
+                {armed === 'everything' ? t('channels.pressAgain') : t('channels.everythingOff')}
+              </button>
+            ) : (
+              <span />
+            )}
+            {sceneable(music) && armed !== 'everything' && (
+              <button type="button" className="cx-rk-word mono" onClick={saveScene}>
+                {t('channels.saveMoment')}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* A refusal is information, not an error state: it says why the house cannot do what was
+            asked, in terms of the equipment. */}
+        {notes.length > 0 && (
+          <p className="cx-rooms-note">
+            {notes.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
+        )}
+
+        {((mine && mine.members.length > 1) || scenes.length > 0) && (
+          <div className="cx-rk-more">
+            {/*
+             * Alignment, for a group: one row per room with the output delay. Behind a word, because it
+             * is the one thing here you set once and then leave alone.
+             */}
+            {mine && mine.members.length > 1 && (
+              <div>
+                <div className="cx-hsec-head cx-desk-head">
+                  <span className="cx-hsec-lbl mono">{t('channels.align.title')}</span>
+                  <span className="cx-hsec-rule" />
+                  <button type="button" className="cx-hsec-right mono cx-desk-toggle" onClick={() => setAlignOpen((open) => !open)}>
+                    {alignOpen ? t('channels.hide') : t('channels.show')}
+                  </button>
+                </div>
+                {alignOpen && (
+                  <>
+                    <ul className="cx-align">
+                      {mine.members.map((member) => (
+                        <AlignRow key={member.id} zone={member} />
+                      ))}
+                    </ul>
+                    <p className="cx-align-note">
+                      {t('channels.align.note')}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {scenes.length > 0 && (
+              <div>
+                <div className="cx-hsec-head cx-desk-head">
+                  <span className="cx-hsec-lbl mono">{t('channels.scenes')}</span>
+                  <span className="cx-hsec-rule" />
+                </div>
+                <div className="cx-desk-scenes">
+                  {scenes.map((scene) => {
+                    const cover = itemCoverCss(scene.coverUrl);
+                    return (
+                      <div className="cx-desk-scene" key={scene.id}>
+                        <button
+                          type="button"
+                          className="cx-desk-scene-hit"
+                          onClick={() =>
+                            void recall(scene).catch(() => setNotes([t('channels.sceneFailed')]))
+                          }
+                          title={t('channels.playScene', { name: scene.name })}
+                        >
+                          <span className="cx-desk-scene-art" style={{ backgroundImage: cover }} data-empty={!cover || undefined}>
+                            {!cover && <EmptyArtGlyph size={13} />}
+                          </span>
+                          <span className="cx-desk-scene-txt">
+                            <span className="cx-desk-scene-name mono">{scene.name}</span>
+                            <span className="cx-desk-scene-sub">
+                              {[scene.what, scene.rooms.map((room) => room.name).join(' + ')].filter(Boolean).join(' · ')}
+                            </span>
+                          </span>
+                        </button>
+                        <button type="button" className="cx-desk-word mono" onClick={() => forget(scene.id)}>
+                          {t('channels.forget')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

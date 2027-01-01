@@ -28,12 +28,14 @@ import { useMediaSession } from '@/state/useMediaSession';
 import { sceneable, useScenes } from '@/state/useScenes';
 import { useWakeLock } from '@/state/useWakeLock';
 import { Mark } from '@/components/Mark';
+import { UiWord } from '@/components/UiWord';
 import { Stage, MobileStage } from '@/art/Stage';
 import { useDialStations, type Dial } from '@/art/stations';
 import { Signal } from '@/art/Signal';
 import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
 import { canMove, RoomsSheet } from '@/art/Channels';
+import { Listen } from '@/art/Listen';
 import { Gallery, Wall } from '@/art/Wall';
 import { useEdges, useEscape } from '@/art/useEdges';
 import { RoomSheet, roomTabFor, roomTabShown, type RoomTab } from '@/art/Rail';
@@ -50,7 +52,7 @@ import { PhoneHome } from '@/art/PhoneHome';
 import { Painting, PAINTING_OUT_MS } from '@/art/Painting';
 import { LightProvider, PaneLight, type Light } from '@/art/PaneLight';
 import { homeAssistantReturn } from '@/state/homeAssistantReturn';
-import { Configure, houseTrouble } from '@/art/setup/Configure';
+import { Configure } from '@/art/setup/Configure';
 import type { RoomsConfig } from '@/api/client';
 import { UnheardFigure } from '@/art/Unheard';
 import { UpdateFigure } from '@/art/Updates';
@@ -71,7 +73,7 @@ import { mainTitle } from '@/lib/title';
 import { artKeyOf } from '@/art/artKey';
 import { useClock, useIdle } from '@/art/useIdle';
 import { captureCover } from '@/shell/coverMorph';
-import { itemCoverCss } from '@/art/cover';
+import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
 import { PlayerSheet } from '@/art/PlayerSheet';
 import { LanguageChoice } from '@/art/Language';
@@ -154,6 +156,9 @@ type Place = Extract<View, { kind: 'house' | 'favourites' | 'heard' | 'browse' |
 
 type Sheet = null | 'rooms' | 'queue' | 'more';
 
+/** Whether the house can start it itself. What a phone sent is the phone's, and its sleeve went with the stream. */
+const ownMusic = (source: string): boolean => !/^(bluetooth|airplay):/i.test(source);
+
 export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boolean }) {
   const api = useApi();
   const t = useT();
@@ -198,13 +203,10 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   /* The desk's place: the last of Home and Music that was gone to. It stays under the record. */
   const [place, setPlace] = useState<Place>({ kind: 'house' });
   /*
-   * Configure: the house's rooms as an admin sets them up, in Home's place. Its configuration is read
-   * before it opens, so the rooms move straight to where they belong there (see `Configure`).
+   * Configure: the house's rooms as an admin sets them up, opened from Setup and in its place. Its
+   * configuration is read before it opens, so the rooms stand where they belong at once (see `Configure`).
    */
   const [configure, setConfigure] = useState<RoomsConfig | null>(null);
-  useEffect(() => {
-    if (place.kind !== 'house') setConfigure(null);
-  }, [place.kind]);
   /*
    * A change of view is one movement, not a cut.
    *
@@ -217,6 +219,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
       setViewNow(next);
       if (next.kind === 'house' || next.kind === 'favourites' || next.kind === 'heard' || next.kind === 'browse' || next.kind === 'server') {
         setPlace(next);
+        /* Any word of the line leaves it, Setup's own as well. */
+        setConfigure(null);
       }
     };
     /* Under a sheet the page changes unseen: the sheet leaving is the movement. */
@@ -262,16 +266,16 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   const youPopOut = useLeaving(pop === 'you', SHEET_OUT_MS);
   const session = useSession();
   const admin = session?.admin === true;
-  /* Configure, the rooms as an admin sets them up: from Home's rooms or from Setup. Done, it is Home either way. */
+  /* Configure, the rooms as an admin sets them up: from Setup, and done it is Setup again. */
   const startConfigure = useCallback((): void => {
     void api
       .roomsConfig()
       .then((config) =>
         swap(() => {
-          setViewNow({ kind: 'house' });
-          setPlace({ kind: 'house' });
+          setViewNow({ kind: 'server' });
+          setPlace({ kind: 'server' });
           setConfigure(config);
-        }, 'rooms'),
+        }),
       )
       .catch(() => undefined);
   }, [api]);
@@ -288,7 +292,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     if (back?.server) setView({ kind: 'server' });
     else if (back) startConfigure();
   }, [admin, startConfigure, setView]);
-  const endConfigure = useCallback((): void => swap(() => setConfigure(null), 'rooms'), []);
+  const endConfigure = useCallback((): void => swap(() => setConfigure(null)), []);
   covered.current = sheet !== null || pop !== null || (phone && playerOpen);
   const [services, setServices] = useState<ContentService[]>([]);
 
@@ -296,6 +300,12 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   const discs = useDiscs(api, plain.music?.id, plain.hasTrack ? plain.music?.source?.changer : undefined, plain.title);
   const cur = useDiscAhead(plain, discs);
   const channels = useMemo(() => channelsOf(zones), [zones]);
+  /* The room plays, or is only paused since: Home keeps that music forward, and does not turn over at a pause. */
+  const sounded = useRef<number | null>(null);
+  if (cur.isPlaying) {
+    sounded.current = zoneId;
+  }
+  const sounding = cur.hasTrack && (cur.isPlaying || (sounded.current === zoneId && zone?.powerState.power !== 'off'));
   /*
    * The house's rooms, where they are shown as rooms: Home, the house at rest, configure. This
    * browser is a place to play, chosen in the room choice, not a room of the house.
@@ -669,7 +679,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     }
     const onDown = (event: PointerEvent): void => {
       const target = event.target as HTMLElement | null;
-      if (!target?.closest('.cx-roompop, [data-rooms-door], [data-you-door]')) {
+      if (!target?.closest('.cx-roompop, .cx-hr, [data-rooms-door], [data-you-door]')) {
         setPop(null);
       }
     };
@@ -896,13 +906,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                 <div className="cx-place" data-under={over || undefined} {...(over ? { inert: '' } : null)}>
                   {firstRun ? (
                     <FirstRun zones={serverZones} />
-                  ) : place.kind === 'server' ? (
-                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} onSources={startSources} />
-                  ) : place.kind === 'heard' ? (
-                    <Heard opened={place.period} onBack={leaveHeard} />
-                  ) : place.kind === 'favourites' ? (
-                    <Favourites zones={serverZones} currentId={zone?.id ?? null} onBack={leaveFavourites} />
-                  ) : place.kind === 'house' && configure && admin ? (
+                  ) : place.kind === 'server' && configure && admin ? (
                     <Configure
                       zones={serverZones}
                       config={configure}
@@ -910,11 +914,68 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                       onConfig={setConfigure}
                       onDone={endConfigure}
                     />
+                  ) : place.kind === 'server' ? (
+                    <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} onSources={startSources} />
+                  ) : place.kind === 'heard' ? (
+                    <Heard opened={place.period} onBack={leaveHeard} />
+                  ) : place.kind === 'favourites' ? (
+                    <Favourites zones={serverZones} currentId={zone?.id ?? null} onBack={leaveFavourites} />
+                  ) : place.kind === 'house' && !roomless ? (
+                    <Listen
+                      zone={zone}
+                      playing={
+                        sounding
+                          ? { title: mainTitle(cur.title), artist: cur.artist || cur.via || cur.source, album: cur.station?.name ?? cur.album }
+                          : null
+                      }
+                      elsewhere={channels
+                        .filter((channel) => channel.playing && !channel.members.some((member) => member.id === zoneId))
+                        .map((channel) => ({
+                          key: channel.key,
+                          room: channel.members.map((member) => member.name).join(' + '),
+                          title: channel.music.track?.title ? mainTitle(channel.music.track.title) : (channel.music.source?.name ?? ''),
+                          go: () => select(channel.members[0]!.id),
+                        }))}
+                      onRooms={openRooms}
+                      onMusic={() => openBrowse()}
+                      now={forNow.filter((item) => ownMusic(item.uri)).map((item) => ({
+                        key: item.uri,
+                        title: item.title,
+                        artist: item.artist,
+                        why: item.why,
+                        cover: itemCoverCss(item.coverUrl),
+                        large: largeItemCoverCss(item.coverUrl),
+                        play: () => zone && void api.play(zone.id, item.uri),
+                      }))}
+                      kept={kept.shown.map((item) => ({
+                        key: String(item.id),
+                        title: item.name,
+                        artist: [item.artist, item.album].find((part) => part && part !== item.name) ?? '',
+                        why: '',
+                        cover: itemCoverCss(item.coverUrl),
+                        large: largeItemCoverCss(item.coverUrl),
+                        play: () => zone && void api.play(zone.id, item.source),
+                      }))}
+                      lately={lately.filter((item) => ownMusic(item.source)).map((item) => ({
+                        key: item.source,
+                        title: mainTitle(item.title || item.album || item.source),
+                        artist: item.artist,
+                        why: t('forNow.why.lately', { room: item.room }),
+                        cover: itemCoverCss(item.coverUrl),
+                        large: largeItemCoverCss(item.coverUrl),
+                        play: () => zone && void api.play(zone.id, item.source),
+                      }))}
+                      scenes={scenes.slice(0, 8).map((scene) => ({
+                        key: scene.id,
+                        title: scene.name,
+                        cover: scene.coverUrl,
+                        play: () => void recall(scene),
+                      }))}
+                      onFavourites={openFavourites}
+                    />
                   ) : place.kind === 'house' ? (
                     <House
-                      onConfigure={admin ? startConfigure : undefined}
                       onFavourites={openFavourites}
-                      trouble={admin && houseTrouble(serverZones)}
                       rooms={rooms}
                       currentId={zone?.id ?? null}
                       scenes={scenes.slice(0, 8).map((scene) => ({
@@ -1178,9 +1239,12 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
        */}
       {phone && (
         <header className="cx-mhead">
-          <span className="cx-brand" aria-label="Sonn">
+          <span className="cx-brand" aria-label="Sonn UI">
             <Mark className="cx-brand-mark" />
-            <span className="cx-top-word disp">Sonn</span>
+            <span className="cx-top-word disp">
+              Sonn
+              <UiWord />
+            </span>
           </span>
           {!firstRun && !roomless && (
             <button type="button" className="cx-room-btn" onClick={() => setSheet('rooms')}>
@@ -1365,15 +1429,9 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
         </div>
       )}
 
-      {/* The rooms under the top line: the desk's panel — see `roomsPop`. */}
+      {/* The rooms, down out of the top line over the whole width: see `roomsPop`. */}
       {!phone && roomsPopOut.shown && (
-        <div
-          className="cx-roompop"
-          role="dialog"
-          aria-label={t('artApp.roomsTitle')}
-          data-leaving={roomsPopOut.leaving || undefined}
-          style={{ right: popRight }}
-        >
+        <section className="cx-hr" role="dialog" aria-label={t('artApp.roomsTitle')} data-leaving={roomsPopOut.leaving || undefined}>
           <RoomsSheet
             zones={zones}
             channels={channels}
@@ -1383,7 +1441,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
             asksWhere={asksWhere}
             onSelect={select}
           />
-        </div>
+        </section>
       )}
 
       {/* --- sheets --- */}

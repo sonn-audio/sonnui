@@ -77,6 +77,8 @@ html[data-standalone] .face {
 .intro {
   /* The top line's brand, this many times its size: one scale puts it back. */
   --k: 4;
+  /* The size the frame sets the name in (`--f-15`), larger in the hand. */
+  --word: 15px;
   position: fixed;
   inset: 0;
   z-index: 300;
@@ -213,12 +215,44 @@ html[data-standalone] .face {
 /* The name, set as the top line sets it. */
 .intro-word {
   font-family: var(--font-display);
-  font-size: calc(15px * var(--k));
+  font-size: calc(var(--word) * var(--k));
   font-weight: 300;
   line-height: 1.45;
   letter-spacing: -0.03em;
   color: #f7f8fa;
+  white-space: nowrap;
   animation: intro-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 550ms backwards;
+}
+
+/* "UI" behind the name (`UiWord`), here and in the frame: a step back, because the name is Sonn. Its width and the
+   gap are the font's own: a space, and the white beside the letter. */
+.sonn-ui {
+  width: 0.684em;
+  height: 0.707em;
+  margin-left: 0.264em;
+  overflow: visible;
+  vertical-align: -0.007em;
+  fill: none;
+  stroke: rgb(247 248 250 / 46%);
+  stroke-width: 53;
+}
+
+/* On the splash it is written, as the roofline is drawn: one stroke down, round and up, and one down. "Sonn" is the
+   logo and stands there whole. Done well before the mark may leave (`INTRO_MIN_MS`); then it goes home with the name. */
+.intro .sonn-ui path {
+  stroke-dasharray: 1 2;
+  animation: intro-write 440ms cubic-bezier(0.45, 0, 0.35, 1) 760ms backwards;
+}
+
+.intro .sonn-ui path + path {
+  animation-duration: 190ms;
+  animation-delay: 1210ms;
+}
+
+@keyframes intro-write {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 /*
@@ -310,7 +344,8 @@ html[data-standalone] .face {
   animation: none;
 }
 
-.intro[data-standing] .intro-word {
+.intro[data-standing] .intro-word,
+.intro[data-standing] .sonn-ui path {
   animation: none;
 }
 
@@ -341,6 +376,25 @@ html[data-updating] .cx-brand {
   height: 1px;
   background: rgb(255 255 255 / 50%);
   transform-origin: 0 0;
+}
+
+/* The lines Home is drawn with (`homeArrival`): over the splash, in the same white as its rules. */
+.arrival-lines {
+  position: fixed;
+  inset: 0;
+  z-index: 301;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.arrival-lines > i {
+  position: absolute;
+}
+
+.arrival-lines > i > i {
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 42%);
 }
 
 /*
@@ -521,6 +575,12 @@ html[data-updating] .cx-brand {
 }
 
 /* A narrow window: the same brand, three times its size. */
+@media (max-width: 979px) {
+  .intro {
+    --word: 17px;
+  }
+}
+
 @media (max-width: 520px) {
   .intro {
     --k: 3;
@@ -688,6 +748,7 @@ html[data-updating] .cx-brand {
   .intro[data-standing] .intro-mark rect,
   .intro-roof,
   .intro-word,
+  .intro .sonn-ui path,
   .intro-wait,
   .intro-you-row,
   .intro-door,

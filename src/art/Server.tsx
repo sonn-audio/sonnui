@@ -7,7 +7,7 @@
  * the server's upkeep, its smart home, the ways in for apps and devices, who can sign in, and how it
  * plays.
  *
- * The line calls it Setup. The rooms are set up on Home, where they are (`Configure`), and where the
+ * The line calls it Setup. The rooms are set up on a page of its own behind it (`Configure`), and where the
  * music comes from on Music, where the sources are (`SourcesSetup`); there is a way to both from here.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';

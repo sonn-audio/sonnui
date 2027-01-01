@@ -9,8 +9,7 @@
  * Under the rooms what is seldom asked: the Miniserver, how its link is in its row and the rest of it
  * opened from there, and the words that add an extension or change how rooms are set up.
  *
- * Coming here from Home is one movement: what the house played lately goes, and the rooms move to
- * where they stand here (`--vt-*`, under `html[data-swap='rooms']` in `app.css`). Done goes back.
+ * It is a page of Setup's: it opens from there, and done goes back there.
  *
  * Everything is the admin API's, as the admin UI's rooms were.
  */
@@ -100,11 +99,6 @@ export function roomTrouble(zone: ApiZoneState): string | null {
   // Only a Sonn Client's link says the speaker is gone: other protocols connect when they play.
   if (zone.output.protocol === 'sendspin' && zone.output.device && !zone.output.device.connected) return translate('configure.notConnected');
   return null;
-}
-
-/** Whether any room of the house cannot play: the mark on `configure`. */
-export function houseTrouble(zones: ApiZoneState[]): boolean {
-  return zones.some((zone) => roomTrouble(zone) !== null);
 }
 
 /**

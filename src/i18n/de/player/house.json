@@ -9,7 +9,6 @@
   "empty": "",
   "music": "",
   "rooms": "",
-  "noRoomsLately": "",
   "library": "",
   "from": {
     "speaker": "",
@@ -23,12 +22,14 @@
   "volume": "",
   "off": "",
   "quiet": "",
+  "keptHere": "",
+  "keptAll": "",
+  "lately": "",
   "scenes": "",
   "saveMoment": "",
   "unheard": "",
   "listenIn": "",
   "playsIn": "",
-  "configure": "",
   "roomsFrom": {
     "sonn": "",
     "loxone": "",

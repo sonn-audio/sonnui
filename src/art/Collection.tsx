@@ -19,7 +19,9 @@ import type { ApiClient } from '@/api/client';
 import type { CatalogueItem, ContentItem, ContentService, OwnedItem, OwnedMedium, OwnedSort } from '@/api/content';
 import type { ApiInput, ApiRecord, ApiRecordAbout, ApiZoneState } from '@/api/types';
 import { Actions, DAY } from '@/art/Browse';
-import { itemCoverCss } from '@/art/cover';
+import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
+import { sizeOf } from '@/art/Listen';
+import { useLight } from '@/art/PaneLight';
 import { ForwardGlyph } from '@/art/glyphs';
 import { Places, serviceName } from '@/art/Places';
 import { useItemMenu } from '@/art/ItemMenu';
@@ -190,13 +192,19 @@ function OfToday({ held, onOpen }: { held: HeldRecord; onOpen: () => void }) {
   const t = useT();
   const story = useStory(held);
   const { record, medium } = held;
+  const cover = itemCoverCss(record.coverUrl ?? undefined);
+  const album = bareAlbum(record.album);
+  /* On a desk the pane is lit by it, as by every sleeve that leads a place; the band of its own is the phone's. */
+  useLight(cover ? { key: `owned|${record.id}`, cover } : null);
   return (
     <button type="button" className="cx-shelf-day" onClick={onOpen} title={t('rail.openRecord', { album: record.album })}>
-      <span className="cx-shelf-day-light" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
-      <span className="cx-shelf-sleeve" style={{ backgroundImage: itemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
+      <span className="cx-shelf-day-light" style={{ backgroundImage: cover }} aria-hidden="true" />
+      <span className="cx-shelf-sleeve" style={{ backgroundImage: largeItemCoverCss(record.coverUrl ?? undefined) }} aria-hidden="true" />
       <span className="cx-shelf-day-txt">
         <span className="cx-home-lbl mono">{t(`collection.today.${medium}`)}</span>
-        <span className="disp cx-shelf-day-name">{bareAlbum(record.album)}</span>
+        <span className="disp cx-shelf-day-name" data-size={sizeOf(album)}>
+          {album}
+        </span>
         <span className="cx-shelf-day-who">{[record.artist, story?.of === 'album' && story.year].filter(Boolean).join(' · ')}</span>
         {story && (
           <span className="cx-shelf-day-story" key={record.id}>

@@ -17,6 +17,8 @@
  * that draws. Nothing here is decoration that leaves: the mark
  * that was in the middle is the mark that is in the corner afterwards.
  *
+ * What comes into that frame on a desk is Home's record, lit from its own sleeve (`homeArrival`).
+ *
  * The arrival is run from here (`leaving`), with the app already rendered underneath, and reports
  * `onGone` when the last of it has cleared. Where there is nowhere to land (the frame folded away,
  * a system asking for less motion) it dissolves, and that is all.
@@ -41,6 +43,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useT } from '@/i18n';
+import { UiWord } from '@/components/UiWord';
+import { arriveHome } from '@/shell/homeArrival';
 
 /** The sleeve's own curve and time (`coverMorph`): this is the same gesture. */
 export const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
@@ -65,6 +69,8 @@ const RULE_TOP = { at: 250, ms: 620 };
 const RULE_FOOT = { at: 330, ms: 700 };
 const FRAME = { at: 780, ms: 420 };
 const FILL = { at: 960, ms: 640 };
+/** The black over a Home that comes up by itself: its parts are dark still, so there is only the ground to clear. */
+const HOME_FILL_MS = 260;
 /**
  * A new server's first run comes up later still: the welcome has been read and has gone, the frame
  * stands empty a while, and only then does the first question come into it. An introduction, not a
@@ -130,6 +136,7 @@ export function Lockup() {
       </svg>
       <span className="intro-word" data-part="word">
         Sonn
+        <UiWord />
       </span>
     </div>
   );
@@ -246,6 +253,7 @@ export function Intro({
     const target = desk ?? visible(document.querySelector('.cx-brand-mark'));
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let total = DISSOLVE_MS;
+    let callOff: (() => void) | null = null;
 
     if (calm || !target || !lockup || !mark || typeof lockup.animate !== 'function') {
       run(layer, [{ opacity: 1 }, { opacity: 0 }], { duration: DISSOLVE_MS, easing: 'ease' });
@@ -284,6 +292,9 @@ export function Intro({
       const top = desk ? document.querySelector('.cx-top')?.getBoundingClientRect() : null;
       const foot = (visible(document.querySelector('.cx-pbar')) ?? visible(document.querySelector('.cx-bnav')))?.getBoundingClientRect();
       const fill = FILL.at + (fresh ? FRESH_FILL_LATE : 0);
+      if (desk && !fresh) {
+        callOff = arriveHome(FILL.at + lead);
+      }
       const fillMs = fresh ? FRESH_FILL_MS : FILL.ms;
       const dim = { duration: DIM_MS, delay: fill + fillMs, easing: 'ease' };
       if (top && ruleTop) {
@@ -319,17 +330,25 @@ export function Intro({
       run(blackTop, up, { duration: FRAME.ms, delay: FRAME.at, easing: CLEAR_EASE });
       run(blackFoot, up, { duration: FRAME.ms, delay: FRAME.at, easing: CLEAR_EASE });
       run(lockup, up, { duration: 300, delay: FRAME.at + FRAME.ms - 250, easing: 'ease' });
-      run(black, up, { duration: fillMs, delay: fill, easing: CLEAR_EASE });
+      run(black, up, { duration: callOff ? HOME_FILL_MS : fillMs, delay: fill, easing: CLEAR_EASE });
       total = fill + fillMs + DIM_MS;
     }
 
     const framed = window.setTimeout(() => {
       document.documentElement.dataset.framed = '';
     }, total === DISSOLVE_MS ? 0 : FRAMED_AT + lead);
-    const done = window.setTimeout(() => gone.current(), total + lead + 40);
+    /* Home's own movement runs on after the splash has gone; only a splash called off takes it along. */
+    let over = false;
+    const done = window.setTimeout(() => {
+      over = true;
+      gone.current();
+    }, total + lead + 40);
     return () => {
       window.clearTimeout(framed);
       window.clearTimeout(done);
+      if (!over) {
+        callOff?.();
+      }
       for (const animation of running) {
         animation.cancel();
       }

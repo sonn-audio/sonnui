@@ -25,6 +25,7 @@ import { useZoneFavorite } from '@/state/useZoneFavorite';
 import { UnheardFigure } from '@/art/Unheard';
 import { UpdateFigure } from '@/art/Updates';
 import { Mark } from '@/components/Mark';
+import { UiWord } from '@/components/UiWord';
 import { Crossfade } from '@/art/Crossfade';
 import { artKeyOf } from '@/art/artKey';
 import { itemCoverCss, zoneSleeveCss } from '@/art/cover';
@@ -98,8 +99,9 @@ export function TopLine({
   const t = useT();
   const { status } = useServer();
   const session = useSession();
-  /* Which of the words is on, counted from the left. */
-  const at = view === 'server' ? 5 : view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 4 : front === 'collection' ? 3 : 2) : view === 'house' && !sheet ? 0 : null;
+  const admin = !setup && session?.admin === true;
+  /* Which of the words is on, counted from the left. Setup is not one of them: it stands at the other end. */
+  const at = view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 4 : front === 'collection' ? 3 : 2) : view === 'house' && !sheet ? 0 : null;
   const lineAt = useRef(at ?? 0);
   if (at !== null) {
     lineAt.current = at;
@@ -134,9 +136,12 @@ export function TopLine({
           small window) gives its words back, the brand's and the name's first (`@container top`). */}
       <div className="cx-top-line">
         {/* The mark is the product's signature, not a way anywhere. */}
-        <span className="cx-top-brand" aria-label="Sonn">
+        <span className="cx-top-brand" aria-label="Sonn UI">
           <Mark className="cx-top-mark" />
-          <span className="cx-top-word disp">Sonn</span>
+          <span className="cx-top-word disp">
+            Sonn
+            <UiWord />
+          </span>
           {/* Out of touch with the house: a dot, as the old bar had. */}
           {status !== 'open' && <span className="cx-stale" title={t('shell.stale')} />}
         </span>
@@ -164,12 +169,6 @@ export function TopLine({
             {t('shell.inputs')}
             <UnheardFigure />
           </button>
-          {session?.admin && (
-            <button type="button" className="cx-top-place" data-on={view === 'server' || undefined} onClick={onServer} disabled={setup}>
-              {t('shell.server')}
-              <UpdateFigure />
-            </button>
-          )}
           {/* One stretch for the places, so it moves to the place you went instead of going out under
               one word and on under another. With nowhere to stand it goes out where it was. */}
           {lit && (
@@ -252,8 +251,23 @@ export function TopLine({
           </button>
         )}
 
-        {/* The room and who: two doors, kept apart by a hairline rather than by distance. */}
+        {/* What stands at this end is kept apart by a hairline rather than by distance. */}
         {!setup && rooms && <i className="cx-top-sep" aria-hidden="true" />}
+
+        {/*
+         * Setup, an admin's: between the room and who has it open. The words at the left are what there is to
+         * hear, the same for everyone in the house; this is the house itself, gone to now and then. It is a
+         * place all the same and no door, so it has no way down, and its own lit stretch while you are there.
+         */}
+        {admin && (
+          <>
+            <button type="button" className="cx-top-place cx-top-setup" data-on={view === 'server' || undefined} data-alone={!rooms || undefined} onClick={onServer}>
+              {t('shell.server')}
+              <UpdateFigure />
+            </button>
+            <i className="cx-top-sep" aria-hidden="true" />
+          </>
+        )}
 
         {/*
          * Who has the player open, last on the line: their initial in a ring and their name, as the
@@ -272,7 +286,7 @@ export function TopLine({
           className="cx-top-you"
           data-you-door
           data-nobody={session ? undefined : ''}
-          data-alone={setup || !rooms || undefined}
+          data-alone={setup || (!rooms && !admin) || undefined}
           data-on={(session && youOpen) || undefined}
           aria-expanded={session ? youOpen : undefined}
           aria-label={session ? t('shell.signedInAs', { name: session.username }) : t('shell.nobodySignedIn')}
