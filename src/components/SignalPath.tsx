@@ -29,10 +29,11 @@
  * and passive — no DSP is *good* news — and `off` for one that cannot report, which is the case worth
  * seeing before pressing play.
  */
+import { Fragment } from 'react';
 import { describeFormat, isLosslessCodec } from '@/lib/streamFormat';
 import { locale, t, useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
-import type { ApiProcessingChain, ApiStreamFormat, ApiZoneState } from '@/api/types';
+import type { ApiDeliveredSamples, ApiProcessingChain, ApiStreamFormat, ApiZoneState } from '@/api/types';
 
 export type Stage = {
   label: string;
@@ -414,6 +415,47 @@ function causeOf(zone: ApiZoneState, zones: ApiZoneState[]): { cause: string; re
   return null;
 }
 
+/** What the player did to the samples it was sent, or null when its card was given them as they came. */
+function playerCauseOf(zone: ApiZoneState): { cause: string; remedy?: string } | null {
+  const delivered = zone.format?.delivered;
+  if (!delivered) {
+    return null;
+  }
+  if (delivered.altered > 0) {
+    return zone.volume < 100
+      ? { cause: t('signalPath.reason.playerVolume'), remedy: t('signalPath.remedy.playerVolume') }
+      : { cause: t('signalPath.reason.playerAltered') };
+  }
+  const moved = delivered.dropped + delivered.repeated;
+  if (moved > 0) {
+    return { cause: t('signalPath.reason.keptTime', { count: moved, samples: moved.toLocaleString(locale()) }) };
+  }
+  if (delivered.missing > 0 || delivered.jumps > 0) {
+    return { cause: t('signalPath.reason.interrupted') };
+  }
+  return null;
+}
+
+/** Whether the sound is the source's own all the way to where it was last measured. */
+export function isWhole(zone: ApiZoneState): boolean {
+  return zone.format?.bitPerfect === true && playerCauseOf(zone) === null;
+}
+
+/** What the card was given, said in one line: the count, and what was done to it. */
+function describeDelivered(delivered: ApiDeliveredSamples): string[] {
+  const count = (value: number): string => value.toLocaleString(locale());
+  const done = (['altered', 'dropped', 'repeated', 'missing'] as const)
+    .filter((kind) => delivered[kind] > 0)
+    .map((kind) => t(`signalPath.delivered.${kind}`, { samples: count(delivered[kind]) }));
+  if (delivered.jumps > 0) {
+    done.push(t('signalPath.delivered.jumps', { count: delivered.jumps }));
+  }
+  return [
+    t(delivered.direct ? 'signalPath.delivered.card' : 'signalPath.delivered.system', { samples: count(delivered.samples) }),
+    ...(done.length ? done : [t('signalPath.delivered.whole')]),
+  ];
+}
+
 /**
  * The headline: is this the file, or something we made from it?
  *
@@ -421,7 +463,7 @@ function causeOf(zone: ApiZoneState, zones: ApiZoneState[]): { cause: string; re
  *    measurement, since "nothing should have touched it" is what every player claims.
  *  - **Best possible**: the source was lossy before it reached us and goes out as it was decoded. There is
  *    nothing left to gain here.
- *  - **Altered**: this server changed the samples; what did it, and what would undo it.
+ *  - **Altered**: this server or the room's player changed the samples; what did it, and what would undo it.
  *
  * Where nothing was changed and nothing could be measured either (an output that takes FLAC, an older
  * server) it says "Untouched", and that it was not measured.
@@ -441,7 +483,8 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
   const lossy = source ? !isLosslessCodec(source.codec) : false;
   const altered =
     causeOf(zone, zones) ??
-    (compared?.differences ? { cause: t('signalPath.reason.measured') } : format.dspApplied && !format.processing?.delayMs ? { cause: t('signalPath.reason.processed') } : null);
+    (compared?.differences ? { cause: t('signalPath.reason.measured') } : format.dspApplied && !format.processing?.delayMs ? { cause: t('signalPath.reason.processed') } : null) ??
+    playerCauseOf(zone);
 
   const [tone, verdict, note] = altered
     ? (['altered', t('signalPath.verdict.altered'), [altered.cause, 'remedy' in altered ? altered.remedy : undefined].filter(Boolean).join('. ')] as const)
@@ -455,7 +498,7 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
     <div className="signal-verdict" data-tone={tone}>
       <p className="signal-verdict-head">{verdict}</p>
       <p className="signal-verdict-note">{figures(note)}</p>
-      <p className="signal-verdict-proof mono" data-ok={(compared && !compared.differences && !altered) || undefined}>
+      <p className="signal-verdict-proof mono" data-ok={(compared && !compared.differences) || undefined}>
         {compared ? (
           <>
             <span>{t('signalPath.proof.compared', { count: compared.samples, samples: count(compared.samples) })}</span>
@@ -466,6 +509,16 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
           t(altered ? 'signalPath.proof.changedOnPurpose' : 'signalPath.proof.notMeasured')
         )}
       </p>
+      {format.delivered && (
+        <p className="signal-verdict-proof mono" data-ok={playerCauseOf(zone) === null || undefined}>
+          {describeDelivered(format.delivered).map((part, index) => (
+            <Fragment key={part}>
+              {index > 0 && ' · '}
+              <span>{part}</span>
+            </Fragment>
+          ))}
+        </p>
+      )}
     </div>
   );
 }

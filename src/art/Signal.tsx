@@ -26,7 +26,7 @@ import { useState } from 'react';
 import { useT } from '@/i18n';
 import { AnalysisPanel } from '@/components/AnalysisPanel';
 import { Goniometer, Levels, LoudnessGraph, Scope } from '@/art/Instruments';
-import { End, Verdict, figures, stagesOf } from '@/components/SignalPath';
+import { End, Verdict, figures, isWhole, stagesOf } from '@/components/SignalPath';
 import { Transport, Timeline } from '@/art/Stage';
 import { zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { BackGlyph } from '@/art/glyphs';
@@ -39,7 +39,7 @@ import { spectrumGeometry, toDb, useAnalysis } from '@/state/useAnalysis';
 /** The path between the two ends: a stretch of one line for every stage, lit where it did something. */
 function Path({ zone }: { zone: ApiZoneState }) {
   return (
-    <ol className="cx-sig-chain" data-ok={zone.format?.bitPerfect || undefined}>
+    <ol className="cx-sig-chain" data-ok={isWhole(zone) || undefined}>
       {stagesOf(zone).map((step) => (
         <li key={step.label} data-state={step.state}>
           <span className="cx-sig-step-name mono">{step.label}</span>

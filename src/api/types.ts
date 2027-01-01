@@ -347,6 +347,22 @@ export interface ApiProcessingChain {
   crossfading: boolean;
 }
 
+/** Counted in samples, each channel on its own, except for `jumps`. */
+export interface ApiDeliveredSamples {
+  samples: number;
+  /** Not the value they arrived with: volume applied by the player, or a card with fewer bits. */
+  altered: number;
+  /** Left out, or played twice, to keep time. */
+  dropped: number;
+  repeated: number;
+  /** Silence where the stream had run dry. */
+  missing: number;
+  /** Times playback moved to another place in the stream at once. */
+  jumps: number;
+  /** To the card itself, and not to a mixer of the system in front of it. */
+  direct: boolean;
+}
+
 export interface ApiAudioFormat {
   bitPerfect: boolean;
   /**
@@ -354,6 +370,11 @@ export interface ApiAudioFormat {
    * and how many were not the same. Null where nothing is compared; absent on an older server.
    */
   compared?: { samples: number; differences: number } | null;
+  /**
+   * What the room's player says its sound card was given, since the stream began or was last skipped.
+   * Only from a Sonn Client that counts.
+   */
+  delivered?: ApiDeliveredSamples | null;
   dspApplied: boolean;
   source: ApiStreamFormat | null;
   output: ApiStreamFormat | null;

@@ -68,6 +68,16 @@
     "changedOnPurpose": "not compared, the samples are changed here",
     "notMeasured": "not measured on this output"
   },
+  "delivered": {
+    "card": "{samples} at the sound card",
+    "system": "{samples} at the system mixer",
+    "whole": "all as sent",
+    "altered": "{samples} altered",
+    "dropped": "{samples} left out",
+    "repeated": "{samples} repeated",
+    "missing": "{samples} missing",
+    "jumps": { "one": "{count} jump", "other": "{count} jumps" }
+  },
   "reason": {
     "processed": "this server processed the stream",
     "measured": "some samples did not leave as they were in the source",
@@ -83,13 +93,18 @@
     "channels": "{from} channels brought to {to}",
     "crossfade": "a crossfade is blending two tracks",
     "lossyDithered": "rounded to 16-bit for this output",
-    "undeclared": "the source did not say in time what it is"
+    "undeclared": "the source did not say in time what it is",
+    "playerVolume": "the player turns the volume down by calculation",
+    "playerAltered": "the player does not hand its sound card the samples as they came",
+    "keptTime": { "one": "the player left out or repeated {samples} sample to keep time", "other": "the player left out or repeated {samples} samples to keep time" },
+    "interrupted": "the sound was interrupted for a moment"
   },
   "remedy": {
     "ungroup": "Play without {room} and it goes out as it is",
     "ungroupRooms": "Play this room alone and it goes out as it is",
     "eqFlat": "Set it flat and the sound goes out as it is",
-    "crossfade": "It passes with the next track"
+    "crossfade": "It passes with the next track",
+    "playerVolume": "At full volume it goes out as it is"
   },
   "clock": {
     "locked": "in step with Sonn",

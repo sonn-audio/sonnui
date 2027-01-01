@@ -77,6 +77,19 @@
     "changedOnPurpose": "",
     "notMeasured": ""
   },
+  "delivered": {
+    "card": "",
+    "system": "",
+    "whole": "",
+    "altered": "",
+    "dropped": "",
+    "repeated": "",
+    "missing": "",
+    "jumps": {
+      "one": "",
+      "other": ""
+    }
+  },
   "reason": {
     "processed": "",
     "measured": "",
@@ -92,13 +105,21 @@
     "channels": "",
     "crossfade": "",
     "lossyDithered": "",
-    "undeclared": ""
+    "undeclared": "",
+    "playerVolume": "",
+    "playerAltered": "",
+    "keptTime": {
+      "one": "",
+      "other": ""
+    },
+    "interrupted": ""
   },
   "remedy": {
     "ungroup": "",
     "ungroupRooms": "",
     "eqFlat": "",
-    "crossfade": ""
+    "crossfade": "",
+    "playerVolume": ""
   },
   "clock": {
     "locked": "",

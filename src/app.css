@@ -10335,6 +10335,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t4);
 }
 
+.cx-sig-head .signal-verdict-proof + .signal-verdict-proof {
+  margin-top: 3px;
+}
+
 .cx-sig-head .signal-verdict-proof > span {
   display: inline-block;
 }
