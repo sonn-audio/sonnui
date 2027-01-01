@@ -1976,7 +1976,7 @@ export type YtMusicStatus = {
 };
 
 /** The radio that comes with the server: Radio Paradise, SomaFM. */
-export type RadioConfig = { tuneInUsername?: string; radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean }; songCovers?: { enabled?: boolean } };
+export type RadioConfig = { radioParadise?: { enabled?: boolean }; somaFm?: { enabled?: boolean }; songCovers?: { enabled?: boolean } };
 
 /** A line-in, as it is kept: what it is called and looks like, and where its sound comes from. */
 export type LineIn = {
