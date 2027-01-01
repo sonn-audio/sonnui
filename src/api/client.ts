@@ -65,6 +65,9 @@ import type {
  * …), so `code` is what the UI branches on; `status` is kept for the cases where the
  * code is absent (a proxy error, an HTML 502).
  */
+/** How an item stands to the library of its account; `own` is a playlist the account made itself. */
+export type LibraryState = { inLibrary: boolean; own: boolean };
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -329,6 +332,22 @@ export class ApiClient {
       params.set('sort', query.sort);
     }
     return this.request('GET', `/collection/${kind}?${params.toString()}`);
+  }
+
+  /**
+   * How an item stands to the library of its account. Null where there is none for it; a service
+   * that would not say reads as not in it, so putting it in can still be tried.
+   */
+  async getLibraryState(itemId: string): Promise<LibraryState | null> {
+    try {
+      return await this.request<LibraryState>('GET', `/items/${encodeURIComponent(itemId)}/library`);
+    } catch (error) {
+      return error instanceof ApiError && error.status === 404 ? null : { inLibrary: false, own: false };
+    }
+  }
+
+  setInLibrary(itemId: string, wanted: boolean): Promise<void> {
+    return this.command(wanted ? 'PUT' : 'DELETE', `/items/${encodeURIComponent(itemId)}/library`);
   }
 
   /** What the house owns: its LPs, its CDs and the albums in its own files. Null from a server older than the route. */

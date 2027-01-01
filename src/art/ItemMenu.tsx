@@ -14,6 +14,8 @@
  *
  * And it can be made a favourite, in any room and in more than one: a heart behind each it now is one in.
  *
+ * What came from a streaming service goes in the library of its account from here, or out of it.
+ *
  * One menu for the whole player, held above the pages, so a row only has to say what it is.
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +25,7 @@ import { BackGlyph, ForwardGlyph, HeartGlyph } from '@/art/glyphs';
 import { useLeaving } from '@/art/movement';
 import type { ContentItem } from '@/api/content';
 import { useT } from '@/i18n';
-import type { LibraryKind } from '@/api/client';
+import type { LibraryKind, LibraryState } from '@/api/client';
 import type { ApiFavorite, ApiPlaylist, ApiZoneState } from '@/api/types';
 
 /** A row's place on a list of the house: which list, and where on it. */
@@ -85,6 +87,8 @@ export function ItemMenuProvider({ zone, zones, children }: { zone: ApiZoneState
   const [sure, setSure] = useState(false);
   /* The rooms it was made a favourite in since the menu opened, and as which. */
   const [keptIn, setKeptIn] = useState<Record<number, ApiFavorite>>({});
+  /* How it stands to the library at its service; null while that is not known, and where there is none. */
+  const [library, setLibrary] = useState<LibraryState | null>(null);
   const [name, setName] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const leave = useLeaving(open, LEAVE_MS);
@@ -97,6 +101,18 @@ export function ItemMenuProvider({ zone, zones, children }: { zone: ApiZoneState
     );
   }, [api]);
   useEffect(readLists, [readLists]);
+
+  const wanted = open ? asked?.item.id : undefined;
+  useEffect(() => {
+    if (!wanted) {
+      return;
+    }
+    let current = true;
+    void api.getLibraryState(wanted).then((state) => current && setLibrary(state));
+    return () => {
+      current = false;
+    };
+  }, [api, wanted]);
 
   const close = useCallback(() => {
     window.clearTimeout(closing.current);
@@ -119,6 +135,7 @@ export function ItemMenuProvider({ zone, zones, children }: { zone: ApiZoneState
       setSaid(null);
       setSure(false);
       setKeptIn({});
+      setLibrary(null);
       setName('');
       setOpen(true);
       readLists();
@@ -170,7 +187,7 @@ export function ItemMenuProvider({ zone, zones, children }: { zone: ApiZoneState
     const below = asked.at.bottom + GAP;
     const top = below + height > window.innerHeight - EDGE ? Math.max(EDGE, asked.at.top - GAP - height) : below;
     setSpot({ left, top });
-  }, [asked, pane, lists.length, leave.shown]);
+  }, [asked, pane, lists.length, library, leave.shown]);
 
   /* The first line has the focus, so the keyboard that opened it can go on. */
   useEffect(() => {
@@ -299,6 +316,17 @@ export function ItemMenuProvider({ zone, zones, children }: { zone: ApiZoneState
                       void api.refreshCatalogue().catch(() => undefined);
                     });
                   })}
+                </>
+              )}
+              {/* Last, since it comes when the service has answered: nothing moves under the finger. */}
+              {library && !library.own && (
+                <>
+                  <hr className="cx-imenu-rule" />
+                  {line('library', library.inLibrary ? t('itemMenu.outOfLibrary') : t('itemMenu.addToLibrary'), () =>
+                    act('library', library.inLibrary ? t('itemMenu.leftLibrary') : t('itemMenu.inLibrary'), () =>
+                      api.setInLibrary(item.id, !library.inLibrary),
+                    ),
+                  )}
                 </>
               )}
               {ownList && (
