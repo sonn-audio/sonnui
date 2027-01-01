@@ -1,0 +1,23 @@
+{
+  "title": "Put Sonn on your home screen",
+  "fullTitle": "Sonn, full screen",
+  "lead": "It fills the whole screen then, without the browser around it.",
+  "open": {
+    "page": "Tap the button left of the address. If you see Share already, skip this.",
+    "dots": "Tap the three dots right of the address. If you see Share already, skip this."
+  },
+  "share": {
+    "inMenu": "Tap Share",
+    "bar": "Tap Share, at the bottom of the screen",
+    "top": "Tap Share, at the top right"
+  },
+  "add": "Scroll down to “Add to Home Screen”, then open Sonn from there",
+  "install": "Install",
+  "full": "Full screen",
+  "pass": "Continue in the browser",
+  "row": "On your home screen",
+  "rowSub": "without the browser around it",
+  "fullRow": "Full screen",
+  "on": "on",
+  "off": "off"
+}

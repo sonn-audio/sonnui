@@ -4275,8 +4275,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   .cx-root .cx-hsec-right,
   .cx-root .cx-upnext-lbl,
   .cx-root .cx-search-note-go,
-  .cx-root .cx-browse-back,
-  .cx-root .cx-install-go {
+  .cx-root .cx-browse-back {
     position: relative;
   }
 
@@ -4288,8 +4287,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   .cx-root .cx-cta button::after,
   .cx-root .cx-tnote::after,
   .cx-root .cx-tact::after,
-  .cx-root .cx-toc-item::after,
-  .cx-root .cx-install-go::after {
+  .cx-root .cx-toc-item::after {
     content: '';
     position: absolute;
     inset: -8px -6px;
@@ -5408,6 +5406,49 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
 .cx-root .cx-modal:focus-visible {
   outline: none;
   box-shadow: var(--modal-shadow);
+}
+
+/* The way to a phone (`OnPhone`): the code for its camera, and beside it what to do with it. */
+.cx-onphone {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.cx-onphone-code {
+  flex: none;
+  width: 196px;
+  height: 196px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cx-onphone-say {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cx-onphone-say h2 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.15;
+  color: var(--t1);
+}
+
+.cx-onphone-say p {
+  margin: 0;
+  font-size: var(--f-14);
+  line-height: 1.5;
+  color: var(--t4);
+}
+
+.cx-onphone-say .cx-onphone-url {
+  overflow-wrap: anywhere;
+  color: var(--t2);
+  user-select: text;
 }
 
 /* What taking it does, and beside it the button that does it. */

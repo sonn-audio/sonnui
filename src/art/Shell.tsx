@@ -35,6 +35,7 @@ import { bareAlbum, mainTitle } from '@/lib/title';
 import type { CatalogueTab } from '@/art/useCatalogue';
 import type { Cur } from '@/art/useCur';
 import { LanguageChoice } from '@/art/Language';
+import { embedded, setFullScreen, useFullScreen, way } from '@/shell/browserBars';
 
 export type ShellView = 'home' | 'browse' | 'signal' | 'house' | 'server';
 
@@ -295,8 +296,9 @@ export function TopLine({
  * Signing out ends this browser's session only: the admin's own sign-in, and other browsers, keep
  * theirs. The player then starts again at the door (`Root`).
  */
-export function YouPanel({ session }: { session: Session }) {
+export function YouPanel({ session, onPhone, onHomeScreen }: { session: Session; /** The code for a phone. */ onPhone: () => void; /** How a tablet gets rid of the browser's bars. */ onHomeScreen: () => void }) {
   const t = useT();
+  const full = useFullScreen();
   return (
     <>
       <div className="cx-you-head">
@@ -310,6 +312,22 @@ export function YouPanel({ session }: { session: Session }) {
         {t('language.name')}
         <LanguageChoice />
       </div>
+      {way === 'ios' && (
+        <button type="button" className="cx-you-row" onClick={onHomeScreen}>
+          {t('homeScreen.row')}
+        </button>
+      )}
+      {way === 'android' && (
+        <button type="button" className="cx-you-row" aria-pressed={full} onClick={() => setFullScreen(!full)}>
+          {t('homeScreen.fullRow')}
+          <i className="mono">{t(full ? 'homeScreen.on' : 'homeScreen.off')}</i>
+        </button>
+      )}
+      {!embedded && (
+        <button type="button" className="cx-you-row" onClick={onPhone}>
+          {t('onPhone.row')}
+        </button>
+      )}
       <button type="button" className="cx-you-row" onClick={session.signOut}>
         {t('shell.you.signOut')}
         <i className="mono">{t('shell.you.thisBrowser')}</i>

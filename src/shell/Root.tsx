@@ -34,6 +34,9 @@ import { ArtApp } from '@/art/ArtApp';
 import { UpdatesProvider } from '@/art/Updates';
 import { t } from '@/i18n';
 import { Intro, WELCOME_READ_MS } from '@/shell/Intro';
+import { HomeScreen } from '@/shell/HomeScreen';
+import { homeScreenDue } from '@/shell/browserBars';
+import { phoneIsNext } from '@/art/OnPhone';
 import { UpdateWords, Updating, UpdatingContext, cameBack, type Update } from '@/shell/Updating';
 import { useApi, useServer } from '@/state/ServerContext';
 import { refusalOf } from '@/art/setup/HomeAssistant';
@@ -108,7 +111,13 @@ function refusal(err: unknown): string {
   return t('root.refused.failed');
 }
 
+/** A phone in a browser is shown the way out of it first (`HomeScreen`); then the player starts. */
 export function Root() {
+  const [asks, setAsks] = useState(homeScreenDue);
+  return asks ? <HomeScreen onDone={() => setAsks(false)} /> : <Opened />;
+}
+
+function Opened() {
   const { status } = useServer();
   const api = useApi();
 
@@ -164,6 +173,11 @@ export function Root() {
       clearTimeout(retry);
     };
   }, [api]);
+
+  const settingUp = firstRun !== null;
+  useEffect(() => {
+    if (settingUp) phoneIsNext();
+  }, [settingUp]);
 
   /*
    * Waiting for the Miniserver: asked until it has paired and brought its rooms. Paired, the session
@@ -488,7 +502,7 @@ export function Root() {
             <FirstRunContext.Provider value={firstRunValue}>
               <UpdatingContext.Provider value={setUpdating}>
                 <UpdatesProvider>
-                  <ArtApp />
+                  <ArtApp arrived={intro === 'gone'} />
                 </UpdatesProvider>
               </UpdatingContext.Provider>
             </FirstRunContext.Provider>

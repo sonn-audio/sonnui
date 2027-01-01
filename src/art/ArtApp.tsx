@@ -74,6 +74,9 @@ import { itemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
 import { PlayerSheet } from '@/art/PlayerSheet';
 import { LanguageChoice } from '@/art/Language';
+import { OnPhone, usePhoneNext } from '@/art/OnPhone';
+import { HomeScreen } from '@/shell/HomeScreen';
+import { embedded, setFullScreen, useFullScreen, way } from '@/shell/browserBars';
 import {
   ChevronGlyph,
   ForwardGlyph,
@@ -149,7 +152,7 @@ type Place = Extract<View, { kind: 'house' | 'favourites' | 'heard' | 'browse' |
 
 type Sheet = null | 'rooms' | 'queue' | 'more';
 
-export function ArtApp() {
+export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boolean }) {
   const api = useApi();
   const t = useT();
   const { zones: serverZones, status, synced, content } = useServer();
@@ -180,6 +183,11 @@ export function ArtApp() {
   const phone = useMedia(`(max-width: ${PHONE_MAX}px)`);
   /* A new server, being set up: Home asks, and the frame keeps to the brand and the places. */
   const firstRun = useFirstRun();
+  /* The way to a phone, and on one the way out of the browser. */
+  const [onPhone, setOnPhone] = useState(false);
+  const [homeScreen, setHomeScreen] = useState(false);
+  const full = useFullScreen();
+  usePhoneNext(arrived && !firstRun && !phone && !embedded && way === null, () => setOnPhone(true));
 
   /* A desk opens on the house. A phone's `home` is that already; a desk's is the record, which is
      not a place there but what the bar opens (see `over`). */
@@ -1329,7 +1337,17 @@ export function ArtApp() {
           data-leaving={youPopOut.leaving || undefined}
           style={{ right: popRight }}
         >
-          <YouPanel session={session} />
+          <YouPanel
+            session={session}
+            onPhone={() => {
+              setPop(null);
+              setOnPhone(true);
+            }}
+            onHomeScreen={() => {
+              setPop(null);
+              setHomeScreen(true);
+            }}
+          />
         </div>
       )}
 
@@ -1474,6 +1492,31 @@ export function ArtApp() {
               <LanguageChoice />
             </span>
           </div>
+          {way === 'ios' && (
+            <button
+              type="button"
+              className="cx-more-row"
+              onClick={() => {
+                setSheet(null);
+                setHomeScreen(true);
+              }}
+            >
+              <span className="cx-more-name">{t('homeScreen.row')}</span>
+              <span className="cx-more-sub mono">{t('homeScreen.rowSub')}</span>
+              <span className="cx-more-go">
+                <ForwardGlyph size={15} />
+              </span>
+            </button>
+          )}
+          {way === 'android' && (
+            <button type="button" className="cx-more-row" aria-pressed={full} onClick={() => setFullScreen(!full)}>
+              <span className="cx-more-name">{t('homeScreen.fullRow')}</span>
+              <span className="cx-more-sub mono">{t('homeScreen.rowSub')}</span>
+              <span className="cx-more-state mono" data-on={full || undefined}>
+                {t(full ? 'homeScreen.on' : 'homeScreen.off')}
+              </span>
+            </button>
+          )}
           {/* Leaving, under the name it leaves as: the desk's `YouPanel`, as one row. */}
           {session && (
             <button type="button" className="cx-more-row" onClick={session.signOut}>
@@ -1488,6 +1531,8 @@ export function ArtApp() {
       </Sheet>
       {phone && <div ref={setSideHost} />}
       <RightsPanel />
+      <OnPhone open={onPhone} onClose={() => setOnPhone(false)} />
+      {homeScreen && <HomeScreen onDone={() => setHomeScreen(false)} />}
       </SideHost.Provider>
       </ItemMenuProvider>
     </div>

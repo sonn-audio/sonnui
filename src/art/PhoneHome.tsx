@@ -21,7 +21,6 @@ import { UnheardLines } from '@/art/Unheard';
 import { houseTally, isLit, lengthOf, type HouseRoom } from '@/art/useCur';
 import { locale, useT } from '@/i18n';
 import { mainTitle } from '@/lib/title';
-import { InstallHint } from '@/shell/InstallHint';
 import { useApi } from '@/state/ServerContext';
 
 /** Something to put on: a sleeve, its name, who, and why it is there. */
@@ -120,9 +119,6 @@ export function PhoneHome({
 
       <Shelf label={t(`forNow.for.${partOfDay()}`)} right={heldRoom && t('house.playsIn', { room: heldRoom })} items={forNow} />
       <Shelf label={t('artApp.welcome.setScene')} items={scenes} />
-
-      {/* Once, quietly, at the foot of the screen the app opens onto. See `InstallHint`. */}
-      <InstallHint />
     </div>
   );
 }

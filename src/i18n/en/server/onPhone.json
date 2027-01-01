@@ -1,0 +1,7 @@
+{
+  "title": "Sonn on your phone",
+  "say": "Point your phone's camera at the code. The phone has to be on the same network as Sonn.",
+  "unknown": "This page is open on the server itself, and its address on the network is not known. Open Sonn by that address, and the code is here.",
+  "done": "Done",
+  "row": "On your phone"
+}
