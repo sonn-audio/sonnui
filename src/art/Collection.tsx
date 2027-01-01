@@ -1,23 +1,27 @@
 /**
- * The records and the CDs of the house, as part of its music.
+ * What the house owns: its LPs, its CDs and the albums in its own files.
  *
- * They were a shelf beside the machine they were heard on, under Inputs. That says what a machine can do; it
- * does not say what one owns. So they stand together here, the LPs and the CDs, by when they were last on or, to
- * find one again, the longest ago first. Over them one is taken off the shelf, another every day, with its story. A
- * machine keeps the few that were on it last.
+ * Music is everything that can be played, and most of that is saved with a service. What stands on a shelf or
+ * on a disk of the house is another thing, so it has a place of its own beside Music (on a phone, a tab in it).
+ * An album that is there as more than one of them stands here once and says so. The server makes that list
+ * (`/owned`); it is read a stretch at a time by `useCatalogue`, as the kinds of Music are.
+ *
+ * Over the list one record is taken off the shelf, another every day, with its story.
  *
  * A record has a page of its own, as it is on the shelf and not as a service sells it: its sides, which edition it
- * is, how often it was on, and what is told of it. Its songs stand as on the back of a sleeve, side beside side. It cannot be put on from here, that takes a hand. What can be played is the album, from
- * the library or a service, and the page says from which.
+ * is, how often it was on, and what is told of it. Its songs stand as on the back of a sleeve, side beside side. It
+ * cannot be put on from here, that takes a hand. What can be played is the album, from the house's own files or
+ * else from a service, and the page says from which. An album that is files alone opens as any album.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ApiClient } from '@/api/client';
-import type { ContentItem, ContentService } from '@/api/content';
+import type { CatalogueItem, ContentItem, ContentService, OwnedItem, OwnedMedium, OwnedSort } from '@/api/content';
 import type { ApiInput, ApiRecord, ApiRecordAbout, ApiZoneState } from '@/api/types';
 import { Actions, DAY } from '@/art/Browse';
 import { itemCoverCss } from '@/art/cover';
 import { ForwardGlyph } from '@/art/glyphs';
+import { useItemMenu } from '@/art/ItemMenu';
 import { swap } from '@/art/movement';
 import { factsOf, lengthOf, RecordEdge, RecordEditionEdit, RecordTile, useTold } from '@/art/Records';
 import { Origin, titleStep } from '@/art/Stage';
@@ -32,62 +36,79 @@ export interface HeldRecord {
   record: ApiRecord;
   inputId: string;
   medium: Medium;
+  /** The same album in the house's own files: what plays, before any service's. */
+  file?: ContentItem | undefined;
+  /** The same album as the house has it besides: the CD of an LP. */
+  others?: HeldRecord[];
 }
 export type Medium = 'lp' | 'cd';
 
-/** The last one played first, the longest ago first, by title or by artist. */
-const ORDERS = ['played', 'longest', 'name', 'artist'] as const;
-type Order = (typeof ORDERS)[number];
+const MEDIA = ['lp', 'cd', 'file'] as const;
+const ORDERS: readonly OwnedSort[] = ['name', 'artist', 'played', 'longest'];
+/** Nobody keeps when files were played. */
+const FILE_ORDERS: readonly OwnedSort[] = ['name', 'artist'];
 
 export interface CollectionState {
-  held: HeldRecord[];
-  /** Whether every machine has answered. */
-  read: boolean;
-  only: Medium | null;
-  setOnly: (only: Medium | null) => void;
-  order: Order;
-  setOrder: (order: Order) => void;
+  /** How many albums the house owns. Undefined until the server said so. */
+  total: number | undefined;
+  media: Record<OwnedMedium, number>;
+  only: OwnedMedium | null;
+  setOnly: (only: OwnedMedium | null) => void;
+  /** The media there are words for; files always for an admin, who can put some in. */
+  there: OwnedMedium[];
+  /** It is the files that show, and nothing else. */
+  files: boolean;
+  /** The part of the library the files are narrowed to (`Files`): `local` or a share's id. */
+  place: string | null;
+  setPlace: (place: string | null) => void;
+  order: OwnedSort;
+  setOrder: (order: OwnedSort) => void;
 }
 
-/** What was read last, so Music does not open without the word and get it a moment later. */
-const READ = new WeakMap<ApiClient, HeldRecord[]>();
+const NONE = { lp: 0, cd: 0, file: 0 };
+/** What was said last, so the place does not open without its words and get them a moment later. */
+const SAID = new WeakMap<ApiClient, Pick<CollectionState, 'total' | 'media'>>();
 
 export function mediumOf(input: Pick<ApiInput, 'type' | 'icon'>): Medium {
   return (input.type ?? input.icon) === 'cd-player' ? 'cd' : 'lp';
 }
 
 /** Kept above the page that draws it: a record that was opened closes on the list as it was left. */
-export function useCollection(inputs: ApiInput[], asked: Medium | undefined): CollectionState {
+export function useOwned(asked: OwnedMedium | undefined, revision: number, admin = false): CollectionState {
   const api = useApi();
   const told = useTold();
-  const [held, setHeld] = useState<HeldRecord[] | undefined>(() => READ.get(api));
-  const [only, setOnly] = useState<Medium | null>(asked ?? null);
-  const [order, setOrder] = useState<Order>('played');
+  const [said, setSaid] = useState<Pick<CollectionState, 'total' | 'media'>>(() => SAID.get(api) ?? { total: undefined, media: NONE });
+  const [only, setOnly] = useState<OwnedMedium | null>(asked ?? null);
+  const [place, setAt] = useState<string | null>(null);
+  const setPlace = useCallback((next: string | null) => swap(() => setAt(next), 'inner'), []);
+  const [order, setOrder] = useState<OwnedSort>('name');
   useEffect(() => setOnly(asked ?? null), [asked]);
   useEffect(() => {
-    if (inputs.length === 0) {
-      return undefined;
-    }
     let live = true;
-    void Promise.all(
-      inputs.map((input) =>
-        /* One that does not answer leaves the others. */
-        api.getInput(input.id).then(
-          ({ records = [] }) => records.map((record) => ({ record, inputId: input.id, medium: mediumOf(input) })),
-          () => [],
-        ),
-      ),
-    ).then((all) => {
-      if (live) {
-        READ.set(api, all.flat());
-        setHeld(all.flat());
-      }
-    });
+    void api.getOwned({ limit: 1 }).then(
+      (page) => {
+        const next = { total: page?.total ?? 0, media: page?.media ?? NONE };
+        SAID.set(api, next);
+        if (live) setSaid(next);
+      },
+      () => undefined,
+    );
     return () => {
       live = false;
     };
-  }, [api, inputs, told]);
-  return { held: held ?? [], read: held !== undefined, only, setOnly, order, setOrder };
+  }, [api, revision, told]);
+  /* One that is not there any more narrows nothing. */
+  const there = MEDIA.filter((medium) => said.media[medium] > 0 || (medium === 'file' && admin));
+  const narrowed = only && (said.total === undefined || there.includes(only)) ? only : null;
+  const files = narrowed === 'file' || (said.total !== undefined && there.length === 1 && there[0] === 'file');
+  return { ...said, only: narrowed, setOnly, there, files, place: files ? place : null, setPlace, order: files && !FILE_ORDERS.includes(order) ? 'name' : order, setOrder };
+}
+
+/** The page of a row that is an LP or a CD; null for one that is files alone, which is an album's page. */
+export function heldOf({ records, file }: OwnedItem): HeldRecord | null {
+  const copies = records.map((one): HeldRecord => ({ ...one, file }));
+  const first = copies[0];
+  return first ? { ...first, others: copies.slice(1) } : null;
 }
 
 /** What was told, per record and for as long as the page is open; that there is nothing as well. */
@@ -116,22 +137,37 @@ function useStory({ inputId, record }: HeldRecord): ApiRecordAbout | null | unde
 
 const paragraphsOf = (story: ApiRecordAbout): string[] => story.description.split(/\n+/).filter((part) => part.trim());
 
-function sorted(held: HeldRecord[], order: Order): HeldRecord[] {
-  const last = ({ record }: HeldRecord): number => record.played?.last ?? 0;
-  const by = (a: string, b: string): number => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
-  const name = (a: HeldRecord, b: HeldRecord): number => by(bareAlbum(a.record.album), bareAlbum(b.record.album));
-  const ways: Record<Order, (a: HeldRecord, b: HeldRecord) => number> = {
-    played: (a, b) => last(b) - last(a),
-    longest: (a, b) => last(a) - last(b),
-    name,
-    /* What has no one artist comes after everybody. */
-    artist: (a, b) => Number(!a.record.artist) - Number(!b.record.artist) || by(a.record.artist, b.record.artist) || name(a, b),
-  };
-  return [...held].sort(ways[order]);
-}
-
 /** From so many on, one of them is worth taking off the shelf. */
 const SHELF = 4;
+
+/** The record of today, an LP and a CD by turns where there are both. */
+function useToday({ media, only, total }: CollectionState): HeldRecord | null {
+  const api = useApi();
+  const [today, setToday] = useState<HeldRecord | null>(null);
+  const turns = (['lp', 'cd'] as const).filter((medium) => media[medium] > 0 && (!only || only === medium));
+  const medium = turns.reduce((sum, one) => sum + media[one], 0) >= SHELF ? turns[DAY % turns.length] : undefined;
+  const at = medium ? DAY % media[medium] : 0;
+  useEffect(() => {
+    if (!medium) {
+      setToday(null);
+      return undefined;
+    }
+    let live = true;
+    void api.getOwned({ medium, start: at, limit: 1 }).then(
+      (page) => {
+        const row = page?.items[0];
+        /* Of an album that is there as both, the one it is the turn of. */
+        const records = row && [...row.records].sort((a, b) => Number(b.medium === medium) - Number(a.medium === medium));
+        if (live) setToday(row && records ? heldOf({ ...row, records }) : null);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, medium, at, total]);
+  return today;
+}
 
 /** The one of today: its sleeve large, and how its story begins. The whole of it leads to its page. */
 function OfToday({ held, onOpen }: { held: HeldRecord; onOpen: () => void }) {
@@ -165,25 +201,20 @@ function Sleeve({ record, medium }: Pick<HeldRecord, 'record' | 'medium'>) {
   );
 }
 
-export function Collection({ state, side, onOpen }: { state: CollectionState; /** The other end of the kinds' line. */ side: HTMLElement | null; onOpen: (held: HeldRecord) => void }) {
+/** What stands over the list: which of them and in what order, and the one of today. */
+export function CollectionHead({ state, side, onOpen, onSetUp }: { state: CollectionState; /** The other end of the head's line. */ side: HTMLElement | null; onOpen: (held: HeldRecord) => void; /** An admin's way to the house's folders. */ onSetUp?: (() => void) | undefined }) {
   const t = useT();
-  const { held, order, setOrder, setOnly } = state;
-  const media = (['lp', 'cd'] as const).filter((medium) => held.some((one) => one.medium === medium));
-  const only = media.length > 1 ? state.only : null;
-  const shown = useMemo(() => sorted(only ? held.filter((one) => one.medium === only) : held, order), [held, only, order]);
-  const row = [null, ...media];
-  /* In an order of its own, so another one to sort them by does not change it. */
-  const today = useMemo(() => {
-    const all = sorted(only ? held.filter((one) => one.medium === only) : held, 'name');
-    return all.length >= SHELF ? all[DAY % all.length] : undefined;
-  }, [held, only]);
+  const { there, files, only, setOnly, order, setOrder } = state;
+  const row = [null, ...there];
+  const orders = files ? FILE_ORDERS : ORDERS;
+  const today = useToday(state);
   return (
     <>
       {side &&
         createPortal(
           <div className="cx-narrow mono">
             <div className="cx-narrow-sources">
-              {media.length > 1 &&
+              {there.length > 1 &&
                 row.map((medium) => (
                   <button
                     type="button"
@@ -195,27 +226,60 @@ export function Collection({ state, side, onOpen }: { state: CollectionState; /*
                     {t(`collection.${medium ?? 'all'}`)}
                   </button>
                 ))}
+              {onSetUp && (
+                <button type="button" className="cx-narrow-cfg" title={t('collection.configure')} onClick={onSetUp}>
+                  {t('catalogue.configure')}
+                </button>
+              )}
             </div>
-            <button
-              type="button"
-              className="cx-narrow-sort"
-              title={t(`collection.sort.${order}.title`)}
-              onClick={() => swap(() => setOrder(ORDERS[(ORDERS.indexOf(order) + 1) % ORDERS.length]!), 'inner')}
-            >
-              {t(`collection.sort.${order}.word`)}
-            </button>
+            {there.length > 0 && (
+              <button
+                type="button"
+                className="cx-narrow-sort"
+                title={t(`collection.sort.${order}.title`)}
+                onClick={() => swap(() => setOrder(orders[(orders.indexOf(order) + 1) % orders.length]!), 'inner')}
+              >
+                {t(`collection.sort.${order}.word`)}
+              </button>
+            )}
           </div>,
           side,
         )}
       {today && <OfToday held={today} onOpen={() => onOpen(today)} />}
-      <ol className="cx-record-shelf" data-page>
-        {shown.map((one) => (
-          <li key={`${one.inputId} ${one.record.id}`}>
-            <RecordTile record={one.record} medium={only || media.length < 2 ? undefined : one.medium} onOpen={() => onOpen(one)} />
-          </li>
-        ))}
-      </ol>
     </>
+  );
+}
+
+/** A stretch of the list. What each of them is, is said where the house has more than one sort. */
+export function CollectionRows({ state, items, onOpen, onOpenItem }: { state: CollectionState; items: CatalogueItem[]; onOpen: (held: HeldRecord) => void; onOpenItem: (item: ContentItem) => void }) {
+  const menu = useItemMenu();
+  const mixed = !state.only && MEDIA.filter((medium) => state.media[medium] > 0).length > 1;
+  return (
+    <ol className="cx-record-shelf" data-page>
+      {items.map(({ owned }) => {
+        if (!owned) return null;
+        const held = heldOf(owned);
+        const record = { album: owned.name, artist: owned.artist, coverUrl: owned.coverUrl };
+        return (
+          <li
+            key={owned.id}
+            onContextMenu={(event) => {
+              if (menu && owned.file) {
+                event.preventDefault();
+                menu.open(owned.file, { x: event.clientX, y: event.clientY });
+              }
+            }}
+          >
+            <RecordTile
+              record={record}
+              facts={held?.record ?? {}}
+              media={mixed || owned.media.length > 1 ? owned.media : undefined}
+              onOpen={() => (held ? onOpen(held) : owned.file && onOpenItem(owned.file))}
+            />
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -291,7 +355,7 @@ const STORY_WAIT_MS = 900;
 /** The page of one record: laid out as an album's (`.cx-detail`), which it is but for the pressing. */
 export function RecordPage({
   held,
-  collection,
+  onOpenRecord,
   services,
   zone,
   onOpen,
@@ -299,8 +363,7 @@ export function RecordPage({
   onOpenRooms,
 }: {
   held: HeldRecord;
-  /** For what was said of it since it was opened. */
-  collection: CollectionState;
+  onOpenRecord: (held: HeldRecord) => void;
   services: ContentService[];
   zone: ApiZoneState | null;
   onOpen: (item: ContentItem) => void;
@@ -310,8 +373,23 @@ export function RecordPage({
   const api = useApi();
   const t = useT();
   const { inputId, medium } = held;
-  const record = collection.held.find((one) => one.inputId === inputId && one.record.id === held.record.id)?.record ?? held.record;
-  const album = useRecordAlbum(record);
+  /* For what was said of it since it was opened. */
+  const told = useTold();
+  const [now, setNow] = useState<ApiRecord | undefined>(undefined);
+  const { id } = held.record;
+  useEffect(() => {
+    let live = true;
+    void api.getInput(inputId).then(
+      ({ records = [] }) => live && setNow(records.find((one) => one.id === id)),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, inputId, id, told]);
+  const record = now?.id === id ? now : held.record;
+  const found = useRecordAlbum(record);
+  const album = held.file ?? found;
   const story = useStory(held);
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -342,7 +420,15 @@ export function RecordPage({
           {medium === 'lp' && <RecordEdge />}
           <span className="cx-detail-cover" style={{ backgroundImage: cover }} />
         </span>
-        <span className="mono cx-detail-kind">{line.join(' · ')}</span>
+        <span className="mono cx-detail-kind">
+          {line.join(' · ')}
+          {held.others?.map((other) => (
+            <button type="button" className="cx-wire mono cx-also" key={`${other.inputId} ${other.record.id}`} onClick={() => onOpenRecord({ ...other, others: [{ ...held, others: [] }] })}>
+              {t(`collection.also.${other.medium}`)}
+              <ForwardGlyph size={11} />
+            </button>
+          ))}
+        </span>
         <h1 className="disp cx-detail-title" data-len={titleStep(name)}>
           {name}
         </h1>

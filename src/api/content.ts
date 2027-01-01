@@ -18,6 +18,7 @@
  *    so a kind is skipped rather than asked-and-ignored, and `services[].failed` says which
  *    provider let you down instead of silently returning less.
  */
+import type { ApiRecord } from './types';
 import { t } from '@/i18n';
 import { ApiError, type ApiClient } from './client';
 
@@ -123,6 +124,8 @@ export interface CatalogueItem extends ContentItem {
   versions?: Array<{ service: string; id: string }>;
   /** When it came into the collection, as ISO time — only where a service says when. */
   addedAt?: string;
+  /** In the list of what the house owns: how it has it. */
+  owned?: OwnedItem;
 }
 
 /**
@@ -165,6 +168,33 @@ export interface CataloguePage {
   start: number;
   total: number;
   /** The divider cards of the whole list, not of this page: how a page knows where W is. */
+  letters: CatalogueLetter[];
+  state: 'building' | 'ready';
+}
+
+/** How the house has an album of its own: on a record, on a disc, or as files. */
+export type OwnedMedium = 'lp' | 'cd' | 'file';
+export type OwnedSort = 'name' | 'artist' | 'played' | 'longest';
+
+/** An album the house owns, once however many ways it has it. */
+export interface OwnedItem {
+  /** Stands for the row; what opens and plays is `file`. */
+  id: string;
+  name: string;
+  artist: string;
+  coverUrl: string | null;
+  media: OwnedMedium[];
+  /** The LPs and CDs, the last one played first. */
+  records: Array<{ inputId: string; medium: 'lp' | 'cd'; record: ApiRecord }>;
+  file?: CatalogueItem;
+}
+
+export interface OwnedPage {
+  items: OwnedItem[];
+  start: number;
+  total: number;
+  /** How many of each there are, whatever the page is narrowed to. */
+  media: Record<OwnedMedium, number>;
   letters: CatalogueLetter[];
   state: 'building' | 'ready';
 }

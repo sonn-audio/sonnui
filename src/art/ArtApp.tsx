@@ -112,9 +112,10 @@ function useMedia(query: string): boolean {
  * because that is all it ever was: one room's chain, meters and clock, which needs a room with
  * something playing in it and no shell of its own. See `art/Signal`.
  */
-/** The radio and the inputs have a word of their own in the top line; every other front is Music's. */
-function besideMusic({ tab }: BrowseNode): 'radio' | 'inputs' | undefined {
-  return tab === 'radio' || tab === 'inputs' ? tab : undefined;
+/** What has a word of its own in the top line; every other front is Music's. On a phone what the house owns is too. */
+type Beside = 'radio' | 'inputs' | 'collection';
+function besideMusic(tab: BrowseNode['tab'], phone: boolean): Beside | undefined {
+  return tab === 'radio' || tab === 'inputs' || (tab === 'collection' && !phone) ? tab : undefined;
 }
 
 /**
@@ -641,11 +642,11 @@ export function ArtApp() {
   const openBrowse = (node: BrowseNode = {}): void => setView({ kind: 'browse', node });
   /* The words that lead to a front. From the player over it, back to where one was in it; pressed
      while it is what is open, to its beginning. */
-  const goFront = (tab?: 'radio' | 'inputs'): void => {
+  const goFront = (tab?: Beside): void => {
     const under = phone ? view : place;
     const covered = phone ? playerOpen : view.kind !== 'browse';
     setPlayerOpen(false);
-    if (covered && under.kind === 'browse' && !under.node.id && !under.node.held && besideMusic(under.node) === tab) {
+    if (covered && under.kind === 'browse' && !under.node.id && !under.node.held && besideMusic(under.node.tab, phone) === tab) {
       setView(under);
     } else {
       openBrowse(tab ? { tab } : {});
@@ -1141,7 +1142,7 @@ export function ArtApp() {
               setFinding(false);
               searchedFrom.current = null;
               if (node?.id) openBrowse(node);
-              else goFront(node?.tab === 'radio' || node?.tab === 'inputs' ? node.tab : undefined);
+              else goFront(besideMusic(node?.tab, phone));
             }}
             onServer={() => setView({ kind: 'server' })}
             finding={finding && view.kind === 'browse'}

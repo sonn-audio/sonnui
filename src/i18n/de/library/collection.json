@@ -2,9 +2,11 @@
   "all": "",
   "lp": "",
   "cd": "",
+  "file": "",
   "medium": {
     "lp": "",
-    "cd": ""
+    "cd": "",
+    "file": ""
   },
   "sort": {
     "played": {
@@ -37,6 +39,13 @@
     "lp": "",
     "cd": ""
   },
+  "also": {
+    "lp": "",
+    "cd": ""
+  },
+  "configure": "",
+  "none": "",
+  "noFiles": "",
   "about": "",
   "readOn": "",
   "lpOf": "",

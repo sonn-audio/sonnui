@@ -5,15 +5,16 @@
  * in the catalogue's place. Every source there is, in Home's own rows (`SetupRow`): the ones that
  * are in at the top, each where its word stood in the line, and the ones that are not under them,
  * dim, with the word that brings each in. A source opens in the settings panel: Spotify's whole
- * setup (`SpotifyPanel`), another's sign-in and accounts (`SourcePanel`), the library its folder
- * and its shares (`LibraryPanel`). The library is always there: a share is added in it, not as a source
+ * setup (`SpotifyPanel`), another's sign-in and accounts (`SourcePanel`), the library a share to add
+ * (`LibraryPanel`). The library is always there: a share is added in it, not as a source
  * of its own. The radio and the line-ins are set up on their own pages (`SourceDoor`).
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FolderGlyph, RadioGlyph } from '@/art/glyphs';
 import { OWN, SERVICES, sourcesIn, type Ins, type Source } from '@/art/FirstMusic';
 import { SetupRow, brand } from '@/art/setup/parts';
-import { LibraryPanel, holds } from '@/art/setup/LibraryPanel';
+import { holds } from '@/art/Files';
+import { LibraryPanel } from '@/art/setup/LibraryPanel';
 import { LineInPanel } from '@/art/setup/LineInPanel';
 import { RadioPanel } from '@/art/setup/RadioPanel';
 import { SourcePanel } from '@/art/setup/SourcePanel';
@@ -186,7 +187,7 @@ export function SourcesSetup({ known }: { known?: Ins | undefined }) {
   );
 }
 
-export type Door = Source | 'linein' | 'radio';
+export type Door = Source | 'library' | 'linein' | 'radio';
 
 /**
  * One panel opened from elsewhere: a source's, the same as its row here opens, where a service refused an
@@ -200,11 +201,12 @@ export function SourceDoor({ source, onClose }: { source: Door | null; onClose: 
   const entry = ALL.find(({ id }) => id === kept.current && id !== 'spotify');
   return (
     <>
+      <LibraryPanel open={source === 'library'} onClose={onClose} />
       <LineInPanel open={source === 'linein'} onClose={onClose} />
       <RadioPanel open={source === 'radio'} onClose={onClose} />
       <SpotifyPanel open={source === 'spotify'} onClose={onClose} />
       <SourcePanel
-        open={source !== null && source !== 'linein' && source !== 'radio' && source !== 'spotify'}
+        open={source !== null && source !== 'library' && source !== 'linein' && source !== 'radio' && source !== 'spotify'}
         source={entry ?? null}
         name={entry ? named(entry.id, entry.name) : ''}
         mark={entry ? SOURCE_MARK[entry.id] : null}

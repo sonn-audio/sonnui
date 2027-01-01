@@ -10,7 +10,8 @@ import type { ApiClient } from '@/api/client';
 import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiRecordSide, ApiZoneState } from '@/api/types';
 import { itemCoverCss } from '@/art/cover';
 import { addedWhen } from '@/art/useHouseAdded';
-import type { HeldRecord, Medium } from '@/art/Collection';
+import type { OwnedMedium } from '@/api/content';
+import type { HeldRecord } from '@/art/Collection';
 import { useT, type Translate } from '@/i18n';
 import { formatTime } from '@/lib/format';
 import { bareAlbum } from '@/lib/title';
@@ -186,7 +187,7 @@ export function RecordTile({
   record,
   artist = record.artist,
   place,
-  medium,
+  media,
   title,
   facts = record,
   onOpen,
@@ -196,8 +197,8 @@ export function RecordTile({
   artist?: string;
   /** Where it lies in the changer. */
   place?: string | undefined;
-  /** Whether it is an LP or a CD, where they stand together. */
-  medium?: Medium | undefined;
+  /** As what the house has it, where the sorts stand together. */
+  media?: OwnedMedium[] | undefined;
   title?: string;
   /** The record these are the facts of, when what is shown is only the disc. */
   facts?: Partial<ApiRecord> | undefined;
@@ -207,7 +208,7 @@ export function RecordTile({
   const t = useT();
   const known = facts as ApiRecord;
   const [first, ...rest] = factsOf(t, known);
-  const line = [medium && t(`collection.medium.${medium}`), first].filter(Boolean).join(' · ');
+  const line = [...(media ?? []).map((medium) => t(`collection.medium.${medium}`)), first].filter(Boolean).join(' · ');
   return (
     <button
       type="button"

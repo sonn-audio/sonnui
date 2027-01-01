@@ -15,11 +15,13 @@
  * One menu for the whole player, held above the pages, so a row only has to say what it is.
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from '@/state/SessionContext';
 import { useApi } from '@/state/ServerContext';
 import { BackGlyph, ForwardGlyph } from '@/art/glyphs';
 import { useLeaving } from '@/art/movement';
 import type { ContentItem } from '@/api/content';
 import { useT } from '@/i18n';
+import type { LibraryKind } from '@/api/client';
 import type { ApiPlaylist, ApiZoneState } from '@/api/types';
 
 /** A row's place on a list of the house: which list, and where on it. */
@@ -45,7 +47,7 @@ interface ItemMenu {
   isOwnList: (id: string | undefined) => boolean;
   /** Counts up when a list changed, so a page that shows one reads it again. */
   revision: number;
-  /** The list that was thrown away last, so the page that showed it can leave. */
+  /** The list or the album that was thrown away last, so the page that showed it can leave. */
   deleted: string | null;
 }
 
@@ -55,6 +57,9 @@ const Context = createContext<ItemMenu | null>(null);
 export function useItemMenu(): ItemMenu | null {
   return useContext(Context);
 }
+
+/** How the library names what it deletes. */
+const FILE_KINDS: Partial<Record<string, LibraryKind>> = { album: 'albums', artist: 'artists', track: 'tracks' };
 
 const WIDTH = 232;
 const GAP = 6;
@@ -66,6 +71,7 @@ const SAID_MS = 700;
 export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null; children: React.ReactNode }) {
   const api = useApi();
   const t = useT();
+  const admin = Boolean(useSession()?.admin);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [open, setOpen] = useState(false);
   const [pane, setPane] = useState<Pane>('actions');
@@ -192,6 +198,8 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
   };
 
   const item = asked?.item;
+  /* Music on a disk of the house, which an admin may delete. */
+  const fileKind = admin && item?.service === 'library' ? FILE_KINDS[item.kind] : undefined;
   const ownList = Boolean(item && lists.some((list) => list.id === item.id));
   const onList = asked?.place ? lists.find((list) => list.id === asked.place!.listId) : undefined;
 
@@ -253,6 +261,22 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
                   {line('off', t('itemMenu.takeOff', { name: onList.name }), () =>
                     act('off', t('itemMenu.takenOff'), () => api.removeFromPlaylist(asked.place!.listId, asked.place!.position), changed),
                   )}
+                </>
+              )}
+              {fileKind && (
+                <>
+                  <hr className="cx-imenu-rule" />
+                  {line('files', sure ? t('itemMenu.deleteFilesSure') : t('itemMenu.deleteFiles'), () => {
+                    if (!sure) {
+                      setSure(true);
+                      return;
+                    }
+                    act('files', t('itemMenu.filesGone'), () => api.deleteFromLibrary(fileKind, { id: item.id, name: item.name }), () => {
+                      setDeleted(item.id);
+                      changed();
+                      void api.refreshCatalogue().catch(() => undefined);
+                    });
+                  })}
                 </>
               )}
               {ownList && (

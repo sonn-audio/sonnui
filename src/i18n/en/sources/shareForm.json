@@ -1,0 +1,20 @@
+{
+  "shareFormat": "Give the share as the computer and the folder on it, like //nas/music.",
+  "saved": "Saved. The share is read again in the background.",
+  "theShare": "The share",
+  "name": "Name",
+  "nameNote": "as the library shows it",
+  "whereItIs": "Where it is",
+  "whereNote": "the computer and the folder on it",
+  "guest": "As a guest",
+  "guestNote": "for a share that asks no name",
+  "signInName": "Name to sign in with",
+  "password": "Password",
+  "passwordNote": "empty keeps the one it has",
+  "mountOptions": "Mount options",
+  "mountNote": "for mount.cifs, comma-separated, like vers=2.0; empty for none",
+  "trying": "Trying the new details; the old ones come back if they do not mount.",
+  "notSaved": "Not saved yet.",
+  "nothingChanged": "Nothing changed.",
+  "save": "Save"
+}

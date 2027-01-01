@@ -97,8 +97,8 @@ export function TopLine({
   const t = useT();
   const { status } = useServer();
   const session = useSession();
-  /* Which of the two words is on, counted from the left. */
-  const at = view === 'server' ? 4 : view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 3 : 2) : view === 'house' && !sheet ? 0 : null;
+  /* Which of the words is on, counted from the left. */
+  const at = view === 'server' ? 5 : view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 4 : front === 'collection' ? 3 : 2) : view === 'house' && !sheet ? 0 : null;
   const lineAt = useRef(at ?? 0);
   if (at !== null) {
     lineAt.current = at;
@@ -156,7 +156,10 @@ export function TopLine({
           <button type="button" className="cx-top-place" data-on={at === 2 || undefined} onClick={() => onBrowse()} disabled={setup}>
             {t('shell.music')}
           </button>
-          <button type="button" className="cx-top-place" data-on={at === 3 || undefined} onClick={() => onBrowse({ tab: 'inputs' })} disabled={setup}>
+          <button type="button" className="cx-top-place" data-on={at === 3 || undefined} onClick={() => onBrowse({ tab: 'collection' })} disabled={setup}>
+            {t('shell.collection')}
+          </button>
+          <button type="button" className="cx-top-place" data-on={at === 4 || undefined} onClick={() => onBrowse({ tab: 'inputs' })} disabled={setup}>
             {t('shell.inputs')}
             <UnheardFigure />
           </button>

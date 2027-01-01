@@ -1,0 +1,47 @@
+{
+  "places": "Where your music is",
+  "folder": "This server",
+  "folderEmpty": "Empty. Drop music on this page.",
+  "addShare": "Add a share",
+  "addShareWords": "A folder on a NAS or a computer",
+  "albums": {
+    "one": "{count} album",
+    "other": "{count} albums"
+  },
+  "artists": {
+    "one": "{count} artist",
+    "other": "{count} artists"
+  },
+  "tracks": {
+    "one": "{count} track",
+    "other": "{count} tracks"
+  },
+  "readJustNow": "Read just now",
+  "readMinAgo": "Read {minutes} min ago",
+  "readAt": "Read at {time}",
+  "readOn": "Read {date}",
+  "reading": "Reading your music…",
+  "rescan": "read again",
+  "beingRead": "Being read",
+  "nothingRead": "No music found",
+  "cannotReach": "Cannot be reached",
+  "unreachable": "{where} cannot be reached now: {reason}.",
+  "noReason": "the server gives no reason",
+  "dropHere": "Drop music anywhere on this page, or pick it. Folders stay as they are.",
+  "pickFiles": "pick files",
+  "pickFolder": "pick a folder",
+  "letGo": "Let go to put it on this server",
+  "sending": "Sending {at} of {of}. Keep this page open.",
+  "files": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "uploaded": "{files} in your library. It is read in the background.",
+  "uploadedLeftOut": "{files} in your library; {left} that are no music left out. It is read in the background.",
+  "noMusic": "None of that is music the library takes: mp3, flac, m4a, aac, ogg or wav.",
+  "change": "change details",
+  "close": "close",
+  "takeOut": "take it out",
+  "takeOutAsking": "Its music leaves the library. The share and its files stay as they are.",
+  "keep": "keep it"
+}

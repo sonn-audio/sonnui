@@ -2,12 +2,13 @@
   "all": "all",
   "lp": "lps",
   "cd": "cds",
-  "medium": { "lp": "lp", "cd": "cd" },
+  "file": "files",
+  "medium": { "lp": "lp", "cd": "cd", "file": "files" },
   "sort": {
     "played": { "word": "last played", "title": "Last played first. Press for the longest ago." },
     "longest": { "word": "longest ago", "title": "Not played for the longest time first. Press for order of title." },
     "name": { "word": "a – z", "title": "In order of title. Press for order of artist." },
-    "artist": { "word": "by artist", "title": "In order of artist. Press for last played first." }
+    "artist": { "word": "by artist", "title": "In order of artist. Press for the next order." }
   },
   "oneCd": "cd",
   "lps": { "one": "lp", "other": "{count} lps" },
@@ -16,6 +17,10 @@
   "looking": "Looking for it in your music…",
   "nowhere": "Not in your music, so only the machine itself plays it.",
   "today": { "lp": "today's lp", "cd": "today's cd" },
+  "also": { "lp": "also on lp", "cd": "also on cd" },
+  "configure": "Add a share on your network",
+  "none": "Nothing of your own yet: your lps, your cds and your own files stand here.",
+  "noFiles": "No albums here yet.",
   "about": "about {artist}",
   "readOn": "read on",
   "lpOf": "lp {lp}",

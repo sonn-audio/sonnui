@@ -25,7 +25,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CatalogueItem, ContentItem, ContentService } from '@/api/content';
 import { Tile, TrackRow } from '@/art/Browse';
-import { Collection, type HeldRecord } from '@/art/Collection';
+import { Files } from '@/art/Files';
+import { CollectionHead, CollectionRows, type HeldRecord } from '@/art/Collection';
 import { DiscoverSheet } from '@/art/Discover';
 import { Lists } from '@/art/Lists';
 import { Rack } from '@/art/Rack';
@@ -129,6 +130,8 @@ export function Catalogue({
   onOpenRecord,
   onOpenService,
   onOpenFolder,
+  onSetUpLibrary,
+  setUps,
   configuring = false,
   onConfigure,
   phone = false,
@@ -155,6 +158,10 @@ export function Catalogue({
   onOpenService: (service: ContentService) => void;
   /** A shelf's own folder, opened under the shelf's name. */
   onOpenFolder: (id: string, label: string) => void;
+  /** To the house's folders, from what it owns; an admin's. */
+  onSetUpLibrary?: (() => void) | undefined;
+  /** Goes up when something was set up in a panel over this page. */
+  setUps: number;
   /** The sources set up in the catalogue's place (`SourcesSetup`), from the line of sources. */
   configuring?: boolean;
   /** An admin's way there and back; none for anyone else. */
@@ -247,7 +254,9 @@ export function Catalogue({
     }
   }, [sought, arrived]);
 
-  const listing = cat.tab !== 'inputs' && cat.tab !== 'radio' && cat.tab !== 'collection';
+  const listing = cat.tab !== 'inputs' && cat.tab !== 'radio';
+  /* What the house owns is a list as the others, but not one to choose a service in. */
+  const owns = cat.tab === 'collection';
   /* The one service in effect, chosen or simply the only one that holds this kind. */
   const sole = cat.source ?? (cat.holders.length === 1 ? cat.holders[0]!.service : null);
   const door = sole ? services.find((service) => service.id === sole) : undefined;
@@ -285,6 +294,8 @@ export function Catalogue({
           onOpen(item);
         }}
       />
+    ) : owns ? (
+      <CollectionRows state={cat.collection} items={items} onOpen={onOpenRecord} onOpenItem={onOpen} />
     ) : cat.tab === 'track' ? (
       <div className="cx-trows cx-cat-songs">
         {items.map((item, index) => (
@@ -381,7 +392,7 @@ export function Catalogue({
 
   return (
     <>
-      {place && listing && (cat.sources.length > 0 || bare) && createPortal(
+      {place && listing && !owns && (cat.sources.length > 0 || bare) && createPortal(
         <div className="cx-narrow mono">
           <div className="cx-narrow-sources">
             {cat.sources.length === 0 && bare && <span>{t('catalogue.noSources')}</span>}
@@ -468,14 +479,15 @@ export function Catalogue({
         place,
       )}
 
+      {owns && <CollectionHead state={cat.collection} side={place} onOpen={onOpenRecord} onSetUp={onSetUpLibrary} />}
+      {owns && onSetUpLibrary && cat.collection.files && <Files place={cat.collection.place} onPlace={cat.collection.setPlace} onAddShare={onSetUpLibrary} revision={cat.revision + setUps} />}
+
       {listing && before && <div className="cx-cat-above" ref={head} />}
 
       {cat.tab === 'inputs' ? (
         inputs
       ) : cat.tab === 'radio' ? (
         radio
-      ) : cat.tab === 'collection' ? (
-        <Collection state={cat.collection} side={place} onOpen={onOpenRecord} />
       ) : cat.tab === 'discover' ? (
         <DiscoverSheet
           shelves={cat.discover.shelves}
@@ -486,13 +498,13 @@ export function Catalogue({
           onPlay={onPlay}
           onOpenFolder={(shelf) => shelf.folder && onOpenFolder(shelf.folder, shelf.name)}
         />
-      ) : cat.summary === null ? (
+      ) : cat.summary === null && !owns ? (
         <p className="cx-browse-empty mono">{t('catalogue.noCatalogue')}</p>
       ) : cat.loading ? null : cat.items.length === 0 ? (
         <p className="cx-browse-empty mono">
-          {cat.summary?.state === 'building' ? t('catalogue.reading') : t('catalogue.nothingOfKind')}
+          {cat.summary?.state === 'building' ? t('catalogue.reading') : t(owns ? (cat.collection.files ? 'collection.noFiles' : 'collection.none') : 'catalogue.nothingOfKind')}
           {/* With no source to have it in, the one thing to do is add one: an admin's way there. */}
-          {cat.summary?.state !== 'building' && bare && configure && (
+          {cat.summary?.state !== 'building' && !owns && bare && configure && (
             <>
               {' · '}
               <button type="button" className="cx-browse-empty-go" onClick={() => configure(true)}>
@@ -540,7 +552,7 @@ export function Catalogue({
       )}
 
       {/* A service that did not answer leaves a hole shaped like music that is not there, so it is named. */}
-      {listing && unanswered.length > 0 && (
+      {listing && !owns && unanswered.length > 0 && (
         <div className="cx-search-notes">
           <p className="cx-search-note mono">{t('catalogue.notAnswered', { services: unanswered.join(', ') })}</p>
         </div>

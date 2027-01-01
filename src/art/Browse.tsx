@@ -101,7 +101,7 @@ export type BrowseNode = {
   label?: string;
   /** At the front of the catalogue: which of its kinds to open on. */
   tab?: CatalogueTab;
-  /** Of the collection the LPs or the CDs alone. */
+  /** Of what the house owns the LPs or the CDs alone. */
   only?: Medium;
   /** The page of a record of the house's own: no service has it, so it is not browsed. */
   held?: HeldRecord;
@@ -948,9 +948,9 @@ export function Browse({
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
   const phone = !search;
-  const cat = useCatalogue(root.tab, root.sort, root.only);
-  /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const session = useSession();
+  const cat = useCatalogue(root.tab, root.sort, root.only, phone, Boolean(session?.admin));
+  /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
   const [configuring, setConfiguring] = useState(false);
   /* Where the front's sources stand, in its head: see `Catalogue`. */
   const [catSide, setCatSide] = useState<HTMLElement | null>(null);
@@ -1045,9 +1045,9 @@ export function Browse({
   });
   /** The front of the catalogue: nothing to browse, the collection itself. */
   const atRoot = stack.length === 1 && !here.id && !here.held;
-  /* The radio and what is wired in are pages of their own, not kinds of music: each has its word in
+  /* The radio, what the house owns and what is wired in are pages of their own, not kinds of music: each has its word in
      the top line, and on a phone its tab along the foot. */
-  const own = atRoot && !query && (root.tab === 'radio' || root.tab === 'inputs') ? root.tab : null;
+  const own = atRoot && !query && (root.tab === 'radio' || root.tab === 'inputs' || (root.tab === 'collection' && !phone)) ? root.tab : null;
 
   // Re-browse whenever the top of the stack changes. A search takes over the pane without touching
   // the stack, so clearing the field returns you to exactly where you were browsing.
@@ -1680,7 +1680,7 @@ export function Browse({
             />
           </div>
         ) : held ? (
-          <RecordPage held={held} collection={cat.collection} services={services} zone={zone} onOpen={open} onPlay={play} onOpenRooms={onOpenRooms} />
+          <RecordPage held={held} key={`${held.inputId} ${held.record.id}`} onOpenRecord={openRecord} services={services} zone={zone} onOpen={open} onPlay={play} onOpenRooms={onOpenRooms} />
         ) : hero ? (
           /*
            * The thing itself, as the left half of the page.
@@ -1731,7 +1731,10 @@ export function Browse({
               {/* The front is headed by what it is showing — the albums, the artists — and that
                   heading is also how you change it. See `CatalogueKinds`. */}
               {own ? (
-                <h1 className="disp cx-browse-title">{t(own === 'radio' ? 'catalogue.radio' : 'catalogue.tabs.inputs')}</h1>
+                <>
+                  <h1 className="disp cx-browse-title">{t(own === 'radio' ? 'catalogue.radio' : `catalogue.tabs.${own}`)}</h1>
+                  {own === 'collection' && <div className="cx-cat-side" ref={setCatSide} />}
+                </>
               ) : atRoot && !query ? (
                 <>
                   <CatalogueKinds cat={cat} />
@@ -1744,7 +1747,7 @@ export function Browse({
                 <span className="mono cx-browse-count">{listing.total}</span>
               ) : null}
 
-              {own && session?.admin && (
+              {own && own !== 'collection' && session?.admin && (
                 <div className="cx-narrow mono" data-own>
                   <button
                     type="button"
@@ -2041,6 +2044,8 @@ export function Browse({
               onOpenRecord={openRecord}
               onOpenService={(service) => enter({ id: service.rootId, label: service.name })}
               onOpenFolder={(id, label) => enter({ id, label })}
+              onSetUpLibrary={session?.admin ? () => setDoor('library') : undefined}
+              setUps={setUps}
               configuring={configuring}
               phone={phone}
               onConfigure={session?.admin ? setConfiguring : undefined}

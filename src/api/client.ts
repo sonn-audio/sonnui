@@ -19,6 +19,9 @@ import type {
   CataloguePage,
   CatalogueQuery,
   Discover,
+  OwnedMedium,
+  OwnedPage,
+  OwnedSort,
   ContentAbout,
   ContentItem,
   ContentListing,
@@ -326,6 +329,25 @@ export class ApiClient {
       params.set('sort', query.sort);
     }
     return this.request('GET', `/collection/${kind}?${params.toString()}`);
+  }
+
+  /** What the house owns: its LPs, its CDs and the albums in its own files. Null from a server older than the route. */
+  async getOwned(query: { medium?: OwnedMedium | null; /** One part of the library: `local` or a share's id. */ storage?: string | null; sort?: OwnedSort; start?: number; limit?: number } = {}): Promise<OwnedPage | null> {
+    const params = new URLSearchParams({ sort: query.sort ?? 'name', start: String(query.start ?? 0), limit: String(query.limit ?? 100) });
+    if (query.medium) {
+      params.set('medium', query.medium);
+    }
+    if (query.storage) {
+      params.set('storage', query.storage);
+    }
+    try {
+      return await this.request<OwnedPage>('GET', `/owned?${params.toString()}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   /**
@@ -866,6 +888,17 @@ export class ApiClient {
   /** What one share holds, as the library has read it. */
   shareStatus(id: string): Promise<Pick<LibraryStatus, 'trackCount' | 'albumCount' | 'artistCount'>> {
     return this.admin('GET', `/content/library/storages/${encodeURIComponent(id)}/status`);
+  }
+
+  /** A few of the sleeves in one part of the library. */
+  async shareCovers(id: string, limit: number): Promise<string[]> {
+    const { covers = [] } = await this.admin<{ covers?: Array<{ coverurl?: string }> }>('GET', `/content/library/storages/${encodeURIComponent(id)}/covers?limit=${limit}`);
+    return covers.flatMap(({ coverurl }) => (coverurl ? [coverurl] : []));
+  }
+
+  /** Has the catalogue read every service again; `collection.changed` says when it has. */
+  refreshCatalogue(): Promise<void> {
+    return this.command('POST', '/collection/refresh', {});
   }
 
   /** Reads the library through again: the folder and every share. */

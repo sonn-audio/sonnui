@@ -1,0 +1,47 @@
+{
+  "places": "",
+  "folder": "",
+  "folderEmpty": "",
+  "addShare": "",
+  "addShareWords": "",
+  "albums": {
+    "one": "",
+    "other": ""
+  },
+  "artists": {
+    "one": "",
+    "other": ""
+  },
+  "tracks": {
+    "one": "",
+    "other": ""
+  },
+  "readJustNow": "",
+  "readMinAgo": "",
+  "readAt": "",
+  "readOn": "",
+  "reading": "",
+  "rescan": "",
+  "beingRead": "",
+  "nothingRead": "",
+  "cannotReach": "",
+  "unreachable": "",
+  "noReason": "",
+  "dropHere": "",
+  "pickFiles": "",
+  "pickFolder": "",
+  "letGo": "",
+  "sending": "",
+  "files": {
+    "one": "",
+    "other": ""
+  },
+  "uploaded": "",
+  "uploadedLeftOut": "",
+  "noMusic": "",
+  "change": "",
+  "close": "",
+  "takeOut": "",
+  "takeOutAsking": "",
+  "keep": ""
+}
