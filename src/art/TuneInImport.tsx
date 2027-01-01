@@ -9,7 +9,7 @@ import { readRadio } from '@/art/stations';
 import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
-export function TuneInImport({ onDone }: { onDone?: () => Promise<void> }) {
+export function TuneInImport() {
   const api = useApi();
   const t = useT();
   const [name, setName] = useState('');
@@ -28,7 +28,7 @@ export function TuneInImport({ onDone }: { onDone?: () => Promise<void> }) {
       else if (presets === 0) setSaid(t('tuneInImport.empty'));
       else setSaid(added === 0 ? t('tuneInImport.allThere') : t('tuneInImport.added', { count: added }));
       if (complete && presets > 0) setName('');
-      await Promise.all([readRadio(api), onDone?.()]);
+      await readRadio(api);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       if (code === 'tunein-username-unknown') setSaid(t('tuneInImport.unknown', { username }));

@@ -7,8 +7,6 @@
   "whilePlaying": "While a station plays",
   "songCovers": "Song covers",
   "songCoversNote": "the cover of the song instead of the station's logo; each song is looked up at Apple",
-  "importPresets": "TuneIn presets",
-  "importNote": "brings over the presets of an account, once; the name is not kept",
   "add": "Add",
   "byAddress": "By its address",
   "byAddressNote": "a stream TuneIn does not have",

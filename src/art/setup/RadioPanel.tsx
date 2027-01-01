@@ -1,7 +1,7 @@
 /**
  * Radio, in the settings panel: what the radio's page cannot do itself. Finding a station, keeping it and
- * letting it go happen there; here is which broadcasters come with the server, and the two other ways into
- * the favourites: the presets of a TuneIn account, and a stream by its address.
+ * letting it go happen there; here is which broadcasters come with the server, and a stream added to the
+ * favourites by its address.
  *
  * Opened from the head of the radio's page (`Browse`). Every change is saved as it is made.
  */
@@ -11,7 +11,6 @@ import { RadioGlyph } from '@/art/glyphs';
 import { Group, SettingsPanel } from '@/art/settings/Panel';
 import { Act, Row, Said, Toggle, useChange } from '@/art/setup/parts';
 import { readRadio } from '@/art/stations';
-import { TuneInImport } from '@/art/TuneInImport';
 import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
@@ -50,9 +49,6 @@ export function RadioPanel({ open, onClose }: { open: boolean; onClose: () => vo
         <Said text={said?.text} />
       </Group>
       <Group label={t('radioPanel.addToFavorites')}>
-        <Row name={t('radioPanel.importPresets')} note={t('radioPanel.importNote')}>
-          <TuneInImport />
-        </Row>
         <ByAddress />
       </Group>
     </SettingsPanel>
