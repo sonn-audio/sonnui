@@ -158,7 +158,8 @@ export function useRowDrag(onDrop: (id: string, target: string) => void): {
     setDragId(id);
     const under = (x: number, y: number): HTMLElement | null => {
       const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-qid]');
-      return hit && hit.dataset.qid !== id ? hit : null;
+      // Of its own list: two rooms' favourites stand side by side, each counting its rows from one.
+      return hit && hit.dataset.qid !== id && hit.closest('ol') === row.closest('ol') ? hit : null;
     };
     const move = (moved: PointerEvent): void => {
       row.style.translate = `0 ${moved.clientY - startY}px`;

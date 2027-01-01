@@ -12477,6 +12477,326 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /*
+ * The favourites of the house (`Favourites`): a list per room beside each other, numbered, as the order does
+ * something there. A row opens under itself with what can be done to it.
+ */
+.cx-favs .cx-home-head-words > button {
+  align-self: flex-start;
+}
+
+.cx-favs-lead {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  font-size: var(--f-13);
+  line-height: 1.5;
+  color: var(--t5);
+}
+
+.cx-favs-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 44px clamp(28px, 3vw, 48px);
+  align-items: start;
+  margin-top: 40px;
+}
+
+.cx-favs-room {
+  min-width: 0;
+}
+
+.cx-favs-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  box-shadow: inset 0 -1px 0 var(--hair);
+}
+
+.cx-favs-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 300;
+  color: var(--t1);
+}
+
+.cx-favs-room ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cx-favs-none {
+  margin: 18px 0 0;
+  font-size: var(--f-13);
+  color: var(--t6);
+}
+
+.cx-favrow {
+  position: relative;
+  box-shadow: inset 0 -1px 0 var(--hair-soft);
+  transition: opacity var(--m-out) var(--m-ease);
+}
+
+.cx-favrow[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Carried over the others: nothing shows through it. */
+.cx-favrow[data-dragging] {
+  z-index: 2;
+  background: #0a0a0c;
+}
+
+.cx-favrow[data-over]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--t1);
+}
+
+.cx-favrow[data-over='after']::before {
+  top: auto;
+  bottom: 0;
+}
+
+.cx-favrow-line {
+  display: flex;
+  align-items: center;
+}
+
+.cx-root .cx-favrow-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.cx-favrow-at {
+  flex: none;
+  width: 18px;
+  font-size: var(--f-10);
+  color: var(--t6);
+}
+
+.cx-favrow:first-child .cx-favrow-at {
+  color: var(--t1);
+}
+
+.cx-favrow-cov {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--hair-soft) center / cover;
+  color: var(--t7);
+}
+
+.cx-favrow-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cx-favrow-name,
+.cx-favrow-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-favrow-name {
+  font-size: var(--f-14);
+  color: var(--t2);
+  transition: color 0.18s;
+}
+
+.cx-favrow-main:hover .cx-favrow-name,
+.cx-favrow[data-open] .cx-favrow-name {
+  color: var(--t1);
+}
+
+.cx-favrow-sub {
+  font-size: var(--f-11);
+  color: var(--t6);
+}
+
+.cx-favrow-sub:empty {
+  display: none;
+}
+
+.cx-favrow-more {
+  flex: none;
+  color: var(--t6);
+  transition: rotate 0.2s var(--cx-ease);
+}
+
+.cx-favrow[data-open] .cx-favrow-more {
+  rotate: 180deg;
+}
+
+.cx-favrow-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 44px;
+  margin-right: -9px;
+  color: var(--t6);
+  cursor: grab;
+  touch-action: none;
+}
+
+.cx-favrow-grip:hover {
+  color: var(--t1);
+}
+
+.cx-favrow-open {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 6px 0 22px 30px;
+}
+
+.cx-root .cx-favrow-in {
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--f-14);
+  color: var(--t1);
+  outline: none;
+}
+
+.cx-root .cx-favrow-in:focus {
+  border-bottom-color: var(--t1);
+}
+
+.cx-favrow-in-rooms > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+}
+
+.cx-root .cx-favrow-in-rooms button,
+.cx-root .cx-favs-rooms button {
+  padding: 5px 0;
+  color: var(--t5);
+  transition: color 0.18s;
+}
+
+.cx-root .cx-favrow-in-rooms button {
+  font-size: var(--f-13);
+}
+
+.cx-root .cx-favrow-in-rooms button:hover,
+.cx-root .cx-favs-rooms button:hover {
+  color: var(--t1);
+}
+
+.cx-root .cx-favrow-in-rooms button[data-on],
+.cx-root .cx-favs-rooms button[data-on] {
+  color: var(--t1);
+  box-shadow: inset 0 -1px 0 var(--t1);
+}
+
+.cx-favrow-round {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--f-13);
+  color: var(--t3);
+}
+
+.cx-favrow-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.cx-root .cx-favrow-acts button {
+  font-size: var(--f-10);
+  color: var(--t3);
+}
+
+.cx-root .cx-favrow-acts button:hover {
+  color: var(--t1);
+}
+
+.cx-favrow-failed {
+  margin: 0;
+  font-size: var(--f-12);
+  color: var(--t3);
+}
+
+/* One room at a time: the rooms in a row that slides under a thumb. */
+.cx-favs-rooms {
+  display: flex;
+  flex: none;
+  gap: 22px;
+  margin: 24px calc(-1 * var(--pane-pad)) 0;
+  padding: 0 var(--pane-pad);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cx-favs-rooms::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-root .cx-favs-rooms button {
+  flex: none;
+  padding: 12px 0;
+  font-size: var(--f-11);
+}
+
+.cx-favs-rooms + .cx-favs-cols {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 22px;
+}
+
+/* The ways to that page: beside the rooms on Home, under them on a phone, under a room's own list. */
+.cx-home-acts {
+  display: flex;
+  gap: 24px;
+}
+
+.cx-root .cx-favs-door {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 16px 0;
+}
+
+@media (max-width: 979px) {
+  .cx-root .cx-favrow-in-rooms button,
+  .cx-root .cx-favrow-acts button {
+    padding: 11px 0;
+  }
+
+  .cx-favrow-grip {
+    width: 44px;
+  }
+}
+
+/*
  * Where the house's files are (`Files`): this server and every share beside each other, each a strip of its
  * sleeves, as a shelf seen from a distance. What one can do opens under the row.
  */

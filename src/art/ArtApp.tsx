@@ -61,6 +61,7 @@ import { Heard } from '@/art/Heard';
 import { useHouseLately } from '@/art/useHouseLately';
 import { useHouseAdded } from '@/art/useHouseAdded';
 import { useForNow } from '@/art/useForNow';
+import { Favourites } from '@/art/Favourites';
 import { ItemMenuProvider } from '@/art/ItemMenu';
 import { mainTitle } from '@/lib/title';
 import { artKeyOf } from '@/art/artKey';
@@ -135,11 +136,13 @@ type View =
   | { kind: 'house' }
   /* What the house listened to, behind the server's page. See `Heard`. */
   | { kind: 'heard'; period: ApiListeningPeriod }
+  /* What every room keeps, behind Home. See `Favourites`. */
+  | { kind: 'favourites' }
   /* The server, an admin's place. See `ServerPlace`. */
   | { kind: 'server' };
 
 /** Where a desk can be: Home, Music or, for an admin, the server. */
-type Place = Extract<View, { kind: 'house' | 'heard' | 'browse' | 'server' }>;
+type Place = Extract<View, { kind: 'house' | 'favourites' | 'heard' | 'browse' | 'server' }>;
 
 type Sheet = null | 'rooms' | 'queue' | 'more';
 
@@ -198,7 +201,7 @@ export function ArtApp() {
   const setView = useCallback((next: View): void => {
     const go = (): void => {
       setViewNow(next);
-      if (next.kind === 'house' || next.kind === 'heard' || next.kind === 'browse' || next.kind === 'server') {
+      if (next.kind === 'house' || next.kind === 'favourites' || next.kind === 'heard' || next.kind === 'browse' || next.kind === 'server') {
         setPlace(next);
       }
     };
@@ -712,6 +715,13 @@ export function ArtApp() {
   useEscape(view.kind === 'signal' && pop === null, leaveSignal);
   const leaveHeard = useCallback((): void => setView({ kind: 'server' }), [setView]);
   useEscape(view.kind === 'heard' && pop === null && sheet === null, leaveHeard);
+  const openFavourites = useCallback((): void => {
+    setSheet(null);
+    setPlayerOpen(false);
+    setView({ kind: 'favourites' });
+  }, [setView]);
+  const leaveFavourites = useCallback((): void => setView({ kind: phone ? 'home' : 'house' }), [setView, phone]);
+  useEscape(view.kind === 'favourites' && pop === null && sheet === null, leaveFavourites);
 
   /*
    * The keys a player on a desk is expected to answer.
@@ -846,6 +856,8 @@ export function ArtApp() {
                     <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} />
                   ) : place.kind === 'heard' ? (
                     <Heard opened={place.period} onBack={leaveHeard} />
+                  ) : place.kind === 'favourites' ? (
+                    <Favourites zones={serverZones} currentId={zone?.id ?? null} onBack={leaveFavourites} />
                   ) : place.kind === 'house' && configure && admin ? (
                     <Configure
                       zones={serverZones}
@@ -857,6 +869,7 @@ export function ArtApp() {
                   ) : place.kind === 'house' ? (
                     <House
                       onConfigure={admin ? startConfigure : undefined}
+                      onFavourites={openFavourites}
                       trouble={admin && houseTrouble(serverZones)}
                       rooms={rooms}
                       currentId={zone?.id ?? null}
@@ -982,6 +995,8 @@ export function ArtApp() {
               <ServerPlace onHeard={() => setView({ kind: 'heard', period: 'month' })} onRooms={phone ? undefined : startConfigure} />
             ) : view.kind === 'heard' ? (
               <Heard opened={view.period} onBack={leaveHeard} />
+            ) : view.kind === 'favourites' ? (
+              <Favourites phone zones={serverZones} currentId={zone?.id ?? null} onBack={leaveFavourites} />
             ) : view.kind === 'browse' ? (
               <Browse
                 zone={zone}
@@ -1030,6 +1045,7 @@ export function ArtApp() {
                       openRoom('kept');
                     }
                   }}
+                  onFavourites={openFavourites}
                 />
               )
             )}
@@ -1053,7 +1069,7 @@ export function ArtApp() {
       data-turn={turn?.dir}
     >
       {/* One menu for every row and sleeve under it: see `ItemMenu`. */}
-      <ItemMenuProvider zone={zone}>
+      <ItemMenuProvider zone={zone} zones={serverZones}>
       {/* The settings panel's column at the desk's right: see `SettingsPanel`. */}
       <SideHost.Provider value={side}>
 
@@ -1128,7 +1144,7 @@ export function ArtApp() {
       ) : (
         <div className="cx-shell">
           <TopLine
-            view={view.kind === 'heard' ? 'server' : view.kind}
+            view={view.kind === 'heard' ? 'server' : view.kind === 'favourites' ? 'house' : view.kind}
             sheet={sheet}
             cur={cur}
             onRooms={openRooms}
@@ -1214,7 +1230,7 @@ export function ArtApp() {
         <nav className="cx-bnav">
           <NavTab
             label={t('artApp.nav.home')}
-            on={view.kind === 'home'}
+            on={view.kind === 'home' || view.kind === 'favourites'}
             onClick={() => {
               setPlayerOpen(false);
               goHome();
@@ -1346,7 +1362,7 @@ export function ArtApp() {
             dial={dial}
             tab={roomTabNow}
             onTab={setRoomTab}
-            kept={<KeptList kept={kept} onPlay={(item) => void api.play(zone.id, item.source)} />}
+            kept={<KeptList kept={kept} onPlay={(item) => void api.play(zone.id, item.source)} onEveryRoom={serverZones.length > 0 ? openFavourites : undefined} />}
             onBrowse={() => {
               setSheet(null);
               setPlayerOpen(false);

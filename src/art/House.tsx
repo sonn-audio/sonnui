@@ -57,6 +57,7 @@ export function House({
   roomless = false,
   onMusic,
   onConfigure,
+  onFavourites,
   trouble = false,
 }: {
   rooms: HouseRoom[];
@@ -81,6 +82,8 @@ export function House({
   onMusic?: () => void;
   /** An admin's way to set the rooms up (`Configure`); absent for anyone else. */
   onConfigure?: (() => void) | undefined;
+  /** To what every room keeps (`Favourites`). */
+  onFavourites?: (() => void) | undefined;
   /** A room of the house cannot play: `configure` carries a mark. */
   trouble?: boolean;
 }) {
@@ -132,6 +135,7 @@ export function House({
         label={!roomless ? t('house.rooms') : onConfigure ? t('house.noRoomsLately') : undefined}
         mark={!roomless && <RoomsFrom />}
         onConfigure={onConfigure}
+        onFavourites={!roomless ? onFavourites : undefined}
         trouble={trouble}
         row={row}
       >
@@ -295,6 +299,7 @@ export function RoomsRow({
   label,
   mark,
   onConfigure,
+  onFavourites,
   trouble = false,
   row: house,
   children,
@@ -306,6 +311,8 @@ export function RoomsRow({
   mark?: ReactNode;
   /** An admin's way to set the rooms up (`Configure`). */
   onConfigure?: (() => void) | undefined;
+  /** To what every room keeps (`Favourites`). */
+  onFavourites?: (() => void) | undefined;
   /** A room cannot play: `configure` carries a mark. */
   trouble?: boolean;
   row: RefObject<HTMLDivElement>;
@@ -387,11 +394,18 @@ export function RoomsRow({
             {mark}
             {label}
           </span>
-          {onConfigure && (
-            <button type="button" className="cx-home-lbl mono" data-act data-trouble={trouble || undefined} onClick={() => onConfigure()}>
-              {t('house.configure')}
-            </button>
-          )}
+          <span className="cx-home-acts">
+            {onFavourites && (
+              <button type="button" className="cx-home-lbl mono" data-act onClick={onFavourites}>
+                {t('favourites.door')}
+              </button>
+            )}
+            {onConfigure && (
+              <button type="button" className="cx-home-lbl mono" data-act data-trouble={trouble || undefined} onClick={() => onConfigure()}>
+                {t('house.configure')}
+              </button>
+            )}
+          </span>
         </div>
       )}
       <div className="cx-home-house" ref={house}>

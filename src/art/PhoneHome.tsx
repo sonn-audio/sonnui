@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 
 import { artKeyOf } from '@/art/artKey';
 import { lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
-import { ControlGlyph } from '@/art/glyphs';
+import { ControlGlyph, ForwardGlyph } from '@/art/glyphs';
 import { useLight } from '@/art/PaneLight';
 import { RoomsFrom } from '@/art/RoomsFrom';
 import { greeting, partOfDay } from '@/art/Stage';
@@ -34,6 +34,7 @@ export function PhoneHome({
   heldRoom,
   scenes,
   onOpen,
+  onFavourites,
 }: {
   rooms: HouseRoom[];
   currentId: number | null;
@@ -45,6 +46,8 @@ export function PhoneHome({
   scenes: Pick[];
   /** Stands you in a room, on its record or on what it keeps. */
   onOpen: (room: HouseRoom) => void;
+  /** To what every room keeps (`Favourites`). */
+  onFavourites: () => void;
 }) {
   const t = useT();
   const api = useApi();
@@ -107,6 +110,12 @@ export function PhoneHome({
             );
           })}
         </div>
+        {rooms.length > 0 && (
+          <button type="button" className="cx-home-lbl mono cx-favs-door" data-act onClick={onFavourites}>
+            {t('favourites.door')}
+            <ForwardGlyph size={11} />
+          </button>
+        )}
       </section>
 
       <Shelf label={t(`forNow.for.${partOfDay()}`)} right={heldRoom && t('house.playsIn', { room: heldRoom })} items={forNow} />

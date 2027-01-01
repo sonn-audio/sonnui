@@ -1361,6 +1361,16 @@ export class ApiClient {
     return this.command('PATCH', `/zones/${zoneId}/favorites`, { order });
   }
 
+  /** One favourite of a room in another as well, with the name and the sleeve it has. */
+  copyFavorite(from: { zoneId: number; id: number }, zoneId: number): Promise<ApiFavorite> {
+    return this.request('POST', `/zones/${zoneId}/favorites`, { from });
+  }
+
+  /** Whether the buttons that step through a room's favourites come past it. */
+  setFavoriteInRound(zoneId: number, id: number, inRound: boolean): Promise<void> {
+    return this.command('PATCH', `/zones/${zoneId}/favorites`, { id, inRound });
+  }
+
   playFavorite(zoneId: number, id: number): Promise<void> {
     return this.command('PATCH', `/zones/${zoneId}/favorites`, { play: id });
   }

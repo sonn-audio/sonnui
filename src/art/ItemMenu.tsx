@@ -12,17 +12,19 @@
  * done to a list itself (another name, throwing it away) and to a track on one (taking it off)
  * stands in this menu too, on that list's own page.
  *
+ * And it can be made a favourite, in any room and in more than one: a heart behind each it now is one in.
+ *
  * One menu for the whole player, held above the pages, so a row only has to say what it is.
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '@/state/SessionContext';
 import { useApi } from '@/state/ServerContext';
-import { BackGlyph, ForwardGlyph } from '@/art/glyphs';
+import { BackGlyph, ForwardGlyph, HeartGlyph } from '@/art/glyphs';
 import { useLeaving } from '@/art/movement';
 import type { ContentItem } from '@/api/content';
 import { useT } from '@/i18n';
 import type { LibraryKind } from '@/api/client';
-import type { ApiPlaylist, ApiZoneState } from '@/api/types';
+import type { ApiFavorite, ApiPlaylist, ApiZoneState } from '@/api/types';
 
 /** A row's place on a list of the house: which list, and where on it. */
 export type ListPlace = { listId: string; position: number };
@@ -36,7 +38,7 @@ type Asked = {
   from: HTMLElement | null;
 };
 
-type Pane = 'actions' | 'lists' | 'naming' | 'renaming';
+type Pane = 'actions' | 'lists' | 'rooms' | 'naming' | 'renaming';
 
 interface ItemMenu {
   /** Open the menu for `item`, hanging from the element (or point) it was asked at. */
@@ -68,7 +70,7 @@ const LEAVE_MS = 180;
 /** How long the line that was pressed says what happened before the menu goes. */
 const SAID_MS = 700;
 
-export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null; children: React.ReactNode }) {
+export function ItemMenuProvider({ zone, zones, children }: { zone: ApiZoneState | null; /** The rooms it can be a favourite in. */ zones: ApiZoneState[]; children: React.ReactNode }) {
   const api = useApi();
   const t = useT();
   const admin = Boolean(useSession()?.admin);
@@ -81,6 +83,8 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
   /* What the pressed line says while the menu is still up: the line's key and its word. */
   const [said, setSaid] = useState<{ key: string; word: string } | null>(null);
   const [sure, setSure] = useState(false);
+  /* The rooms it was made a favourite in since the menu opened, and as which. */
+  const [keptIn, setKeptIn] = useState<Record<number, ApiFavorite>>({});
   const [name, setName] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const leave = useLeaving(open, LEAVE_MS);
@@ -114,6 +118,7 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
       setPane('actions');
       setSaid(null);
       setSure(false);
+      setKeptIn({});
       setName('');
       setOpen(true);
       readLists();
@@ -192,6 +197,22 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
     );
   };
 
+  /** In a room's favourites, or out again. The menu stays: one thing often goes in several rooms. */
+  const keepIn = (room: ApiZoneState): void => {
+    if (!item || said) {
+      return;
+    }
+    const was = keptIn[room.id];
+    (was ? api.removeFavorite(room.id, was.id).then(() => null) : api.addFavorite(room.id, item.id, item.name)).then(
+      (made) =>
+        setKeptIn(({ [room.id]: _gone, ...rest }) => (made ? { ...rest, [room.id]: made } : rest)),
+      () => {
+        setSaid({ key: `room${room.id}`, word: t('itemMenu.didNotWork') });
+        closing.current = window.setTimeout(() => setSaid(null), SAID_MS * 2);
+      },
+    );
+  };
+
   const changed = (): void => {
     setRevision((n) => n + 1);
     readLists();
@@ -255,6 +276,7 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
                 </>
               )}
               {line('lists', t('itemMenu.putOnList'), () => setPane('lists'), <ForwardGlyph size={12} />)}
+              {item.playable && zones.length > 0 && line('rooms', t('itemMenu.favouriteIn'), () => setPane('rooms'), <ForwardGlyph size={12} />)}
               {onList && asked?.place && (
                 <>
                   <hr className="cx-imenu-rule" />
@@ -322,6 +344,17 @@ export function ItemMenuProvider({ zone, children }: { zone: ApiZoneState | null
                       <span className="cx-imenu-n mono">{list.tracks}</span>,
                     ),
                   )}
+              </div>
+            </>
+          )}
+
+          {pane === 'rooms' && (
+            <>
+              <button type="button" className="cx-imenu-lbl mono" onClick={() => setPane('actions')}>
+                <BackGlyph size={12} /> {t('itemMenu.favouriteInHead')}
+              </button>
+              <div className="cx-imenu-lists">
+                {zones.map((room) => line(`room${room.id}`, room.name, () => keepIn(room), keptIn[room.id] && <HeartGlyph size={13} filled />))}
               </div>
             </>
           )}

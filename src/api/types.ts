@@ -464,6 +464,8 @@ export interface ApiFavorite {
   album?: string;
   source: string;
   coverUrl: string;
+  /** False for one that a button stepping through the favourites passes over. */
+  inRound?: boolean;
 }
 
 export interface ApiFavorites {

@@ -1,0 +1,16 @@
+{
+  "title": "Favourites",
+  "lead": "What every room has ready, in the order its buttons go through it. The first one is what a quiet room starts with.",
+  "door": "favourites",
+  "everyRoom": "every room",
+  "back": "back",
+  "rooms": "Rooms",
+  "none": "Nothing kept here yet.",
+  "skipped": "not under the buttons",
+  "name": "What it is called",
+  "alsoIn": "also in",
+  "round": "Under the buttons",
+  "playIn": "play in {room}",
+  "remove": "remove",
+  "failed": "That did not work. Try it again."
+}

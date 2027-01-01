@@ -7,6 +7,8 @@
   "addToQueue": "Add to queue",
   "inQueue": "in the queue",
   "putOnList": "Put on a list",
+  "favouriteIn": "Favourite in",
+  "favouriteInHead": "favourite in",
   "deleteFiles": "Delete the files",
   "deleteFilesSure": "Delete from disk for good?",
   "filesGone": "Deleted",

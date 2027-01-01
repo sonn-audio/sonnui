@@ -17,6 +17,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
+import { ForwardGlyph } from '@/art/glyphs';
 import { Row, useRowDrag, type Landing } from '@/art/Rail';
 import type { ApiFavorite } from '@/api/types';
 import { useT } from '@/i18n';
@@ -150,15 +151,25 @@ export function useKept(
 }
 
 /** The list: every favourite a row, to play, to take away, to carry somewhere else in the order. */
-export function KeptList({ kept, onPlay }: { kept: Kept; onPlay: (item: ApiFavorite) => void }) {
+export function KeptList({ kept, onPlay, onEveryRoom }: { kept: Kept; onPlay: (item: ApiFavorite) => void; /** To the page with every room's (`Favourites`). */ onEveryRoom?: (() => void) | undefined }) {
   const t = useT();
   const { shown, leaving, held, remove, dragId, landing, grip } = kept;
+  const everyRoom = onEveryRoom && (
+    <button type="button" className="cx-home-lbl mono cx-favs-door" data-act onClick={onEveryRoom}>
+      {t('favourites.everyRoom')}
+      <ForwardGlyph size={11} />
+    </button>
+  );
   if (shown.length === 0) {
-    return held ? null : (
-      <p className="cx-kept-none">{t('kept.none')}</p>
+    return (
+      <>
+        {!held && <p className="cx-kept-none">{t('kept.none')}</p>}
+        {everyRoom}
+      </>
     );
   }
   return (
+    <>
     <div className="cx-rail-sec cx-keptlist">
       {shown.map((item) => (
         <Row
@@ -180,6 +191,8 @@ export function KeptList({ kept, onPlay }: { kept: Kept; onPlay: (item: ApiFavor
         />
       ))}
     </div>
+    {everyRoom}
+    </>
   );
 }
 
