@@ -1,0 +1,11 @@
+{
+  "mac": "As an app on this Mac",
+  "computer": "As an app on this computer",
+  "lead": "Sonn gets its own icon and its own window, without the browser around it.",
+  "how": {
+    "safari": "In the menu bar, choose File, then “Add to Dock”.",
+    "chrome": "Open the menu with the three dots at the top right, choose “Cast, save, and share”, then “Install page as app”.",
+    "edge": "Open the menu with the three dots at the top right, choose “More tools”, then “Apps”, then “Install this site as an app”."
+  },
+  "done": "Done"
+}

@@ -53,6 +53,19 @@ const android = /android/i.test(agent) && document.fullscreenEnabled;
 /** What this browser can do about its bars; null where there is nothing to offer. */
 export const way: 'ios' | 'android' | null = installed || embedded ? null : ios ? 'ios' : android ? 'android' : null;
 
+export const onMac = /macintosh/i.test(agent) && !iPad;
+const safariMajor = Number(/version\/(\d+)/i.exec(agent)?.[1] ?? 0);
+
+/** On a computer: the browser whose menus can make it an app; null where none can (Firefox), or it is one. */
+export const desk: 'safari' | 'chrome' | 'edge' | null = (() => {
+  if (installed || embedded || way || /android|mobile/i.test(agent)) return null;
+  if (/edg\//i.test(agent)) return 'edge';
+  if (/opr\//i.test(agent)) return null;
+  if (/chrome\//i.test(agent)) return 'chrome';
+  // Add to Dock came with Safari 17.
+  return onMac && /safari\//i.test(agent) && safariMajor >= 17 ? 'safari' : null;
+})();
+
 /**
  * Where Share is: `page`, in the menu left of the address (Safari 27); `dots`, behind the three dots
  * right of it (Safari 26); `bar`, in the middle of the bar at the foot (older); `top`, at the top right
@@ -61,8 +74,7 @@ export const way: 'ios' | 'android' | null = installed || embedded ? null : ios 
 export const sharePlace: 'page' | 'dots' | 'bar' | 'top' = (() => {
   if (iPad || /crios|fxios|edgios|opt\//i.test(agent)) return 'top';
   // iOS itself stands still at 18 in what Safari says of itself; its own version does not.
-  const safari = Number(/version\/(\d+)/i.exec(agent)?.[1] ?? 0);
-  return safari >= 27 ? 'page' : safari === 26 ? 'dots' : 'bar';
+  return safariMajor >= 27 ? 'page' : safariMajor === 26 ? 'dots' : 'bar';
 })();
 
 /** Ask before the player opens: on the first visit, and once more some days after. */

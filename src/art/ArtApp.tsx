@@ -74,6 +74,7 @@ import { itemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
 import { PlayerSheet } from '@/art/PlayerSheet';
 import { LanguageChoice } from '@/art/Language';
+import { AsApp } from '@/art/AsApp';
 import { OnPhone, usePhoneNext } from '@/art/OnPhone';
 import { HomeScreen } from '@/shell/HomeScreen';
 import { embedded, setFullScreen, useFullScreen, way } from '@/shell/browserBars';
@@ -186,6 +187,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   /* The way to a phone, and on one the way out of the browser. */
   const [onPhone, setOnPhone] = useState(false);
   const [homeScreen, setHomeScreen] = useState(false);
+  const [asApp, setAsApp] = useState(false);
   const full = useFullScreen();
   usePhoneNext(arrived && !firstRun && !phone && !embedded && way === null, () => setOnPhone(true));
 
@@ -1347,6 +1349,10 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
               setPop(null);
               setHomeScreen(true);
             }}
+            onAsApp={() => {
+              setPop(null);
+              setAsApp(true);
+            }}
           />
         </div>
       )}
@@ -1532,6 +1538,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
       {phone && <div ref={setSideHost} />}
       <RightsPanel />
       <OnPhone open={onPhone} onClose={() => setOnPhone(false)} />
+      <AsApp open={asApp} onClose={() => setAsApp(false)} />
       {homeScreen && <HomeScreen onDone={() => setHomeScreen(false)} />}
       </SideHost.Provider>
       </ItemMenuProvider>

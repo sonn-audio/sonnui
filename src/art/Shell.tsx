@@ -35,7 +35,7 @@ import { bareAlbum, mainTitle } from '@/lib/title';
 import type { CatalogueTab } from '@/art/useCatalogue';
 import type { Cur } from '@/art/useCur';
 import { LanguageChoice } from '@/art/Language';
-import { embedded, setFullScreen, useFullScreen, way } from '@/shell/browserBars';
+import { desk, embedded, onMac, setFullScreen, useFullScreen, useInstall, way } from '@/shell/browserBars';
 
 export type ShellView = 'home' | 'browse' | 'signal' | 'house' | 'server';
 
@@ -296,9 +296,10 @@ export function TopLine({
  * Signing out ends this browser's session only: the admin's own sign-in, and other browsers, keep
  * theirs. The player then starts again at the door (`Root`).
  */
-export function YouPanel({ session, onPhone, onHomeScreen }: { session: Session; /** The code for a phone. */ onPhone: () => void; /** How a tablet gets rid of the browser's bars. */ onHomeScreen: () => void }) {
+export function YouPanel({ session, onPhone, onHomeScreen, onAsApp }: { session: Session; /** The code for a phone. */ onPhone: () => void; /** How a tablet gets rid of the browser's bars. */ onHomeScreen: () => void; /** Where a computer's browser makes it an app. */ onAsApp: () => void }) {
   const t = useT();
   const full = useFullScreen();
+  const install = useInstall();
   return (
     <>
       <div className="cx-you-head">
@@ -321,6 +322,11 @@ export function YouPanel({ session, onPhone, onHomeScreen }: { session: Session;
         <button type="button" className="cx-you-row" aria-pressed={full} onClick={() => setFullScreen(!full)}>
           {t('homeScreen.fullRow')}
           <i className="mono">{t(full ? 'homeScreen.on' : 'homeScreen.off')}</i>
+        </button>
+      )}
+      {desk && (
+        <button type="button" className="cx-you-row" onClick={() => (install ? void install() : onAsApp())}>
+          {t(onMac ? 'asApp.mac' : 'asApp.computer')}
         </button>
       )}
       {!embedded && (
