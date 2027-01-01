@@ -94,7 +94,7 @@ export function EqOverlay({ zoneId }: { zoneId: number }) {
         {bands.some((gain) => gain !== 0) && (
           <button
             type="button"
-            className="text-button eq-flat"
+            className="cx-qsec-act mono"
             onClick={() => commit(bands.map(() => 0))}
           >
             {t('eqOverlay.flat')}

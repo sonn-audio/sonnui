@@ -2,19 +2,15 @@
   "back": "",
   "head": "",
   "headWithSource": "",
+  "measurements": "",
   "idle": "",
   "idleNote": "",
-  "thePath": "",
-  "decodedIn": "",
-  "handedOff": "",
   "reading": {
     "integrated": "",
     "range": "",
     "truePeak": "",
     "correlation": "",
-    "momentary": "",
     "shortTerm": "",
-    "samplePeak": "",
     "clips": "",
     "root": "",
     "crestFactor": "",
@@ -28,28 +24,11 @@
     "outOfPhase": ""
   },
   "tile": {
+    "level": "",
     "loudness": "",
     "loudnessAside": "",
     "stereo": "",
-    "stereoAside": "",
     "scope": "",
-    "scopeAside": "",
-    "peak": "",
-    "peakAside": "",
-    "onTheWire": "",
-    "machine": ""
-  },
-  "machine": {
-    "up": "",
-    "uptime": "",
-    "rooms": "",
-    "server": "",
-    "status": {
-      "degraded": "",
-      "unhealthy": ""
-    },
-    "stream": "",
-    "connected": "",
-    "reconnecting": ""
+    "scopeAside": ""
   }
 }

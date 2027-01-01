@@ -10,7 +10,6 @@ import shell from './player/shell.json';
 import stage from './player/stage.json';
 import useClearEarlier from './player/useClearEarlier.json';
 import useCur from './player/useCur.json';
-import vu from './player/vu.json';
 import wall from './player/wall.json';
 
-export default { artApp, channels, forNow, heard, house, overview, rail, shell, stage, useClearEarlier, useCur, vu, wall };
+export default { artApp, channels, forNow, heard, house, overview, rail, shell, stage, useClearEarlier, useCur, wall };

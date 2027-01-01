@@ -1,9 +1,7 @@
 {
   "stage": {
-    "source": "",
     "processing": "",
     "output": "",
-    "onTheWire": "",
     "delay": "",
     "gain": "",
     "resample": "",
@@ -12,6 +10,10 @@
     "equalizer": "",
     "crossfade": "",
     "encode": ""
+  },
+  "end": {
+    "in": "",
+    "out": ""
   },
   "delayDetail": "",
   "gainSource": "",
@@ -48,9 +50,7 @@
   "nothingStreaming": "",
   "losslessContainer": "",
   "notReported": "",
-  "nothingPlaying": "",
   "lossless": "",
-  "lossyBefore": "",
   "processingApplied": "",
   "processingNone": "",
   "processingUnreported": "",
@@ -58,14 +58,28 @@
   "highRes": "",
   "verdict": {
     "bitPerfect": "",
+    "best": "",
     "altered": "",
     "untouched": "",
     "bitPerfectNote": "",
-    "lossySourceNote": "",
+    "bestNote": "",
     "cleanNote": ""
+  },
+  "proof": {
+    "compared": {
+      "one": "",
+      "other": ""
+    },
+    "differences": {
+      "one": "",
+      "other": ""
+    },
+    "changedOnPurpose": "",
+    "notMeasured": ""
   },
   "reason": {
     "processed": "",
+    "measured": "",
     "reencoded": "",
     "depthReduced": "",
     "resampled": "",
@@ -73,33 +87,23 @@
     "groupedWith": "",
     "groupedWithRooms": "",
     "eqNotFlat": "",
-    "gain": "",
-    "crossfade": "",
-    "undeclared": "",
-    "delayed": ""
-  },
-  "wire": {
-    "bitrate": "",
+    "gainSource": "",
+    "gainOutput": "",
     "channels": "",
-    "stereo": "",
-    "mono": "",
-    "deviceDelay": ""
+    "crossfade": "",
+    "lossyDithered": "",
+    "undeclared": ""
+  },
+  "remedy": {
+    "ungroup": "",
+    "ungroupRooms": "",
+    "eqFlat": "",
+    "crossfade": ""
   },
   "clock": {
-    "title": "",
     "locked": "",
-    "lockedNote": "",
+    "lockedAhead": "",
     "lost": "",
-    "lostNote": "",
-    "elsewhere": "",
-    "elsewhereNote": "",
-    "notReported": "",
-    "notReportedNote": "",
-    "lead": "",
-    "band": "",
-    "floor": "",
-    "lowestLead": "",
-    "drift": "",
-    "trace": ""
+    "elsewhere": ""
   }
 }

@@ -349,6 +349,11 @@ export interface ApiProcessingChain {
 
 export interface ApiAudioFormat {
   bitPerfect: boolean;
+  /**
+   * The samples of this track that left the server so far, each held against the source as it was decoded,
+   * and how many were not the same. Null where nothing is compared; absent on an older server.
+   */
+  compared?: { samples: number; differences: number } | null;
   dspApplied: boolean;
   source: ApiStreamFormat | null;
   output: ApiStreamFormat | null;

@@ -1,7 +1,7 @@
 /**
- * The two instruments that are pictures rather than numbers.
+ * The drawn instruments.
  *
- * Both draw one analysis window (~43 ms) that the server measured and sent as bytes — see the
+ * The scope and the goniometer draw one analysis window (~43 ms) that the server measured and sent as bytes — see the
  * `scope` and `gonio` events in `useAnalysis`. Canvas rather than SVG, which is the opposite of the
  * choice the spectrum made and right for the same reason: a spectrum is 48 shapes that persist and
  * animate between frames, while these are 160 and 128 points redrawn whole thirty times a second.
@@ -55,7 +55,7 @@ function faint(rgb: string, alpha: number): string {
  * persistence the scope shows the waveform's envelope as well as its shape, and the dots become the
  * cloud whose *form* is the reading.
  *
- * Painting the page's own colour at low alpha rather than clearing is the whole mechanism. The
+ * Taking a share of the light away on every pass is the whole mechanism; the screen is the page itself. The
  * reference lines live on a second canvas underneath, because grid drawn into a fading layer never
  * fades — it converges on its own brightness and slowly turns into a lit cage.
  */
@@ -71,18 +71,15 @@ const PHOSPHOR_FAST = 0.55;
 
 function fade(
   ctx: CanvasRenderingContext2D,
-  canvas: HTMLCanvasElement,
   w: number,
   h: number,
   alpha: number,
 ): void {
-  /* The screen's own ground, a shade above the page — see `--cx-screen`. The fade has to paint the
-     colour the tube actually is, or the trace decays toward a black the panel is not. */
-  const ground = getComputedStyle(canvas).getPropertyValue('--cx-screen').trim() || '#0f1115';
+  ctx.globalCompositeOperation = 'destination-out';
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = ground;
   ctx.fillRect(0, 0, w, h);
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 /**
@@ -134,7 +131,7 @@ export function Scope({ zoneId, active, rate }: { zoneId: number; active: boolea
       return;
     }
     const { ctx, w, h } = surface;
-    fade(ctx, element, w, h, PHOSPHOR_FAST);
+    fade(ctx, w, h, PHOSPHOR_FAST);
 
     const middle = h / 2;
     if (!points || points.length === 0) {
@@ -226,7 +223,7 @@ export function Goniometer({ zoneId, active, rate }: { zoneId: number; active: b
       return;
     }
     const { ctx, w, h } = surface;
-    fade(ctx, element, w, h, PHOSPHOR_SLOW);
+    fade(ctx, w, h, PHOSPHOR_SLOW);
 
     const cx = w / 2;
     const cy = h / 2;
@@ -256,105 +253,41 @@ export function Goniometer({ zoneId, active, rate }: { zoneId: number; active: b
 }
 
 /**
- * The level, as two columns of light against a scale.
+ * The level of each side, as a line that fills and a needle on the loudest instant of the last moment.
  *
- * This replaces four numbers stacked in a column, and the reason is not decoration. A level is a
- * *quantity*, and the thing a person actually asks of it — how close is this to the ceiling, are the
- * two sides even, did that transient nearly clip — is a question about position on a scale. Four
- * right-aligned numerals answer it by making you do arithmetic; two bars beside a printed scale
- * answer it before you have finished looking. Every meter ever built into a piece of equipment is
- * this shape for that reason.
- *
- * The colour is *positional*, not proportional: the gradient lives on the full height of the track
- * and the fill clips it, so the top of a loud bar is amber because it is near zero — not because it
- * is the top of the bar. A bar that turns amber whenever it is tall is a decoration that looks like a
- * warning.
+ * Linear in dB, so the marks under it stand where they say. The needle is the one that warns, not the
+ * line: what matters is how near the loudest instant came to the ceiling.
  */
-/*
- * A full ladder, every twelve dB.
- *
- * The scale is linear in dB, so a ladder of 0/−6/−12/−18/−24/−36/−48/−60 only *looks* even if the
- * labels are spaced by count rather than by value — which is a ruler whose marks are in the wrong
- * places. Twelves give the same regular ladder and every rung is where it says it is.
- */
-const METER_TICKS = [0, -12, -24, -36, -48, -60];
+const LEVEL_TICKS = [-48, -36, -24, -12, 0];
 
-export function Meter({ zoneId, active, rate }: { zoneId: number; active: boolean; rate: number }) {
+export function Levels({ zoneId, active, rate }: { zoneId: number; active: boolean; rate: number }) {
   const analysis = useAnalysis(zoneId, active, rate);
   const floor = spectrumGeometry().floorDb;
+  const along = (db: number): string => `${Math.max(0, Math.min(1, (db - floor) / -floor)) * 100}%`;
 
-  /** A wire value to its height on the scale, 0-100. */
-  const height = (value: number): number => {
-    const db = toDb(value);
-    return Math.max(0, Math.min(100, ((db - floor) / -floor) * 100));
-  };
-  const place = (db: number): string => `${((db - floor) / -floor) * 100}%`;
-
+  /* A server without the two sides has one level for both. */
   const mono = analysis.left === null || analysis.right === null;
-  const left = mono ? analysis.loudness : (analysis.left ?? 0);
-  const right = mono ? analysis.loudness : (analysis.right ?? 0);
-  const heldLeft = mono ? Math.max(analysis.leftPeak, analysis.rightPeak) : analysis.leftPeak;
-  const heldRight = mono ? heldLeft : analysis.rightPeak;
-
-  const sides: Array<{ key: string; level: number; held: number }> = [
-    { key: 'L', level: left, held: heldLeft },
-    { key: 'R', level: right, held: heldRight },
+  const held = Math.max(analysis.leftPeak, analysis.rightPeak);
+  const sides = [
+    { key: 'L', level: toDb(mono ? analysis.loudness : analysis.left!), held: toDb(mono ? held : analysis.leftPeak) },
+    { key: 'R', level: toDb(mono ? analysis.loudness : analysis.right!), held: toDb(mono ? held : analysis.rightPeak) },
   ];
 
-  /** A side's own reading, under its own column — which side is loud is half of what a pair says. */
-  const read = (value: number): string => {
-    const db = toDb(value);
-    return !active || db <= floor + 0.4 ? '—' : `${db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)}`;
-  };
-
-  /*
-   * The held peak carries the warning, not the bar.
-   *
-   * The bar is mass — how much signal there is — and mass that changes colour as it grows is a
-   * decoration pretending to be a reading. What is worth colouring is the *mark*: the loudest thing
-   * that happened, and whether it went too close to the ceiling.
-   */
-  const tone = (held: number): 'hot' | 'warm' | undefined => {
-    const db = toDb(held);
-    if (db > -1) return 'hot';
-    if (db > -6) return 'warm';
-    return undefined;
-  };
-
   return (
-    <div className="cx-meter" data-quiet={!active || undefined}>
-      <div className="cx-meter-scale mono" aria-hidden="true">
-        {METER_TICKS.map((db) => (
-          <span key={db} style={{ bottom: place(db) }}>
-            {db === 0 ? '0' : db}
-          </span>
-        ))}
-      </div>
-      <div className="cx-meter-bars">
-        {sides.map((side) => (
-          <span key={side.key} className="cx-meter-column">
-            {/* The side letter is drawn only where the bars lie down (the phone); standing up, the two
-                numbers under the columns name them. */}
-            <i className="cx-meter-side mono" aria-hidden="true">
-              {side.key}
-            </i>
-            <span
-              className="cx-meter-bar"
-              style={
-                {
-                  '--lvl': `${height(side.level)}%`,
-                  '--held': `${height(side.held)}%`,
-                } as React.CSSProperties
-              }
-              data-held={side.held > 0 || undefined}
-            >
-              {/* The level and the held peak are two custom properties on the bar; whether they run
-                  up or along is the stylesheet's decision, which is what lets the same meter lie down
-                  on a phone. */}
-              <i className="cx-meter-fill" />
-              {side.held > 0 && <b className="cx-meter-held" data-tone={tone(side.held)} />}
-            </span>
-            <em className="cx-meter-read">{read(side.level)}</em>
+    <div className="cx-levels">
+      {sides.map((side) => (
+        <div key={side.key} className="cx-level">
+          <span className="mono">{side.key}</span>
+          <i style={{ '--level': along(side.level), '--held': along(side.held) } as React.CSSProperties}>
+            {side.held > floor && <b data-tone={side.held > -1 ? 'bad' : undefined} />}
+          </i>
+          <em>{!active || side.level <= floor + 0.4 ? '—' : side.level.toFixed(1).replace('-', '−')}</em>
+        </div>
+      ))}
+      <div className="cx-level-scale" aria-hidden="true">
+        {LEVEL_TICKS.map((db) => (
+          <span key={db} style={{ left: along(db) }}>
+            {db}
           </span>
         ))}
       </div>
@@ -443,15 +376,11 @@ export function LoudnessGraph({ zoneId, active, rate }: { zoneId: number; active
      *
      * A gap in the history is a gap in the line — silence had no loudness, and joining across it
      * would draw a slope the room never made. That makes each trace a set of *runs*, and each run
-     * has to be filled on its own: closing one path around several of them draws the area between
-     * them too, which is how a three-second warm-up gap turned into a wedge across the panel.
+     * is drawn on its own.
      *
-     * The fill is what stops a line across the top of a tall box reading as a chart that failed to
-     * load — a loud master sits at −8 in a window that has to reach −30 to keep the broadcast
-     * reference on it. It adds no reading; it turns the line into a shape, which is what the eye is
-     * comparing when it looks at loudness over time.
+     * It fills from the right, where now is.
      */
-    const trace = (values: number[], colour: string, width: number, fill?: string): void => {
+    const trace = (values: number[], colour: string, width: number): void => {
       const runs: Array<Array<{ x: number; y: number }>> = [];
       let run: Array<{ x: number; y: number }> = [];
       values.forEach((value, index) => {
@@ -461,22 +390,13 @@ export function LoudnessGraph({ zoneId, active, rate }: { zoneId: number; active
           return;
         }
         run.push({
-          x: (index / (LOUDNESS_SECONDS - 1)) * w,
+          x: ((LOUDNESS_SECONDS - values.length + index) / (LOUDNESS_SECONDS - 1)) * w,
           y: y(Math.max(LOUDNESS_BOTTOM, Math.min(LOUDNESS_TOP, value))),
         });
       });
       if (run.length > 1) runs.push(run);
 
       for (const points of runs) {
-        if (fill) {
-          ctx.beginPath();
-          ctx.moveTo(points[0]!.x, h);
-          for (const point of points) ctx.lineTo(point.x, point.y);
-          ctx.lineTo(points[points.length - 1]!.x, h);
-          ctx.closePath();
-          ctx.fillStyle = fill;
-          ctx.fill();
-        }
         ctx.beginPath();
         points.forEach((point, index) => {
           if (index === 0) ctx.moveTo(point.x, point.y);
@@ -490,9 +410,7 @@ export function LoudnessGraph({ zoneId, active, rate }: { zoneId: number; active
     };
 
     const accent = ink(element);
-    trace(log.shortTerm, accent, 1.5, faint(accent, 0.07));
-    /* The restless one over the shape, not under it: it is the reading that moves, and a line the
-       area could swallow is a line nobody can follow. */
+    trace(log.shortTerm, accent, 1.5);
     trace(log.momentary, faint(accent, 0.38), 1);
 
     if (integrated !== null && Number.isFinite(integrated)) {
@@ -505,10 +423,6 @@ export function LoudnessGraph({ zoneId, active, rate }: { zoneId: number; active
       ctx.lineTo(w, at);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(247,248,250,0.55)';
-      ctx.textAlign = 'right';
-      ctx.fillText(`I ${integrated.toFixed(1)}`, w - 2, at - 4);
-      ctx.textAlign = 'left';
     }
   }, [momentary, shortTerm, integrated, active]);
 

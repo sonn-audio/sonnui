@@ -29,21 +29,10 @@
  * and passive — no DSP is *good* news — and `off` for one that cannot report, which is the case worth
  * seeing before pressing play.
  */
-import { useEffect, useRef } from 'react';
 import { describeFormat, isLosslessCodec } from '@/lib/streamFormat';
-import { t, useT } from '@/i18n';
+import { locale, t, useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
 import type { ApiProcessingChain, ApiStreamFormat, ApiZoneState } from '@/api/types';
-
-/**
- * Each room's recent lead readings, module-level so a room switch does not forget the other room's
- * trace and a re-mount does not start the line over. One entry per zone event — the stream ticks
- * once a second while playing, so the buffer is roughly the last two minutes.
- */
-const leadTraces = new Map<number, number[]>();
-
-/** How many readings the trace keeps. */
-const TRACE_LENGTH = 120;
 
 export type Stage = {
   label: string;
@@ -185,12 +174,10 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
            * the rates matched — which we cannot know.
            */
           value: rateChanged && source && output ? `${khz(source.sampleRate)} → ${khz(output.sampleRate)}` : t('signalPath.resampleSameRate'),
-          detail: [
-            chain.resampler ? t('signalPath.resampler', { name: chain.resampler.name, precision: chain.resampler.precision, cutoff: chain.resampler.cutoff }) : null,
-            rateChanged ? null : sameRateReason,
-          ]
-            .filter(Boolean)
-            .join(' · '),
+          /* Why it ran, or with what. */
+          detail:
+            (rateChanged ? null : sameRateReason) ??
+            (chain.resampler ? t('signalPath.resampler', { name: chain.resampler.name, precision: chain.resampler.precision }) : undefined),
           state: 'on',
         }
       : { label: t('signalPath.stage.resample'), value: t('signalPath.resampleBypassed'), state: 'idle' },
@@ -267,6 +254,7 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   return stages;
 }
 
+/** Everything between the two ends, which stand over it (`Ends`). */
 export function stagesOf(zone: ApiZoneState): Stage[] {
   const format = zone.format;
   const source = format?.source ?? null;
@@ -274,20 +262,7 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
   const chain = format?.processing ?? null;
   const device = zone.output?.device;
 
-  const stages: Stage[] = [
-    {
-      label: t('signalPath.stage.source'),
-      /*
-       * `format.source` is null in two different situations and they must not read alike: nothing
-       * is playing, or something is playing and the server did not report what it came from.
-       * The second is normal — a re-encoding path often does not carry the origin — and marking
-       * it as a fault put an orange dot on a healthy stream.
-       */
-      value: source ? describeFormat(source) : output ? t('signalPath.notReported') : t('signalPath.nothingPlaying'),
-      ...(source ? { detail: t(isLosslessCodec(source.codec) ? 'signalPath.lossless' : 'signalPath.lossyBefore') } : {}),
-      state: source ? 'on' : output ? 'idle' : 'off',
-    },
-  ];
+  const stages: Stage[] = [];
 
   if (chain) {
     stages.push(...conversionStages(chain, source, output));
@@ -316,27 +291,10 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
     stages.push({
       label: t('signalPath.stage.output'),
       value: name ? `${name} · ${zone.output.protocol}` : zone.output.protocol,
-      ...(device?.connected === false ? { detail: t('signalPath.notConnected') } : {}),
+      detail: device?.connected === false ? t('signalPath.notConnected') : clockOf(zone.output.sync),
       state: device?.connected === false ? 'off' : 'on',
     });
   }
-
-  /*
-   * What is on the wire, at the end of the chain, because that is the point at which it is true.
-   * The measured throughput lands in `detail` — it moves every second and the main line should not.
-   */
-  const wireDetail = output
-    ? [output.highRes ? t('signalPath.highRes') : null, output.bitrate === null ? null : `${Math.round(output.bitrate / 1000)} kbps`]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
-
-  stages.push({
-    label: t('signalPath.stage.onTheWire'),
-    value: output ? describeFormat(output) : t('signalPath.nothingStreaming'),
-    ...(wireDetail ? { detail: wireDetail } : {}),
-    state: output ? 'on' : 'off',
-  });
 
   return stages;
 }
@@ -375,347 +333,183 @@ function roomsThatCannotPlay(
     });
 }
 
-/**
- * The headline: is this the file, or something we made from it?
- *
- * The goal this player is built around is that the source reaches the speaker unaltered — every stage in
- * the chain below is a way that can fail, and a list of eight rows does not tell you at a glance whether
- * it did. So the panel leads with the answer and, when the answer is "no", with the *reason*, which is
- * what turns a readout into something you can act on: "grouped with Kitchen, which cannot play 44.1 kHz"
- * names the thing to change. It said "this output is fixed at 48 kHz" for a while, which named nothing —
- * the rate was not a setting on this output at all, it was another room in the group.
- *
- * Three verdicts, and the distinction between the first two is the one audiophiles actually care about:
- *
- *  - **Bit-perfect** — a lossless source arrived and nothing here touched it. The file's own samples.
- *  - **Untouched** — nothing here touched it either, but the source was already lossy. Our chain is
- *    clean; the loss happened before it reached us, and no amount of care downstream undoes it.
- *  - **Altered** — this server changed the samples, and the reason says which stage did it.
- */
-export function Verdict({ zone }: { zone: ApiZoneState }) {
-  // The other rooms, for the resample reason: a group shares one format, so the device that cannot
-  // take the source's rate may be any of them.
-  const { zones } = useServer();
-  const t = useT();
+/** What was done to the samples and what would undo it, or null when nothing was. */
+function causeOf(zone: ApiZoneState, zones: ApiZoneState[]): { cause: string; remedy?: string } | null {
   const format = zone.format;
-  // Absent rather than "false" when nothing is streaming: "not bit-perfect" reads as a fault in a room
-  // that is simply idle.
-  if (!format?.output) {
+  const output = format?.output;
+  if (!format || !output) {
     return null;
   }
   const chain = format.processing ?? null;
   const source = format.source;
-  const output = format.output;
+  if (!chain) {
+    return format.dspApplied ? { cause: t('signalPath.reason.processed') } : null;
+  }
 
   /*
-   * Why it was altered — the first cause in the order that matters to the ear.
-   *
-   * Re-encoding throws information away outright, a depth *reduction* dithers or truncates, and a
-   * resample rewrites every sample; an equalizer and gain are deliberate and reversible choices, and a
-   * delay moves audio in time without changing it. Only one is named: a list of five reasons is the
-   * eight-row chain again, and the chain is right below.
+   * A speaker that cannot take the source as it is, or a room in the group that cannot: the group shares
+   * one format. Naming the room is what makes it something you can change.
    */
-  const reason = ((): string | null => {
-    if (!chain) {
-      return format.dspApplied ? t('signalPath.reason.processed') : null;
+  const heldBackBy = (wanted: string, target: { sampleRate: number; bitDepth: number }): { cause: string; remedy?: string } | null => {
+    const blocked = roomsThatCannotPlay(zone, zones, { ...target, channels: output.channels });
+    const first = blocked[0];
+    if (!first) {
+      return null;
     }
-    if (chain.reencoded) {
-      return t('signalPath.reason.reencoded', { codec: output.codec.toUpperCase() });
+    if (blocked.some((room) => room.id === zone.id)) {
+      return { cause: t('signalPath.reason.speakerCannot', { wanted }) };
     }
-    if (source?.bitDepth != null && output.bitDepth != null && output.bitDepth < source.bitDepth) {
-      return t('signalPath.reason.depthReduced', { depth: output.bitDepth });
-    }
-    if (chain.resampled && source && source.sampleRate !== output.sampleRate) {
-      const rate = `${source.sampleRate / 1000} kHz`;
-      const blocked = roomsThatCannotPlay(zone, zones, {
-        sampleRate: source.sampleRate,
-        // A lossy source has no depth of its own to preserve, so the depth on offer was the
-        // output's own — which is the same rule the server applies when it picks the format.
-        bitDepth: source.bitDepth ?? output.bitDepth,
-        channels: output.channels,
-      });
-      const culprit = blocked[0];
-      if (!culprit) {
-        return t('signalPath.reason.resampled', { rate: output.sampleRate / 1000 });
+    return blocked.length === 1
+      ? {
+          cause: t('signalPath.reason.groupedWith', { room: first.name, wanted }),
+          remedy: t('signalPath.remedy.ungroup', { room: first.name }),
+        }
+      : { cause: t('signalPath.reason.groupedWithRooms', { wanted }), remedy: t('signalPath.remedy.ungroupRooms') };
+  };
+
+  /* One cause, the one that weighs most to the ear. The rest stands in the path. */
+  if (chain.reencoded) {
+    return { cause: t('signalPath.reason.reencoded', { codec: output.codec.toUpperCase() }) };
+  }
+  if (source?.bitDepth != null && output.bitDepth != null && output.bitDepth < source.bitDepth) {
+    return (
+      heldBackBy(`${source.bitDepth}-bit`, { sampleRate: output.sampleRate, bitDepth: source.bitDepth }) ?? {
+        cause: t('signalPath.reason.depthReduced', { depth: output.bitDepth }),
       }
-      if (culprit.id === zone.id) {
-        return t('signalPath.reason.speakerCannot', { rate });
+    );
+  }
+  if (chain.resampled && source && source.sampleRate !== output.sampleRate) {
+    return (
+      heldBackBy(khz(source.sampleRate), { sampleRate: source.sampleRate, bitDepth: source.bitDepth ?? output.bitDepth }) ?? {
+        cause: t('signalPath.reason.resampled', { rate: output.sampleRate / 1000 }),
       }
-      if (blocked.length === 1) {
-        return t('signalPath.reason.groupedWith', { room: culprit.name, rate });
-      }
-      return t('signalPath.reason.groupedWithRooms', { rate });
+    );
+  }
+  if (chain.equalizer) {
+    return { cause: t('signalPath.reason.eqNotFlat'), remedy: t('signalPath.remedy.eqFlat') };
+  }
+  if (chain.gainDb) {
+    const both = chain.gainDb.source + chain.gainDb.output;
+    return { cause: t(chain.gainDb.source !== 0 ? 'signalPath.reason.gainSource' : 'signalPath.reason.gainOutput', { gain: db(both) }) };
+  }
+  if (chain.crossfading) {
+    return { cause: t('signalPath.reason.crossfade'), remedy: t('signalPath.remedy.crossfade') };
+  }
+  if (chain.channelsRemapped && source) {
+    return { cause: t('signalPath.reason.channels', { from: source.channels, to: output.channels }) };
+  }
+  if (chain.resampled) {
+    /* The same reasons the stage itself gives for running at one rate. */
+    if (!source) {
+      return { cause: t('signalPath.reason.undeclared') };
     }
-    if (chain.equalizer) {
-      return t('signalPath.reason.eqNotFlat');
+    if (source.bitDepth == null && output.bitDepth === 16) {
+      return (
+        heldBackBy('24-bit', { sampleRate: output.sampleRate, bitDepth: 24 }) ?? { cause: t('signalPath.reason.lossyDithered') }
+      );
     }
-    if (chain.gainDb) {
-      return t('signalPath.reason.gain');
-    }
-    if (chain.crossfading) {
-      return t('signalPath.reason.crossfade');
-    }
-    if (chain.resampled) {
-      return t('signalPath.reason.undeclared');
-    }
-    if (chain.delayMs) {
-      return t('signalPath.reason.delayed', { ms: Math.round(chain.delayMs) });
-    }
+    return { cause: t('signalPath.reason.processed') };
+  }
+  // A delay is no cause: it puts silence in front of the samples and leaves them as they are.
+  return null;
+}
+
+/**
+ * The headline: is this the file, or something we made from it?
+ *
+ *  - **Bit-perfect**: a lossless source, and what was sent was measured to be that source. Said only on a
+ *    measurement, since "nothing should have touched it" is what every player claims.
+ *  - **Best possible**: the source was lossy before it reached us and goes out as it was decoded. There is
+ *    nothing left to gain here.
+ *  - **Altered**: this server changed the samples; what did it, and what would undo it.
+ *
+ * Where nothing was changed and nothing could be measured either (an output that takes FLAC, an older
+ * server) it says "Untouched", and that it was not measured.
+ */
+export function Verdict({ zone }: { zone: ApiZoneState }) {
+  // The other rooms: a group shares one format, so any of them may be what holds it back.
+  const { zones } = useServer();
+  const t = useT();
+  const format = zone.format;
+  // Absent rather than "no" when nothing is streaming: an idle room has no fault.
+  if (!format?.output) {
     return null;
-  })();
+  }
+  const source = format.source;
+  const compared = format.compared ?? null;
+  const count = (value: number): string => value.toLocaleString(locale());
+  const lossy = source ? !isLosslessCodec(source.codec) : false;
+  const altered =
+    causeOf(zone, zones) ??
+    (compared?.differences ? { cause: t('signalPath.reason.measured') } : format.dspApplied && !format.processing?.delayMs ? { cause: t('signalPath.reason.processed') } : null);
 
-  const sourceLossless = source ? isLosslessCodec(source.codec) : null;
-  const verdict = t(format.bitPerfect ? 'signalPath.verdict.bitPerfect' : reason ? 'signalPath.verdict.altered' : sourceLossless === false ? 'signalPath.verdict.untouched' : 'signalPath.verdict.untouched');
-  const tone = format.bitPerfect ? 'perfect' : reason ? 'altered' : 'clean';
-
-  const note = format.bitPerfect
-    ? t('signalPath.verdict.bitPerfectNote')
-    : reason
-      ? reason
-      : sourceLossless === false
-        ? t('signalPath.verdict.lossySourceNote')
-        : t('signalPath.verdict.cleanNote');
+  const [tone, verdict, note] = altered
+    ? (['altered', t('signalPath.verdict.altered'), [altered.cause, 'remedy' in altered ? altered.remedy : undefined].filter(Boolean).join('. ')] as const)
+    : lossy && source
+      ? (['best', t('signalPath.verdict.best'), t('signalPath.verdict.bestNote', { codec: source.codec.toUpperCase() })] as const)
+      : format.bitPerfect && compared
+        ? (['perfect', t('signalPath.verdict.bitPerfect'), t('signalPath.verdict.bitPerfectNote')] as const)
+        : (['clean', t('signalPath.verdict.untouched'), t('signalPath.verdict.cleanNote')] as const);
 
   return (
     <div className="signal-verdict" data-tone={tone}>
       <p className="signal-verdict-head">{verdict}</p>
-      <p className="signal-verdict-note">{note}</p>
-    </div>
-  );
-}
-
-/**
- * The clock, and the one knob on it.
- *
- * The stages above end at "on the wire", which is where a signal path normally stops — and it stops
- * one question short. Sendspin does not just hand bytes over: it negotiates a shared clock with the
- * device and each frame is scheduled to arrive a set distance ahead of when it must be heard. So the
- * last thing worth knowing is whether it lands on time, and that has two halves.
- *
- * `state` is the device's verdict, and it is the only party who can give one — the client asks us for
- * the time and runs its own filter over the answers, so the server never computes an offset, it only
- * learns whether the client locked on. The numbers beside it are our half: how far ahead frames
- * actually go out against the target, how evenly, and whether the timeline is slipping.
- *
- * There is no delay control here. It was, briefly, and this was the wrong home for it: the number only
- * means something beside the other rooms it is being lined up against, and this rail shows one room.
- * It lives on the grouping screen, where every member's offset sits on one shared axis.
- *
- * Nothing here is shown for outputs that have no clock to report on: `sync` is absent then, and an
- * empty timing block would read as "out of sync" rather than "not applicable".
- */
-/**
- * What the stream itself is doing, as numbers.
- *
- * The chain says what each station *did*; these are the live readings of the result, and none of them
- * had anywhere to live before the rail existed:
- *
- *  - **Bitrate** is documented as a measurement rather than a property — null on a stream's first
- *    event and moving every second after — so it belongs with the readings and not in the chain's
- *    `Encode` station, where it would make a station's line twitch once a second.
- *  - **Channels** is the one thing about the wire the chain never states, and a stereo pair collapsing
- *    to mono is exactly the kind of thing this face exists to catch.
- *  - **Device delay** is what the room's own equipment adds after our output — an amp, an active
- *    speaker — and it is the reason two rooms can be locked to the same clock and still not agree.
- *    `deviceDelayMs` trails what we asked for, so what is shown is what we asked for.
- */
-export function SignalWire({ zone }: { zone: ApiZoneState }) {
-  const t = useT();
-  const output = zone.format?.output;
-  const sync = zone.output?.sync;
-  const streaming = zone.state === 'playing';
-
-  /*
-   * Absent rather than dashed while the room is quiet.
-   *
-   * Bitrate and channels are measurements of a stream in flight; with no stream they were three
-   * labels over three dashes. The device's delay is a *setting* and survives silence, so it is the one
-   * that stays — see below.
-   */
-  const kbps = streaming && output?.bitrate ? Math.round(output.bitrate / 1000) : null;
-  const channels = streaming && output?.channels ? output.channels : null;
-
-  /* Nothing to report at all: no block, no labels, no dashes. A room at rest says it once, in the line
-     above this — see `Readout`. */
-  if (kbps === null && channels === null && !sync) {
-    return null;
-  }
-
-  return (
-    <dl className="signal-metrics signal-wire">
-      {kbps !== null && (
-        <div>
-          <dt>{t('signalPath.wire.bitrate')}</dt>
-          <dd>
-            {kbps} <span className="signal-metric-unit">kbps</span>
-          </dd>
-        </div>
-      )}
-
-      {channels !== null && (
-        <div>
-          <dt>{t('signalPath.wire.channels')}</dt>
-          <dd>{channels === 2 ? t('signalPath.wire.stereo') : channels === 1 ? t('signalPath.wire.mono') : channels}</dd>
-        </div>
-      )}
-
-      <div>
-        <dt>{t('signalPath.wire.deviceDelay')}</dt>
-        <dd>
-          {sync ? sync.delayMs : '—'} {sync && <span className="signal-metric-unit">ms</span>}
-        </dd>
-      </div>
-
-    </dl>
-  );
-}
-
-export function SignalClock({ zone }: { zone: ApiZoneState }) {
-  const t = useT();
-  const sync = zone.output?.sync;
-
-  /*
-   * Sample the lead once per zone event — the event identity is the tick.
-   *
-   * The rail re-renders for reasons of its own (a hover elsewhere, an analysis frame), and appending
-   * on every render would draw a trace whose x-axis is "how busy React was". A zone event is a new
-   * object, so reference equality is exactly "one sample per report".
-   */
-  const lastZone = useRef<ApiZoneState | null>(null);
-  useEffect(() => {
-    if (lastZone.current === zone) {
-      return;
-    }
-    lastZone.current = zone;
-    const lead = zone.output?.sync?.leadMs;
-    if (typeof lead !== 'number') {
-      return;
-    }
-    const trace = leadTraces.get(zone.id) ?? [];
-    trace.push(lead);
-    if (trace.length > TRACE_LENGTH) {
-      trace.splice(0, trace.length - TRACE_LENGTH);
-    }
-    leadTraces.set(zone.id, trace);
-  });
-
-  if (!sync) {
-    return null;
-  }
-
-  const streaming = sync.leadMs !== null;
-  const lock =
-    sync.state === 'synchronized'
-      ? { label: t('signalPath.clock.locked'), tone: 'ok' as const, note: t('signalPath.clock.lockedNote') }
-      : sync.state === 'error'
-        ? { label: t('signalPath.clock.lost'), tone: 'bad' as const, note: t('signalPath.clock.lostNote') }
-        : sync.state === 'external_source'
-          ? { label: t('signalPath.clock.elsewhere'), tone: 'warn' as const, note: t('signalPath.clock.elsewhereNote') }
-          : { label: t('signalPath.clock.notReported'), tone: 'idle' as const, note: t('signalPath.clock.notReportedNote') };
-
-  return (
-    <div className="signal-timing">
-      <h4 className="signal-timing-head">{t('signalPath.clock.title')}</h4>
-
-      <p className="signal-lock" data-tone={lock.tone}>
-        <span className="signal-lock-label">{lock.label}</span>
-        <span className="signal-lock-note">{lock.note}</span>
+      <p className="signal-verdict-note">{figures(note)}</p>
+      <p className="signal-verdict-proof mono" data-ok={(compared && !compared.differences && !altered) || undefined}>
+        {compared ? (
+          <>
+            <span>{t('signalPath.proof.compared', { count: compared.samples, samples: count(compared.samples) })}</span>
+            {' · '}
+            <span>{t('signalPath.proof.differences', { count: compared.differences, differences: count(compared.differences) })}</span>
+          </>
+        ) : (
+          t(altered ? 'signalPath.proof.changedOnPurpose' : 'signalPath.proof.notMeasured')
+        )}
       </p>
-
-      {/*
-        Lead is stated against its target rather than alone: 334 ms means nothing until you know the
-        server was aiming for 250. Jitter and drift are only shown while streaming — they measure a
-        stream in flight, and last stream's numbers would be a lie told confidently.
-      */}
-      {streaming && (
-        <dl className="signal-metrics">
-          <div>
-            <dt>{t('signalPath.clock.lead')}</dt>
-            <dd>
-              {sync.leadMs} <span className="signal-metric-unit">ms</span>
-              {/* The band, not the target: the sender settles at the top of it by design, so
-                  "of 250" alone reads as 100 ms behind on a stream that is exactly right. */}
-              <span className="signal-metric-of">
-                {t('signalPath.clock.band', { low: sync.targetLeadMs, high: sync.targetLeadMs + sync.leadMarginMs })}
-              </span>
-            </dd>
-          </div>
-          {sync.leadMinMs !== null && (
-            <div>
-              <dt>{t('signalPath.clock.floor')}</dt>
-              <dd>
-                {sync.leadMinMs} <span className="signal-metric-unit">ms</span>
-                {/* The lowest lead of the last couple of seconds. At or above the target means the
-                    player never ran short; sinking toward zero is what dropouts look like. */}
-                <span className="signal-metric-of">{t('signalPath.clock.lowestLead')}</span>
-              </dd>
-            </div>
-          )}
-          {sync.driftMs !== null && (
-            <div>
-              <dt>{t('signalPath.clock.drift')}</dt>
-              <dd>
-                {sync.driftMs > 0 ? '+' : ''}
-                {sync.driftMs} <span className="signal-metric-unit">ms</span>
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
-
-      {streaming && <LeadTrace samples={leadTraces.get(zone.id) ?? []} lo={sync.targetLeadMs} hi={sync.targetLeadMs + sync.leadMarginMs} />}
     </div>
   );
 }
 
-/**
- * The lead, as a trace instead of only a number.
- *
- * The metrics above say where the lead is *now*; this says where it has been — the roll display of
- * an oscilloscope, one pixel column per report, the target band drawn behind it. A healthy stream
- * is a line lying flat inside a faint green band, which is a fact you absorb in half a second and
- * could never get from watching a number change. Scaled to whichever is wider, the band or the
- * data, so an excursion bends the line instead of leaving the chart.
- *
- * Hidden until it has something to say. Eight points was "enough to draw a line" and it showed as a
- * band with a stub in it — a chart that looks broken rather than one still filling. Twenty reports is
- * about twenty seconds, by which time the trace is a third of the way across and reads as history.
- */
-function LeadTrace({ samples, lo, hi }: { samples: number[]; lo: number; hi: number }) {
+/** One end of the path: what came in, or what goes out. */
+export function End({ zone, side }: { zone: ApiZoneState; side: 'in' | 'out' }) {
   const t = useT();
-  if (samples.length < 20) {
-    return null;
-  }
-  const min = Math.min(lo, ...samples);
-  const max = Math.max(hi, ...samples);
-  const pad = Math.max(6, (max - min) * 0.18);
-  const top = max + pad;
-  const bottom = min - pad;
-  const y = (value: number): number => ((top - value) / (top - bottom)) * 100;
-  const step = 100 / (TRACE_LENGTH - 1);
-  /*
-   * A roll display fills from the right.
-   *
-   * Plotted from x=0 the first ten reports drew a short line in the left tenth of the chart and left
-   * the rest as an empty band — which looks like a chart that failed rather than one still filling.
-   * Offsetting so the newest sample sits on the right edge means the trace grows backwards out of
-   * "now", which is both what an oscilloscope does and what the reading means: the right-hand end is
-   * always this second.
-   */
-  const offset = 100 - (samples.length - 1) * step;
-  const points = samples.map((value, index) => `${(offset + index * step).toFixed(2)},${y(value).toFixed(2)}`).join(' ');
-
+  const format = zone.format;
+  const shown = (side === 'in' ? format?.source : format?.output) ?? null;
+  const kbps = shown?.bitrate ? `${Math.round(shown.bitrate / 1000)} kbps` : null;
+  const detail = shown
+    ? [
+        side === 'in' ? t(isLosslessCodec(shown.codec) ? 'signalPath.lossless' : 'signalPath.lossy') : null,
+        shown.highRes ? t('signalPath.highRes') : null,
+        kbps,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : null;
+  const [codec, ...rest] = shown ? describeFormat(shown).split(' · ') : [t('signalPath.notReported')];
   return (
-    <div className="signal-trace" aria-hidden="true">
-      {/* Named, like every other reading in the rail: an unlabelled chart in a column of labelled
-          figures reads as a stray bar. The label lives inside the component because the component
-          renders nothing at all until it has twenty samples — a caption over an empty box would be
-          worse than no caption. */}
-      <h5 className="signal-trace-head mono">{t('signalPath.clock.trace', { frames: TRACE_LENGTH })}</h5>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-        <rect className="signal-trace-band" x="0" y={y(hi)} width="100" height={Math.max(0, y(lo) - y(hi))} />
-        <polyline className="signal-trace-line" points={points} />
-      </svg>
+    <div className="cx-sig-end" data-side={side}>
+      <span className="cx-sig-lbl mono">{t(side === 'in' ? 'signalPath.end.in' : 'signalPath.end.out')}</span>
+      <p className="cx-sig-end-codec">{codec}</p>
+      {rest.length > 0 && <p className="cx-sig-end-figures">{figures(rest.join(' · '))}</p>}
+      {detail && <p className="cx-sig-end-detail">{figures(detail)}</p>}
     </div>
   );
+}
+
+type Sync = NonNullable<NonNullable<ApiZoneState['output']>['sync']>;
+
+/** Whether the sound arrives on time, as the player says: only it can tell. Nothing where it has not said. */
+function clockOf(sync: Sync | null | undefined): string | undefined {
+  switch (sync?.state) {
+    case 'synchronized':
+      return sync.leadMs === null
+        ? t('signalPath.clock.locked')
+        : t('signalPath.clock.lockedAhead', { lead: sync.leadMs });
+    case 'error':
+      return t('signalPath.clock.lost');
+    case 'external_source':
+      return t('signalPath.clock.elsewhere');
+    default:
+      return undefined;
+  }
 }

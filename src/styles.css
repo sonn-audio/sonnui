@@ -537,21 +537,6 @@ svg {
 }
 
 /*
- * Section labels: the quietest text on the page, and the most repeated.
- *
- * All of them in the mono face — this is the one decision that makes the player read as
- * equipment rather than as a website. A label is engraved on a panel; it is not prose.
- */
-.analysis-heading > span:first-child {
-  color: var(--text-mute);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-/*
  * Every measurement, in the mono face.
  *
  * Rates, depths, bitrates, times, volumes, dB and the verdict chips. `tabular-nums` on the body
@@ -730,32 +715,6 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
   background: none;
 }
 
-.analysis-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-/* The display's own geometry, in the label voice, between its name and the equalizer's door. */
-.analysis-geometry {
-  flex: 1;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: none;
-  color: var(--text-mute);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.analysis-readout {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
 /*
  * The spectrum, as a segmented LED display.
  *
@@ -838,16 +797,6 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
   }
 }
 
-@keyframes signal-flow-x {
-  from {
-    background-position: -90px 0;
-  }
-
-  to {
-    background-position: calc(100% + 90px) 0;
-  }
-}
-
 /*
  * The scale across the display.
  *
@@ -904,26 +853,6 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
   font-size: 9.5px;
   letter-spacing: 0.08em;
   fill: rgb(255 255 255 / 38%);
-}
-
-/*
- * The display stands on black glass.
- *
- * A reflection under the LEDs — mirrored, fading fast — is what a real analyser does on a lacquer
- * console, and it is the difference between a chart drawn on a page and an instrument sitting in
- * a room. Chromium and WebKit only; Firefox simply has no reflection, which is why the reserved
- * margin lives in the same `@supports` and the layout never differs between the two. Withheld
- * while the equalizer is overlaid — a mirrored copy of the handles would read as sixteen of them.
- */
-@supports (-webkit-box-reflect: below) {
-  .spectrum {
-    -webkit-box-reflect: below 10px linear-gradient(transparent 74%, rgb(0 0 0 / 25%));
-    margin-bottom: 34px;
-  }
-
-  .spectrum[data-eq] {
-    -webkit-box-reflect: none;
-  }
 }
 
 /*
@@ -1094,7 +1023,8 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
 .eq-toolbar {
   position: absolute;
   top: 0;
-  right: 0;
+  /* Clear of the last band's figure. */
+  right: 48px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1102,13 +1032,26 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
   z-index: 4;
 }
 
-/* Dims the bars while the handles are up, so the control reads as the foreground. */
-.spectrum[data-eq] i::before {
-  opacity: 0.4;
+/* In the hand there is no room beside the last figure: a line of its own over them. */
+@media (max-width: 979px) {
+  .eq-overlay {
+    --eq-top: 46px;
+  }
+
+  .eq-toolbar {
+    right: 0;
+    height: 24px;
+  }
 }
 
-.spectrum[data-eq] i::after {
-  opacity: 0.25;
+/* The bars step back while the handles are up, and the bands name the scale. */
+.spectrum[data-eq] .spectrum-bars {
+  opacity: 0.45;
+}
+
+.spectrum[data-eq] .spectrum-rules,
+.spectrum[data-eq] + .analysis-axis {
+  visibility: hidden;
 }
 
 /*
@@ -1120,8 +1063,10 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
  */
 .eq-curve {
   position: absolute;
-  inset: var(--eq-top) 0 0;
+  inset: var(--eq-top) 0;
   width: 100%;
+  /* Stated: the icons' size is every svg's otherwise. As much air under it as over it, so flat is the display's own axis. */
+  height: calc(100% - 2 * var(--eq-top));
   overflow: visible;
   pointer-events: none;
 }
@@ -1140,40 +1085,61 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
 .eq-handle {
   position: absolute;
   top: var(--eq-top);
-  bottom: 0;
+  bottom: var(--eq-top);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
   width: 34px;
   translate: var(--pull, -50%) 0;
 }
 
 /*
- * The slider spans the full height, so its thumb sits at the gain the curve draws.
- *
- * `writing-mode: vertical-lr` is the modern way and Chrome honours it; `appearance: slider-vertical`
- * is the fallback older engines still need and is harmless where the first already worked. Native, so
- * the equalizer stays reachable by keyboard.
+ * The slider spans the full height, so its thumb sits at the gain the curve draws: a hairline with a needle
+ * across it, as the other levels. It is a native range on its side, which keeps it reachable by keyboard.
  */
 .eq-handle input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
   writing-mode: vertical-lr;
   direction: rtl;
-  appearance: slider-vertical;
-  width: 100%;
   flex: 1;
+  width: 100%;
   min-height: 0;
   height: auto;
   margin: 0;
-  opacity: 0.7;
+  background: linear-gradient(rgb(255 255 255 / 20%), rgb(255 255 255 / 20%)) center / 1px 100% no-repeat;
+  cursor: ns-resize;
 }
 
-.eq-handle input[type='range']:hover,
-.eq-handle input[type='range']:focus-visible {
-  opacity: 1;
+.eq-handle input[type='range']::-webkit-slider-runnable-track {
+  background: none;
+}
+
+.eq-handle input[type='range']::-moz-range-track {
+  background: none;
+}
+
+.eq-handle input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 3px;
+  margin: 0;
+  border: 0;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.eq-handle input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 3px;
+  border: 0;
+  border-radius: 1px;
+  background: #fff;
 }
 
 .eq-handle-label {
+  position: absolute;
+  top: calc(100% + 8px);
   display: flex;
   align-items: baseline;
   gap: 1px;
@@ -1201,220 +1167,6 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
 .eq-handle-note {
   color: var(--line-strong);
   cursor: help;
-}
-
-.eq-flat {
-  padding: 2px 8px;
-  font-size: 11px;
-}
-
-/*
- * No box until it is on.
- *
- * It is a toggle, so a border is right — while the toggle is *active*. Drawn permanently it was the only
- * outlined control in a heading whose other content is a readout, and it made "adjust the equalizer"
- * look like the subject of the panel rather than something you can do to it. Off: a label with a hover
- * target. On: `.text-button[data-active]` supplies the accent border it earns.
- */
-.analysis-eq-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 4px;
-  padding: 2px 8px;
-  border-color: transparent;
-  font-size: 11px;
-  transition:
-    background var(--dur) var(--ease),
-    border-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.analysis-eq-toggle:hover:not([data-active]) {
-  background: var(--well);
-  border-color: transparent;
-}
-
-.analysis-eq-toggle svg {
-  width: 12px;
-  height: 12px;
-}
-
-@keyframes signal-flow {
-  from {
-    background-position: 0 -64px;
-  }
-
-  to {
-    background-position: 0 calc(100% + 64px);
-  }
-}
-
-@keyframes signal-relock {
-  from {
-    color: var(--accent);
-  }
-}
-
-/* --- signal path: the clock ----------------------------------------------- */
-
-/*
- * The timing block, under the chain.
- *
- * Separated by a hairline the same way the verdict is, because it answers a different question from
- * the stages above it: those say what happened to the audio, this says whether it arrives on time.
- * The only control in the whole rail lives here, and it is at the bottom on purpose — a correction
- * you reach for occasionally should not sit above the readings that tell you whether you need it.
- */
-.signal-timing {
-  margin-top: 13px;
-  padding-top: 13px;
-  border-top: 1px solid var(--line);
-}
-
-/*
- * The lead's roll display — see `LeadTrace`. The band is the promise, the line is the delivery,
- * and a healthy stream is the one chart nobody has to learn to read: flat line, inside the glow.
- */
-/*
- * The lead, over the last few seconds.
- *
- * It read as a bright green line floating over the stations — debris, not a reading. The cause is the
- * geometry being right: a healthy lead sits at the *top* of its own band, so the line is drawn near
- * the top edge of an invisible box, and a line with nothing around it is a scratch on the panel.
- * Drawing the band it is measured against gives it a shape, and once there is a shape the line can be
- * quiet.
- */
-/*
- * The lead over the last few seconds, drawn for the column it now lives in.
- *
- * It was sized for a 150px slot inside the chain; in the rail it stretched to 350px and read as a
- * green bar parked under the clock. Shorter, and the band it is measured against goes back to being a
- * ground rather than a colour — the line is the only thing here that should be accent, and it is one
- * pixel of it.
- */
-.signal-trace {
-  margin-top: 12px;
-}
-
-.signal-trace-head {
-  margin: 0 0 5px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--text-mute);
-  text-transform: uppercase;
-}
-
-.signal-trace svg {
-  display: block;
-  /* Stated here rather than on the box: the chart is `preserveAspectRatio: none` on a 100x100 viewBox,
-     so `height: 100%` of an auto-height parent resolves to its intrinsic square — 300px of green in a
-     220px rail. */
-  width: 100%;
-  height: 22px;
-}
-
-/* The band it is supposed to stay inside: a ground, not a colour. */
-.signal-trace-band {
-  fill: rgb(255 255 255 / 5%);
-}
-
-.signal-trace-line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.6;
-}
-
-.signal-timing-head {
-  margin: 0 0 9px;
-  color: var(--text-mute);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-/* The device's own verdict. Toned like the stage dots: green is not "good", it is "locked". */
-.signal-lock {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  margin: 0 0 10px;
-}
-
-.signal-lock-label {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-mute);
-}
-
-.signal-lock[data-tone='ok'] .signal-lock-label {
-  color: var(--accent);
-}
-
-.signal-lock[data-tone='warn'] .signal-lock-label {
-  color: var(--warn);
-}
-
-.signal-lock[data-tone='bad'] .signal-lock-label {
-  color: var(--bad, var(--warn));
-}
-
-.signal-lock-note {
-  min-width: 0;
-  color: var(--text-mute);
-  font-size: 11px;
-}
-
-/*
- * Three readings in a row, mono and tabular so they stop twitching sideways as they change.
- * `auto-fit` rather than three fixed columns: drift is absent for a stream that has not
- * established one, and a gap where a column was reads as a missing value.
- */
-.signal-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-  gap: 8px 10px;
-  margin: 0 0 12px;
-}
-
-.signal-metrics dt {
-  color: var(--text-mute);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.signal-metrics dd {
-  margin: 2px 0 0;
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.signal-metric-unit {
-  color: var(--text-mute);
-  font-size: 10px;
-}
-
-/* "of 250", "peak 99": the number beside is what makes the number in front mean anything. */
-.signal-metric-of {
-  display: block;
-  color: var(--text-mute);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
 }
 
 /* --- focus --------------------------------------------------------------- */

@@ -955,7 +955,7 @@ export function ArtApp() {
                 {over && (
                   <div className="cx-over">
                     {view.kind === 'signal' && zone ? (
-                      <Signal cur={cur} zone={zone} zones={zones} onLeave={leaveSignal} bare />
+                      <Signal cur={cur} zone={zone} onLeave={leaveSignal} bare />
                     ) : (
                       <Wall>
                         {rest === 'house' ? (
@@ -1039,7 +1039,7 @@ export function ArtApp() {
             ) : view.kind === 'signal' && zone ? (
               /* One column of instruments, read one at a time down the page — which is what a phone
                  can honestly do with a deck, and what it never could with a whole second shell. */
-              <Signal cur={cur} zone={zone} zones={zones} onLeave={leaveSignal} />
+              <Signal cur={cur} zone={zone} onLeave={leaveSignal} />
             ) : (
               /*
                * Home is where you decide what to play.

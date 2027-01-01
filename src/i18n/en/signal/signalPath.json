@@ -1,9 +1,7 @@
 {
   "stage": {
-    "source": "Source",
     "processing": "Processing",
     "output": "Output",
-    "onTheWire": "On the wire",
     "delay": "Delay",
     "gain": "Gain",
     "resample": "Resample",
@@ -12,6 +10,10 @@
     "equalizer": "Equalizer",
     "crossfade": "Crossfade",
     "encode": "Encode"
+  },
+  "end": {
+    "in": "In",
+    "out": "Out"
   },
   "delayDetail": "aligning this room against another output",
   "gainSource": "{gain} source",
@@ -26,7 +28,7 @@
     "lossyDithered": "the lossy decode is dithered to 16-bit here"
   },
   "resampleSameRate": "Ran at the same rate",
-  "resampler": "{name} · precision {precision} · cutoff {cutoff}",
+  "resampler": "{name}, precision {precision}",
   "resampleBypassed": "Not needed — bypassed",
   "depthChanged": "Changed",
   "depthReduced": "reduced — information dropped",
@@ -45,9 +47,7 @@
   "nothingStreaming": "Nothing streaming",
   "losslessContainer": "lossless container",
   "notReported": "Not reported",
-  "nothingPlaying": "Nothing playing",
   "lossless": "lossless",
-  "lossyBefore": "lossy — encoded before it reached us",
   "processingApplied": "Applied by this server",
   "processingNone": "None — passed through",
   "processingUnreported": "this server does not report the individual stages",
@@ -55,48 +55,46 @@
   "highRes": "high-res",
   "verdict": {
     "bitPerfect": "Bit-perfect",
+    "best": "Best possible",
     "altered": "Altered",
     "untouched": "Untouched",
-    "bitPerfectNote": "the file’s own samples reach the player",
-    "lossySourceNote": "nothing here altered it — the source itself is lossy",
-    "cleanNote": "nothing in this server altered the samples"
+    "bitPerfectNote": "every sample leaves as it was in the source",
+    "bestNote": "{codec} is lossy itself, and goes out exactly as it was decoded",
+    "cleanNote": "nothing here changes the samples"
+  },
+  "proof": {
+    "compared": { "one": "{samples} sample compared", "other": "{samples} samples compared" },
+    "differences": { "one": "{differences} difference", "other": "{differences} differences" },
+    "changedOnPurpose": "not compared, the samples are changed here",
+    "notMeasured": "not measured on this output"
   },
   "reason": {
     "processed": "this server processed the stream",
-    "reencoded": "re-encoded to {codec} for this output",
+    "measured": "some samples did not leave as they were in the source",
+    "reencoded": "re-encoded to {codec}, which is what this player takes",
     "depthReduced": "depth reduced to {depth}-bit for this output",
     "resampled": "resampled to {rate} kHz for this output",
-    "speakerCannot": "resampled — this speaker cannot play {rate}",
-    "groupedWith": "resampled — grouped with {room}, which cannot play {rate}",
-    "groupedWithRooms": "resampled — grouped with rooms that cannot play {rate}",
-    "eqNotFlat": "the zone equalizer is not flat",
-    "gain": "gain is applied in the chain",
+    "speakerCannot": "this player cannot take {wanted}",
+    "groupedWith": "grouped with {room}, which cannot take {wanted}",
+    "groupedWithRooms": "grouped with rooms that cannot take {wanted}",
+    "eqNotFlat": "the equalizer is on",
+    "gainSource": "{gain} to even out the loudness",
+    "gainOutput": "{gain} trim on this output",
+    "channels": "{from} channels brought to {to}",
     "crossfade": "a crossfade is blending two tracks",
-    "undeclared": "the resampler ran — the source format was not declared in time",
-    "delayed": "delayed {ms} ms to align with another output"
+    "lossyDithered": "rounded to 16-bit for this output",
+    "undeclared": "the source did not say in time what it is"
   },
-  "wire": {
-    "bitrate": "Bitrate",
-    "channels": "Channels",
-    "stereo": "stereo",
-    "mono": "mono",
-    "deviceDelay": "Device delay"
+  "remedy": {
+    "ungroup": "Play without {room} and it goes out as it is",
+    "ungroupRooms": "Play this room alone and it goes out as it is",
+    "eqFlat": "Set it flat and the sound goes out as it is",
+    "crossfade": "It passes with the next track"
   },
   "clock": {
-    "title": "Clock",
-    "locked": "Locked",
-    "lockedNote": "the player is following our clock",
-    "lost": "Lost",
-    "lostNote": "the player cannot hold the clock",
-    "elsewhere": "Elsewhere",
-    "elsewhereNote": "the player switched to its own input",
-    "notReported": "Not reported",
-    "notReportedNote": "the player has not said yet",
-    "lead": "Lead",
-    "band": "band {low}–{high}",
-    "floor": "Floor",
-    "lowestLead": "lowest lead",
-    "drift": "Drift",
-    "trace": "Lead, last {frames} frames"
+    "locked": "in step with Sonn",
+    "lockedAhead": "in step, {lead} ms ahead",
+    "lost": "cannot hold the clock",
+    "elsewhere": "on an input of its own"
   }
 }
