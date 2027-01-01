@@ -7761,40 +7761,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* With the margin Home and the bar have. */
 .cx-np {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100%;
   padding: max(10px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom));
-}
-
-/*
- * The sleeve's light on the wall behind it, gone before the controls: those stay on black. As much as
- * the sleeve has colour (`lightOf`), and low while nothing sounds.
- */
-.cx-np-light {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 78%;
-  overflow: hidden;
-  pointer-events: none;
-  mask-image: linear-gradient(180deg, #000 30%, transparent);
-  opacity: calc(0.42 * var(--light, 1));
-  transition: opacity 1200ms var(--m-ease);
-}
-
-.cx-np-light[data-on] {
-  opacity: var(--light, 1);
-}
-
-.cx-np-light-art {
-  position: absolute;
-  inset: -12% -25%;
-  background-position: center;
-  background-size: cover;
-  filter: blur(56px) saturate(1.2) brightness(0.36);
 }
 
 /* The head: down, the room, what follows. Three 44px reaches on one line. */

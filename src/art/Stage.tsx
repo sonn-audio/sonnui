@@ -17,7 +17,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
-import { isLogo, itemCoverCss, lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import { isLogo, itemCoverCss, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Sleeve } from '@/art/Sleeve';
 import type { ApiDisc, ApiQueue } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
@@ -1640,20 +1640,6 @@ export function MobileStage({
 
   return (
     <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={isStill(cur) || undefined}>
-      {/* The light of the sleeve on the wall behind it: full while it plays, low while it is held. */}
-      <div
-        className="cx-np-light"
-        data-on={cur.isPlaying || undefined}
-        style={{ '--light': cur.hasTrack && music && !isStill(cur) ? (cur.ahead ? 1 : lightOf(music)) : 0 } as React.CSSProperties}
-        aria-hidden="true"
-      >
-        <Crossfade
-          artKey={cur.ahead ?? artKey}
-          cover={itemCoverCss(cur.ahead) ?? zoneCoverCss(api, music, 160)}
-          ms={1200}
-          render={(slot) => slot.cover && <span className="cx-np-light-art" style={{ backgroundImage: slot.cover }} />}
-        />
-      </div>
       {/* The head: the way back down, which room this is, and what follows. */}
       <div className="cx-np-top">
         {onDismiss && (
