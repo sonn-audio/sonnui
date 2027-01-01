@@ -8,6 +8,7 @@ import { useT } from '@/i18n';
 import { From } from '@/art/From';
 import { SpeakerGlyph } from '@/art/glyphs';
 import { isOutside } from '@/art/outside';
+import { Sleeve } from '@/art/Sleeve';
 import { albumWorthShowing } from '@/art/Stage';
 import { useSideLeft } from '@/art/Records';
 import { useQueue } from '@/art/useCollections';
@@ -189,7 +190,7 @@ export function groupPlace(lit: boolean, before: number, together: number): 'fir
 export function RoomCover({ channel, cover, className }: { channel: HouseRoom; cover: string | undefined; className: string }) {
   const { music, room } = channel;
   if (!isLit(channel) || !isOutside(music) || music.track?.coverUrl) {
-    return <span className={className} style={cover ? { backgroundImage: cover } : undefined} aria-hidden="true" />;
+    return <Sleeve className={className} cover={cover} />;
   }
   const name = music.track?.title || music.source?.name || room.name;
   const longest = Math.max(...name.split(/\s+/).map((word) => word.length), 1);

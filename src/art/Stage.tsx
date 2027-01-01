@@ -17,7 +17,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '@/state/ServerContext';
 import { t as translate, useT } from '@/i18n';
-import { itemCoverCss, lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import { isLogo, itemCoverCss, lightOf, zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import { Sleeve } from '@/art/Sleeve';
 import type { ApiDisc, ApiQueue } from '@/api/types';
 import { horizontalDrag } from '@/art/drag';
 import { tick } from '@/art/pull';
@@ -1042,7 +1043,7 @@ export function Stage({
                   cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music)}
                   ms={900}
                   render={(slot) => (
-                    <span className="cx-cover-art" style={{ backgroundImage: slot.cover }} />
+                    <Sleeve className="cx-cover-art" cover={slot.cover} />
                   )}
                 />
                 {/* The sleeve, if this record has one that moves. A still underneath, always. */}
@@ -1729,7 +1730,14 @@ export function MobileStage({
               artKey={cur.ahead ?? artKey}
               cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music)}
               ms={900}
-              render={(slot) => <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover && `${slot.cover}, var(--cx-sleeve)` }} />}
+              render={(slot) =>
+                slot.cover && isLogo(slot.cover) ? (
+                  /* Often see-through, so nothing of the house stands behind it. */
+                  <Sleeve className="cx-np-cover-art" cover={slot.cover} />
+                ) : (
+                  <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover && `${slot.cover}, var(--cx-sleeve)` }} />
+                )
+              }
             />
             <Motion src={cur.motion} />
             {readout}

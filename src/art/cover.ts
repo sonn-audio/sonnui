@@ -55,8 +55,10 @@ export function zoneCoverCss(
  */
 const LOGO = '#logo';
 
+export const isLogo = (cover: string): boolean => cover.endsWith(`${LOGO}")`);
+
 /** Whether a room shows the logo of its station, and not the sleeve of a song on it. */
-function showsLogo({ source, track }: ApiZoneState): boolean {
+export function showsLogo({ source, track }: ApiZoneState): boolean {
   return source?.kind === 'radio' && (!source.station?.logoUrl || source.station.logoUrl === track?.coverUrl);
 }
 

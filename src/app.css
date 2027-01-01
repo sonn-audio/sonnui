@@ -14581,3 +14581,12 @@ body > [style*='#logo'] {
   background-position: center !important;
   background-size: contain !important;
 }
+
+/* Wider than high, with air around it, on the ground a source without a sleeve has (`Sleeve`). */
+.cx-root [data-wide][style*='#logo'] {
+  background-size: 74% auto !important;
+}
+
+.cx-root :is(.cx-home-room-cov, .cx-gal-cov)[data-wide] {
+  background-color: #17191d;
+}
