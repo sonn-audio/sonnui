@@ -5,6 +5,7 @@
  * A turntable takes no orders: a record that is pressed opens as its page in the collection. The server
  * finds out which record it is from the songs it recognizes.
  */
+import { Strobe } from '@/art/Platter';
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { ApiClient } from '@/api/client';
 import type { ApiDisc, ApiPlatterSpeed, ApiRecord, ApiRecordSide, ApiZoneState } from '@/api/types';
@@ -133,11 +134,17 @@ export function RecordEditionEdit({ api, inputId, record }: { api: ApiClient; in
   );
 }
 
-/** Under the sleeve, across from how fast it turns. */
-export function RecordEdition({ record }: { record: ApiRecord | undefined | null | false }) {
-  return record && record.edition ? (
+/** Under the sleeve, across from how fast it turns: which edition it is, and where there is the room what playing it told. */
+export function RecordEdition({ record, known = false }: { record: ApiRecord | undefined | null | false; known?: boolean }) {
+  const t = useT();
+  if (!record) {
+    return null;
+  }
+  const dynamics = dynamicsOf(record.loudnessRange);
+  const said = [record.edition, ...(known ? [record.played && t('rail.timesPlayed', { count: record.played.times }), dynamics && t(`rail.${dynamics}`)] : [])].filter(Boolean);
+  return said.length > 0 ? (
     <span className="cx-record-edition">
-      <span className="mono">{record.edition}</span>
+      <span className="mono">{said.join(' · ')}</span>
     </span>
   ) : null;
 }
@@ -378,7 +385,10 @@ export function RecordSpeed({ speed }: { speed: ApiPlatterSpeed | null | undefin
   }
   return (
     <span className="cx-record-speed">
-      <span className="mono">{speedOf(t, speed)}</span>
+      <span className="mono">
+        <Strobe speed={speed} />
+        {speedOf(t, speed)}
+      </span>
     </span>
   );
 }

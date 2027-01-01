@@ -144,34 +144,15 @@ export function DiscSongs({ id, tracks, track, playing }: { /** Which disc or re
   );
 }
 
-/** How many of its songs are on each side, for a record that has just the two. */
-function twoSides(tracks: ApiRecord['tracks']): [number, number] | null {
-  const sides = [...new Set(tracks.map(({ side }) => side))];
-  if (sides.length !== 2 || sides.includes(undefined)) return null;
-  return sides.map((side) => tracks.filter((song) => song.side === side).length) as [number, number];
-}
-
-/**
- * How many rows the songs take beside the sleeve, with the words over each side. A record of two sides
- * counts both as long as its longest, so that in two columns each side has one.
- */
-export function songRows(tracks: ApiRecord['tracks']): number {
-  const two = twoSides(tracks);
-  if (two) return 2 * (Math.max(...two) + 1);
-  return tracks.length + new Set(tracks.map(({ side }) => side).filter((side) => side !== undefined)).size;
-}
-
 /**
  * The songs of the disc or the record that plays, as the page has the songs of an album: all in sight,
  * in one column or two (`Playlist`), the one that is on among them. The machine takes no song by its
  * number, so here they are read and not pressed.
  */
 export function SheetSongs({ id, tracks, track, playing, form }: { id: number | string; tracks: ApiRecord['tracks']; track: number | null; playing: boolean; form: PlaylistForm }) {
-  const t = useT();
   const list = useRef<HTMLOListElement>(null);
   const shown = useRef<number | string | null>(null);
   const at = tracks.findIndex((song) => song.track === track);
-  const two = form.columns === 2 ? twoSides(tracks) : null;
   const names = songsOfOne(tracks.map(({ title }) => title));
   useEffect(() => {
     const row = list.current?.querySelector<HTMLElement>('[data-on]');
@@ -186,34 +167,24 @@ export function SheetSongs({ id, tracks, track, playing, form }: { id: number | 
       ref={list}
       data-more={form.scrolls || undefined}
       data-two={form.columns === 2 || undefined}
-      style={{ '--rows': Math.ceil(songRows(tracks) / form.columns) } as CSSProperties}
+      style={{ '--rows': Math.ceil(tracks.length / form.columns) } as CSSProperties}
     >
       {tracks.map((song, index) => {
         const here = index === at;
-        const turned = song.side !== undefined && song.side !== tracks[index - 1]?.side;
-        const column = two ? { gridColumn: song.side === tracks[0]!.side ? 1 : 2 } : undefined;
         return (
-          <Fragment key={song.track}>
-            {turned && (
-              <li className="cx-playlist-side mono" style={column}>
-                <span data-numbered>{sideOf(t, tracks, song.side!)}</span>
-                <span>{lengthOf(tracks, song.side!)}</span>
-              </li>
-            )}
-            <li data-on={here || undefined} aria-current={here || undefined} style={column}>
-              <div className="cx-qrow" data-numbered data-read data-current={here || undefined} data-past={index < at || undefined}>
-                <span className="cx-qmain">
-                  <span className="cx-qmark">{here ? <Bars still={!playing} /> : <span className="cx-qnum mono">{song.place ?? song.track}</span>}</span>
-                  <span className="cx-qmeta">
-                    <span className="cx-qtitle">
-                      <SongName title={names[index]!} />
-                    </span>
+          <li key={song.track} data-on={here || undefined} aria-current={here || undefined}>
+            <div className="cx-qrow" data-numbered data-read data-current={here || undefined} data-past={index < at || undefined}>
+              <span className="cx-qmain">
+                <span className="cx-qmark">{here ? <Bars still={!playing} /> : <span className="cx-qnum mono">{song.place ?? song.track}</span>}</span>
+                <span className="cx-qmeta">
+                  <span className="cx-qtitle">
+                    <SongName title={names[index]!} />
                   </span>
                 </span>
-                {song.duration > 0 && <span className="cx-qdur mono">{formatTime(song.duration)}</span>}
-              </div>
-            </li>
-          </Fragment>
+              </span>
+              {song.duration > 0 && <span className="cx-qdur mono">{formatTime(song.duration)}</span>}
+            </div>
+          </li>
         );
       })}
     </ol>

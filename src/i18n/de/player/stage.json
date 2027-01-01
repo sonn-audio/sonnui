@@ -46,6 +46,8 @@
     "cdsCount": "",
     "record": "",
     "recordCount": "",
+    "story": "",
+    "storyOf": "",
     "records": "",
     "recordsCount": "",
     "collectionCount": "",
@@ -88,5 +90,11 @@
   "sideOfSet": "",
   "minutesLeft": "",
   "minutes": "",
+  "turn": {
+    "soon": "",
+    "now": "",
+    "changeSoon": "",
+    "changeNow": ""
+  },
   "lastSong": ""
 }

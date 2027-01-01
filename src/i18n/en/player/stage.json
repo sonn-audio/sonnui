@@ -21,6 +21,8 @@
     "cdsCount": "cds · {count}",
     "record": "on this record",
     "recordCount": "on this record · {count}",
+    "story": "the story",
+    "storyOf": "about {artist}",
     "records": "records",
     "recordsCount": "records · {count}",
     "collectionCount": "your record collection · {count}",
@@ -50,5 +52,6 @@
   "sideOfSet": "lp {record} · side {side}",
   "minutesLeft": "{count} min left",
   "minutes": "{count} min",
+  "turn": { "soon": "turn the record after this song", "now": "turn the record", "changeSoon": "next record after this song", "changeNow": "put on the next record" },
   "lastSong": "last song"
 }

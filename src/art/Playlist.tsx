@@ -29,18 +29,19 @@ const TWO_FROM = 1180;
  * scrolling in one when it is too long for that too. By the window and the number of songs, not by what
  * is measured on the page, so that a song with a longer name does not turn the page over.
  */
-export type PlaylistForm = { columns: 1 | 2; scrolls: boolean; /** The height it asks for. */ height: number };
+export type PlaylistForm = { columns: 1 | 2; scrolls: boolean; /** The height it asks for. */ height: number; /** Whether the window has the width for two columns. */ wide: boolean };
 
 function formOf(count: number, numbered: boolean, width: number, height: number): PlaylistForm {
   const kind = numbered ? 'number' : 'sleeve';
   const place = height - AROUND;
+  const wide = width >= TWO_FROM;
   if (count * CLOSE[kind] <= place) {
-    return { columns: 1, scrolls: false, height: count * ROW[kind] };
+    return { columns: 1, scrolls: false, height: count * ROW[kind], wide };
   }
   const half = Math.ceil(count / 2);
-  return width >= TWO_FROM && half * LEAST[kind] <= place
-    ? { columns: 2, scrolls: false, height: half * ROW[kind] }
-    : { columns: 1, scrolls: true, height: count * ROW[kind] };
+  return wide && half * LEAST[kind] <= place
+    ? { columns: 2, scrolls: false, height: half * ROW[kind], wide }
+    : { columns: 1, scrolls: true, height: count * ROW[kind], wide };
 }
 
 /** For a list of `count` songs, with numbers or with sleeves. */
