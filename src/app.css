@@ -14567,3 +14567,28 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-stage[data-whole] .cx-playlist .cx-qdur {
   color: var(--t4);
 }
+
+/* From the record to all the room can play, and back: at the far end of the page's first line. */
+.cx-stage-over {
+  display: contents;
+}
+
+.cx-root .cx-stage-meta > .cx-eyebrow:has(.cx-stage-away) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* A long source gives way; the room, the reading and the way there keep their words. */
+.cx-root .cx-eyebrow:has(.cx-stage-away) > .cx-eyebrow-src {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cx-root .cx-stage-away {
+  flex: none;
+  margin-left: auto;
+  padding-left: 24px;
+}

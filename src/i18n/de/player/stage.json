@@ -90,6 +90,12 @@
   "sideOfSet": "",
   "minutesLeft": "",
   "minutes": "",
+  "away": {
+    "go": "",
+    "goTitle": "",
+    "back": "",
+    "backTitle": ""
+  },
   "turn": {
     "soon": "",
     "now": "",

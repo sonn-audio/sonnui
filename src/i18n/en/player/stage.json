@@ -52,6 +52,7 @@
   "sideOfSet": "lp {record} · side {side}",
   "minutesLeft": "{count} min left",
   "minutes": "{count} min",
+  "away": { "go": "something else", "goTitle": "All that {room} can play", "back": "now playing", "backTitle": "Back to what plays in {room}" },
   "turn": { "soon": "turn the record after this song", "now": "turn the record", "changeSoon": "next record after this song", "changeNow": "put on the next record" },
   "lastSong": "last song"
 }

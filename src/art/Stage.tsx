@@ -578,6 +578,36 @@ function useChoosing(cur: Cur): boolean {
   return !cur.hasTrack || (held.room === room ? held.quiet : quiet);
 }
 
+/** How long music that was chosen may take to come on before the page no longer waits for it. */
+const COMING_MS = 8_000;
+
+/**
+ * The way from the record that is on to all the room can play, and back. Asked for by hand, and until another
+ * room or until what was chosen there comes on: the next song of the record is no reason to leave it.
+ */
+function useAway(cur: Cur): { asked: boolean; go: (away: boolean) => void; chosen: () => void } {
+  const room = cur.zone?.id ?? null;
+  const on = `${cur.music?.source?.kind} ${cur.music?.source?.id} ${cur.title}`;
+  const [at, setAt] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const asked = at !== null && at === room;
+  useEffect(() => {
+    if (waiting === null) {
+      return undefined;
+    }
+    if (waiting !== on) {
+      setWaiting(null);
+      swap(() => setAt(null));
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setWaiting(null), COMING_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting, on]);
+  /* Back in this room later it is the music again. */
+  useEffect(() => setAt((was) => (was === room ? was : null)), [room]);
+  return { asked, go: (away) => swap(() => setAt(away ? room : null)), chosen: () => asked && setWaiting(on) };
+}
+
 export function Stage({
   cur,
   discs,
@@ -687,7 +717,9 @@ export function Stage({
   /* The name is a nameplate, not a poster: three sizes by its length, so a long title steps down
      rather than filling the column. `Nothing playing` is a state, not a title, and is set smaller. */
   /* A record on the platter is played as a record: the page has its name, and the song is marked among the others. */
-  const turntable = turntableOf(cur);
+  const { asked, go, chosen } = useAway(cur);
+  const away = asked && Boolean(overview) && !spread && !resting;
+  const turntable = away ? undefined : turntableOf(cur);
   const records = useRecords(api, cur.hasTrack ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   const lp = useSides(record, turntable?.track, turntable?.side);
@@ -703,7 +735,7 @@ export function Stage({
   /* The sleeve and the words are carried into the rest and out of it. See `useRestTurn`. */
   const turn = useRestTurn(resting);
   /* A line-in that is a CD changer has the machine standing past the words. See `Changer`. */
-  const changer = cur.hasTrack ? music?.source?.changer : undefined;
+  const changer = cur.hasTrack && !away ? music?.source?.changer : undefined;
   /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
   const lying = changer && discs.find((one) => one.disc === changer.disc);
   const disc = lying && lying.tracks.length > 0 ? lying : undefined;
@@ -714,10 +746,12 @@ export function Stage({
   const sideLeft = useSideLeftSaid(turntable?.side);
   const turnSaid = useTurnSaid(lp.sides, turntable?.side, cur.isPlaying);
   /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
-  const shelf = isStill(cur) && !resting;
+  const shelf = isStill(cur) && !resting && !away;
   const choosing = useChoosing(cur);
   const framed = !spread && !resting && !changer && !turntable;
-  const overviewed = Boolean(overview) && framed && choosing;
+  const overviewed = Boolean(overview) && framed && (choosing || away);
+  /* Nothing to go back to in a room that has nothing on, or stopped long enough ago. */
+  const door = cur.hasTrack && Boolean(overview) && !spread && !resting && (away ? !choosing : !overviewed);
   /* The record with its whole list beside it. */
   const machine = Boolean(changer || turntable);
   const listed = cur.hasTrack && (machine ? !spread && !resting && !shelf : framed && !overviewed);
@@ -1041,6 +1075,12 @@ export function Stage({
              */}
             {/* Not for a source of the speaker's own: no stream of ours runs there, so there is no reading. */}
             {cur.hasTrack && !cur.outside && <Wire cur={cur} onSignal={onSignal} />}
+            {door && (
+              <button type="button" className="cx-wire mono cx-stage-away" title={t(away ? 'stage.away.backTitle' : 'stage.away.goTitle', { room: cur.name })} onClick={() => go(!away)}>
+                {t(away ? 'stage.away.back' : 'stage.away.go')}
+                <ForwardGlyph size={11} />
+              </button>
+            )}
           </span>
 
           {/*
@@ -1312,7 +1352,12 @@ export function Stage({
         </div>
         {changer && <Changer changer={changer} discs={discs} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
-      {overviewed && overview}
+      {overviewed && (
+        /* Whatever is pressed in a row plays here, and then the page is about that. */
+        <div className="cx-stage-over" onClick={(event) => (event.target as HTMLElement).closest('.cx-upnext-item') && chosen()}>
+          {overview}
+        </div>
+      )}
     </div>
   );
 }
