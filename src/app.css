@@ -13334,14 +13334,20 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: inherit;
 }
 
+.cx-radio-meant {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 34px;
+}
+
 .cx-radio-shelf .cx-wired-lbl button:hover {
   color: var(--t1);
 }
 
 .cx-stations {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-  gap: 26px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 30px 20px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -13390,14 +13396,16 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   color: var(--t1);
 }
 
-/* What plays there, or what it says of itself: a shade under the name. */
+/* What plays there, or what it says of itself: a shade under the name, on two lines, for a song and who
+   sings it seldom go on one. */
 .cx-station-line {
-  display: block;
+  display: -webkit-box;
   margin-top: 3px;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--f-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
   color: var(--t5);
 }
 
@@ -13425,6 +13433,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-station-keep:focus-visible,
 .cx-station-one[data-kept] .cx-station-keep {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .cx-root .cx-stations[data-mine] .cx-station-one[data-kept]:not(:hover) .cx-station-keep:not(:focus-visible) {
+    opacity: 0;
+  }
 }
 
 @media (hover: none) {
@@ -13516,16 +13530,37 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   columns: auto;
 }
 
+.cx-ways[data-over] {
+  margin: -6px 0 28px;
+}
+
+.cx-root .cx-ways .cx-ways-all {
+  color: var(--t5);
+}
+
 .cx-radio-find + .cx-radio-on {
   margin-top: 44px;
 }
 
 .cx-radio-say {
-  max-width: 560px;
+  max-width: 760px;
   margin: 14px 0 0;
   font-size: var(--f-15);
   line-height: 1.5;
   color: var(--t4);
+}
+
+/* What can be done about it, in the sentence that says so. */
+.cx-root .cx-radio-say button {
+  color: var(--t2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 5px;
+  transition: color 0.18s;
+}
+
+.cx-root .cx-radio-say button:hover {
+  color: var(--t1);
 }
 
 .cx-radio-import,
@@ -13533,8 +13568,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   max-width: 560px;
 }
 
-.cx-radio-import .cx-sx-inline {
-  margin-top: 12px;
 .cx-radio-add {
   margin-bottom: 28px;
 }
@@ -13553,6 +13586,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin: -12px -2px;
 }
 
+.cx-radio-import .cx-sx-inline {
+  margin-top: 12px;
 }
 
 /* By the page's own width: an open settings panel takes half of the window. */
@@ -13643,14 +13678,34 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     margin-top: 36px;
   }
 
-  .cx-stations {
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   .cx-radio-add .cx-sx-form {
     grid-template-columns: 1fr;
   }
 
+  .cx-stations {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
     gap: 20px 14px;
     margin-top: 12px;
+  }
+
+  /* Out to the edge of the screen, so the word cut off there says there is more. */
+  .cx-ways[data-strip] {
+    display: grid;
+    grid-template-rows: auto;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    margin-right: calc(var(--cx-gutter, 22px) * -1);
+    padding-right: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .cx-ways[data-strip='3'] {
+    grid-template-rows: repeat(3, auto);
+  }
+
+  .cx-ways[data-strip]::-webkit-scrollbar {
+    display: none;
   }
 
   .cx-station-name {

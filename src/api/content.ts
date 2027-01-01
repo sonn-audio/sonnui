@@ -241,6 +241,8 @@ export interface Radio {
   favorites: StationFavorite[];
   /** What this country listens to; the folder is named after the country. */
   popular: { folder: ContentItem; items: ContentItem[] } | null;
+  /** The genres of music, and the folder they are in; not there on a server from before them. */
+  genres?: { folder: ContentItem; items: ContentItem[] } | null;
   /** The ways into everything else: near you, music, by place. */
   browse: ContentItem[];
   shelves: Array<{ folder: ContentItem; items: ContentItem[]; total: number | null }>;

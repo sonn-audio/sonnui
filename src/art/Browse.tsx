@@ -2094,7 +2094,7 @@ export function Browse({
             </div>
           ) : here.stations && !query ? (
             <>
-              {items.some((item) => item.browsable) && <Ways items={items.filter((item) => item.browsable)} onOpen={open} />}
+              {items.some((item) => item.browsable) && <Ways key={here.id} items={items.filter((item) => item.browsable)} onOpen={open} fold={items.some((item) => !item.browsable)} />}
               {items.some((item) => !item.browsable) && (
                 <StationGrid items={items.filter((item) => !item.browsable)} source={title} zone={zone} zones={zones} onPlay={play} onDone={onExit} />
               )}

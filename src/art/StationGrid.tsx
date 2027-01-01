@@ -27,6 +27,7 @@ export function StationGrid({
   items,
   source,
   rows,
+  mine: own = false,
   zone,
   zones,
   onPlay,
@@ -37,6 +38,8 @@ export function StationGrid({
   source?: string | undefined;
   /** No more than so many full rows; twice as many where they are short. */
   rows?: number | undefined;
+  /** They are all the house's own: a heart on every one of them says nothing until it is wanted. */
+  mine?: boolean;
   zone: ApiZoneState | null;
   zones: ApiZoneState[];
   onPlay: (item: ContentItem) => void;
@@ -52,7 +55,7 @@ export function StationGrid({
   /* A broadcaster's name in front of every channel says nothing; `Jazz` in front of some is their name. */
   const over = source && items.every((item) => called(item.name, source) !== called(item.name)) ? source : undefined;
   return (
-    <ul className="cx-stations" ref={list}>
+    <ul className="cx-stations" data-mine={own || undefined} ref={list}>
       {items.slice(0, fits).map((item) => {
         const rooms = on.get(stationKey(item.name));
         const mine = kept(item.id);
@@ -117,17 +120,43 @@ function useColumns(wanted: boolean) {
   return { list, columns };
 }
 
+/** More folders than this over a list of stations would push the stations off the screen. */
+const FOLDED = 12;
+
 /** Folders of stations: genres, countries, cities. */
-export function Ways({ items, onOpen, large = false }: { items: ContentItem[]; onOpen: (item: ContentItem) => void; large?: boolean }) {
+export function Ways({
+  items,
+  onOpen,
+  large = false,
+  strip,
+  fold = false,
+}: {
+  items: ContentItem[];
+  onOpen: (item: ContentItem) => void;
+  large?: boolean;
+  /** On a phone so many lines to push aside, where they would be a page to scroll past. */
+  strip?: 1 | 3;
+  /** Stations stand under it: the first of many, and the rest at a press. */
+  fold?: boolean;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const short = fold && !open && items.length > FOLDED + 1;
   return (
-    <ul className="cx-ways" data-large={large || undefined}>
-      {items.map((item) => (
-        <li key={item.id}>
+    <ul className="cx-ways" data-large={large || fold || undefined} data-over={fold || undefined} data-strip={strip}>
+      {(short ? items.slice(0, FOLDED) : items).map((item) => (        <li key={item.id}>
           <button type="button" onClick={() => onOpen(item)}>
             {item.name}
           </button>
         </li>
       ))}
+      {short && (
+        <li>
+          <button type="button" className="cx-ways-all" onClick={() => setOpen(true)}>
+            {t('browse.radio.allWays', { count: items.length })}
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
