@@ -34,7 +34,6 @@ import { useZoneFavorite } from '@/state/useZoneFavorite';
 import { useCoverAnchor } from '@/shell/coverMorph';
 import { useFitText } from '@/art/useFitText';
 import { useLeaving } from '@/art/Leaving';
-import { swap } from '@/art/movement';
 import { useRestTurn } from '@/art/restTurn';
 import { RecordBands, RecordEdition, RecordEditionEdit, RecordFacts, recordDoor, RecordShelf, RecordSpeed, RecordTile, sideOf, useRecords, useSideLeftSaid } from '@/art/Records';
 import type { HeldRecord } from '@/art/Collection';
@@ -556,65 +555,33 @@ function heldFoot(): FootList | null {
   }
 }
 
-/** How long a room that stopped keeps its record before the page asks what to play. */
-const CHOOSING_AFTER_MS = 15_000;
+/** How long a room without music keeps the page of its record: it also stops between two records, and what was just put on has yet to come. */
+const QUIET_MS = 15_000;
 
 /**
- * Whether nothing plays here, so that the page is for choosing. Paused is not that: the music waits.
- *
- * Another room is what it is at once, and so is music that starts; a room that stops under your eyes
- * keeps its record a while, as it also stops between two records and when it is only put out of the way.
+ * Nothing plays here, so there is no record for the page to be about: it gives way to Home, where one chooses.
+ * Paused is not that: the music waits. A room that stops under your eyes, or that something was just put on in,
+ * is given a while; going to another room that is quiet, it is so at once.
  */
-function useChoosing(cur: Cur): boolean {
+function useQuiet(cur: Cur, here: boolean, leave: (() => void) | undefined): void {
   const room = cur.zone?.id ?? null;
-  const quiet = !cur.hasTrack || cur.music?.state === 'stopped';
-  const [held, setHeld] = useState({ room, quiet });
+  const quiet = here && (!cur.hasTrack || cur.music?.state === 'stopped');
+  const was = useRef(room);
+  const go = useRef(leave);
+  go.current = leave;
   useEffect(() => {
-    if (held.room === room && held.quiet === quiet) {
+    const came = was.current !== room;
+    was.current = room;
+    if (!quiet) {
       return undefined;
     }
-    if (held.room !== room) {
-      setHeld({ room, quiet });
-      return undefined;
-    }
-    const timer = window.setTimeout(() => swap(() => setHeld({ room, quiet })), quiet ? CHOOSING_AFTER_MS : 0);
+    const timer = window.setTimeout(() => go.current?.(), came ? 0 : QUIET_MS);
     return () => window.clearTimeout(timer);
-  }, [held, room, quiet]);
-  return !cur.hasTrack || (held.room === room ? held.quiet : quiet);
+  }, [room, quiet]);
 }
 
 /** What the page of a station asks for the others: two lines of them, under a name of two lines and the station's own. */
 const DIAL_HEIGHT = 370;
-
-/** How long music that was chosen may take to come on before the page no longer waits for it. */
-const COMING_MS = 8_000;
-
-/**
- * The way from the record that is on to all the room can play, and back. Asked for by hand, and until another
- * room or until what was chosen there comes on: the next song of the record is no reason to leave it.
- */
-function useAway(cur: Cur): { asked: boolean; go: (away: boolean) => void; chosen: () => void } {
-  const room = cur.zone?.id ?? null;
-  const on = `${cur.music?.source?.kind} ${cur.music?.source?.id} ${cur.title}`;
-  const [at, setAt] = useState<number | null>(null);
-  const [waiting, setWaiting] = useState<string | null>(null);
-  const asked = at !== null && at === room;
-  useEffect(() => {
-    if (waiting === null) {
-      return undefined;
-    }
-    if (waiting !== on) {
-      setWaiting(null);
-      swap(() => setAt(null));
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setWaiting(null), COMING_MS);
-    return () => window.clearTimeout(timer);
-  }, [waiting, on]);
-  /* Back in this room later it is the music again. */
-  useEffect(() => setAt((was) => (was === room ? was : null)), [room]);
-  return { asked, go: (away) => swap(() => setAt(away ? room : null)), chosen: () => asked && setWaiting(on) };
-}
 
 export function Stage({
   cur,
@@ -640,7 +607,7 @@ export function Stage({
   onEditKept,
   earlier,
   queue,
-  overview,
+  onElse,
 }: {
   cur: Cur;
   /** What lies in the CD changer the room listens to. */
@@ -675,12 +642,8 @@ export function Stage({
   earlier?: { held: boolean; clear: () => void; undo: () => void } | undefined;
   /** The room's running order, whole: the list beside a record that plays. See `Playlist`. */
   queue: ApiQueue;
-  /**
-   * What this room can play (`RoomOverview`), for a room where nothing plays: there one is choosing.
-   * While music plays the page is about that music. Not at rest, and not beside a machine, which has
-   * the page with its discs or records.
-   */
-  overview?: React.ReactNode;
+  /** To Home, where something else is chosen. */
+  onElse?: (() => void) | undefined;
   onOpenRooms: () => void;
   /** To give the music another room; none where it cannot go. */
   onMove?: (() => void) | undefined;
@@ -725,9 +688,7 @@ export function Stage({
   /* The name is a nameplate, not a poster: three sizes by its length, so a long title steps down
      rather than filling the column. `Nothing playing` is a state, not a title, and is set smaller. */
   /* A record on the platter is played as a record: the page has its name, and the song is marked among the others. */
-  const { asked, go, chosen } = useAway(cur);
-  const away = asked && Boolean(overview) && !spread && !resting;
-  const turntable = away ? undefined : turntableOf(cur);
+  const turntable = turntableOf(cur);
   const records = useRecords(api, cur.hasTrack ? music : null);
   const record = turntable && records.find((one) => one.id === turntable.id);
   const lp = useSides(record, turntable?.track, turntable?.side);
@@ -743,7 +704,7 @@ export function Stage({
   /* The sleeve and the words are carried into the rest and out of it. See `useRestTurn`. */
   const turn = useRestTurn(resting);
   /* A line-in that is a CD changer has the machine standing past the words. See `Changer`. */
-  const changer = cur.hasTrack && !away ? music?.source?.changer : undefined;
+  const changer = cur.hasTrack ? music?.source?.changer : undefined;
   /* Named before it plays: its sleeve and its songs are there while the carriage is still on its way. */
   const lying = changer && discs.find((one) => one.disc === changer.disc);
   const disc = lying && lying.tracks.length > 0 ? lying : undefined;
@@ -754,7 +715,7 @@ export function Stage({
   const sideLeft = useSideLeftSaid(turntable?.side);
   const turnSaid = useTurnSaid(lp.sides, turntable?.side, cur.isPlaying);
   /* No signal, no sleeve: nothing says which record lies there, and the collection has the page. */
-  const shelf = isStill(cur) && !resting && !away && !changer;
+  const shelf = isStill(cur) && !resting && !changer;
   /* A changer has the same page as when it plays, so nothing moves once a disc is chosen: the sleeve is the one pointed at. */
   const waits = changer !== undefined && isStill(cur) && !resting;
   const [looked, setLooked] = useState<number | null>(null);
@@ -762,14 +723,11 @@ export function Stage({
     if (pointed !== null) setLooked(pointed);
   }, [pointed]);
   const offered = waits ? (discs.find((one) => one.disc === looked && one.album) ?? discs.find((one) => one.album)) : undefined;
-  const choosing = useChoosing(cur);
   const framed = !spread && !resting && !changer && !turntable;
-  const overviewed = Boolean(overview) && framed && (choosing || away);
-  /* Nothing to go back to in a room that has nothing on, or stopped long enough ago. */
-  const door = cur.hasTrack && Boolean(overview) && !spread && !resting && (away ? !choosing : !overviewed);
+  useQuiet(cur, framed, onElse);
   /* The record with its whole list beside it. */
   const machine = Boolean(changer || turntable);
-  const listed = cur.hasTrack && (machine ? !spread && !resting && !shelf : framed && !overviewed);
+  const listed = cur.hasTrack && (machine ? !spread && !resting && !shelf : framed);
   /* What lies in the machine has its own songs, which stand there as an album's do. */
   const lain = listed ? (disc ?? record) : undefined;
   /* Of a record only the side that is up. */
@@ -850,14 +808,14 @@ export function Stage({
    */
   const [footPicked, setFootPicked] = useState<FootList | null>(null);
   const laterFrom = cur.hasTrack ? 0 : 1;
-  const hasEarlier = !overviewed && !(cur.hasTrack && cur.isLive) && ((lately !== undefined && lately.length > laterFrom) || earlier?.held === true);
-  const hasKept = !overviewed && !spread && kept !== undefined && kept.length > 0;
+  const hasEarlier = !(cur.hasTrack && cur.isLive) && ((lately !== undefined && lately.length > laterFrom) || earlier?.held === true);
+  const hasKept = !spread && kept !== undefined && kept.length > 0;
   /* Only a station has a dial around it: a line-in is as live, and has none. */
   const hasRadio = cur.hasTrack && cur.isLive && !machine && dial !== undefined;
   /* The ones to see beside what plays: what lies there now has the page already. */
   const inside = new Set(waits ? discs.map((one) => bareAlbum(one.album)) : []);
   const others = records.filter((one) => one !== onNow && !inside.has(bareAlbum(one.album)));
-  const hasNext = !machine && (playlist || (cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!overviewed && !hasEarlier && !hasKept && !hasAlbum && !hasArtist))));
+  const hasNext = !machine && (playlist || (cur.hasTrack && !cur.isLive && (upNext.length > 0 || (!hasEarlier && !hasKept && !hasAlbum && !hasArtist))));
   /* A disc and a record have their own running order; the queue, the dial and the favourites have nothing to do with it. */
   const lists: FootList[] = changer
     ? [...(disc ? ['disc' as const] : []), ...(story ? ['story' as const] : []), 'changer', ...(others.length > 0 ? ['cds' as const] : [])]
@@ -935,7 +893,6 @@ export function Stage({
       data-changer={changer ? '' : undefined}
       data-turntable={turntable ? '' : undefined}
       data-shelf={shelf || undefined}
-      data-overview={overviewed || undefined}
       data-listed={listed || undefined}
       data-whole={(listed && whole !== undefined) || undefined}
       data-two={(inRoom && form.columns === 2) || undefined}
@@ -1102,9 +1059,9 @@ export function Stage({
              */}
             {/* Not for a source of the speaker's own: no stream of ours runs there, so there is no reading. */}
             {cur.hasTrack && !cur.outside && <Wire cur={cur} onSignal={onSignal} />}
-            {door && (
-              <button type="button" className="cx-wire mono cx-stage-away" title={t(away ? 'stage.away.backTitle' : 'stage.away.goTitle', { room: cur.name })} onClick={() => go(!away)}>
-                {t(away ? 'stage.away.back' : 'stage.away.go')}
+            {cur.hasTrack && onElse && !spread && !resting && (
+              <button type="button" className="cx-wire mono cx-stage-away" title={t('stage.else.title', { room: cur.name })} onClick={onElse}>
+                {t('stage.else.go')}
                 <ForwardGlyph size={11} />
               </button>
             )}
@@ -1240,7 +1197,7 @@ export function Stage({
               </span>
               {/* What the house is doing, as an invitation rather than a fact: one press and this room
                   is listening too. Only when there is something to join. */}
-              {elsewhere && !overviewed && (
+              {elsewhere && (
                 <button type="button" className="cx-else" onClick={elsewhere.join}>
                   <span className="cx-else-txt">
                     {t.rich('stage.elsewhere.playing', { room: <i className="cx-else-room mono">{elsewhere.room}</i>, title: elsewhere.title })}
@@ -1389,12 +1346,6 @@ export function Stage({
         </div>
         {changer && <Changer changer={changer} discs={discs} pointed={pointed} onPoint={setPointed} playing={cur.isPlaying} onDisc={toDisc} />}
       </div>
-      {overviewed && (
-        /* Whatever is pressed in a row plays here, and then the page is about that. */
-        <div className="cx-stage-over" onClick={(event) => (event.target as HTMLElement).closest('.cx-upnext-item') && chosen()}>
-          {overview}
-        </div>
-      )}
     </div>
   );
 }

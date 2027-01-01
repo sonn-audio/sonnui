@@ -8,6 +8,8 @@
  * the last few records that were on it, or the discs that lie in it, to put on; all of them are in Music's
  * collection. What sounds has its colour behind it. An input is listened to and not played: what comes out of it is not ours to say.
  *
+ * Under them the inputs of the speaker of the room you are in, which are that room's alone (`LocalInputs`).
+ *
  * Last what arrives in a room by itself, a phone over AirPlay, say. The server has no list of
  * those: it is read off the rooms, so it says what the house receives now and not what it could.
  */
@@ -15,9 +17,11 @@ import { useEffect, useState } from 'react';
 import type { ApiInput, ApiInputDetail, ApiZoneState } from '@/api/types';
 import { largeItemCoverCss, zoneSleeveCss } from '@/art/cover';
 import { Bars, ChangerGlyph, ControlGlyph, ForwardGlyph, SpeakerGlyph } from '@/art/glyphs';
+import { LocalInputRows, useLocalInputs } from '@/art/LocalInputs';
 import { isUnheard } from '@/art/Unheard';
 import { mediumOf, type HeldRecord, type Medium } from '@/art/Collection';
 import { DiscTile, RecordEdge, RecordTile } from '@/art/Records';
+import { useFavorites } from '@/art/useCollections';
 import { useT } from '@/i18n';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { useApi } from '@/state/ServerContext';
@@ -34,6 +38,7 @@ export function Inputs({
   onCollection,
   onDone,
   onSetUp,
+  locals = false,
 }: {
   zone: ApiZoneState | null;
   /** Every room: an input says which it is already playing in. */
@@ -46,14 +51,19 @@ export function Inputs({
   onDone: () => void;
   /** An admin's way to wire one in, the line-in panel; none for anyone else. */
   onSetUp?: (() => void) | undefined;
+  /** Those of the room's speaker as well; on a phone they are in the room's sheet. */
+  locals?: boolean;
 }) {
   const api = useApi();
   const t = useT();
+  const asks = locals && zone ? zone.id : null;
+  const local = useLocalInputs(asks, onSetUp !== undefined);
+  const { favorites, refresh } = useFavorites(asks);
   const wired = new Set(inputs.map((input) => input.id));
   const playedIn = (input: ApiInput): ApiZoneState[] => zones.filter(({ source }) => source?.kind === 'linein' && source.id === input.id);
   const receiving = zones.filter(({ source }) => source && RECEIVER_KINDS.has(source.kind) && !(source.id && wired.has(source.id)));
 
-  if (inputs.length === 0 && receiving.length === 0) {
+  if (inputs.length === 0 && receiving.length === 0 && local.inputs.length === 0) {
     /* An empty room, not an empty page: say what would appear here and where it is set up. */
     return (
       <div className="cx-inputs-empty">
@@ -73,6 +83,12 @@ export function Inputs({
       {inputs.map((input) => (
         <Player key={input.id} input={input} zone={zone} rooms={playedIn(input)} onOpen={onOpen} onCollection={onCollection} onDone={onDone} />
       ))}
+      {zone && local.inputs.length > 0 && (
+        <section className="cx-wired-one" data-wide>
+          <h2 className="cx-wired-lbl mono">{[t('overview.localInputs'), zone.name].join(' · ')}</h2>
+          <LocalInputRows local={local} zone={zone} favorites={favorites} onFavorites={refresh} />
+        </section>
+      )}
       {receiving.length > 0 && (
         <section className="cx-wired-one" data-wide>
           <h2 className="cx-wired-lbl mono">{t('browse.sources.arriving')}</h2>

@@ -2058,7 +2058,7 @@ export function Browse({
               nowPlaying={nowPlaying}
               paused={zone?.state !== 'playing'}
               radio={<Radio key={setUps} zone={zone} zones={zones} admin={Boolean(session?.admin)} onOpen={open} onPlay={play} onDone={onExit} />}
-              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={openRecord} onCollection={onCollection} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} />}
+              inputs={<Inputs zone={zone} zones={zones} inputs={cat.inputs} onOpen={openRecord} onCollection={onCollection} onDone={onExit} onSetUp={session?.admin ? () => setDoor('linein') : undefined} locals={!phone} />}
               onOpen={open}
               onPlay={play}
               onOpenRecord={openRecord}

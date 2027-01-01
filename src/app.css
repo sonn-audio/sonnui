@@ -14333,96 +14333,17 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 }
 
-/* --- a room's page: the record, and under it what else the room can play (`RoomOverview`) --- */
-
-/*
- * On Home's four columns, from margin to margin: the sleeve has the first, its words the two in the
- * middle, what follows the last, and under each stands one of the room's lists. The sleeve gives up
- * size for that; the record alone and large is the full screen.
- */
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] {
-  --ov-gap: clamp(20px, 2vw, 30px);
-  --ov-col: calc((100vw - 2 * var(--pane-pad) - 3 * var(--ov-gap)) / 4);
-
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: safe center;
-  gap: clamp(28px, 4.6vh, 48px);
-  padding: 30px var(--pane-pad) 24px;
-  scrollbar-width: none;
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-inner {
-  --cx-cover-size: min(var(--ov-col), 38vh);
-
-  flex: none;
-  gap: calc(var(--ov-gap) + 14px);
-  width: 100%;
-  height: auto;
-  padding: 0;
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-meta {
-  position: relative;
-  flex: 1;
-  align-self: stretch;
-  justify-content: center;
-  width: auto;
-}
-
-/* What follows, over the last column and as high as the sleeve. */
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-meta:has(.cx-upnext) {
-  padding-right: calc(var(--ov-col) + var(--ov-gap));
-}
-
-.cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] .cx-stage-foot {
-  position: absolute;
-  inset: 0 0 0 auto;
-  align-items: flex-start;
-  width: var(--ov-col);
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.cx-root[data-shell] .cx-stage[data-overview] .cx-upnext-list li:nth-child(n + 6) {
-  display: none;
-}
-
-.cx-ov {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px var(--ov-gap);
-}
-
-.cx-ov-part {
-  grid-column: span var(--wide);
-  min-width: 0;
-}
-
-.cx-ov-part > .cx-home-sec-head {
-  padding-bottom: 12px;
-  box-shadow: inset 0 -1px 0 var(--hair-soft);
-}
-
-.cx-ov-part > .cx-home-sec-head > h2 {
-  margin: 0;
-}
+/* --- the inputs of a room's speaker (`LocalInputs`) ------------------------------------ */
 
 .cx-ov-list {
+  --ov-gap: clamp(20px, 2vw, 30px);
+
   display: grid;
   grid-template-columns: repeat(var(--wide), minmax(0, 1fr));
   column-gap: var(--ov-gap);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.cx-ov-list > .cx-upnext-empty {
-  grid-column: 1 / -1;
-  padding: 16px 0;
-  color: var(--t5);
 }
 
 .cx-root .cx-ov-input {
@@ -14457,52 +14378,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-root .cx-ov-keep:hover {
   color: var(--t1);
-}
-
-/* Three lines beside the sleeve stand in the height of two, so the rows of the parts stay level. */
-.cx-ov .cx-upnext-item:has(.cx-home-why) {
-  padding-block: 4px;
-}
-
-.cx-ov .cx-upnext-txt:has(.cx-home-why) {
-  gap: 2px;
-}
-
-/* Four columns would leave no room for a name: two, and the page scrolls. */
-@media (max-width: 1179px) {
-  .cx-ov {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .cx-ov-part {
-    grid-column: auto;
-  }
-
-  .cx-ov-part[data-wide] {
-    grid-column: 1 / -1;
-  }
-
-  .cx-ov-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cx-ov-part[data-wide] > .cx-ov-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .cx-root[data-shell]:not([data-idle]) .cx-stage[data-overview] {
-    --ov-col: calc((100vw - 2 * var(--pane-pad) - 2 * var(--ov-gap)) / 3);
-
-    justify-content: flex-start;
-  }
-}
-
-.cx-root[data-shell][data-still] .cx-ov {
-  opacity: 0.55;
-}
-
-.cx-ov {
-  transition: opacity 0.6s;
 }
 
 /* A quiet room's name in the bar is a door as a record's words are, and stands where they stand. */
@@ -14741,10 +14616,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 /* The list moves, the page does not: the light behind the sleeve reaches past it, and is no reason to scroll. */
 .cx-root[data-shell]:not([data-idle]) .cx-stage[data-listed] {
   overflow: hidden;
-}
-
-.cx-stage[data-overview] .cx-bloom-far {
-  display: none;
 }
 
 /* All of them, as high as they are: what does not fit is scrolled to, as in the other lists. */
@@ -15023,9 +14894,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /* From the record to all the room can play, and back: at the far end of the page's first line. */
-.cx-stage-over {
-  display: contents;
-}
 
 .cx-root .cx-stage-meta > .cx-eyebrow:has(.cx-stage-away) {
   display: flex;
@@ -15445,6 +15313,8 @@ body > [style*='#logo'] {
 
 .cx-listen-lead {
   --lead: min(46vh, 34cqw);
+
+  position: relative;
   display: grid;
   flex: none;
   grid-template-columns: var(--lead) minmax(0, 1fr);
@@ -15483,7 +15353,6 @@ body > [style*='#logo'] {
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  animation: cx-listen-say 420ms var(--m-ease) both;
 }
 
 @keyframes cx-listen-say {
@@ -15493,7 +15362,7 @@ body > [style*='#logo'] {
   }
 }
 
-.cx-root .cx-listen-say > .cx-home-lbl {
+.cx-root .cx-listen-say .cx-home-lbl {
   font-size: var(--f-11);
   color: rgb(255 255 255 / 58%);
 }
@@ -15873,4 +15742,101 @@ body > [style*='#logo'] {
   .cx-root[data-shell] .cx-pane:has(.cx-disc) {
     --place-lead: min(25.5vh, 29cqw);
   }
+}
+
+/* An input of the speaker stands on Home as its figure, as it does among the inputs. */
+.cx-listen-input {
+  display: grid;
+  place-items: center;
+  width: 42%;
+  color: var(--t4);
+}
+
+.cx-root .cx-listen-input svg {
+  width: 100%;
+  height: auto;
+}
+
+/* The room's own, in a line under the machines. */
+.cx-root[data-shell] .cx-wired .cx-ov-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  margin-top: 14px;
+}
+
+/* --- one thing taking the place of another (`Over`) ------------------------------------ */
+
+.cx-over {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+}
+
+.cx-over-one {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  min-width: 0;
+}
+
+.cx-over-one[data-gone] {
+  pointer-events: none;
+}
+
+.cx-over[data-words] > .cx-over-one {
+  display: block;
+  place-items: normal;
+  align-self: end;
+}
+
+.cx-listen-sleeve > .cx-over,
+.cx-listen-cov > .cx-over {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.cx-listen-sleeve .cx-over-one,
+.cx-listen-cov .cx-over-one {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #141518;
+}
+
+.cx-listen-cov {
+  position: relative;
+  overflow: hidden;
+}
+
+.cx-listen-name .cx-over-one {
+  overflow: hidden;
+  min-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-listen-item {
+  transition: opacity var(--m-in) var(--m-ease);
+}
+
+.cx-listen-item[data-none] {
+  opacity: 0;
+}
+
+.cx-root .cx-listen-all {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  transition:
+    opacity var(--m-in) var(--m-ease),
+    visibility 0s;
+}
+
+.cx-root .cx-listen-all[data-off] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--m-in) var(--m-ease),
+    visibility 0s var(--m-in);
 }

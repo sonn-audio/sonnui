@@ -4,7 +4,7 @@
  */
 import type { ApiDisc, ApiZoneState } from '@/api/types';
 import { discOn } from '@/art/Changer';
-import { useLocalInputs } from '@/art/Overview';
+import { useLocalInputs } from '@/art/LocalInputs';
 import { useLinerNotes } from '@/art/Platter';
 import type { RoomMore } from '@/art/Rail';
 import { useRecords } from '@/art/Records';

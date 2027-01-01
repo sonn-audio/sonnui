@@ -28,7 +28,7 @@ import type { HeldRecord } from '@/art/Collection';
 import { recordDoor, RecordEditionEdit, RecordRows, useRecords } from '@/art/Records';
 import { LinerNotes } from '@/art/Platter';
 import { placeOf, SheetAlbum, usePlayOn, useSongsOf } from '@/art/Around';
-import { LocalInputRows, type LocalInputs } from '@/art/Overview';
+import { LocalInputRows, type LocalInputs } from '@/art/LocalInputs';
 import type { ContentItem } from '@/api/content';
 import type { ApiDisc, ApiFavorite, ApiQueue, ApiRecentItem, ApiRecordAbout, ApiZoneState } from '@/api/types';
 

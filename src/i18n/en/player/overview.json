@@ -1,10 +1,5 @@
 {
-  "otherRooms": "in other rooms",
-  "listenAlong": "Listen along with {rooms}",
-  "allOf": "all {count} ›",
-  "keepsNothing": "Nothing kept here yet. The heart keeps what is on.",
   "keep": "Keep {name} as a favourite of this room",
-  "sonnInputs": "Sonn inputs",
   "localInputs": "Local inputs",
   "share": "Make {name} a Sonn input, for every room"
 }

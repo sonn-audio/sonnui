@@ -57,7 +57,7 @@ import type { RoomsConfig } from '@/api/client';
 import { UnheardFigure } from '@/art/Unheard';
 import { UpdateFigure } from '@/art/Updates';
 import { useDiscAhead, useDiscs } from '@/art/Changer';
-import { channelsOf, houseRooms, isLit, musicOf, useCur } from '@/art/useCur';
+import { channelsOf, houseRooms, isLit, musicOf, turntableOf, useCur } from '@/art/useCur';
 import { serviceOf, useResolved } from '@/art/useOrigin';
 import { useFavorites, useQueue, useRecents } from '@/art/useCollections';
 import type { ApiListeningPeriod } from '@/api/types';
@@ -65,7 +65,6 @@ import { Heard } from '@/art/Heard';
 import { useHouseLately } from '@/art/useHouseLately';
 import { useHouseAdded } from '@/art/useHouseAdded';
 import { useForNow } from '@/art/useForNow';
-import { RoomOverview } from '@/art/Overview';
 import { useRoomMore } from '@/art/useRoomMore';
 import { Favourites } from '@/art/Favourites';
 import { ItemMenuProvider } from '@/art/ItemMenu';
@@ -629,7 +628,11 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
    * page. A phone never had the word: its player comes up out of its bar. So does this one now.
    */
   const closePlayer = useCallback((): void => setView(place), [setView, place]);
-  const togglePlayer = (): void => (view.kind === 'home' ? closePlayer() : goHome());
+  /* To Home from there: where something else is chosen, and where a room without music has its page. */
+  const chooseElse = useCallback((): void => setView({ kind: 'house' }), [setView]);
+  /* The machines have a page of their own in a room that is quiet: their discs and records. */
+  const quiet = !cur.hasTrack || (music?.state === 'stopped' && !music.source?.changer && !turntableOf(cur));
+  const togglePlayer = (): void => (view.kind === 'home' ? closePlayer() : quiet ? chooseElse() : goHome());
   useEscape(
     !phone && view.kind === 'home' && !idle && sheet === null && pop === null && edges.open === null,
     closePlayer,
@@ -952,6 +955,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                         title: item.name,
                         artist: [item.artist, item.album].find((part) => part && part !== item.name) ?? '',
                         why: '',
+                        /* An input of the speaker, which has no sleeve. */
+                        input: item.source.startsWith('speaker:'),
                         cover: itemCoverCss(item.coverUrl),
                         large: largeItemCoverCss(item.coverUrl),
                         play: () => zone && void api.play(zone.id, item.source),
@@ -1061,25 +1066,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                             origin={origin}
                             onOpenOrigin={openOrigin}
                             queue={queue}
-                            overview={
-                              zone && (
-                                <RoomOverview
-                                  zone={zone}
-                                  channels={channels}
-                                  localId={local.zone?.id ?? null}
-                                  kept={roomKept}
-                                  favorites={favorites}
-                                  onFavorites={refreshFavorites}
-                                  onKept={() => openRoom('kept')}
-                                  /* A quiet room has the last of them as its sleeve. */
-                                  lately={roomLately.slice(cur.hasTrack ? 0 : 1)}
-                                  earlier={earlier}
-                                  onRooms={openRooms}
-                                  onInputs={() => goFront('inputs')}
-                                  admin={admin}
-                                />
-                              )
-                            }
+                            onElse={chooseElse}
                             onEditKept={() => openRoom('kept')}
                             earlier={earlier}
                             onSignal={openSignal}
