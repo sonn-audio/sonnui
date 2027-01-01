@@ -1964,7 +1964,7 @@ export type SonnDevice = {
       discoverable?: boolean;
       name?: string;
       devices?: { address: string; name: string; connected?: boolean; streaming?: boolean }[];
-      now_playing?: { title?: string; artist?: string; album?: string } | null;
+      now_playing?: { title?: string; artist?: string; album?: string; status?: string } | null;
       last_error?: string | null;
     };
     beoremote?: { devices?: { address: string; name: string; connected?: boolean; kind?: 'one' | 'essence' }[]; last_error?: string };

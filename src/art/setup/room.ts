@@ -46,6 +46,11 @@ export function deviceOfPlayer(devices: SonnDevice[], clientId: string | undefin
   return devices.find((device) => (device.config?.players ?? []).some((player) => player.clientId === id));
 }
 
+/** The room's own Sonn Client: the one that says it is this room, else the one that plays it. */
+export function deviceOfRoom(devices: SonnDevice[], room: RoomConfig): SonnDevice | undefined {
+  return devices.find((device) => device.config?.zoneId === room.id) ?? deviceOfPlayer(devices, sendspinClientOf(outputOf(room)));
+}
+
 /** What to call a Sonn Client: the name someone gave it, else what it registered as. */
 export function deviceLabel(device: SonnDevice): string {
   return device.config?.name?.trim() || device.registration?.hostname?.trim() || device.config?.hostname?.trim() || device.deviceId;
