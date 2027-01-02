@@ -971,7 +971,6 @@ export function Stage({
                 aria-label={cur.isPlaying ? t('stage.transport.pause') : t('stage.transport.play')}
                 onClick={toggle}
                 ref={landed}
-                data-morph={coverAnchor['data-morph']}
               >
                 {/*
                  * One record dissolves into the next.

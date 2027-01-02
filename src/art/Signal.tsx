@@ -26,11 +26,9 @@ import { useT } from '@/i18n';
 import { AnalysisPanel } from '@/components/AnalysisPanel';
 import { Goniometer, Levels, LoudnessGraph, Scope } from '@/art/Instruments';
 import { Line, Verdict, figures, stagesOf } from '@/components/SignalPath';
-import { Transport, Timeline } from '@/art/Stage';
-import { zoneCoverCss, zoneSleeveCss } from '@/art/cover';
+import { zoneCoverCss } from '@/art/cover';
 import { BackGlyph } from '@/art/glyphs';
 import { useApi } from '@/state/ServerContext';
-import { useCoverAnchor } from '@/shell/coverMorph';
 import type { Cur } from '@/art/useCur';
 import type { ApiZoneState } from '@/api/types';
 import { spectrumGeometry, toDb, useAnalysis } from '@/state/useAnalysis';
@@ -254,15 +252,12 @@ export function Signal({
   zone: ApiZoneState;
   onLeave: () => void;
   /**
-   * The band without its controls: inside the desk's frame the transport, the fader and the way back are
-   * the player bar's and the top line's, so the band keeps only the record's identity. On a phone, which
-   * has neither, the band stays whole.
+   * Inside the desk's frame, where the top line is the way back. On a phone the page has its own.
    */
   bare?: boolean;
 }) {
   const api = useApi();
   const t = useT();
-  const coverAnchor = useCoverAnchor();
   const music = cur.music;
   const streaming = zone.state === 'playing';
   /* One rate for every instrument on the deck, so they are all reading the same moment. */
@@ -282,26 +277,12 @@ export function Signal({
     <section className="cx-sig">
       {/* The light of the sleeve, as on the record's own page. */}
       <span className="cx-sig-light" style={{ backgroundImage: zoneCoverCss(api, music, 160) }} aria-hidden="true" />
-      {/*
-       * In the hand there is no frame around this view, so it carries its own way back and the
-       * transport: reading never costs you the controls.
-       */}
+      {/* In the hand the way back is the page's own; what plays is in the foot, as on every page. */}
       {!bare && (
-        <header className="cx-sig-band">
-          <button type="button" className="cx-sig-back mono" onClick={onLeave}>
-            <BackGlyph size={13} />
-            {t('signal.back')}
-          </button>
-          <div className="cx-sig-now">
-            <span className="cx-sig-cover" style={{ backgroundImage: zoneSleeveCss(api, music, 160) }} {...coverAnchor} />
-            <span className="cx-sig-id">
-              <span className="cx-sig-title">{cur.title}</span>
-              <span className="cx-sig-sub">{[cur.artist, cur.album].filter(Boolean).join(' · ')}</span>
-            </span>
-            <Transport cur={cur} size="bar" />
-          </div>
-          {cur.showBar && <Timeline cur={cur} />}
-        </header>
+        <button type="button" className="cx-sig-back mono" onClick={onLeave}>
+          <BackGlyph size={13} />
+          {t('artApp.nav.home')}
+        </button>
       )}
 
       <header className="cx-sig-head">

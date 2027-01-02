@@ -3530,12 +3530,12 @@
   height: 44px;
 }
 
-/* --- the reading on a phone: the band in three rows, no tab bar under an instrument --- */
+/* --- the reading on a phone: no tab bar under an instrument, only what plays --- */
 
 @media (max-width: 979px) {
 
   .cx-root[data-view='signal'] .cx-body {
-    padding-bottom: 0 !important;
+    padding-bottom: calc(var(--mini-h) + var(--foot, 0px)) !important;
   }
 
   .cx-transport[data-size='bar'] {

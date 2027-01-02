@@ -49,7 +49,8 @@ function formatSampleRate(hz: number): string {
  * noise, while "1 channel" or "6 channels" is the surprising thing worth saying.
  */
 export function describeFormat(format: ApiStreamFormat): string {
-  const parts = [format.codec.toUpperCase()];
+  // `pcm_s24le` is the decoder's name for it, with the depth and the byte order in it.
+  const parts = [format.codec.toUpperCase().replace(/^PCM_.*/, 'PCM')];
   const rate = formatSampleRate(format.sampleRate);
   if (rate) {
     parts.push(rate);

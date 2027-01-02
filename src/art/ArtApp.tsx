@@ -72,7 +72,6 @@ import { ItemMenuProvider } from '@/art/ItemMenu';
 import { mainTitle } from '@/lib/title';
 import { artKeyOf } from '@/art/artKey';
 import { useClock, useIdle } from '@/art/useIdle';
-import { captureCover } from '@/shell/coverMorph';
 import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving, type SwapScope } from '@/art/movement';
 import { PlayerSheet } from '@/art/PlayerSheet';
@@ -801,26 +800,9 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     }
   }, [view.kind]);
 
-  /*
-   * Into the reading and back out, with the sleeve flying between the two.
-   *
-   * `captureCover` measures what is on screen *before* React is told anything — the state update
-   * unmounts the stage in the same commit that mounts the deck, so a capture taken any later has
-   * nothing left to measure. The arriving cover consumes it (`useCoverAnchor` in both places), which
-   * is why this works in both directions with one call each way.
-   */
-  const openSignal = (): void => {
-    /* Only where the reading shows the sleeve again, in the hand; on a desk there is nowhere to land
-       and the page changes like any other. */
-    if (phone) {
-      captureCover();
-    }
-    setView({ kind: 'signal' });
-  };
-  const leaveSignal = useCallback((): void => {
-    captureCover();
-    setView({ kind: 'home' });
-  }, []);
+  /* Into the reading and back out. */
+  const openSignal = (): void => setView({ kind: 'signal' });
+  const leaveSignal = useCallback((): void => setView({ kind: 'home' }), []);
 
   /* The one shortcut a view that covers the player owes you. The door in the band is the discoverable
      half; this is for the hand already on the keyboard. */
@@ -1364,7 +1346,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
         </PlayerSheet>
       )}
 
-      {phone && !firstRun && music && cur.hasTrack && view.kind !== 'signal' && (
+      {phone && !firstRun && music && cur.hasTrack && (
         <MiniBar cur={cur} onOpen={() => setPlayerOpen(true)} />
       )}
 

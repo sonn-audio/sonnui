@@ -1,5 +1,4 @@
 {
-  "back": "player",
   "head": "Signal · {room}",
   "headWithSource": "Signal · {room} · {source}",
   "measurements": "Measurements",

@@ -64,38 +64,10 @@ const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
 let pending: Capture | null = null;
 
 /**
- * Marks the biggest cover on screen for the flight.
+ * Takes a sleeve as it stands, for the flight.
  *
- * Biggest rather than first, because both faces can have two at once — the technical player shows a
- * hero *and* a 44px thumbnail in the bottom bar, and the one the eye is on is the one that should move.
- * Area, not width: a cover clipped to a sliver by a scrolled container should lose to a full one.
- */
-export function captureCover(): boolean {
-  const candidates = Array.from(document.querySelectorAll<HTMLElement>('[data-morph="cover"]'));
-  let best: HTMLElement | null = null;
-  let bestArea = 0;
-  for (const element of candidates) {
-    const rect = element.getBoundingClientRect();
-    const area = rect.width * rect.height;
-    // A hidden or unpainted cover measures zero and must not win by being first. Nor may one on a
-    // page that stands hidden under another: it has its size there and is not on screen.
-    if (area > bestArea && rect.width > 24 && getComputedStyle(element).visibility !== 'hidden') {
-      best = element;
-      bestArea = area;
-    }
-  }
-  if (!best) {
-    pending = null;
-    return false;
-  }
-  return captureCoverFrom(best);
-}
-
-/**
- * The same capture, of a chosen element.
- *
- * `captureCover` finds the one sleeve on screen; a listing has forty. The tile that was pressed is the
- * one that should fly, so the tile hands itself over here before the page changes under it.
+ * A listing has forty of them. The tile that was pressed is the one that should fly, so the tile hands
+ * itself over here before the page changes under it.
  */
 export function captureCoverFrom(best: HTMLElement): boolean {
   const style = getComputedStyle(best);
@@ -304,15 +276,12 @@ function fly(from: Capture, element: HTMLElement): void {
  * destination for a frame before flying in from behind itself. `useCallback` with no dependencies keeps
  * the identity stable so this fires exactly once per mount, and `flyTo` consumes the capture, so a
  * second cover mounting in the same commit gets nothing rather than a second flight.
- *
- * Spread onto the element together with `data-morph="cover"`, which is what `captureCover` looks for on
- * the way out. Both halves are needed and they are two different moments.
  */
-export function useCoverAnchor(): { ref: (element: HTMLElement | null) => void; 'data-morph': 'cover' } {
+export function useCoverAnchor(): { ref: (element: HTMLElement | null) => void } {
   const ref = useCallback((element: HTMLElement | null) => {
     if (element) {
       flyTo(element);
     }
   }, []);
-  return { ref, 'data-morph': 'cover' };
+  return { ref };
 }

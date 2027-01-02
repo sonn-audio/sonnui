@@ -543,10 +543,10 @@ svg {
 }
 
 /*
- * Every measurement, in the mono face.
+ * Every measurement, in the face of the labels.
  *
  * Rates, depths, bitrates, times, volumes, dB and the verdict chips. `tabular-nums` on the body
- * already stops digits from changing width; the mono face is what stops a *reading* from looking
+ * already stops digits from changing width; the condensed face is what stops a *reading* from looking
  * like a sentence. Collected in one rule so a new readout gets the voice by naming its class here
  * rather than by remembering to add three properties.
  */
@@ -555,7 +555,8 @@ svg {
 .analysis-axis span,
 .eq-handle-label,
 .eq-handle-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-size-adjust: 0.6;
   font-variant-numeric: tabular-nums;
 }
 
@@ -836,7 +837,8 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
   position: absolute;
   left: 0;
   z-index: 1;
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-size-adjust: 0.6;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -853,7 +855,8 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
 }
 
 .spectrum-rules text {
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-size-adjust: 0.6;
   /* 9.5px at 38%, was 8.5 at 30. The display is twice the size it was when these numbers were
      chosen, and a scale nobody can read is ink pretending to be information. */
   font-size: 9.5px;
@@ -885,7 +888,8 @@ input[type='range']:not(.native-range):focus-visible::-webkit-slider-thumb {
   border-radius: 4px;
   background: rgb(10 12 16 / 92%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
-  font-family: var(--font-mono);
+  font-family: var(--font-label);
+  font-size-adjust: 0.6;
   font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
