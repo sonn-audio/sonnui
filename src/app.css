@@ -11219,59 +11219,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 /* --- the front of the catalogue: a selector, one record, the shelves ---------------------- */
 
-/* The question, on a line. */
-.cx-search {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  width: min(340px, 100%);
-  height: 40px;
-  border-bottom: 1px solid rgb(255 255 255 / 14%);
-  color: var(--t5);
-  transition: border-color 0.2s;
-}
-
-.cx-search:has(input:not(:placeholder-shown)) {
-  border-color: var(--t3);
-}
-
-/* The field you are typing in says so with its own rule, not with a ring round the input. */
-.cx-search:focus-within {
-  border-color: var(--t1);
-  color: var(--t2);
-}
-
-.cx-root .cx-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: 0;
-  box-shadow: none;
-  background: none;
-  font: inherit;
-  font-size: var(--f-14);
-  color: var(--t1);
-}
-
-.cx-search input::placeholder {
-  color: var(--t5);
-}
-
-.cx-search input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.cx-root .cx-search-key {
-  flex: none;
-  font-size: var(--f-10h5);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  text-transform: none;
-  color: var(--t7);
-}
-
 /*
  * The kinds, as the head of the page.
  *
@@ -11353,13 +11300,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 .cx-root[data-shell] .cx-browse-inner[data-root] .cx-browse-head {
   padding-top: 14px;
-}
-
-/* A search field of the page's own stands above it: it is the page's, the kinds are the list's. */
-.cx-browse-inner[data-root] .cx-search {
-  order: -1;
-  flex: 1 1 100%;
-  width: auto;
 }
 
 .cx-root .cx-browse-inner[data-root] .cx-browse-head {
@@ -11840,11 +11780,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 @media (max-width: 640px) {
-  .cx-search {
-    width: 100%;
-    height: 44px;
-  }
-
   /*
    * On a phone the kinds are a strip under the search: six words do not fit, so it runs off the
    * right edge and is pushed along, and the word cut by the edge is what says there are more.
@@ -12034,7 +11969,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-index-count,
 .cx-root .cx-browse-count,
 .cx-root .cx-kind-fig,
-.cx-root .cx-search-key,
 .cx-root .cx-tnote,
 .cx-root .cx-level-scale,
 .cx-root .cx-sig-unit {
@@ -14387,10 +14321,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 
   /* A key to press is the desk's. */
-  .cx-root .cx-search-key {
-    display: none;
-  }
-
   /* One line between two rows, and the names in the weight they have everywhere else. */
   .cx-root .cx-disc-others .cx-upnext-item {
     box-shadow: none;
@@ -16210,3 +16140,39 @@ html[data-swap-built]::view-transition-old(cx-light) {
 html[data-swap-built]::view-transition-new(cx-light) {
   animation: none;
 }
+/* The question in the hand: larger than what is found, small enough for a name and a title on it. */
+@media (max-width: 979px) {
+  .cx-root .cx-ask-input {
+    font-size: 32px;
+    line-height: 44px;
+  }
+
+  .cx-browse-head.cx-ask {
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--hair);
+    padding-bottom: 10px;
+  }
+}
+
+/* The glass beside the room, on every page. */
+.cx-mhead-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cx-root .cx-mhead-find {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--t3);
+}
+
+.cx-root .cx-mhead-find[data-on] {
+  color: var(--t1);
+}
+

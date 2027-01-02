@@ -65,7 +65,6 @@ import {
   ControlGlyph,
   GripGlyph,
   QueueGlyph,
-  SearchGlyph,
   ShuffleGlyph,
 } from '@/art/glyphs';
 import { formatTime } from '@/lib/format';
@@ -74,9 +73,6 @@ import type { ContentAbout, ContentItem, ContentListing, ContentSection, Content
 import type { ApiZoneState } from '@/api/types';
 import type { Cur } from '@/art/useCur';
 import { t, useT } from '@/i18n';
-
-/** A screen you touch has no `/` to press; the hint is for a keyboard. */
-const HAS_KEYS = !window.matchMedia('(hover: none)').matches;
 
 /** How many children to ask for. One screenful of tiles and then some. */
 const PAGE = 120;
@@ -104,6 +100,8 @@ export type BrowseNode = {
   tab?: CatalogueTab;
   /** Of what the house owns the LPs or the CDs alone. */
   only?: Medium;
+  /** Opened from what was found for this: the way back is to that. */
+  asked?: string;
   /** The page of a record of the house's own: no service has it, so it is not browsed. */
   held?: HeldRecord;
   /** A folder of stations: TuneIn's genres and places, or a broadcaster's channels. */
@@ -930,6 +928,7 @@ export function Browse({
   onOpenRooms,
   onCollection,
   search,
+  phone,
 }: {
   zone: ApiZoneState | null;
   /** Every room, for what is wired in: an input says which rooms it is already playing in. */
@@ -945,19 +944,19 @@ export function Browse({
   /** To the records or the CDs in Music, from the machine they were on. */
   onCollection: (medium: Medium) => void;
   /**
-   * On a desk the question stands at the head of the page, in the title's place and the page's own
-   * type, asked for by the top line's glass or `/` (`asked`). `onEnd` puts it away: back to where
-   * it was asked, or, gone on into a record, staying there. Without it, as on a phone, the page has
-   * its own field beside its title.
+   * The question stands at the head of the page, in the title's place and the page's own type, asked
+   * for by the top line's glass or `/` (`asked`). `onEnd` puts it away: back to where it was asked,
+   * or, gone on into a record, staying there. Back from that record it is asked again (`onAgain`).
    */
-  search?: { asked: boolean; onEnd: (back: boolean) => void } | undefined;
+  search: { asked: boolean; onEnd: (back: boolean) => void; onAgain: () => void };
+  /** In the hand: what the house owns is a kind of music there, and a list is shorter. */
+  phone: boolean;
 }) {
   const api = useApi();
   const t = useT();
   const { content } = useServer();
   /* The front of Music: the house's own collection. Held here, above the page that draws it, so
      it is still where it was left when a record opened from it is closed again. */
-  const phone = !search;
   const session = useSession();
   const cat = useCatalogue(root.tab, root.sort, root.only, phone, Boolean(session?.admin));
   /* An admin setting up the sources, in the catalogue's place; the head steps back meanwhile. */
@@ -1219,6 +1218,7 @@ export function Browse({
   const frame = useRef(search);
   frame.current = search;
   const open = useCallback((item: ContentItem) => {
+    const asked = shown.current ? { asked: shown.current } : {};
     setTyped('');
     frame.current?.onEnd(false);
     swap(() => {
@@ -1227,18 +1227,19 @@ export function Browse({
         if (prev.length === 1 && !prev[0]?.id && !prev[0]?.held) {
           frontScroll.current = scroller.current?.scrollTop ?? 0;
         }
-        return [...prev, { id: item.id, label: item.name, kind: item.kind, ...(item.service === 'radio' ? { stations: true } : {}), ...(item.coverUrl ? { seed: item } : {}) }];
+        return [...prev, { ...asked, id: item.id, label: item.name, kind: item.kind, ...(item.service === 'radio' ? { stations: true } : {}), ...(item.coverUrl ? { seed: item } : {}) }];
       });
     });
   }, []);
   /* A door on the front: a service, a folder. */
   const enter = useCallback((node: BrowseNode) => {
+    const asked = shown.current ? { asked: shown.current } : {};
     frontScroll.current = scroller.current?.scrollTop ?? 0;
     setTyped('');
     frame.current?.onEnd(false);
     swap(() => {
       setQuery('');
-      setStack((prev) => [...prev, node]);
+      setStack((prev) => [...prev, { ...asked, ...node }]);
     });
   }, []);
   /* The same album at another service, in the place of this one: back goes to where this one was opened from. */
@@ -1270,8 +1271,8 @@ export function Browse({
     swap(() => setStack((prev) => (prev.length > 1 ? prev.slice(0, 1) : prev)));
   }, [root, ask]);
 
-  /* The question at the head of the page, on a desk: asked for, or with something typed in it. */
-  const asking = search !== undefined && (search.asked || typed !== '');
+  /* The question at the head of the page: asked for, or with something typed in it. */
+  const asking = search.asked || typed !== '';
   /* Put away: emptied, and back to where it was asked. */
   const leave = useCallback(() => {
     ask('');
@@ -1288,7 +1289,13 @@ export function Browse({
       const sleeve = document.querySelector<HTMLElement>('.cx-detail-cover');
       const id = listing?.container?.id;
       const flies = Boolean(sleeve && id && captureCoverFrom(sleeve));
+      const asked = stack[stack.length - 1]?.asked;
       swap(() => {
+        if (asked) {
+          setTyped(asked);
+          setQuery(asked);
+          frame.current?.onAgain();
+        }
         if (flies && id) {
           setReturning(id);
         }
@@ -1297,7 +1304,7 @@ export function Browse({
       return;
     }
     onExit();
-  }, [query, stack.length, onExit, listing, leave]);
+  }, [query, stack, onExit, listing, leave]);
 
   const play = useCallback(
     (item: ContentItem) => {
@@ -1670,7 +1677,8 @@ export function Browse({
         data-spotlight={(spotlight && !query) || undefined}
         data-depth={stack.length}
       >
-        {asking ? (
+        {/* In the hand there is no Escape, so the way back stands where this says what it is. */}
+        {asking && !phone ? (
           <span className="mono cx-browse-back" data-what>
             {t('browse.searchEverything')}
           </span>
@@ -1793,29 +1801,6 @@ export function Browse({
                   >
                     {t('catalogue.configure')}
                   </button>
-                </div>
-              )}
-
-              {phone && !own && (
-                <div className="cx-search">
-                  <SearchGlyph size={15} />
-                  <input
-                    ref={field}
-                    type="search"
-                    value={typed}
-                    placeholder={t('browse.searchPlaceholder')}
-                    onChange={(event) => ask(event.target.value)}
-                    // The key the field itself names. Most engines clear a search field on it by
-                    // themselves and one does not, and the word beside the field is a promise.
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape' && typed) {
-                        event.preventDefault();
-                        ask('');
-                      }
-                    }}
-                  />
-                  {/* The key that gets you here, and the one that gets you out — where there are keys. */}
-                  {HAS_KEYS && <kbd className="cx-search-key mono">{typed ? 'esc' : '/'}</kbd>}
                 </div>
               )}
             </div>

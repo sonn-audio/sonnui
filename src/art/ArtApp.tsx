@@ -75,6 +75,7 @@ import { useClock, useIdle } from '@/art/useIdle';
 import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
 import { SHEET_OUT_MS, swap, useLeaving, type SwapScope } from '@/art/movement';
 import { PlayerSheet } from '@/art/PlayerSheet';
+import { raiseKeys } from '@/art/keyboard';
 import { LanguageChoice } from '@/art/Language';
 import { AsApp } from '@/art/AsApp';
 import { OnPhone, usePhoneNext } from '@/art/OnPhone';
@@ -88,6 +89,7 @@ import {
   LineInGlyph,
   RadioGlyph,
   MoreGlyph,
+  SearchGlyph,
   SpeakerGlyph,
 } from '@/art/glyphs';
 import type { ContentItem, ContentService } from '@/api/content';
@@ -760,6 +762,9 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     const under = phone ? view : place;
     const covered = phone ? playerOpen : view.kind !== 'browse';
     setPlayerOpen(false);
+    /* Gone to another place, the question goes with the one it was asked in. */
+    setFinding(false);
+    searchedFrom.current = null;
     if (covered && under.kind === 'browse' && !under.node.id && !under.node.held && besideMusic(under.node.tab, phone) === tab) {
       setView(under);
     } else {
@@ -782,16 +787,19 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   const find = (): void => {
     /* Music's own question; the radio and the inputs stand beside it, as Home does. */
     const music = view.kind === 'browse' && view.node.tab !== 'radio' && view.node.tab !== 'inputs' ? view.node : null;
-    if (!music) searchedFrom.current = view;
+    if (!finding) searchedFrom.current = music ? null : view;
     setFinding(true);
     openBrowse({ ...music, find: Date.now(), fromRadio: view.kind === 'browse' && view.node.tab === 'radio' });
   };
   const endFind = useCallback((back: boolean): void => {
     setFinding(false);
+    /* Gone on into a record it is not over: back from there the question is open again. */
+    if (!back) return;
     const from = searchedFrom.current;
     searchedFrom.current = null;
-    if (back && from) setView(from);
+    if (from) setView(from);
   }, []);
+  const findAgain = useCallback((): void => setFinding(true), []);
   /* Gone from Music some other way, the question goes with it. */
   useEffect(() => {
     if (view.kind !== 'browse') {
@@ -1048,7 +1056,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                         services={services}
                         onExit={goHome}
                         onOpenRooms={openRooms}
-                        search={phone ? undefined : { asked: finding, onEnd: endFind }}
+                        search={{ asked: finding, onEnd: endFind, onAgain: findAgain }}
+                        phone={false}
                         // Remount on a different root so the internal path stack starts fresh rather than
                         // keeping the last service's trail.
                         key={browseKey(place.node)}
@@ -1122,6 +1131,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                 services={services}
                 onExit={goHome}
                 onOpenRooms={() => setSheet('rooms')}
+                search={{ asked: finding, onEnd: endFind, onAgain: findAgain }}
+                phone
                 key={browseKey(view.node)}
               />
             ) : view.kind === 'signal' && zone ? (
@@ -1254,6 +1265,25 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
             </span>
           </span>
           {!firstRun && !roomless && (
+            <span className="cx-mhead-side">
+            {/* The question, from any page: the desk's glass, in the same line. */}
+            <button
+              type="button"
+              className="cx-mhead-find"
+              data-on={(finding && view.kind === 'browse') || undefined}
+              aria-pressed={finding && view.kind === 'browse'}
+              aria-label={t('shell.searchEverything')}
+              onClick={() => {
+                if (finding && view.kind === 'browse') {
+                  endFind(true);
+                  return;
+                }
+                raiseKeys();
+                find();
+              }}
+            >
+              <SearchGlyph size={19} />
+            </button>
             <button type="button" className="cx-room-btn" onClick={() => setSheet('rooms')}>
               <SpeakerGlyph size={15} />
               <span>
@@ -1262,6 +1292,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
               </span>
               <ChevronGlyph size={13} />
             </button>
+            </span>
           )}
         </header>
       )}
@@ -1284,11 +1315,11 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
             onHouse={() => (quiet || roomless ? chooseElse() : goHome())}
             front={view.kind === 'browse' ? view.node.tab : undefined}
             onBrowse={(node) => {
-              /* Gone to another place, the question goes with the one it was asked in. */
-              setFinding(false);
-              searchedFrom.current = null;
-              if (node?.id) openBrowse(node);
-              else goFront(besideMusic(node?.tab, phone));
+              if (node?.id) {
+                setFinding(false);
+                searchedFrom.current = null;
+                openBrowse(node);
+              } else goFront(besideMusic(node?.tab, phone));
             }}
             onServer={() => setView({ kind: 'server' })}
             finding={finding && view.kind === 'browse'}
