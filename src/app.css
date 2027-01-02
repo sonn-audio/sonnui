@@ -1206,6 +1206,28 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   box-shadow: 0 1px 0 var(--hair);
 }
 
+.cx-log-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 26px;
+}
+
+.cx-log-keep-name {
+  font-size: var(--f-14);
+  font-weight: 300;
+  color: var(--t3);
+}
+
+.cx-log-keep-say {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--f-13);
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--t4);
+}
+
 .cx-log-lines {
   flex: 1;
   min-height: 0;

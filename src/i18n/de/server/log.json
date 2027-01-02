@@ -19,6 +19,15 @@
     "debug": "",
     "spam": ""
   },
+  "keep": "",
+  "keeps": {
+    "info": "",
+    "debug": "",
+    "spam": ""
+  },
+  "keepWhy": "",
+  "keepUntil": "",
+  "keepRefused": "",
   "theLog": "",
   "unreadable": "",
   "reading": "",

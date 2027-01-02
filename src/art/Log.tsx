@@ -5,12 +5,17 @@
  * Opened from the Log row on the Server page (`Server`). It follows the newest line until the
  * reader scrolls up to read, and takes up following again at the way back down. Debug and finer
  * are left out until asked for: they are for whoever chases a bug, and drown the rest.
+ *
+ * Everything comes in while this is open. What goes wrong with nobody looking is caught by having the
+ * server keep more for a day; what it kept is in the download, whole.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { copy } from '@/art/FirstMusic';
 import { Btn, SettingsPanel } from '@/art/settings/Panel';
 import { locale, useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
+import type { LogDetail } from '@/api/client';
+import { Choose } from '@/art/setup/parts';
 
 type Level = 'error' | 'warn' | 'info' | 'debug' | 'spam';
 
@@ -20,6 +25,8 @@ const LEVELS: Level[] = ['error', 'warn', 'info', 'debug', 'spam'];
 const KEEP_CHARS = 400_000;
 /** What is drawn at most; the rest is still in a copy or a download. */
 const DRAWN = 1500;
+
+const DETAILS: LogDetail['level'][] = ['info', 'debug', 'spam'];
 
 const ALIASES: Record<string, Level> = { fatal: 'error', error: 'error', err: 'error', warning: 'warn', warn: 'warn', info: 'info', notice: 'info', debug: 'debug', trace: 'spam', spam: 'spam' };
 
@@ -69,6 +76,8 @@ export function LogPanel({ open, onClose, foot }: { open: boolean; onClose: () =
   const [shown, setShown] = useState<Set<Level>>(() => new Set(['error', 'warn', 'info']));
   const [word, setWord] = useState('');
   const [copied, setCopied] = useState(false);
+  const [detail, setDetail] = useState<LogDetail | null>(null);
+  const [refused, setRefused] = useState(false);
   const lines = useRef<HTMLDivElement>(null);
   /* A scroll the page made itself is no reader scrolling up. */
   const own = useRef(false);
@@ -77,12 +86,14 @@ export function LogPanel({ open, onClose, foot }: { open: boolean; onClose: () =
     if (!open) return undefined;
     let live = true;
     setRead('loading');
+    setRefused(false);
     setFollowing(true);
     api
       .logText()
       .then((answer) => {
         if (!live) return;
         setText(answer.missing ? '' : (answer.log ?? '').replace(/\r\n/g, '\n').slice(-KEEP_CHARS));
+        setDetail(answer.detail ?? null);
         setRead('read');
       })
       .catch((err: unknown) => live && setRead(err instanceof Error ? err.message : t('log.unreadable')));
@@ -141,8 +152,18 @@ export function LogPanel({ open, onClose, foot }: { open: boolean; onClose: () =
       return next;
     });
 
-  const download = (): void => {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  const keep = (level: LogDetail['level']): void => {
+    setRefused(false);
+    void api
+      .setLogDetail(level)
+      .then(setDetail)
+      .catch(() => setRefused(true));
+  };
+
+  /* The server has more than the page holds; what the page holds is there when it does not answer. */
+  const download = async (): Promise<void> => {
+    const whole = await api.logText().then((answer) => answer.log || text, () => text);
+    const url = URL.createObjectURL(new Blob([whole], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `sonn-log-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
@@ -166,7 +187,7 @@ export function LogPanel({ open, onClose, foot }: { open: boolean; onClose: () =
           <Btn quiet onClick={() => void copy(visible.map((line) => line.raw).join('\n')).then(setCopied)} disabled={visible.length === 0}>
             {t(copied ? 'log.copied' : 'log.copy')}
           </Btn>
-          <Btn quiet onClick={download} disabled={!text}>
+          <Btn quiet onClick={() => void download()} disabled={!text}>
             {t('log.download')}
           </Btn>
         </>
@@ -205,6 +226,19 @@ export function LogPanel({ open, onClose, foot }: { open: boolean; onClose: () =
               </button>
             ))}
           </div>
+          {detail && (
+            <div className="cx-log-keep">
+              <span className="cx-log-keep-name">{t('log.keep')}</span>
+              <Choose options={DETAILS.map((level) => ({ value: level, label: t(`log.keeps.${level}`) }))} value={detail.level} onPick={(level) => level !== detail.level && keep(level)} />
+              <p className="cx-log-keep-say" role="status">
+                {refused
+                  ? t('log.keepRefused')
+                  : detail.until === null
+                    ? t('log.keepWhy')
+                    : t('log.keepUntil', { when: new Date(detail.until).toLocaleString(locale(), { weekday: 'long', hour: '2-digit', minute: '2-digit' }) })}
+              </p>
+            </div>
+          )}
         </div>
         <div className="cx-log-lines" ref={lines} onScroll={scrolled} aria-label={t('log.theLog')} aria-live="off">
           {drawn.length === 0 ? (

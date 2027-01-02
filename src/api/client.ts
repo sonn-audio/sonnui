@@ -995,8 +995,13 @@ export class ApiClient {
 
   /** How many warnings and errors the server kept since `sinceMs` ago. */
   /** The server's log as it stands, its last stretch; `missing` when it keeps none. */
-  logText(): Promise<{ log?: string; missing?: boolean; limit?: number }> {
-    return this.admin('GET', '/logs');
+  logText(): Promise<{ log?: string; missing?: boolean; limit?: number; detail?: LogDetail }> {
+    return this.admin('GET', '/logs', undefined, TRYING_TIMEOUT_MS);
+  }
+
+  /** How much the log keeps while nobody reads along; more than `info` ends by itself after a day. */
+  setLogDetail(level: LogDetail['level']): Promise<LogDetail> {
+    return this.admin('PUT', '/logs/detail', { level });
   }
 
   /**
@@ -2056,6 +2061,9 @@ export type LibraryKind = 'albums' | 'artists' | 'tracks';
 
 /** One row of a library page: an album or artist with its count, or a track with its path. */
 export type LibraryEntry = { id: string; name: string; coverurl?: string; items?: number; audiopath?: string; artist?: string; album?: string; duration?: number };
+
+/** How much the server's log keeps, and when (ms) it goes back to `info`. */
+export type LogDetail = { level: 'info' | 'debug' | 'spam'; until: number | null };
 
 export type LibraryPage = { items: LibraryEntry[]; offset: number; limit: number; total: number; truncated: boolean };
 
