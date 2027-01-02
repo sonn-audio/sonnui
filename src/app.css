@@ -8721,16 +8721,6 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 36px;
 }
 
-/* While it is held the figure is on the sleeve. */
-.cx-np-vol-num {
-  transition: opacity 0.4s var(--m-ease) 0.8s;
-}
-
-.cx-np-vol [data-held] + .cx-np-vol-num {
-  opacity: 0;
-  transition: opacity 0.16s;
-}
-
 /* The level while it is held, on the sleeve: there at once, and gone when it has been read. One after the
    other: first the figure goes, and then the sleeve comes back, so that it is never seen through the figure. */
 /* Above a sleeve that moves as well (`cx-motion`). Letters and nothing else: a shade of its own is laid
@@ -8803,17 +8793,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t3);
 }
 
-/* In the letter of the title and as high as the glyph at the other end, so that the line lies between two of a weight. */
+/* Read out, not seen: the line says how loud it is, and while it is held the figure is on the sleeve. */
 .cx-np-vol-num {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 300;
-  line-height: 1;
-  text-align: right;
-  /* The figures stand low in their line: this sets their middle on the line beside them. */
-  padding-bottom: 3px;
-  color: var(--t2);
-  font-variant-numeric: tabular-nums;
+  opacity: 0;
 }
 
 /* A short window: the sleeve has already given what it can, so the rows close up. */

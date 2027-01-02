@@ -385,7 +385,7 @@ function Favourite({ cur }: { cur: Cur }) {
 }
 
 /**
- * The level of what plays, as a horizontal fader with a readout that appears while dragging: the
+ * The level of what plays, as a horizontal fader. Its figure is there when it is asked for, pointed at or held: the
  * room's own, and in a group that of all its rooms together, named so, as play and next are theirs
  * together too. Each by itself is in the room sheet.
  */
@@ -401,14 +401,11 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
         <span className="cx-vol-rail">
           <span className="cx-vol-fill" style={{ width: control.pct }} />
           <span className="cx-vol-knob" style={{ left: control.pct }} />
-          <span className="cx-vol-bubble mono" style={{ left: control.pct, opacity: control.active ? 1 : 0 }}>
+          <span className="cx-vol-bubble mono" data-held={control.active || undefined} style={{ left: control.pct }}>
             {control.value}
           </span>
         </span>
       </span>
-      {/* The number, always: a fader without its reading is a line. The louder speaker glyph it
-          replaces said nothing the number does not. */}
-      <span className="cx-vol-num mono">{control.value}</span>
     </span>
   );
 }
