@@ -29,7 +29,9 @@
  * and passive — no DSP is *good* news — and `off` for one that cannot report, which is the case worth
  * seeing before pressing play.
  */
-import { describeFormat, isLosslessCodec } from '@/lib/streamFormat';
+import type { ReactNode } from 'react';
+import { QualityMark, qualityOf } from '@/components/QualityMark';
+import { describeFormat } from '@/lib/streamFormat';
 import { locale, t, useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
 import type { ApiDeliveredSamples, ApiProcessingChain, ApiStreamFormat, ApiZoneState } from '@/api/types';
@@ -488,24 +490,16 @@ function deliveredBy(zone: ApiZoneState): string | null {
   return zone.format?.source?.codec === 'pcm' ? zone.source?.name || null : null;
 }
 
-/** How good the source is: the server's word, or off its format on a server that does not say. */
-function qualityOf(zone: ApiZoneState): NonNullable<NonNullable<ApiZoneState['format']>['sourceQuality']> | null {
-  const { source, sourceQuality } = zone.format ?? {};
-  if (sourceQuality !== undefined || !source || source.codec === 'pcm') {
-    return sourceQuality ?? null;
-  }
-  return source.highRes ? 'high-res' : isLosslessCodec(source.codec) ? 'lossless' : 'lossy';
-}
-
 /** One place on the line: the source, what is sent, or what it is played on. */
-function Station({ label, name, facts, quiet = false }: { label: string; name: string; facts: (string | null | undefined)[]; quiet?: boolean }) {
+function Station({ label, name, mark, facts, quiet = false }: { label: string; name: string; mark?: ReactNode; facts: (string | null | undefined)[]; quiet?: boolean }) {
   return (
     <li className="cx-sig-stop" data-quiet={quiet || undefined}>
       <span className="cx-sig-lbl mono">{label}</span>
       <p className="cx-sig-stop-name">{name}</p>
       <div className="cx-sig-facts">
-        {facts.filter(Boolean).map((fact) => (
+        {facts.filter(Boolean).map((fact, at) => (
           <p className="cx-sig-fact" key={fact}>
+            {at === 0 && mark}
             {figures(fact as string)}
           </p>
         ))}
@@ -570,6 +564,7 @@ export function Line({ zone }: { zone: ApiZoneState }) {
       <Station
         label={t('signalPath.end.in')}
         name={zone.source?.name || inCodec}
+        mark={<QualityMark quality={quality} said />}
         facts={[
           quality && [t(`signalPath.quality.${quality}`), from ? null : kbps(source)].filter(Boolean).join(', '),
           [from ? null : inCodec, inFigures, from ? t('signalPath.asReceived') : null].filter(Boolean).join(' · '),

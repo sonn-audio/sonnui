@@ -8257,6 +8257,25 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   translate: 2px 0;
 }
 
+/* One wave for lossless, two for high-res, on the letters' own height. */
+.cx-quality {
+  flex: none;
+  width: 1.9em;
+  height: 1.17em;
+  vertical-align: -0.2em;
+}
+
+.cx-sig-fact > .cx-quality {
+  margin-right: 0.6em;
+}
+
+.cx-root .cx-wire > svg.cx-quality {
+  width: 22px;
+  height: 13.5px;
+  color: var(--t3);
+  translate: none;
+}
+
 /* Grey for a fact, green for the one verdict. */
 .cx-wire-lamp {
   flex: none;

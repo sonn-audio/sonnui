@@ -40,6 +40,7 @@ import type { HeldRecord } from '@/art/Collection';
 import { LinerNotes, longestSide, SideLine, useLinerNotes, useSides, useTurnSaid } from '@/art/Platter';
 import { Changer, ChangerShelf, DiscsInside, SheetSongs, useAsked } from '@/art/Changer';
 import { Mark } from '@/components/Mark';
+import { QualityMark, qualityOf } from '@/components/QualityMark';
 import { EarlierAside } from '@/art/useClearEarlier';
 import {
   ForwardGlyph,
@@ -334,6 +335,7 @@ function Wire({ cur, onSignal }: { cur: Cur; onSignal: () => void }) {
     <button type="button" className="cx-wire mono" data-ok={ok || undefined} onClick={onSignal} title={t('stage.wire.title')}>
       <i className="cx-wire-lamp" aria-hidden="true" />
       {ok && t('stage.wire.bitPerfect')}
+      {cur.music && <QualityMark quality={qualityOf(cur.music)} />}
       <b>{wireLabel(cur)}</b>
       <ForwardGlyph size={11} />
     </button>
