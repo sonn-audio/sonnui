@@ -654,7 +654,6 @@ function diagnostics(info: ServerInfo | null, config: RoomsConfig | null): strin
     ['server', info?.name],
     ['core', info?.version ? [info.version, info.buildChannel].filter(Boolean).join(' · ') : null],
     ['sonn ui', info?.sonnUi?.installed ?? __APP_VERSION__],
-    ['admin ui', info?.adminUi?.installed],
     ['speakers', info?.sonnClient?.installed],
     ['runs as', runsAs(info, 'installed')],
     ['uptime', info?.uptime !== undefined ? uptimeOf(info.uptime) : null],

@@ -1710,9 +1710,8 @@ export type ServerInfo = {
   coreUpdateFailed?: string | null;
   packages?: Record<string, { installed: string | null; declared: string | null }>;
   sonnUi?: WebBundle;
-  adminUi?: WebBundle;
   /** The bundle versions this core wants, when it wants any. */
-  requires?: { adminUi: string | null; sonnUi: string | null };
+  requires?: { sonnUi: string | null };
   sonnClient?: { installed: string | null };
 };
 
@@ -1723,10 +1722,6 @@ export type WebBundle = { installed?: string | null; satisfied?: boolean; minCor
 export type LatestVersions = {
   core: string | null;
   corePrerelease: string | null;
-  ui: string | null;
-  uiPrerelease: string | null;
-  uiMinCore: string | null;
-  uiPrereleaseMinCore: string | null;
   sonnUi: string | null;
   sonnUiPrerelease: string | null;
   sonnUiMinCore: string | null;
@@ -1747,10 +1742,6 @@ export type ReleaseNotes = { version: string; prerelease: boolean; publishedAt: 
 const NO_LATEST: LatestVersions = {
   core: null,
   corePrerelease: null,
-  ui: null,
-  uiPrerelease: null,
-  uiMinCore: null,
-  uiPrereleaseMinCore: null,
   sonnUi: null,
   sonnUiPrerelease: null,
   sonnUiMinCore: null,

@@ -4,8 +4,7 @@ The interface of [sonn core](https://github.com/sonn-audio/core): the music in e
 server itself, from its first run to its sources, rooms and updates. It runs in a browser, on a phone
 or on a wall panel, and the tab can play as a room of its own.
 
-Every sonn core serves it at `/ui/`, and opening the server's address takes you there. For now the
-admin UI stays available at `/admin/` as a fallback.
+Every sonn core serves it at `/ui/`, and opening the server's address takes you there.
 
 ## Development
 

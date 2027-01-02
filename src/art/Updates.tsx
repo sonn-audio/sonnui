@@ -11,8 +11,7 @@
  * offered beside it. They go by what they are for (`Snapcast`), not by their package.
  *
  * Any published version of the core can be installed, newer or older, from a page of its own, which
- * asks first. The admin UI is left out: it is the old interface, kept only as a fallback, and Sonn UI
- * took its place.
+ * asks first.
  *
  * An update that restarts the server, or changes this UI, then starts the player again (`Updating`).
  *

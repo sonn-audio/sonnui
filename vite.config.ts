@@ -101,15 +101,7 @@ export default defineConfig(({ mode }) => {
             });
           },
         },
-        // The service logos (`/admin/providers/*.svg`) are the server's own assets, shared with
-        // the admin UI. Same-origin in a real deployment, so this is dev-only plumbing — but
-        // without it every provider falls back to a letter chip and the feature looks absent
-        // exactly where it is being worked on.
-        '/admin/providers': {
-          target,
-          changeOrigin: true,
-        },
-        // The alert sounds, played from the Alerts panel; the server's own files, like the logos.
+        // The alert sounds, played from the Alerts panel; the server's own files.
         '/alerts': {
           target,
           changeOrigin: true,
