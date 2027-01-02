@@ -10,13 +10,14 @@
  * So it stands here once, across services, in front of the kinds, and on one screen as Home is:
  * one record large, four more beside it as a list, and under them the shelves as the services
  * name them, as words on a line with the one chosen as a row of sleeves. The server reads the
- * fronts and makes one page of them — which shelves there are, in what order, what two services
- * share — so nothing is composed here but which records stand at the top (`todaysPicks`).
+ * fronts and makes one page of them — which shelves there are, what two services share. Composed
+ * here is how the page begins: with what is new (`newFirst`), and which records stand at the top
+ * (`todaysPicks`).
  *
  * It is measured as Home is (`app.css`), and chosen from as Home is: pointing at a sleeve, beside the large one or
  * under it, brings it forward with its name and its light; leaving it, the one of today comes back.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ContentItem, DiscoverShelf } from '@/api/content';
 import { DAY, Tile, Waiting } from '@/art/Browse';
 import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
@@ -39,36 +40,83 @@ const PICKS = 5;
 /** The most sleeves the chosen shelf shows; as many as fit the row are drawn, the rest is behind its `all`. */
 const ROW = 12;
 
+/** What the services call their new releases, each in the languages it is asked in (`foldedName`). */
+const NEW_RELEASES = new Set([
+  'newreleases',
+  'nieuwereleases',
+  'neuerscheinungen',
+  'nouveautes',
+  'nuoveuscite',
+  'novedades',
+  'neueveroffentlichungen',
+  'nouvellessorties',
+  'nuevoslanzamientos',
+  'novita',
+]);
+
+const foldedName = (name: string): string => name.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+
+const isNew = (shelf: DiscoverShelf): boolean => NEW_RELEASES.has(foldedName(shelf.name));
+
 /**
- * What stands at the top today: five things from five shelves.
+ * The shelves with what is new in front.
  *
- * Each from another shelf, so the shelf it comes from says why it is there. The second comes from
+ * A service opens its own front on the lists it made for the listener, and those have a drawn cover
+ * and no record behind it. One service can have two shelves of new records, one in its own words and
+ * one in the account's language: here they are one, their sleeves taken in turn.
+ */
+export function newFirst(shelves: DiscoverShelf[]): DiscoverShelf[] {
+  const fresh = shelves.filter(isNew);
+  const [first] = fresh;
+  if (!first) {
+    return shelves;
+  }
+  const folder = fresh.find((shelf) => shelf.folder)?.folder;
+  const longest = Math.max(...fresh.map((shelf) => shelf.items.length));
+  const one: DiscoverShelf = {
+    ...first,
+    services: [...new Set(fresh.flatMap((shelf) => shelf.services))],
+    ...(folder ? { folder } : {}),
+    items: Array.from({ length: longest }, (_, at) => fresh.flatMap((shelf) => shelf.items[at] ?? [])).flat(),
+  };
+  return [one, ...shelves.filter((shelf) => !isNew(shelf))];
+}
+
+/**
+ * What stands at the top today: a new record large, and four more beside it.
+ *
+ * Records, no playlists: those have a cover somebody drew for a list. Each from another shelf, so the
+ * shelf it comes from says why it is there, for as long as there are shelves. The second comes from
  * another service where the page holds one, so the top is not all one front; no artist stands in it
  * twice. The walk is by the day, in steps of seven so the five are not neighbours on one shelf: the
  * same all day, others tomorrow.
  */
 export function todaysPicks(shelves: DiscoverShelf[], day: number): Pick[] {
-  const pool = shelves.flatMap((shelf) =>
-    shelf.items.filter((item) => item.coverUrl).map((item) => ({ item, shelf })),
-  );
-  if (pool.length === 0) {
-    return [];
-  }
-  const walk = pool.map((_, step) => pool[(day + step * 7) % pool.length]!);
-  const picks: Pick[] = [];
-  for (let at = 0; at < PICKS; at += 1) {
+  const all = shelves.flatMap((shelf) => shelf.items.filter((item) => item.coverUrl).map((item) => ({ item, shelf })));
+  const records = all.filter(({ item }) => item.kind !== 'playlist');
+  const pool = records.length > 0 ? records : all;
+  const inTurn = (from: Pick[]): Pick[] => {
+    /* A step that divides the number there are would not come past everything. */
+    const step = [7, 5, 11, 13].find((one) => from.length % one !== 0) ?? 1;
+    return from.map((_, at) => from[(day + at * step) % from.length]!);
+  };
+  const walk = inTurn(pool);
+  const picks: Pick[] = inTurn(pool.filter(({ shelf }) => isNew(shelf))).slice(0, 1);
+  while (picks.length < PICKS) {
     const shelvesUsed = new Set(picks.map((pick) => pick.shelf.id));
     const services = new Set(picks.map((pick) => pick.item.service));
     const artists = new Set(picks.map((pick) => pick.item.artist?.trim().toLowerCase()).filter(Boolean));
     const fits = (pick: Pick): boolean =>
-      !shelvesUsed.has(pick.shelf.id) &&
       !picks.some((taken) => taken.item.id === pick.item.id) &&
       !(pick.item.artist && artists.has(pick.item.artist.trim().toLowerCase()));
+    const fresh = (pick: Pick): boolean => fits(pick) && !shelvesUsed.has(pick.shelf.id);
     const elsewhere = (pick: Pick): boolean => !services.has(pick.item.service);
-    const found = (at === 1 ? walk.find((pick) => fits(pick) && elsewhere(pick)) : undefined) ?? walk.find(fits);
-    if (found) {
-      picks.push(found);
+    const found =
+      (picks.length === 1 ? walk.find((pick) => fresh(pick) && elsewhere(pick)) : undefined) ?? walk.find(fresh) ?? walk.find(fits);
+    if (!found) {
+      break;
     }
+    picks.push(found);
   }
   return picks;
 }
@@ -222,16 +270,9 @@ function Others({ picks, marks, point, onOpen, onPlay }: { picks: Pick[]; marks:
   );
 }
 
-/** The shelf open under the top, remembered as a reader leaves it. */
-const SHELF_KEY = 'sonn.player.discoverShelf';
-
-function heldShelf(): string | null {
-  try {
-    return localStorage.getItem(SHELF_KEY);
-  } catch {
-    return null;
-  }
-}
+/** The shelf open under the top, for as long as the app is: a record opened from it leads back to it, and the
+    next visit begins with what is new again. */
+let heldShelf: string | null = null;
 
 /**
  * The shelves: their names as words on one line, which runs on sideways when there are more than
@@ -256,7 +297,7 @@ function Shelves({
   onOpenFolder: (shelf: DiscoverShelf) => void;
 }) {
   const t = useT();
-  const [held, setHeld] = useState<string | null>(heldShelf);
+  const [held, setHeld] = useState(heldShelf);
   /* The lit stretch under the open word, as Home's lists have it: one, moving to the word chosen. */
   const words = useRef<HTMLSpanElement>(null);
   const [lit, setLit] = useState<{ x: number; w: number } | null>(null);
@@ -271,12 +312,8 @@ function Shelves({
     return null;
   }
   const pick = (id: string): void => {
+    heldShelf = id;
     setHeld(id);
-    try {
-      localStorage.setItem(SHELF_KEY, id);
-    } catch {
-      /* Not remembered, then; it still turns. */
-    }
   };
   return (
     <section className="cx-disc-shelves">
@@ -332,7 +369,7 @@ function usePoint(): [Pick | null, Point] {
 }
 
 export function DiscoverSheet({
-  shelves,
+  shelves: put,
   loading,
   names,
   returning,
@@ -353,6 +390,7 @@ export function DiscoverSheet({
   onPlay: (item: ContentItem) => void;
   onOpenFolder: (shelf: DiscoverShelf) => void;
 }) {
+  const shelves = useMemo(() => newFirst(put), [put]);
   const [pointed, point] = usePoint();
   const [today, ...others] = loading ? [] : todaysPicks(shelves, DAY);
   const lead = pointed ?? today;
