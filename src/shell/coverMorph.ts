@@ -55,6 +55,9 @@ const FLIGHT_MS = 760;
 /** How long before the copy is dropped the real sleeve is shown again under it. */
 const HANDOVER_MS = 60;
 
+/** How long the copy goes along with a place that still moves. */
+const FOLLOW_MS = 200;
+
 /** The fold curve: leaves at once, arrives almost imperceptibly. Nothing should *stop*, it should settle. */
 const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
 
@@ -170,8 +173,33 @@ export function flyTo(element: HTMLElement): void {
   if (typeof element.animate !== 'function') {
     return;
   }
+  /*
+   * Measured once the whole page is in place, and still before it is painted: this runs as the element is put in,
+   * and a page that then fits itself to its room would leave the sleeve landing beside its own.
+   */
+  queueMicrotask(() => fly(from, element));
+}
 
-  const to = element.getBoundingClientRect();
+/** Where an element comes to rest: what it stands in may still be rising into its place. */
+function restingPlace(element: HTMLElement): DOMRect {
+  const held: [Animation, CSSNumberish | null][] = [];
+  for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+    for (const one of at.getAnimations()) {
+      const end = one.effect?.getComputedTiming().endTime;
+      if (one.playState === 'running' && typeof end === 'number' && Number.isFinite(end)) {
+        held.push([one, one.currentTime]);
+        /* Just short of it: at the end itself it would be over. */
+        one.currentTime = end - 0.01;
+      }
+    }
+  }
+  const box = element.getBoundingClientRect();
+  held.forEach(([one, time]) => (one.currentTime = time));
+  return box;
+}
+
+function fly(from: Capture, element: HTMLElement): void {
+  const to = restingPlace(element);
   if (to.width < 24 || from.rect.width < 24) {
     return;
   }
@@ -243,6 +271,20 @@ export function flyTo(element: HTMLElement): void {
    * one that actually has to be right.
    */
   const drop = (): void => clone.remove();
+  /* A page can still give way in its first frames, when its heading or a list comes in: the copy goes along. */
+  const began = performance.now();
+  const follow = (): void => {
+    if (!clone.isConnected || !element.isConnected || performance.now() - began > FOLLOW_MS) {
+      return;
+    }
+    const now = restingPlace(element);
+    if (now.width > 0) {
+      clone.style.left = `${now.left}px`;
+      clone.style.top = `${now.top}px`;
+    }
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
   animation.finished.then(drop).catch(drop);
   window.setTimeout(drop, FLIGHT_MS + 400);
 }
