@@ -209,7 +209,7 @@ export function Radio({
             >
               {adding && <AddStream onAdded={() => setAdding(false)} />}
               {seen.length > 0 ? (
-                <StationGrid items={heard} mine zone={zone} zones={zones} onPlay={onPlay} onDone={onDone} />
+                <StationGrid items={heard} mine letting={adding || !admin} zone={zone} zones={zones} onPlay={onPlay} onDone={onDone} />
               ) : adding ? null : (
                 <>
                   <p className="cx-radio-say">

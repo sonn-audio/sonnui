@@ -28,6 +28,7 @@ export function StationGrid({
   source,
   rows,
   mine: own = false,
+  letting = true,
   zone,
   zones,
   onPlay,
@@ -40,6 +41,8 @@ export function StationGrid({
   rows?: number | undefined;
   /** They are all the house's own: a heart on every one of them says nothing until it is wanted. */
   mine?: boolean;
+  /** Where there is no pointer to ask with: whether their hearts are shown, to let one go. */
+  letting?: boolean;
   zone: ApiZoneState | null;
   zones: ApiZoneState[];
   onPlay: (item: ContentItem) => void;
@@ -55,7 +58,7 @@ export function StationGrid({
   /* A broadcaster's name in front of every channel says nothing; `Jazz` in front of some is their name. */
   const over = source && items.every((item) => called(item.name, source) !== called(item.name)) ? source : undefined;
   return (
-    <ul className="cx-stations" data-mine={own || undefined} ref={list}>
+    <ul className="cx-stations" data-mine={own || undefined} data-letting={letting || undefined} ref={list}>
       {items.slice(0, fits).map((item) => {
         const rooms = on.get(stationKey(item.name));
         const mine = kept(item.id);

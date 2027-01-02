@@ -13960,6 +13960,12 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   .cx-root .cx-station-keep {
     opacity: 0.85;
   }
+
+  /* The house's own are all kept: their hearts come with the plus that changes the list. */
+  .cx-root .cx-stations[data-mine]:not([data-letting]) .cx-station-keep {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 /* The way in: a name to type on a line, and the folders under it as words. */
