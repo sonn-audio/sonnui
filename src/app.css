@@ -8269,6 +8269,24 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   margin-right: 0.6em;
 }
 
+/* On a record's page, after what it is and how long. */
+.cx-detail-quality {
+  margin-left: 1.8em;
+  white-space: nowrap;
+  color: var(--t2);
+}
+
+.cx-detail-quality > .cx-quality {
+  margin-right: 0.8em;
+}
+
+@media (max-width: 979px) {
+  .cx-detail-quality {
+    display: block;
+    margin: 8px 0 0;
+  }
+}
+
 .cx-root .cx-wire > svg.cx-quality {
   width: 22px;
   height: 13.5px;

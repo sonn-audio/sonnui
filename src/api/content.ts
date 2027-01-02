@@ -60,6 +60,8 @@ export interface ContentItem {
   duration?: number;
   coverUrl?: string;
   animatedCoverUrl?: string;
+  /** Of a track on an album: how good it plays here. Absent for lossy, and where nobody says. */
+  quality?: 'high-res' | 'lossless';
 }
 
 /** A page of children. */

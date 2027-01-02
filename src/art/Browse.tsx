@@ -25,6 +25,7 @@
  * Playing anything hands `item.id` straight to `POST /zones/{id}/play`. The id is opaque and the
  * server resolves it — that is what lets this file contain no knowledge of providers at all.
  */
+import { QualityMark } from '@/components/QualityMark';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApi, useServer } from '@/state/ServerContext';
 import { useSession } from '@/state/SessionContext';
@@ -1646,6 +1647,9 @@ export function Browse({
     return parts.join(' · ');
   })();
 
+  /* Said of a record only when all of it is at least that good. */
+  const quality = detail?.kind === 'album' && items.length > 0 && items.every((item) => item.quality) ? (items.every((item) => item.quality === 'high-res') ? 'high-res' : 'lossless') : null;
+
   return (
     <div className="cx-browse" ref={scroller} data-front={(atRoot && !query && !asking) || undefined}>
       {/* The container's own artwork, washed out behind its title — the one flourish in this view,
@@ -1737,7 +1741,17 @@ export function Browse({
               {pressed && about && <About about={about} key={aboutId ?? 'none'} />}
             </div>
 
-            {runLine && <span className="mono cx-detail-kind">{runLine}</span>}
+            {runLine && (
+              <span className="mono cx-detail-kind">
+                {runLine}{' '}
+                {quality && (
+                  <span className="cx-detail-quality">
+                    <QualityMark quality={quality} said />
+                    {t(`signalPath.quality.${quality}`)}
+                  </span>
+                )}
+              </span>
+            )}
             <h1 className="disp cx-detail-title" data-len={titleStep(recordTitle)} ref={portrait ? nameLanding : undefined}>
               {recordTitle}
             </h1>
