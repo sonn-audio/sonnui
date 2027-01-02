@@ -1,19 +1,21 @@
 {
   "stage": {
     "processing": "Processing",
-    "output": "Output",
+    "output": "Played on",
     "delay": "Delay",
-    "gain": "Gain",
-    "resample": "Resample",
-    "depth": "Depth",
+    "gain": "Level",
+    "resample": "Sample rate",
+    "depth": "Bit depth",
     "channels": "Channels",
     "equalizer": "Equalizer",
     "crossfade": "Crossfade",
-    "encode": "Encode"
+    "encode": "Encoding"
   },
   "end": {
-    "in": "In",
-    "out": "Out"
+    "in": "Source",
+    "out": "Sent by Sonn",
+    "card": "Sound card",
+    "system": "System"
   },
   "delayDetail": "aligning this room against another output",
   "gainSource": "{gain} source",
@@ -45,33 +47,46 @@
   "lossyKbps": "lossy · {kbps} kbps",
   "samplesCarried": "{codec} — samples carried",
   "nothingStreaming": "Nothing streaming",
-  "losslessContainer": "lossless container",
   "notReported": "Not reported",
-  "lossless": "lossless",
   "processingApplied": "Applied by this server",
   "processingNone": "None — passed through",
   "processingUnreported": "this server does not report the individual stages",
   "notConnected": "not connected",
-  "highRes": "high-res",
   "verdict": {
     "bitPerfect": "Bit-perfect",
     "best": "Best possible",
     "altered": "Altered",
     "untouched": "Untouched",
     "bitPerfectNote": "every sample leaves as it was in the source",
+    "bitPerfectToCard": "every sample reaches the sound card as it was in the source",
+    "bitPerfectNoteFrom": "every sample leaves as it came from {from}",
+    "bitPerfectToCardFrom": "every sample reaches the sound card as it came from {from}",
     "bestNote": "{codec} is lossy itself, and goes out exactly as it was decoded",
+    "bestNoteFrom": "{from} is lossy itself, and the sound goes out exactly as it came in",
     "cleanNote": "nothing here changes the samples"
   },
   "proof": {
-    "compared": { "one": "{samples} sample compared", "other": "{samples} samples compared" },
-    "differences": { "one": "{differences} difference", "other": "{differences} differences" },
     "changedOnPurpose": "not compared, the samples are changed here",
-    "notMeasured": "not measured on this output"
+    "notMeasured": "not compared on this output, or after a fade"
   },
+  "measured": {
+    "atSource": "Measured at the source",
+    "atCard": "Measured at the sound card",
+    "atPlayer": "Measured at the player",
+    "no": "Not measured",
+    "differences": { "one": "difference", "other": "differences" },
+    "samples": { "one": "{samples} sample compared", "other": "{samples} samples compared" },
+    "sent": "what was sent, against the source",
+    "card": "what the sound card got, by Sonn Client",
+    "system": "what the system was handed, by Sonn Client",
+    "playerSilent": "only Sonn Client measures at the sound card"
+  },
+  "quality": { "high-res": "High-res lossless", "lossless": "Lossless", "very-high": "Very high, 320 kbps", "lossy": "Lossy" },
+  "asReceived": "as we receive it",
+  "changed": "Changed by Sonn",
+  "leftAlone": "Left alone by Sonn",
+  "volumeAfter": "volume set in the hardware, not in the samples",
   "delivered": {
-    "card": "{samples} at the sound card",
-    "system": "{samples} handed to the system",
-    "whole": "all as sent",
     "altered": "{samples} altered",
     "dropped": "{samples} left out",
     "repeated": "{samples} repeated",
@@ -104,11 +119,11 @@
     "ungroupRooms": "Play this room alone and it goes out as it is",
     "eqFlat": "Set it flat and the sound goes out as it is",
     "crossfade": "It passes with the next track",
+    "spotifyLossless": "Set Spotify to Lossless for the best sound",
     "playerVolume": "At full volume it goes out as it is"
   },
   "clock": {
     "locked": "in step with Sonn",
-    "lockedAhead": "in step, {lead} ms ahead",
     "lost": "cannot hold the clock",
     "elsewhere": "on an input of its own"
   }

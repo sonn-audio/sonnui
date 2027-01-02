@@ -10,10 +10,11 @@ import type { ApiStreamFormat } from '@/api/types';
 import { t } from '@/i18n';
 
 /** Codecs that carry every bit of the source. Used only to label, never to hide anything. */
-const LOSSLESS = new Set(['pcm', 'flac', 'alac', 'wav', 'aiff', 'dsd']);
+const LOSSLESS = new Set(['pcm', 'flac', 'alac', 'wav', 'aiff', 'dsd', 'ape', 'wavpack']);
 
 export function isLosslessCodec(codec: string): boolean {
-  return LOSSLESS.has(codec.toLowerCase());
+  const name = codec.toLowerCase();
+  return LOSSLESS.has(name) || name.startsWith('pcm_');
 }
 
 /**

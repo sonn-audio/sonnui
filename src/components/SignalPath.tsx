@@ -29,7 +29,6 @@
  * and passive — no DSP is *good* news — and `off` for one that cannot report, which is the case worth
  * seeing before pressing play.
  */
-import { Fragment } from 'react';
 import { describeFormat, isLosslessCodec } from '@/lib/streamFormat';
 import { locale, t, useT } from '@/i18n';
 import { useServer } from '@/state/ServerContext';
@@ -247,7 +246,6 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
       : {
           label: t('signalPath.stage.encode'),
           value: output ? t('signalPath.samplesCarried', { codec: output.codec.toUpperCase() }) : t('signalPath.nothingStreaming'),
-          detail: output && isLosslessCodec(output.codec) ? t('signalPath.losslessContainer') : undefined,
           state: output ? 'idle' : 'off',
         },
   );
@@ -255,13 +253,12 @@ function conversionStages(chain: ApiProcessingChain, source: ApiStreamFormat | n
   return stages;
 }
 
-/** Everything between the two ends, which stand over it (`Ends`). */
+/** What this server could have done between the source and what it sends. */
 export function stagesOf(zone: ApiZoneState): Stage[] {
   const format = zone.format;
   const source = format?.source ?? null;
   const output = format?.output ?? null;
   const chain = format?.processing ?? null;
-  const device = zone.output?.device;
 
   const stages: Stage[] = [];
 
@@ -282,18 +279,6 @@ export function stagesOf(zone: ApiZoneState): Stage[] {
       // to describe, which is not the same as a server that cannot describe one.
       ...(format ? { detail: t('signalPath.processingUnreported') } : {}),
       state: format?.dspApplied ? 'on' : format ? 'idle' : 'off',
-    });
-  }
-
-  if (zone.output) {
-    // The device name is worth more than the protocol to someone reading this, so it leads
-    // when there is one; `connected === false` is the reason this row can be `off`.
-    const name = device?.name;
-    stages.push({
-      label: t('signalPath.stage.output'),
-      value: name ? `${name} · ${zone.output.protocol}` : zone.output.protocol,
-      detail: device?.connected === false ? t('signalPath.notConnected') : clockOf(zone.output.sync),
-      state: device?.connected === false ? 'off' : 'on',
     });
   }
 
@@ -436,24 +421,15 @@ function playerCauseOf(zone: ApiZoneState): { cause: string; remedy?: string } |
   return null;
 }
 
-/** Whether the sound is the source's own all the way to where it was last measured. */
-export function isWhole(zone: ApiZoneState): boolean {
-  return zone.format?.bitPerfect === true && playerCauseOf(zone) === null;
-}
-
-/** What the card was given, said in one line: the count, and what was done to it. */
-function describeDelivered(delivered: ApiDeliveredSamples): string[] {
-  const count = (value: number): string => value.toLocaleString(locale());
+/** What was done to the samples after they were sent, by kind. */
+function faultsOf(delivered: ApiDeliveredSamples): string[] {
   const done = (['altered', 'dropped', 'repeated', 'missing'] as const)
     .filter((kind) => delivered[kind] > 0)
-    .map((kind) => t(`signalPath.delivered.${kind}`, { samples: count(delivered[kind]) }));
+    .map((kind) => t(`signalPath.delivered.${kind}`, { samples: delivered[kind].toLocaleString(locale()) }));
   if (delivered.jumps > 0) {
     done.push(t('signalPath.delivered.jumps', { count: delivered.jumps }));
   }
-  return [
-    t(delivered.direct ? 'signalPath.delivered.card' : 'signalPath.delivered.system', { samples: count(delivered.samples) }),
-    ...(done.length ? done : [t('signalPath.delivered.whole')]),
-  ];
+  return done;
 }
 
 /**
@@ -479,8 +455,8 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
   }
   const source = format.source;
   const compared = format.compared ?? null;
-  const count = (value: number): string => value.toLocaleString(locale());
-  const lossy = source ? !isLosslessCodec(source.codec) : false;
+  const from = deliveredBy(zone);
+  const lossy = qualityOf(zone) === 'lossy';
   const altered =
     causeOf(zone, zones) ??
     (compared?.differences ? { cause: t('signalPath.reason.measured') } : format.dspApplied && !format.processing?.delayMs ? { cause: t('signalPath.reason.processed') } : null) ??
@@ -489,63 +465,138 @@ export function Verdict({ zone }: { zone: ApiZoneState }) {
   const [tone, verdict, note] = altered
     ? (['altered', t('signalPath.verdict.altered'), [altered.cause, 'remedy' in altered ? altered.remedy : undefined].filter(Boolean).join('. ')] as const)
     : lossy && source
-      ? (['best', t('signalPath.verdict.best'), t('signalPath.verdict.bestNote', { codec: source.codec.toUpperCase() })] as const)
+      ? (['best', t('signalPath.verdict.best'), from ? t('signalPath.verdict.bestNoteFrom', { from }) : t('signalPath.verdict.bestNote', { codec: source.codec.toUpperCase() })] as const)
+      : format.bitPerfect && compared && format.sourceQuality === 'very-high'
+        ? (['clean', t('signalPath.verdict.untouched'), `${t(`signalPath.verdict.${format.delivered?.direct ? 'bitPerfectToCardFrom' : 'bitPerfectNoteFrom'}`, { from: from ?? '' })}. ${t('signalPath.remedy.spotifyLossless')}`] as const)
       : format.bitPerfect && compared
-        ? (['perfect', t('signalPath.verdict.bitPerfect'), t('signalPath.verdict.bitPerfectNote')] as const)
+        ? (['perfect', t('signalPath.verdict.bitPerfect'), t(`signalPath.verdict.${format.delivered?.direct ? 'bitPerfectToCard' : 'bitPerfectNote'}${from ? 'From' : ''}`, { from: from ?? '' })] as const)
         : (['clean', t('signalPath.verdict.untouched'), t('signalPath.verdict.cleanNote')] as const);
 
   return (
     <div className="signal-verdict" data-tone={tone}>
       <p className="signal-verdict-head">{verdict}</p>
       <p className="signal-verdict-note">{figures(note)}</p>
-      <p className="signal-verdict-proof mono" data-ok={(compared && !compared.differences) || undefined}>
-        {compared ? (
-          <>
-            <span>{t('signalPath.proof.compared', { count: compared.samples, samples: count(compared.samples) })}</span>
-            {' · '}
-            <span>{t('signalPath.proof.differences', { count: compared.differences, differences: count(compared.differences) })}</span>
-          </>
-        ) : (
-          t(altered ? 'signalPath.proof.changedOnPurpose' : 'signalPath.proof.notMeasured')
-        )}
-      </p>
-      {format.delivered && (
-        <p className="signal-verdict-proof mono" data-ok={playerCauseOf(zone) === null || undefined}>
-          {describeDelivered(format.delivered).map((part, index) => (
-            <Fragment key={part}>
-              {index > 0 && ' · '}
-              <span>{part}</span>
-            </Fragment>
-          ))}
-        </p>
-      )}
     </div>
   );
 }
 
-/** One end of the path: what came in, or what goes out. */
-export function End({ zone, side }: { zone: ApiZoneState; side: 'in' | 'out' }) {
+/**
+ * Who handed us the sound, where it reached us already decoded: Spotify's own player, AirPlay, an input.
+ * What it was before that is not ours to know, so nothing is said of it but who delivered it.
+ */
+function deliveredBy(zone: ApiZoneState): string | null {
+  return zone.format?.source?.codec === 'pcm' ? zone.source?.name || null : null;
+}
+
+/** How good the source is: the server's word, or off its format on a server that does not say. */
+function qualityOf(zone: ApiZoneState): NonNullable<NonNullable<ApiZoneState['format']>['sourceQuality']> | null {
+  const { source, sourceQuality } = zone.format ?? {};
+  if (sourceQuality !== undefined || !source || source.codec === 'pcm') {
+    return sourceQuality ?? null;
+  }
+  return source.highRes ? 'high-res' : isLosslessCodec(source.codec) ? 'lossless' : 'lossy';
+}
+
+/** One place on the line: the source, what is sent, or what it is played on. */
+function Station({ label, name, facts, quiet = false }: { label: string; name: string; facts: (string | null | undefined)[]; quiet?: boolean }) {
+  return (
+    <li className="cx-sig-stop" data-quiet={quiet || undefined}>
+      <span className="cx-sig-lbl mono">{label}</span>
+      <p className="cx-sig-stop-name">{name}</p>
+      <div className="cx-sig-facts">
+        {facts.filter(Boolean).map((fact) => (
+          <p className="cx-sig-fact" key={fact}>
+            {figures(fact as string)}
+          </p>
+        ))}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The line from one place to the next, and on it what was measured there. Green only on a measurement
+ * that found nothing; a stretch nobody measures is a dim line that says so.
+ */
+function Stretch({ where, found, samples, facts }: { where: string; found: number | null; samples?: number; facts: string[] }) {
+  const t = useT();
+  return (
+    <li className="cx-sig-stretch" data-found={found === null ? 'unknown' : found > 0 ? 'some' : 'none'}>
+      <span className="cx-sig-lbl mono">{found === null ? t('signalPath.measured.no') : where}</span>
+      <p className="cx-sig-stretch-line">{found !== null && <b>{found.toLocaleString(locale())}</b>}</p>
+      {found !== null && <p className="cx-sig-found">{t('signalPath.measured.differences', { count: found })}</p>}
+      {samples !== undefined && (
+        <p className="cx-sig-fact" data-count>
+          {t('signalPath.measured.samples', { count: samples, samples: samples.toLocaleString(locale()) })}
+        </p>
+      )}
+      {facts.map((fact) => (
+        <p className="cx-sig-fact" key={fact}>
+          {fact}
+        </p>
+      ))}
+    </li>
+  );
+}
+
+/**
+ * The way of the sound as one line, from the source to the sound card, measured twice: what left this
+ * server held against the source, and what the sound card was given held against what was sent.
+ */
+export function Line({ zone }: { zone: ApiZoneState }) {
   const t = useT();
   const format = zone.format;
-  const shown = (side === 'in' ? format?.source : format?.output) ?? null;
-  const kbps = shown?.bitrate ? `${Math.round(shown.bitrate / 1000)} kbps` : null;
-  const detail = shown
-    ? [
-        side === 'in' ? t(isLosslessCodec(shown.codec) ? 'signalPath.lossless' : 'signalPath.lossy') : null,
-        shown.highRes ? t('signalPath.highRes') : null,
-        kbps,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : null;
-  const [codec, ...rest] = shown ? describeFormat(shown).split(' · ') : [t('signalPath.notReported')];
+  const { source = null, output = null, compared = null, delivered = null } = format ?? {};
+  const device = zone.output?.device;
+  const lost = device?.connected === false;
+  const describe = (shown: ApiStreamFormat | null): [string, string] => {
+    const [codec = '', ...rest] = shown ? describeFormat(shown).split(' · ') : [t('signalPath.notReported')];
+    return [codec, rest.join(' · ')];
+  };
+  const kbps = (shown: ApiStreamFormat | null): string | null => (shown?.bitrate ? `${Math.round(shown.bitrate / 1000)} kbps` : null);
+  const quality = qualityOf(zone);
+  const [inCodec, inFigures] = describe(source);
+  const from = deliveredBy(zone);
+  const [outCodec, outFigures] = describe(output);
+  const faults = delivered ? faultsOf(delivered) : [];
+  const found = delivered ? delivered.altered + delivered.dropped + delivered.repeated + delivered.missing + delivered.jumps : null;
+  // Samples that reach the card as they were sent at any volume: then the volume is the hardware's own.
+  const volumeAfter = Boolean(delivered?.direct && delivered.altered === 0 && zone.volume < 100);
+  const protocol = zone.output?.protocol ?? t('signalPath.notReported');
+
   return (
-    <div className="cx-sig-end" data-side={side}>
-      <span className="cx-sig-lbl mono">{t(side === 'in' ? 'signalPath.end.in' : 'signalPath.end.out')}</span>
-      <p className="cx-sig-end-codec">{codec}</p>
-      {rest.length > 0 && <p className="cx-sig-end-figures">{figures(rest.join(' · '))}</p>}
-      {detail && <p className="cx-sig-end-detail">{figures(detail)}</p>}
-    </div>
+    <ol className="cx-sig-line">
+      <Station
+        label={t('signalPath.end.in')}
+        name={zone.source?.name || inCodec}
+        facts={[
+          quality && [t(`signalPath.quality.${quality}`), quality === 'lossy' && !from ? kbps(source) : null].filter(Boolean).join(', '),
+          [from ? null : inCodec, inFigures, from ? t('signalPath.asReceived') : null].filter(Boolean).join(' · '),
+        ]}
+      />
+      <Stretch
+        where={t('signalPath.measured.atSource')}
+        found={compared ? compared.differences : null}
+        {...(compared ? { samples: compared.samples } : {})}
+        facts={[t(compared ? 'signalPath.measured.sent' : causeOf(zone, []) ? 'signalPath.proof.changedOnPurpose' : 'signalPath.proof.notMeasured')]}
+      />
+      <Station label={t('signalPath.end.out')} name={outCodec} facts={[outFigures, output && !isLosslessCodec(output.codec) ? kbps(output) : null]} />
+      <Stretch
+        where={t(delivered?.direct ? 'signalPath.measured.atCard' : 'signalPath.measured.atPlayer')}
+        found={found}
+        {...(delivered ? { samples: delivered.samples } : {})}
+        facts={delivered ? (faults.length ? [faults.join(' · ')] : [t(delivered.direct ? 'signalPath.measured.card' : 'signalPath.measured.system')]) : [t('signalPath.measured.playerSilent')]}
+      />
+      <Station
+        label={t('signalPath.stage.output')}
+        name={delivered ? t(delivered.direct ? 'signalPath.end.card' : 'signalPath.end.system') : (device?.name ?? protocol)}
+        facts={[
+          [delivered && device?.name ? device.name : null, delivered || device?.name ? protocol : null, lost ? t('signalPath.notConnected') : clockOf(zone.output?.sync)].filter(Boolean).join(' · '),
+          volumeAfter ? t('signalPath.volumeAfter') : null,
+        ]}
+        quiet={lost}
+      />
+    </ol>
   );
 }
 
@@ -555,9 +606,7 @@ type Sync = NonNullable<NonNullable<ApiZoneState['output']>['sync']>;
 function clockOf(sync: Sync | null | undefined): string | undefined {
   switch (sync?.state) {
     case 'synchronized':
-      return sync.leadMs === null
-        ? t('signalPath.clock.locked')
-        : t('signalPath.clock.lockedAhead', { lead: sync.leadMs });
+      return t('signalPath.clock.locked');
     case 'error':
       return t('signalPath.clock.lost');
     case 'external_source':

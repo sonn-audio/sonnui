@@ -13,7 +13,9 @@
   },
   "end": {
     "in": "",
-    "out": ""
+    "out": "",
+    "card": "",
+    "system": ""
   },
   "delayDetail": "",
   "gainSource": "",
@@ -48,39 +50,57 @@
   "lossyKbps": "",
   "samplesCarried": "",
   "nothingStreaming": "",
-  "losslessContainer": "",
   "notReported": "",
-  "lossless": "",
   "processingApplied": "",
   "processingNone": "",
   "processingUnreported": "",
   "notConnected": "",
-  "highRes": "",
   "verdict": {
     "bitPerfect": "",
     "best": "",
     "altered": "",
     "untouched": "",
     "bitPerfectNote": "",
+    "bitPerfectToCard": "",
+    "bitPerfectNoteFrom": "",
+    "bitPerfectToCardFrom": "",
     "bestNote": "",
+    "bestNoteFrom": "",
     "cleanNote": ""
   },
   "proof": {
-    "compared": {
-      "one": "",
-      "other": ""
-    },
+    "changedOnPurpose": "",
+    "notMeasured": ""
+  },
+  "measured": {
+    "atSource": "",
+    "atCard": "",
+    "atPlayer": "",
+    "no": "",
     "differences": {
       "one": "",
       "other": ""
     },
-    "changedOnPurpose": "",
-    "notMeasured": ""
-  },
-  "delivered": {
+    "samples": {
+      "one": "",
+      "other": ""
+    },
+    "sent": "",
     "card": "",
     "system": "",
-    "whole": "",
+    "playerSilent": ""
+  },
+  "quality": {
+    "high-res": "",
+    "lossless": "",
+    "very-high": "",
+    "lossy": ""
+  },
+  "asReceived": "",
+  "changed": "",
+  "leftAlone": "",
+  "volumeAfter": "",
+  "delivered": {
     "altered": "",
     "dropped": "",
     "repeated": "",
@@ -119,11 +139,11 @@
     "ungroupRooms": "",
     "eqFlat": "",
     "crossfade": "",
+    "spotifyLossless": "",
     "playerVolume": ""
   },
   "clock": {
     "locked": "",
-    "lockedAhead": "",
     "lost": "",
     "elsewhere": ""
   }

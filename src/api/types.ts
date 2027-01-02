@@ -377,6 +377,11 @@ export interface ApiAudioFormat {
   delivered?: ApiDeliveredSamples | null;
   dspApplied: boolean;
   source: ApiStreamFormat | null;
+  /**
+   * How good the source itself is; `very-high` is Spotify's name for its 320 kbps. Null where nobody can say
+   * (AirPlay, a line-in), absent on an older server.
+   */
+  sourceQuality?: 'high-res' | 'lossless' | 'very-high' | 'lossy' | null;
   output: ApiStreamFormat | null;
   /** What was done to the audio, stage by stage. Null when the server cannot say. */
   processing?: ApiProcessingChain | null;

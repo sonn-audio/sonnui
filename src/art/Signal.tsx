@@ -10,11 +10,10 @@
  * So this is a *view*, one of the places this window has, and the door to it is the lamp that says
  * what is on the line.
  *
- * It answers one question, on one screen: does the sound arrive as it was. What came in and what goes out stand
- * at the two ends, the verdict and its measurement between them, and under it the path from one to the other: a
- * line with a stretch for every stage, lit where a stage did something and green all along where nothing did. The
- * spectrum has the height that is left. The instruments answer another question and wait behind a
- * word, in the place of the spectrum.
+ * It answers one question, on one screen: does the sound arrive as it was. The verdict first, and under it
+ * what it rests on: one line from the source to the sound card, with the two measurements on it. Then what
+ * could have touched the samples here and did not. The spectrum has the height that is left. The instruments
+ * answer another question and wait behind a word, in the place of the spectrum.
  *
  * **Two rooms are read here and they are not the same room.** The band takes its identity from `cur`,
  * which reads the group's music where `musicOf` says, the same music every room of the group shows.
@@ -26,7 +25,7 @@ import { useState } from 'react';
 import { useT } from '@/i18n';
 import { AnalysisPanel } from '@/components/AnalysisPanel';
 import { Goniometer, Levels, LoudnessGraph, Scope } from '@/art/Instruments';
-import { End, Verdict, figures, isWhole, stagesOf } from '@/components/SignalPath';
+import { Line, Verdict, figures, stagesOf } from '@/components/SignalPath';
 import { Transport, Timeline } from '@/art/Stage';
 import { zoneCoverCss, zoneSleeveCss } from '@/art/cover';
 import { BackGlyph } from '@/art/glyphs';
@@ -36,21 +35,38 @@ import type { Cur } from '@/art/useCur';
 import type { ApiZoneState } from '@/api/types';
 import { spectrumGeometry, toDb, useAnalysis } from '@/state/useAnalysis';
 
-/** The path between the two ends: a stretch of one line for every stage, lit where it did something. */
+/**
+ * What this server did to the sound in one line, and in another what it left alone: that nothing was done is an
+ * answer too.
+ */
 function Path({ zone }: { zone: ApiZoneState }) {
+  const t = useT();
+  const stages = stagesOf(zone);
+  const did = stages.filter((step) => step.state !== 'idle' || step.detail);
+  const alone = stages.filter((step) => !did.includes(step));
   return (
-    <ol className="cx-sig-chain" data-ok={isWhole(zone) || undefined}>
-      {stagesOf(zone).map((step) => (
-        <li key={step.label} data-state={step.state}>
-          <span className="cx-sig-step-name mono">{step.label}</span>
-          {/* Keyed on the reading, so a stage that changes arrives rather than swaps. */}
-          <span className="cx-sig-step-value" key={step.value}>
-            {figures(step.value)}
-          </span>
-          {step.detail && <span className="cx-sig-step-detail">{figures(step.detail)}</span>}
-        </li>
-      ))}
-    </ol>
+    <div className="cx-sig-work">
+      {did.length > 0 && (
+        <p>
+          <span className="cx-sig-lbl mono">{t('signalPath.changed')}</span>
+          {did.map((step) => (
+            /* Keyed on the reading, so a stage that changes arrives rather than swaps. */
+            <span className="cx-sig-did" key={`${step.label} ${step.value}`}>
+              {step.label} <b>{figures(step.value)}</b>
+              {step.detail && <i>{figures(step.detail)}</i>}
+            </span>
+          ))}
+        </p>
+      )}
+      {alone.length > 0 && (
+        <p>
+          <span className="cx-sig-lbl mono">{t('signalPath.leftAlone')}</span>
+          {alone.map((step) => (
+            <span key={step.label}>{step.label}</span>
+          ))}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -293,11 +309,10 @@ export function Signal({
           {cur.source ? t('signal.headWithSource', { room: zone.name, source: cur.source }) : t('signal.head', { room: zone.name })}
         </span>
         {onTheLine ? (
-          <div className="cx-sig-ends">
-            <End zone={zone} side="in" />
+          <>
             <Verdict zone={zone} />
-            <End zone={zone} side="out" />
-          </div>
+            <Line zone={zone} />
+          </>
         ) : (
           <div className="signal-verdict">
             <p className="signal-verdict-head">{t('signal.idle')}</p>

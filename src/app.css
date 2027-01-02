@@ -10488,72 +10488,131 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /* What came in and what goes out, on the first and last column of Home, and the verdict between them. */
-.cx-sig-ends {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: 0 clamp(20px, 2vw, 30px);
-  align-items: start;
-  margin-top: 26px;
-}
-
-.cx-sig-ends .signal-verdict {
+.cx-sig-head .signal-verdict {
   text-align: center;
 }
 
-.cx-sig-ends .signal-verdict-head {
-  margin-top: 0;
+/* One line from the source to the sound card: three places, and a measurement on each stretch between. */
+.cx-sig-line {
+  --rise: clamp(46px, 4.2vw, 76px);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 0 clamp(16px, 1.7vw, 30px);
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.cx-sig-end[data-side='out'] {
+.cx-sig-stop,
+.cx-sig-stretch {
+  min-width: 0;
+  text-align: center;
+}
+
+.cx-sig-stop:first-child {
+  text-align: left;
+}
+
+.cx-sig-stop:last-child {
   text-align: right;
 }
 
-.cx-sig-end-codec {
-  margin: 10px 0 0;
+.cx-sig-stop-name {
+  max-width: 9em;
+  margin: 4px 0;
+  overflow: hidden;
   font-family: var(--font-display);
-  font-size: clamp(26px, 2.3vw, 36px);
+  font-size: clamp(27px, 2.7vw, 46px);
   font-weight: 300;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: var(--rise);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--t1);
 }
 
-.cx-sig-end-figures {
-  margin: 8px 0 0;
-  font-size: var(--f-14);
-  line-height: 1.35;
-  color: var(--t2);
+.cx-sig-stop-name::first-letter,
+.cx-sig-facts > .cx-sig-fact:first-child::first-letter {
+  text-transform: uppercase;
 }
 
-.cx-sig-end-detail {
-  margin: 4px 0 0;
-  font-size: var(--f-12);
-  line-height: 1.45;
-  color: var(--t5);
-}
-
-/* The measurement. Green when it found nothing, as the line under it. */
-.cx-sig-head .signal-verdict-proof {
-  margin: 14px 0 0;
-  font-size: var(--f-12);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+.cx-sig-stop[data-quiet] .cx-sig-stop-name {
   color: var(--t4);
 }
 
-.cx-sig-head .signal-verdict-proof + .signal-verdict-proof {
-  margin-top: 3px;
+.cx-sig-fact {
+  margin: 0;
+  font-size: var(--f-12);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  color: var(--t5);
 }
 
-.cx-sig-head .signal-verdict-proof > span {
-  display: inline-block;
+.cx-sig-facts > .cx-sig-fact:first-child,
+.cx-sig-fact[data-count] {
+  font-size: var(--f-14);
+  color: var(--t2);
 }
 
-.cx-sig-head .signal-verdict-proof[data-ok] {
+/* Where it was measured is one line, also where the stretch is short. */
+.cx-sig-stretch > .cx-sig-lbl {
+  white-space: nowrap;
+}
+
+/* The line itself, open where the finding stands in it. */
+.cx-sig-stretch-line {
+  --line: rgb(255 255 255 / 18%);
+
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 20px);
+  height: var(--rise);
+  margin: 4px 0;
+}
+
+.cx-sig-stretch-line::before,
+.cx-sig-stretch-line::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: '';
+}
+
+.cx-sig-stretch[data-found='unknown'] .cx-sig-stretch-line {
+  gap: 0;
+}
+
+.cx-sig-stretch[data-found='none'] .cx-sig-stretch-line {
+  --line: var(--ok);
+}
+
+.cx-sig-stretch[data-found='some'] .cx-sig-stretch-line {
+  --line: rgb(255 255 255 / 72%);
+}
+
+.cx-sig-stretch-line > b {
+  font-family: var(--font-display);
+  font-size: calc(var(--rise) * 1.06);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--t1);
+}
+
+.cx-sig-found {
+  margin: 0;
+  font-size: var(--f-14);
+  line-height: 1.55;
+  color: var(--t1);
+}
+
+.cx-sig-stretch[data-found='none'] .cx-sig-found,
+.cx-sig-stretch[data-found='none'] .cx-sig-stretch-line > b {
   color: var(--ok);
 }
 
-/* Spectrum or measurements: two words on the line, the lit stretch under the one that is on. */
 .cx-sig .cx-qtabs {
   flex: none;
   margin-top: 0;
@@ -10573,59 +10632,43 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 /* The path: one line over the page, a stretch for every stage. */
-.cx-sig-chain {
-  display: grid;
+.cx-sig-work {
   flex: none;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 24px 3px;
   margin: 0 0 30px;
-  padding: 0;
-  list-style: none;
+  padding-top: 18px;
+  box-shadow: inset 0 1px 0 var(--hair);
 }
 
-.cx-sig-chain li {
-  --line: rgb(255 255 255 / 16%);
-
+.cx-sig-work > p {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  padding: 15px 18px 0 0;
-  box-shadow: inset 0 1px 0 var(--line);
-}
-
-/* Lit where the stage did something. */
-.cx-sig-chain li[data-state='on'] {
-  --line: rgb(255 255 255 / 72%);
-}
-
-/* Green is the verdict: nothing did anything, all the way. */
-.cx-sig-chain[data-ok] li {
-  --line: var(--ok);
-}
-
-.cx-sig-step-name {
-  font-size: var(--f-10);
-  font-weight: 500;
-  letter-spacing: calc(0.2em * var(--engrave));
-  text-transform: uppercase;
-  color: var(--t5);
-}
-
-.cx-sig-step-value {
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px 26px;
+  margin: 0;
   font-size: var(--f-14);
   line-height: 1.35;
-  color: var(--t1);
+  color: var(--t3);
+}
+
+.cx-sig-work > p + p {
+  margin-top: 10px;
+}
+
+.cx-sig-did {
   animation: cx-sig-land 0.6s var(--cx-ease);
 }
 
-.cx-sig-chain li:not([data-state='on']) .cx-sig-step-value {
-  color: var(--t4);
+.cx-sig-did > b {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--t1);
 }
 
-.cx-sig-step-detail {
+.cx-sig-did > i {
+  margin-left: 10px;
   font-size: var(--f-12);
-  line-height: 1.45;
+  font-style: normal;
   color: var(--t5);
 }
 
@@ -10909,6 +10952,26 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   margin-top: 6px;
 }
 
+/* The line runs up to the names: what stands under them takes no width of its own. */
+@media (min-width: 1241px) {
+  .cx-sig-facts {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 0;
+    min-width: 100%;
+    white-space: nowrap;
+  }
+
+  .cx-sig-stop:first-child > .cx-sig-facts {
+    align-items: flex-start;
+  }
+
+  .cx-sig-stop:last-child > .cx-sig-facts {
+    align-items: flex-end;
+  }
+}
+
 /* On a desk it is one screen: the spectrum has the height that is left. */
 @media (min-width: 980px) {
   .cx-sig .analysis-panel {
@@ -10948,8 +11011,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     padding: 22px 0 20px;
   }
 
-  .cx-sig-ends {
-    margin-top: 14px;
+  .cx-sig-line {
+    --rise: 42px;
+
+    margin-top: 18px;
   }
 
   .cx-sig-head .signal-verdict-head {
@@ -10961,13 +11026,9 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     font-size: 17px;
   }
 
-  .cx-sig-head .signal-verdict-proof {
-    margin-top: 8px;
-  }
-
-
-  .cx-sig-chain {
-    margin-bottom: 20px;
+  .cx-sig-work {
+    margin-bottom: 18px;
+    padding-top: 14px;
   }
 
   .cx-sig .spectrum {
@@ -10983,18 +11044,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 }
 
-/* A narrow one: the path in two lines. */
 @media (min-width: 980px) and (max-width: 1240px) {
-  .cx-sig-chain {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 12px;
-  }
-
-  .cx-sig-chain li {
-    gap: 4px;
-    padding-top: 10px;
-  }
-
   .cx-sig-figure {
     height: 84px;
   }
@@ -11005,22 +11055,55 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     padding: 26px 0 28px;
   }
 
-  /* The verdict first, the two ends side by side under it. */
-  .cx-sig-ends {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 26px;
-    margin-top: 12px;
-  }
-
-  .cx-sig-ends .signal-verdict {
-    grid-column: 1 / -1;
-    order: -1;
+  .cx-sig-head .signal-verdict {
     text-align: left;
   }
 
-  .cx-sig-chain {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    margin-bottom: 32px;
+  /* The line runs down: the places stand at it, and what was measured beside each stretch. */
+  .cx-sig-line {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 30px;
+  }
+
+  .cx-root .cx-sig-line > li {
+    text-align: left;
+  }
+
+  .cx-sig-stop-name {
+    margin: 2px 0;
+    line-height: 1.25;
+  }
+
+  .cx-sig-stretch {
+    margin: 14px 0;
+    padding: 4px 0 4px 20px;
+    border-left: 1px solid rgb(255 255 255 / 18%);
+  }
+
+  .cx-sig-stretch[data-found='none'] {
+    border-color: var(--ok);
+  }
+
+  .cx-sig-stretch[data-found='some'] {
+    border-color: rgb(255 255 255 / 72%);
+  }
+
+  .cx-sig-stretch-line::before,
+  .cx-sig-stretch-line::after {
+    content: none;
+  }
+
+  .cx-sig-stretch[data-found='unknown'] .cx-sig-stretch-line {
+    display: none;
+  }
+
+  .cx-sig-work > p {
+    justify-content: flex-start;
+    gap: 6px 18px;
+  }
+
+  .cx-sig-work .cx-sig-lbl {
+    flex-basis: 100%;
   }
 
   .cx-sig-deck > .cx-sig-part {
