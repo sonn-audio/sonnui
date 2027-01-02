@@ -446,8 +446,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   );
   const idle = asked !== null || timedOut;
   const rest = asked ?? (timedOut ? 'record' : null);
-  /* On a desk: the record, its reading or the rest stands over the place. */
-  const over = view.kind === 'home' || view.kind === 'signal' || (view.kind === 'house' && idle);
+  /* On a desk: the record, its reading or the rest stands over the place. The whole house does from any page. */
+  const over = view.kind === 'home' || view.kind === 'signal' || (view.kind === 'house' && idle) || rest === 'house';
 
   /*
    * Stillness, before rest.
@@ -481,7 +481,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
    * one frame. Two conditions for one thing is how a control ends up doing nothing.
    */
   useEffect(() => {
-    if (asked && !((cur.hasTrack || asked === 'house') && (view.kind === 'home' || view.kind === 'house') && sheet === null)) {
+    if (asked && !((asked === 'house' || (cur.hasTrack && (view.kind === 'home' || view.kind === 'house'))) && sheet === null)) {
       setAsked(null);
     }
   }, [asked, cur.hasTrack, view.kind, sheet]);
@@ -692,6 +692,14 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     }
   };
   const closePop = useCallback((): void => setPop(null), []);
+  /* One room is no house to look at. */
+  const showWall =
+    rooms.length > 1
+      ? (): void => {
+          setPop(null);
+          setAsked('house');
+        }
+      : undefined;
   useEscape(pop !== null, closePop);
   /* A press anywhere that is not the panel or one of the doors puts it away — and still does what it
      was a press on, because the panel never covered the page in the first place. A window that
@@ -1120,7 +1128,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                 </div>
                 {over && (
                   <div className="cx-over">
-                    {view.kind === 'signal' && zone ? (
+                    {view.kind === 'signal' && zone && rest !== 'house' ? (
                       <Signal cur={cur} zone={zone} onLeave={leaveSignal} bare />
                     ) : (
                       <Wall>
@@ -1396,7 +1404,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
           onBrowse={() => openBrowse()}
           onQueue={() => openRoom()}
           onCanvas={() => setAsked('record')}
-          onHouse={channels.length > 1 ? () => setAsked('house') : undefined}
+          onHouse={showWall}
         />
       )}
 
