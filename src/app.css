@@ -4838,7 +4838,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   opacity: 0.8;
 }
 
-.cx-root :is(.cx-home-house, .cx-gallery) > button[data-on] > :is(.cx-home-room-cov, .cx-gal-cov) {
+.cx-root :is(.cx-home-house, .cx-gal-rooms) > button[data-on] > :is(.cx-home-room-cov, .cx-gal-cov) {
   transform: translateY(calc(-1 * var(--rise, 14px)));
 }
 
@@ -4846,16 +4846,21 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   transform: none;
 }
 
+/* At rest all that hang there play, so none stands higher. */
+.cx-gal-rooms {
+  --rise: 0px;
+}
+
 /* The ground the rooms stand on: the light falls behind all of them, not only behind its own. */
-:is(.cx-home-house, .cx-gallery) {
+:is(.cx-home-house, .cx-gal-rooms) {
   isolation: isolate;
 }
 
-:is(.cx-home-house, .cx-gallery) > button {
+:is(.cx-home-house, .cx-gal-rooms) > button {
   position: relative;
 }
 
-:is(.cx-home-house, .cx-gallery) > button::before {
+:is(.cx-home-house, .cx-gal-rooms) > button::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -4871,7 +4876,7 @@ html[data-swap-dir='back']::view-transition-new(cx-content) {
   pointer-events: none;
 }
 
-:is(.cx-home-house, .cx-gallery) > button[data-on]::before {
+:is(.cx-home-house, .cx-gal-rooms) > button[data-on]::before {
   opacity: calc(0.5 * var(--light, 1));
 }
 
@@ -10363,6 +10368,11 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   min-height: 48px;
   margin-top: 16px;
   border-top: 1px solid var(--hair);
+}
+
+.cx-rk-foot-end {
+  display: flex;
+  gap: 28px;
 }
 
 /* Under the list, where there is room for it: the clocks and the scenes. */

@@ -295,6 +295,7 @@ export function RoomsSheet({
   phone,
   asksWhere = false,
   onSelect,
+  onWall,
 }: {
   zones: ApiZoneState[];
   /** The house as music — see `channelsOf`. */
@@ -306,6 +307,8 @@ export function RoomsSheet({
   /** Opened to give the music a place. */
   asksWhere?: boolean;
   onSelect: (zoneId: number) => void;
+  /** To the whole house on the whole screen. */
+  onWall?: (() => void) | undefined;
 }) {
   const api = useApi();
   const t = useT();
@@ -668,7 +671,7 @@ export function RoomsSheet({
       )}
 
       <section className="cx-rk-part" data-part="house">
-        {(awake.length > 0 || sceneable(music)) && (
+        {(awake.length > 0 || sceneable(music) || onWall) && (
           <div className="cx-rk-foot">
             {awake.length > 0 ? (
               <button type="button" className="cx-rk-word mono" data-armed={armed === 'everything' || undefined} onClick={everythingOff}>
@@ -677,11 +680,18 @@ export function RoomsSheet({
             ) : (
               <span />
             )}
-            {sceneable(music) && armed !== 'everything' && (
-              <button type="button" className="cx-rk-word mono" onClick={saveScene}>
-                {t('channels.saveMoment')}
-              </button>
-            )}
+            <span className="cx-rk-foot-end">
+              {onWall && armed !== 'everything' && (
+                <button type="button" className="cx-rk-word mono" onClick={onWall} title={t('shell.bar.houseTitle')}>
+                  {t('channels.onWall')}
+                </button>
+              )}
+              {sceneable(music) && armed !== 'everything' && (
+                <button type="button" className="cx-rk-word mono" onClick={saveScene}>
+                  {t('channels.saveMoment')}
+                </button>
+              )}
+            </span>
           </div>
         )}
 

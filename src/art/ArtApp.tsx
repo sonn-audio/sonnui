@@ -1537,6 +1537,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
             phone={false}
             asksWhere={asksWhere}
             onSelect={select}
+            onWall={showWall}
           />
         </section>
       )}

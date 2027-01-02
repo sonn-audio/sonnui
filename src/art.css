@@ -4505,26 +4505,78 @@
 /* --- the gallery: the house at rest --- */
 
 .cx-gallery {
-  --gap: clamp(24px, 3vw, 56px);
-
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, min(520px, calc(78vh - 120px)));
-  align-content: center;
-  justify-content: center;
-  gap: var(--gap);
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 6vh clamp(40px, 5vw, 96px);
+  padding: 0 clamp(40px, 5vw, 96px);
   animation: cx-view-in 0.6s var(--cx-ease) both;
+}
+
+/* How large they hang is reckoned from this (`hang` in `Wall`). */
+.cx-gal-space {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.cx-gal-space[hidden] {
+  display: none;
+}
+
+.cx-gal-rooms {
+  display: grid;
+  grid-template-columns: repeat(var(--across), var(--sleeve));
+  gap: var(--row-gap) var(--gap);
+  /* As far from the foot as the first row is from the head, and a little of the clock's room. */
+  margin-top: 28px;
 }
 
 .cx-gal-room {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-width: 0;
   text-align: left;
+}
+
+/* Where its music comes from was said a row higher. */
+.cx-root .cx-gal-room[data-goes-on] .cx-from {
+  display: none;
+}
+
+/* The rooms where nothing plays: who they are, and no more. */
+.cx-gal-still {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 34px;
+  padding: 18px 0 26px;
+}
+
+.cx-root .cx-gal-still > button {
+  min-height: 44px;
+  font-size: var(--f-11);
+  letter-spacing: calc(0.2em * var(--engrave));
+  text-transform: uppercase;
+  color: var(--t6);
+  transition: color 0.2s;
+}
+
+.cx-root .cx-gal-still > button[data-current] {
+  color: var(--t3);
+}
+
+.cx-root .cx-gal-still > button:hover {
+  color: var(--t1);
+}
+
+/* Nothing anywhere: the names are all there is to see. */
+.cx-gal-space[hidden] + .cx-gal-still {
+  flex: 1;
+  align-content: center;
 }
 
 .cx-gal-cov {
@@ -4543,18 +4595,14 @@
     transform 0.5s var(--cx-ease);
 }
 
-.cx-gal-room[data-quiet] .cx-gal-cov {
-  opacity: 0.6;
-}
-
-.cx-gal-room:not([data-on]):not([data-quiet]) .cx-gal-cov {
+.cx-gal-room:not([data-on]) .cx-gal-cov {
   opacity: 0.55;
 }
 
 .cx-gal-name {
   overflow: hidden;
-  margin-top: 10px;
-  font-size: var(--f-10);
+  margin-top: 18px;
+  font-size: var(--f-11);
   letter-spacing: calc(0.24em * var(--engrave));
   color: var(--t5);
   text-overflow: ellipsis;
@@ -4565,15 +4613,21 @@
   color: var(--t1);
 }
 
+/* Whole, on two lines when it takes two. */
 .cx-gal-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 8px;
   overflow: hidden;
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
+  font-size: var(--title);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--t1);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .cx-gal-room:not([data-on]) .cx-gal-title {
@@ -4581,9 +4635,9 @@
 }
 
 .cx-gal-artist {
-  margin-bottom: 6px;
+  margin: 6px 0 16px;
   overflow: hidden;
-  font-size: var(--f-13);
+  font-size: var(--f-14);
   color: var(--t6);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4972,10 +5026,6 @@
 
 .cx-title {
   line-height: 0.96;
-}
-
-.cx-gal-title {
-  font-size: clamp(20px, 1.6vw, 28px);
 }
 
 .cx-qnow-title {
