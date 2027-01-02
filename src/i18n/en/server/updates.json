@@ -41,9 +41,9 @@
   "otherVersionsDesc": "install any published version, newer or older",
   "needsTitle": "A newer one needs server {version} or later. Update the core first.",
   "sonnUiAsk": "This page starts again with it; the music plays on.",
-  "speakers": "Speakers",
+  "speakers": "sonn-client",
   "updatingIdle": "Updating once idle",
-  "speakersAsk": "Each speaker updates once it is not playing.",
+  "speakersAsk": "Each sonn-client updates once it is not playing.",
   "packages": {
     "one": "{count} package",
     "other": "{count} packages"
@@ -93,7 +93,7 @@
   },
   "installs": "This installs {version}. {restart}",
   "forServer": "the server",
-  "forSpeakers": "the speakers",
+  "forSpeakers": "sonn-client",
   "forComponents": {
     "one": "{count} component",
     "other": "{count} components"
