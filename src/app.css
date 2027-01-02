@@ -7288,6 +7288,49 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   border-bottom: 0;
 }
 
+/* What a row of the speaker holds: each thing's name at the left, its ways beside it. */
+.cx-spk-fold {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 0 20px;
+  animation: cx-room-part-in 0.22s var(--cx-ease) both;
+}
+
+.cx-spk-sub {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 0 24px;
+}
+
+.cx-spk-sub > span {
+  padding: 12px 0;
+  font-size: var(--f-14);
+  font-weight: 300;
+  color: var(--t5);
+}
+
+.cx-spk-sub .cx-set-say {
+  margin: 6px 0 0;
+  color: var(--t5);
+}
+
+@container spk (width < 560px) {
+  .cx-spk-sub {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cx-spk-sub > span {
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-spk-fold {
+    animation: none;
+  }
+}
+
 /* What opens under a row: a sentence, the ways it can be, fields. */
 .cx-set-under {
   display: flex;

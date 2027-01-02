@@ -29,7 +29,19 @@ function shortName(name: string | undefined, id: string): string {
   const parts = (name ?? '').split(',').map((part) => part.trim()).filter(Boolean);
   const [card, device] = [parts[0], parts[parts.length - 1]];
   const said = card && !/^snd[_-]/i.test(card) ? card : device;
-  return said || id.replace(/^alsa:/, '');
+  return said?.replace(CODEC, '') || id.replace(/^alsa:/, '');
+}
+
+/** What the driver of a card on a Raspberry Pi's header puts behind its name: ` HiFi multicodec-0`. */
+const CODEC = /(?: HiFi)? \S+-\d+$/;
+
+/**
+ * How many channels a card really has. The driver of a card on the header says eight, whatever is on
+ * it: that is what the header can carry. Such a card has two, but for the few whose name says more.
+ */
+export function channelsOf(card: Listed & { channels?: number }): number {
+  const name = card.name ?? '';
+  return CODEC.test(name) && !/\d+x\b|octo/i.test(name) ? Math.min(card.channels ?? 0, 2) : (card.channels ?? 0);
 }
 
 export function cardsOf(listed: Listed[], inUse: string | undefined): Card[] {

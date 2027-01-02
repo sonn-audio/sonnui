@@ -5,7 +5,7 @@
  * two for left and right, or one for a single speaker.
  */
 import type { SonnCard, SonnDevice, SonnPlayer } from '@/api/client';
-import { cardKey } from '@/art/setup/cards';
+import { cardKey, channelsOf } from '@/art/setup/cards';
 
 /** What a client has to say it can do before rooms can share its card. */
 const FEATURE = 'output-channels';
@@ -27,7 +27,7 @@ export function shareable(device: SonnDevice, player: SonnPlayer): SonnCard | nu
   if (!device.registration?.capabilities?.features?.includes(FEATURE)) return null;
   const key = cardOf(device, player);
   const card = cards(device).find((entry) => isDirect(entry.id) && cardKey(entry.id) === key);
-  return card && (card.channels ?? 0) > 2 ? card : null;
+  return card && channelsOf(card) > 2 ? card : null;
 }
 
 /** The other speakers on the same card. */
@@ -38,7 +38,7 @@ export function besides(device: SonnDevice, player: SonnPlayer): SonnPlayer[] {
 
 /** Left and right next to each other, as amplifiers have them: 1 and 2, 3 and 4. */
 export function pairsOf(card: SonnCard): number[][] {
-  return Array.from({ length: Math.floor((card.channels ?? 0) / 2) }, (_, index) => [index * 2 + 1, index * 2 + 2]);
+  return Array.from({ length: Math.floor(channelsOf(card) / 2) }, (_, index) => [index * 2 + 1, index * 2 + 2]);
 }
 
 /** The device's speakers with one room more, and that room's speaker. Null when there is no place. */

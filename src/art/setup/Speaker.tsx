@@ -7,14 +7,14 @@
  * opens on: a Sonn Client, those there are and the line that installs a new one, or a player of
  * one's own, from what the network search found or by hand.
  */
-import { useCallback, useEffect, useState } from 'react';
-import type { FoundSpeaker, OutputKind, RoomConfig, RoomOutput, SonnDevice, SonnPlayer } from '@/api/client';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { FoundSpeaker, OutputKind, RoomConfig, RoomOutput, SonnCard, SonnDevice, SonnPlayer } from '@/api/client';
 import { copy } from '@/art/FirstMusic';
 import { LoudspeakerGlyph } from '@/art/glyphs';
 import { Mark } from '@/components/Mark';
 import { useApi } from '@/state/ServerContext';
 import { Act, Acts, ChoiceRow, Choose, Field, Lbl, PageHead, Part, Row, Said, useChange, numberOf, type Option } from '@/art/setup/parts';
-import { CardRows } from '@/art/setup/CardRows';
+import { cardsOf, wayInto } from '@/art/setup/cards';
 import { besides, pairsOf, rateFor, shareable, withRoom } from '@/art/setup/sharedCard';
 import type { SetupPage, SetupProps } from '@/art/setup/RoomSetup';
 import {
@@ -353,6 +353,29 @@ function useTakeSonnClient(props: SetupProps): (device: SonnDevice) => Promise<v
   };
 }
 
+/** A row that says how it stands, and holds everything there is to choose about it. */
+function FoldRow({ name, value, busy, children }: { name: string; value: string | undefined; busy: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Row name={name} value={value} onOpen={() => setOpen((was) => !was)} expanded={open} disabled={busy}>
+      {open && <div className="cx-spk-fold">{children}</div>}
+    </Row>
+  );
+}
+
+/** One thing to choose inside such a row: its name, the ways it can be, and what they mean. */
+function Sub({ name, say, children }: { name: string; say?: string; children: ReactNode }) {
+  return (
+    <div className="cx-spk-sub">
+      <span>{name}</span>
+      <div>
+        {children}
+        {say && <p className="cx-set-say">{say}</p>}
+      </div>
+    </div>
+  );
+}
+
 /** A Sonn Client's speaker: the card it plays on and how its volume is turned. */
 function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device: SonnDevice; clientId: string }) {
   const api = useApi();
@@ -369,6 +392,18 @@ function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device
   const taken = new Set(others.flatMap((other) => other.outputChannels ?? []));
   const rate = card && channels ? rateFor(card, player) : undefined;
 
+  const listed = cardsOf(cards, player.output);
+  const current = listed.find((one) => one.ways.some(({ id }) => id === player.output));
+  const way = current?.ways.find(({ id }) => id === player.output)?.way;
+  const channelWords = (some: number[]): string => (some.length === 2 ? t('speaker.channelsPair', { left: some[0]!, right: some[1]! }) : t('speaker.channelsOne', { channel: some[0]! }));
+  const turned = channels && control !== 'hook' ? 'software' : control;
+  const volumes: Option<NonNullable<SonnPlayer['volumeControl']>>[] = [
+    // The card's own volume would turn every room on it.
+    ...(channels ? [] : [{ value: 'auto' as const, label: t('speaker.volumeAuto') }, { value: 'alsa' as const, label: t('speaker.volumeAlsa') }]),
+    { value: 'software', label: t('speaker.volumeSoftware') },
+    { value: 'hook', label: t('speaker.volumeHook') },
+  ];
+
   /** `along` is for the speakers on the same card. */
   const update = (change: Partial<SonnPlayer>, along: Partial<SonnPlayer> = {}): Promise<boolean> =>
     run('player', async () => {
@@ -379,62 +414,70 @@ function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device
       await reloadDevices();
     });
 
+  const channelChoice = (on: SonnCard, ways: number[][], words: (some: number[]) => string): ReactNode => (
+    <Choose
+      value={(channels ?? []).join('-')}
+      options={ways.map((some) => ({
+        value: some.join('-'),
+        label: some.length ? words(some) : t('speaker.channelsAll'),
+        disabled: some.some((channel) => taken.has(channel)) ? t('speaker.channelsTaken') : undefined,
+      }))}
+      onPick={(value) => void update(value ? { output: on.id, outputChannels: value.split('-').map(Number), sampleRate: rateFor(on, player) } : { outputChannels: undefined, sampleRate: undefined })}
+    />
+  );
+
   return (
     <Part name={t('speaker.parts.output')}>
-      <CardRows name={t('speaker.soundCard')} listed={cards} inUse={player.output} byDefault={t('speaker.cardDefault')} busy={busy === 'player'} onPick={(output) => void update({ output, outputChannels: undefined, sampleRate: channels ? undefined : player.sampleRate })} />
-      {card && (
-        <ChoiceRow
-          name={t('speaker.channels')}
-          lead={t('speaker.channelsLead')}
-          value={channels?.join('-') ?? ''}
-          busy={busy === 'player'}
-          options={[
-            ...(others.length === 0 ? [{ value: '', label: t('speaker.channelsAll') }] : []),
-            ...[...pairsOf(card), ...Array.from({ length: card.channels ?? 0 }, (_, index) => [index + 1])].map((some) => ({
-              value: some.join('-'),
-              label: some.length === 2 ? t('speaker.channelsPair', { left: some[0]!, right: some[1]! }) : t('speaker.channelsOne', { channel: some[0]! }),
-              disabled: some.some((channel) => taken.has(channel)) ? t('speaker.channelsTaken') : undefined,
-            })),
-          ]}
-          onPick={(value) => void update(value ? { output: card.id, outputChannels: value.split('-').map(Number), sampleRate: rateFor(card, player) } : { outputChannels: undefined, sampleRate: undefined })}
-        />
-      )}
-      {card && rate && (card.sample_rates?.length ?? 0) > 1 && (
-        <ChoiceRow
-          name={t('speaker.rate')}
-          lead={t('speaker.rateLead')}
-          value={String(rate)}
-          busy={busy === 'player'}
-          options={card.sample_rates!.filter((one) => one >= 44_100).map((one) => ({ value: String(one), label: `${one / 1000} kHz` }))}
-          onPick={(value) => void update({ sampleRate: Number(value) }, { sampleRate: Number(value) })}
-        />
-      )}
-      <ChoiceRow
-        name={t('speaker.volume')}
-        value={channels && control !== 'hook' ? 'software' : control}
-        busy={busy === 'player'}
-        options={[
-          // The card's own volume would turn every room on it.
-          ...(channels ? [] : [{ value: 'auto' as const, label: t('speaker.volumeAuto') }, { value: 'alsa' as const, label: t('speaker.volumeAlsa') }]),
-          { value: 'software', label: t('speaker.volumeSoftware') },
-          { value: 'hook', label: t('speaker.volumeHook') },
-        ]}
-        onPick={(value) => void update({ volumeControl: value })}
-      />
-      {!channels && control !== 'software' && control !== 'hook' && (
-        <ChoiceRow
-          name={t('speaker.scale')}
-          value={player.mixerMapped === undefined ? 'auto' : player.mixerMapped ? 'even' : 'own'}
-          busy={busy === 'player'}
-          lead={t('speaker.scaleLead')}
-          options={[
-            { value: 'auto', label: t('speaker.scaleAuto') },
-            { value: 'even', label: t('speaker.scaleEven') },
-            { value: 'own', label: t('speaker.scaleOwn') },
-          ]}
-          onPick={(value) => void update({ mixerMapped: value === 'auto' ? undefined : value === 'even' })}
-        />
-      )}
+      <FoldRow name={t('speaker.soundCard')} value={[current?.label ?? player.output?.replace(/^alsa:/, '') ?? t('speaker.cardDefault'), way && way !== 'direct' ? t(`speaker.cardWays.${way}`) : null, channels ? channelWords(channels) : null].filter(Boolean).join(' · ')} busy={busy === 'player'}>
+        {(listed.length > 1 || !current) && (
+          <Sub name={t('speaker.card')}>
+            <Choose
+              value={current?.key ?? ''}
+              options={[...(player.output ? [] : [{ value: '', label: t('speaker.cardDefault') }]), ...listed.map(({ key, label }) => ({ value: key, label }))]}
+              onPick={(key) => {
+                const next = listed.find((one) => one.key === key);
+                if (next && next !== current) void update({ output: wayInto(next, way), outputChannels: undefined, sampleRate: channels ? undefined : player.sampleRate });
+              }}
+            />
+          </Sub>
+        )}
+        {card && (
+          <>
+            <Sub name={t('speaker.channels')}>{channelChoice(card, [...(others.length === 0 ? [[]] : []), ...pairsOf(card)], channelWords)}</Sub>
+            <Sub name={t('speaker.mono')} say={t('speaker.channelsLead')}>
+              {channelChoice(card, pairsOf(card).flat().map((channel) => [channel]), String)}
+            </Sub>
+          </>
+        )}
+        {card && rate && (card.sample_rates?.length ?? 0) > 1 && (
+          <Sub name={t('speaker.rate')} say={t('speaker.rateLead')}>
+            <Choose value={String(rate)} options={card.sample_rates!.filter((one) => one >= 44_100).map((one) => ({ value: String(one), label: `${one / 1000} kHz` }))} onPick={(value) => void update({ sampleRate: Number(value) }, { sampleRate: Number(value) })} />
+          </Sub>
+        )}
+        {current && !channels && current.ways.length > 1 && (
+          <Sub name={t('speaker.access')} say={t('speaker.cardWayLead')}>
+            <Choose value={player.output} options={current.ways.map((one) => ({ value: one.id, label: one.way ? t(`speaker.cardWays.${one.way}`) : one.id.replace(/^alsa:/, '') }))} onPick={(output) => void update({ output })} />
+          </Sub>
+        )}
+      </FoldRow>
+      <FoldRow name={t('speaker.volume')} value={volumes.find((one) => one.value === turned)?.label} busy={busy === 'player'}>
+        <Sub name={t('speaker.volumeWhere')}>
+          <Choose value={turned} options={volumes} onPick={(value) => void update({ volumeControl: value })} />
+        </Sub>
+        {(turned === 'auto' || turned === 'alsa') && (
+          <Sub name={t('speaker.scaleShort')} say={t('speaker.scaleLead')}>
+            <Choose
+              value={player.mixerMapped === undefined ? 'auto' : player.mixerMapped ? 'even' : 'own'}
+              options={[
+                { value: 'auto', label: t('speaker.scaleAuto') },
+                { value: 'even', label: t('speaker.scaleEven') },
+                { value: 'own', label: t('speaker.scaleOwn') },
+              ]}
+              onPick={(value) => void update({ mixerMapped: value === 'auto' ? undefined : value === 'even' })}
+            />
+          </Sub>
+        )}
+      </FoldRow>
       {(control === 'hook' || Boolean(player.volumeHook)) && (
         <Field name={t('speaker.script')} note={t('speaker.scriptNote')} value={player.volumeHook ?? ''} placeholder="/usr/local/bin/volume" wide onSave={(value) => void update({ volumeHook: value || undefined })} />
       )}
