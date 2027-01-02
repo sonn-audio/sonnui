@@ -146,6 +146,7 @@ export function ChoiceRow<T extends string>({
   busy,
   disabled,
   lead,
+  big,
 }: {
   name: string;
   options: Option<T>[];
@@ -155,11 +156,13 @@ export function ChoiceRow<T extends string>({
   disabled?: string | undefined;
   /** A line on what the ways mean, shown with them. */
   lead?: string | undefined;
+  /** The row a page is about. */
+  big?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const now = options.find((option) => option.value === value)?.label ?? value ?? '';
   return (
-    <Item name={name} value={now} onOpen={() => setOpen((was) => !was)} expanded={open} busy={busy} disabled={Boolean(disabled)} title={disabled}>
+    <Item name={name} value={now} onOpen={() => setOpen((was) => !was)} expanded={open} busy={busy} disabled={Boolean(disabled)} title={disabled} big={big}>
       {open && (
         <div className="cx-set-under">
           {lead && <p className="cx-set-say">{lead}</p>}

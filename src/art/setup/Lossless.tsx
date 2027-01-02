@@ -52,11 +52,12 @@ export function Lossless() {
         throw err;
       }
     });
-  const note = !status.on ? t('lossless.off') : status.expired ? t('lossless.expired') : status.email ? t('lossless.on', { email: status.email }) : t('lossless.onUnnamed');
+  const note = !status.on ? t('lossless.off') : status.expired ? t('lossless.expired') : t('lossless.on');
 
   return (
     <Group label={t('servicePage.sound')}>
       <Row
+        big
         name={t('lossless.name')}
         note={note}
         act={
@@ -100,19 +101,16 @@ export function Lossless() {
         )}
       </Row>
       {said?.what === 'off' && <Said text={said.text} />}
-      {status.available && (
-        <Row
-          name={t('lossless.package')}
-          note={status.version ? t('lossless.version', { version: status.version }) : undefined}
-          act={
-            <Act quiet onClick={() => picker.current?.click()} busy={busy === 'package'}>
-              {t('lossless.replace')}
-            </Act>
-          }
-        >
-          {said?.what === 'package' && <Said text={said.text} />}
-        </Row>
+      {status.available && !signing && (
+        <p className="cx-svc-fine">
+          {status.on && status.email && <span>{status.email}</span>}
+          <span>{status.version ? t('lossless.packageVersion', { version: status.version }) : t('lossless.package')}</span>
+          <Act quiet onClick={() => picker.current?.click()} busy={busy === 'package'}>
+            {t('lossless.replace')}
+          </Act>
+        </p>
       )}
+      {status.available && said?.what === 'package' && <Said text={said.text} />}
       <input
         ref={picker}
         type="file"

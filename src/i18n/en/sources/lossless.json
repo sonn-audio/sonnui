@@ -1,8 +1,7 @@
 {
   "name": "Lossless",
-  "off": "up to 24-bit 192 kHz instead of AAC; asks for your Apple ID",
-  "on": "up to 24-bit 192 kHz, signed in as {email}",
-  "onUnnamed": "up to 24-bit 192 kHz",
+  "off": "up to 24-bit 192 kHz; asks for your Apple ID",
+  "on": "up to 24-bit 192 kHz",
   "expired": "Apple wants you to sign in again; until then the rooms play AAC",
   "say": "Sign in with the Apple ID that has Apple Music. The password is used once and not kept.",
   "appleId": "Apple ID",
@@ -13,8 +12,8 @@
   "needsPackage": "Lossless needs the sonn-fairplay package, which Sonn does not come with. If you have it, choose its .tgz file here.",
   "choose": "Choose the file",
   "notThePackage": "That file is not the sonn-fairplay package.",
-  "package": "sonn-fairplay package",
-  "version": "version {version}",
+  "package": "sonn-fairplay",
+  "packageVersion": "sonn-fairplay {version}",
   "replace": "Replace",
   "failed": {
     "refused": "Apple did not accept this Apple ID and password.",

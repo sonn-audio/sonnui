@@ -30,12 +30,11 @@
   "signedInDot": "Signed in.",
   "signedInAsDot": "Signed in as {name}.",
   "addShare": "Add a share",
-  "anotherAccount": "Another account",
   "signIn": "Sign in",
   "whereItIs": "Where it is",
   "yourAccount": "Your account",
   "anotherShare": "Another share",
-  "addAccount": "Add an account",
-  "secondPerson": "for a second person in the house",
+  "addAccount": "Add another account",
+  "secondPerson": "For a second person in the house.",
   "add": "Add"
 }

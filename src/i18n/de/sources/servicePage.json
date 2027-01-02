@@ -6,11 +6,11 @@
     "HI_RES_LOSSLESS": ""
   },
   "tierFree": "",
+  "account": "",
   "name": "",
   "nameNote": "",
   "signedInAs": "",
   "tidalAccount": "",
-  "nobody": "",
   "amazonAccount": "",
   "sound": "",
   "quality": "",
@@ -21,8 +21,6 @@
   "clientIdNote": "",
   "clientSecret": "",
   "signIn": "",
-  "whereItIs": "",
-  "howItSignsIn": "",
   "signOut": "",
   "signOutNote": "",
   "signInAgain": "",
@@ -33,7 +31,5 @@
   "signedInAsDot": "",
   "remove": "",
   "removeName": "",
-  "removeAsking": "",
-  "removeNote": "",
-  "keep": ""
+  "removeNote": ""
 }

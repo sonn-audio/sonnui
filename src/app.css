@@ -812,7 +812,8 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-sx-body > .cx-sx-sec:first-child > .cx-sx-lbl,
 .cx-sx-turn > .cx-sx-lbl:first-child,
-.cx-sx-turn > .cx-sx-sec:first-child > .cx-sx-lbl {
+.cx-sx-turn > .cx-sx-sec:first-child > .cx-sx-lbl,
+.cx-svc > .cx-sx-sec:first-child > .cx-sx-lbl {
   margin-top: 8px;
 }
 
@@ -970,6 +971,8 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-sx-chev {
   flex: none;
+  /* The arrow ends where the line does, not its square. */
+  margin-right: -5px;
   color: var(--t6);
   transition:
     color 0.18s,
@@ -978,7 +981,9 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 }
 
 /* A row that opens under itself: its arrow points there, and up once it is open. */
+/* Lying down it is wider. */
 .cx-sx-chev[data-down] {
+  margin-right: -3px;
   rotate: 90deg;
 }
 
@@ -1006,6 +1011,15 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 
 .cx-sx-under:empty {
   display: none;
+}
+
+/* What a row opens comes up, and says its piece over what it asks. */
+.cx-root button.cx-sx-line + .cx-sx-under {
+  animation: cx-room-part-in 0.32s var(--cx-ease) both;
+}
+
+.cx-sx-under > .cx-set-say {
+  margin: 0 0 10px;
 }
 
 /* A sound's own play, where a sleeve would stand: the player's own figure, small. */
@@ -1134,6 +1148,63 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-sx-ask > .cx-set-say {
   flex: 1;
   margin: 0;
+}
+
+/* An account of a service (`ServicePage`): its sound is what it is about, so that stands largest. */
+.cx-svc .cx-sx-row[data-big] .cx-sx-n {
+  font-size: 34px;
+  line-height: 1.15;
+}
+
+.cx-svc .cx-sx-row[data-big] > .cx-sx-line {
+  padding: 22px 0 20px;
+}
+
+.cx-svc .cx-sx-row[data-big] .cx-sx-d {
+  font-size: var(--f-14);
+  color: var(--t4);
+}
+
+/* With what it does it: who is signed in and the package, as the small print under it. */
+.cx-svc-fine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 22px;
+  margin: 0;
+  padding-top: 6px;
+  font-size: var(--f-13);
+  font-weight: 300;
+  color: var(--t5);
+}
+
+.cx-svc-fine > .cx-sx-btn {
+  margin-left: auto;
+}
+
+/* What is seldom wanted of an account, as words on one line; taking it out stands apart. */
+.cx-svc-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 30px;
+  padding-top: 10px;
+}
+
+.cx-svc-words > .cx-sx-btn:last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.cx-root .cx-svc-words > .cx-sx-btn[aria-expanded='true'] {
+  color: var(--t1);
+}
+
+.cx-svc-under {
+  padding: 14px 0 20px;
+  animation: cx-room-part-in 0.32s var(--cx-ease) both;
+}
+
+.cx-svc-under > .cx-set-say:first-child {
+  margin-top: 0;
 }
 
 /* A sign-in in the panel (`SourcePanel`): what it asks, its fields, the way on. */
@@ -8073,6 +8144,16 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
   .cx-sx-body {
     padding: 0 22px 40px;
+  }
+
+  /* A short value stays beside its name, whose word on it takes two lines. */
+  /* The Apple ID has its own line; the package keeps its word beside it. */
+  .cx-svc-fine > span:first-child:not(:nth-last-child(2)) {
+    flex-basis: 100%;
+  }
+
+  .cx-sx-line:has(.cx-sx-input[data-short]) > .cx-sx-what {
+    flex-basis: 130px;
   }
 
   .cx-sx-foot {

@@ -2,7 +2,6 @@
   "name": "",
   "off": "",
   "on": "",
-  "onUnnamed": "",
   "expired": "",
   "say": "",
   "appleId": "",
@@ -14,7 +13,7 @@
   "choose": "",
   "notThePackage": "",
   "package": "",
-  "version": "",
+  "packageVersion": "",
   "replace": "",
   "failed": {
     "refused": "",

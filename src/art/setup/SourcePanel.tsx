@@ -1,6 +1,7 @@
 /**
  * A source other than Spotify, in the settings panel: how it is signed in or added, and the
- * accounts it has, each opened to change it or take it out (`ServicePage`).
+ * accounts it has (`ServicePage`). One account is the panel itself; only of more there is a list to
+ * open them from.
  *
  * The sign-in is each source's own (`SignIn`), in the panel's buttons and fields. A share, once
  * added, is part of the library and has nothing to show here.
@@ -69,10 +70,11 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
     void read();
   }, [open, read]);
 
-  const account = accounts?.find((entry) => entry.id === opened) ?? null;
+  const only = accounts?.length === 1 ? accounts[0]! : null;
+  const account = only ?? accounts?.find((entry) => entry.id === opened) ?? null;
   const share = id === 'share';
   const any = (accounts?.length ?? 0) > 0;
-  const signIn = id && (adding || (!any && !share) || (share && !added));
+  const signIn = (!any && !share) || (share && !added);
   /* Green only when it plays: an account to sign in again says so in the head. */
   const stuck = (accounts ?? []).filter((entry) => troubleOf(entry, health)?.signIn).length;
   const state =
@@ -84,46 +86,64 @@ export function SourcePanel({ open, source, name, mark, onClose }: { open: boole
           ? { text: t(share ? 'sourcePanel.addedToLibrary' : 'sourcePanel.inYourMusic'), ok: true }
           : { text: t(share ? 'sourcePanel.nothingAdded' : 'sourcePanel.notSignedIn'), ok: false };
 
+  const landed = (as: string): void => {
+    setAdded(as);
+    setAdding(false);
+    void read();
+  };
+  const youtube = any && (id === 'ytmusic' || id === 'youtube') && <YouTubeHealth music={id === 'ytmusic'} accounts={(accounts ?? []).map((entry) => entry.id)} />;
+  const second = any && id && (
+    <>
+      <p className="cx-set-say">{t('sourcePanel.secondPerson')}</p>
+      <SignIn id={id} name={source?.name ?? name} onIn={landed} />
+    </>
+  );
+  const page = account && id && (
+    <ServicePage
+      key={account.id}
+      stored={account}
+      source={id}
+      asks={asksOf(id)}
+      trouble={troubleOf(account, health)}
+      where={describe(account)}
+      another={only ? second : null}
+      reload={read}
+      gone={() => setOpened(null)}
+    />
+  );
+
   return (
     <SettingsPanel open={open} onClose={onClose} label={name} mark={mark} title={name} state={state}>
       <div className="cx-sx-turn" key={account ? account.id : 'list'}>
-        {account && id ? (
+        {account && !only ? (
           <SubPage back={() => setOpened(null)} backTo={name} title={account.label}>
-            <ServicePage stored={account} source={id} asks={asksOf(id)} trouble={troubleOf(account, health)} reload={read} gone={() => setOpened(null)} />
+            {page}
           </SubPage>
         ) : (
           <>
-            {any && (
+            {page}
+            {any && !only && (
               <>
                 <span className="cx-sx-lbl">{t('sourcePanel.accounts')}</span>
                 {accounts?.map((entry) => (
                   <Item key={entry.id} name={entry.label} desc={troubleOf(entry, health)?.line ?? describe(entry)} onOpen={() => setOpened(entry.id)} />
                 ))}
+                <Item name={t('sourcePanel.addAccount')} onOpen={() => setAdding((was) => !was)} expanded={adding}>
+                  {adding && second}
+                </Item>
               </>
             )}
-            {any && (id === 'ytmusic' || id === 'youtube') && <YouTubeHealth music={id === 'ytmusic'} accounts={(accounts ?? []).map((account) => account.id)} />}
+            {youtube}
             {added && <Note text={share ? t('sourcePanel.shareAdded', { share: added }) : added === 'in' ? t('sourcePanel.signedInDot') : t('sourcePanel.signedInAsDot', { name: added })} />}
-            {id && (
+            {accounts && id && !any && (
               <>
-                <span className="cx-sx-lbl">{t(share ? 'sourcePanel.addShare' : any ? 'sourcePanel.anotherAccount' : 'sourcePanel.signIn')}</span>
+                <span className="cx-sx-lbl">{t(share ? 'sourcePanel.addShare' : 'sourcePanel.signIn')}</span>
                 {signIn ? (
                   <Item name={t(share || id === 'jellyfin' || id === 'subsonic' || id === 'musicassistant' ? 'sourcePanel.whereItIs' : 'sourcePanel.yourAccount')} desc={asksOf(id)}>
-                    <SignIn
-                      id={id}
-                      name={source?.name ?? name}
-                      onIn={(as) => {
-                        setAdded(as);
-                        setAdding(false);
-                        void read();
-                      }}
-                    />
+                    <SignIn id={id} name={source?.name ?? name} onIn={landed} />
                   </Item>
                 ) : (
-                  <Item
-                    name={t(share ? 'sourcePanel.anotherShare' : 'sourcePanel.addAccount')}
-                    desc={share ? asksOf('share') : t('sourcePanel.secondPerson')}
-                    control={<Btn onClick={() => (share ? setAdded(null) : setAdding(true))}>{t(share ? 'sourcePanel.add' : 'sourcePanel.signIn')}</Btn>}
-                  />
+                  <Item name={t('sourcePanel.anotherShare')} desc={asksOf('share')} control={<Btn onClick={() => setAdded(null)}>{t('sourcePanel.add')}</Btn>} />
                 )}
               </>
             )}
