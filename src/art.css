@@ -61,32 +61,37 @@
   --cx-outside: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='34%25' r='78%25'%3E%3Cstop offset='0' stop-color='%23202227'/%3E%3Cstop offset='1' stop-color='%23111215'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='600' height='600' fill='url(%23g)'/%3E%3Cg transform='translate(300 300) scale(2.5) translate(-50 -50)' fill='none' stroke='%23454a53' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='27' y='14' width='46' height='72' rx='8'/%3E%3Ccircle cx='50' cy='60' r='13'/%3E%3Ccircle cx='50' cy='31' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
 
   /* the text ladder, held strictly — eight steps, and no colour picks its own grey */
-  /* The small sizes of type, by what a desk sets them in; a phone reads each larger (see app.css, `on a phone`). */
-  --f-8h5: 8.5px;
-  --f-9: 9px;
-  --f-9h5: 9.5px;
-  --f-10: 10px;
-  --f-10h5: 10.5px;
-  --f-11: 11px;
-  --f-11h5: 11.5px;
-  --f-12: 12px;
-  --f-12h5: 12.5px;
-  --f-13: 13px;
-  --f-13h5: 13.5px;
-  --f-14: 14px;
-  --f-14h5: 14.5px;
-  --f-15: 15px;
+  /* The small sizes of type, named after the step they stand on. Nothing is set under 10.5px:
+     a label that has to be leaned into is not quiet, it is missing. A phone reads each larger still (see
+     app.css, `on a phone`). */
+  --f-8h5: 10.5px;
+  --f-9: 11px;
+  --f-9h5: 11px;
+  --f-10: 11.5px;
+  --f-10h5: 12px;
+  --f-11: 12.5px;
+  --f-11h5: 12.5px;
+  --f-12: 13px;
+  --f-12h5: 13.5px;
+  --f-13: 14px;
+  --f-13h5: 14px;
+  --f-14: 15px;
+  --f-14h5: 15.5px;
+  --f-15: 16px;
   /* How wide the engraved labels are set. */
-  --engrave: 1;
+  --engrave: 0.75;
 
   --t1: #f7f8fa;
   --t2: #edeef0;
   --t3: #c7cdd5;
-  --t4: #9ca3af;
-  --t5: #8a93a0;
-  --t6: #6b7280;
-  --t7: #4a5058;
-  --t8: #3f444c;
+  --t4: #a9b0bb;
+  --t5: #98a1ae;
+  --t6: #808896;
+  --t7: #656c78;
+  --t8: #474d56;
+
+  /* The words a page is chosen with, where they are not the open one. */
+  --word: rgb(255 255 255 / 42%);
 
   --hair: rgb(255 255 255 / 7%);
   --hair-soft: rgb(255 255 255 / 4.5%);

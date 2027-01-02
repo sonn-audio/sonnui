@@ -208,7 +208,7 @@ function Others({ picks, marks, point, onOpen, onPlay }: { picks: Pick[]; marks:
                     <span className="cx-disc-why-in"> · {shelf.name}</span>
                   </i>
                 </span>
-                {/* Why, where Home's lists say the room: in the same small capitals. */}
+                {/* Why, where Home's lists say the room. */}
                 <span className="cx-disc-from mono">
                   <span>{shelf.name}</span>
                   {marks && <Marks services={[item.service]} />}
@@ -281,7 +281,7 @@ function Shelves({
   return (
     <section className="cx-disc-shelves">
       <div className="cx-disc-shelves-head">
-        {/* The shelves' names in Home's small capitals, as its lists are chosen; whose the open one
+        {/* The shelves are chosen as Home's lists are; whose the open one
             is said once, at the right, not before every name. */}
         <span className="cx-disc-words" role="tablist" aria-label={t('discover.shelves')} ref={words}>
           {shelves.map((one) => (
