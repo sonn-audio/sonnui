@@ -160,7 +160,7 @@ function over(keep: StoredService | undefined, service: Record<string, unknown> 
 }
 
 /** The one thing to press: the panel's filled button. */
-function Go({ children, onClick, disabled, submit }: { children: ReactNode; onClick?: () => void; disabled?: boolean; submit?: boolean }) {
+export function Go({ children, onClick, disabled, submit }: { children: ReactNode; onClick?: () => void; disabled?: boolean; submit?: boolean }) {
   return (
     <button type={submit ? 'submit' : 'button'} className="cx-sx-btn" data-go onClick={onClick} disabled={disabled}>
       {children}
@@ -168,7 +168,7 @@ function Go({ children, onClick, disabled, submit }: { children: ReactNode; onCl
   );
 }
 
-function Waiting({ children }: { children: ReactNode }) {
+export function Waiting({ children }: { children: ReactNode }) {
   return (
     <span className="cx-first-wait" role="status">
       <i aria-hidden="true" />

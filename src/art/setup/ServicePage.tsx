@@ -1,6 +1,6 @@
 /**
  * One account of a service, opened from its panel (`SourcePanel`): its name, what it signs in
- * with, Tidal's quality and client, and taking it out.
+ * with, Tidal's quality and client, Apple Music's lossless, and taking it out.
  *
  * The server keeps an account as it is last sent, so every change goes back with the whole account
  * under it (`saveService`). What it signs in with is the sign-in of the panel (`SignIn`), started
@@ -12,6 +12,7 @@ import { SignIn, type Source } from '@/art/FirstMusic';
 import { Group } from '@/art/settings/Panel';
 import { Act, Acts, ChoiceRow, Field, Row, Said, useChange } from '@/art/setup/parts';
 import type { Trouble } from '@/art/setup/health';
+import { Lossless } from '@/art/setup/Lossless';
 import { useT } from '@/i18n';
 import { useApi } from '@/state/ServerContext';
 
@@ -111,6 +112,8 @@ export function ServicePage({
           {said?.what === 'quality' && <Said text={said.text} />}
         </Group>
       )}
+
+      {source === 'applemusic' && <Lossless />}
 
       {tidal && ownClient && (
         <Group label={t('servicePage.ownClient')}>

@@ -1,0 +1,27 @@
+{
+  "name": "",
+  "off": "",
+  "on": "",
+  "onUnnamed": "",
+  "expired": "",
+  "say": "",
+  "appleId": "",
+  "codeSay": "",
+  "code": "",
+  "wrongCode": "",
+  "signingIn": "",
+  "needsPackage": "",
+  "choose": "",
+  "notThePackage": "",
+  "package": "",
+  "version": "",
+  "replace": "",
+  "failed": {
+    "refused": "",
+    "code": "",
+    "later": "",
+    "gone": "",
+    "unavailable": "",
+    "failed": ""
+  }
+}

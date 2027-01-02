@@ -764,6 +764,34 @@ export class ApiClient {
     return `${this.origin}/admin/api/applemusic/auth`;
   }
 
+  /** Apple Music in lossless, one sign-in for the whole server. */
+  lossless(): Promise<LosslessStatus> {
+    return this.admin('GET', '/applemusic/lossless');
+  }
+
+  /** Hands the server the sonn-fairplay package, or a newer one. */
+  losslessPackage(file: File): Promise<LosslessStatus> {
+    return this.admin('POST', '/applemusic/lossless/package', file, UPDATE_TIMEOUT_MS);
+  }
+
+  /** Answers once Apple wants its code, or when it is over. */
+  losslessSignIn(email: string, password: string): Promise<LosslessStep> {
+    return this.admin('POST', '/applemusic/lossless/login', { email, password }, TRYING_TIMEOUT_MS);
+  }
+
+  losslessCode(loginId: string, code: string): Promise<LosslessStep> {
+    return this.admin('POST', '/applemusic/lossless/login/code', { loginId, code }, TRYING_TIMEOUT_MS);
+  }
+
+  async losslessCancel(loginId: string): Promise<void> {
+    await this.admin('POST', '/applemusic/lossless/login/cancel', { loginId });
+  }
+
+  /** Off: the server forgets the Apple ID. */
+  losslessOff(): Promise<LosslessStatus> {
+    return this.admin('POST', '/applemusic/lossless/logout', {});
+  }
+
   /** Adds a streaming service, or a server of one's own, to take music from. */
   addService(service: Record<string, unknown> & { provider: string; label: string }): Promise<void> {
     return this.admin('POST', '/content/services', service, TRYING_TIMEOUT_MS);
@@ -1580,6 +1608,15 @@ export type ServerConfig = {
 
 /** What Tidal asks a stream in, best last. */
 export type TidalQuality = 'LOW' | 'HIGH' | 'LOSSLESS' | 'HI_RES_LOSSLESS';
+
+/** `available` is false as long as the server has no sonn-fairplay package, which it does not come with. */
+export type LosslessStatus = { available: boolean; version: string | null; on: boolean; email: string | null; expired: boolean };
+
+/** What a sign-in for lossless came to. */
+export type LosslessStep =
+  | { state: 'code'; loginId: string; digits: number; retry: boolean }
+  | { state: 'done' }
+  | { state: 'failed'; reason: 'refused' | 'code' | 'later' | 'gone' | 'unavailable' | 'failed' };
 
 /**
  * A service's account as the server keeps it, secrets and all: it is sent back whole on a change
