@@ -19,11 +19,12 @@
  */
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { flightDue } from '@/shell/coverMorph';
+import { arrive, arrives, handOver, hold, letGo, settled } from '@/art/arrive';
+import { flightDue, stayWithin } from '@/shell/coverMorph';
 import { nameFlightDue } from '@/shell/nameMorph';
 
 type Transition = { finished: Promise<unknown>; ready: Promise<unknown> };
-type Transitioning = Document & { startViewTransition?: (update: () => void) => Transition };
+type Transitioning = Document & { startViewTransition?: (update: () => void | Promise<void>) => Transition };
 
 /**
  * What counts as the content for one change.
@@ -49,21 +50,45 @@ export function swap(update: () => void, scope: SwapScope = 'page', dir?: 1 | -1
   /*
    * Under the splash nothing is seen changing, and its layer must stay on top of what does. And a
    * sleeve or a name about to fly is the movement of its change (rule 1): the page changes under it
-   * at once.
+   * at once, and its words come up round that.
    */
-  if (!doc.startViewTransition || !('arrived' in html.dataset) || flightDue() || nameFlightDue()) {
+  const built = (scope === 'page' || scope === 'inner') && arrives();
+  const pane = built && 'startViewTransition' in doc && 'arrived' in html.dataset ? document.querySelector('.cx-root[data-shell] .cx-pane') : null;
+  if (pane) stayWithin(pane.getBoundingClientRect());
+  const flies = flightDue();
+  if (!doc.startViewTransition || !('arrived' in html.dataset) || flies || nameFlightDue()) {
     update();
+    if (flies && built) {
+      /* After React's own, which a press has put in line already. */
+      queueMicrotask(() => arrive(scope === 'inner', true));
+    }
     return;
   }
   const mine = ++turn;
   html.dataset.swap = scope;
-  if (dir) html.dataset.swapDir = dir > 0 ? 'on' : 'back';
+  /* A page, or what is under its heading, is built as Home is out of the splash; a phone crosses the two. */
+  if (built) html.dataset.swapBuilt = '';
+  else delete html.dataset.swapBuilt;
+  if (dir && !built) html.dataset.swapDir = dir > 0 ? 'on' : 'back';
   else delete html.dataset.swapDir;
-  const transition = doc.startViewTransition(() => flushSync(update));
+  if (built) hold();
+  else letGo();
+  const transition = doc.startViewTransition(async () => {
+    flushSync(update);
+    if (built) {
+      await settled();
+      if (mine === turn) {
+        await handOver();
+        arrive(scope === 'inner');
+      }
+    }
+  });
   const done = (): void => {
     if (mine === turn) {
       delete html.dataset.swap;
       delete html.dataset.swapDir;
+      delete html.dataset.swapBuilt;
+      letGo();
     }
   };
   transition.finished.then(done, done);

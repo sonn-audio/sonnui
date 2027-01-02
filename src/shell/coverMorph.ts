@@ -163,6 +163,13 @@ export function flightDue(): boolean {
   return pending !== null && Date.now() - pending.at <= FRESH_MS;
 }
 
+/** Calls the flight off when its sleeve left from inside `frame`: there a page carries its own over (`arrive.ts`). */
+export function stayWithin(frame: DOMRect): void {
+  if (pending && pending.rect.top >= frame.top - 1 && pending.rect.top < frame.bottom) {
+    pending = null;
+  }
+}
+
 export function flyTo(element: HTMLElement): void {
   const from = pending;
   pending = null;
