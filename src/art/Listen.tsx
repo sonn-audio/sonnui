@@ -167,7 +167,8 @@ export function Listen({
     const look = (): void => {
       const before = list.scrollLeft > 4;
       /* The empty places at its end are nothing to go to. */
-      const after = count > 0 && list.scrollLeft + list.clientWidth < (list.children[count - 1] as HTMLElement).offsetLeft + (list.children[count - 1] as HTMLElement).offsetWidth - list.offsetLeft - 4;
+      const last = list.children[count - 1] as HTMLElement | undefined;
+      const after = last !== undefined && list.scrollLeft + list.clientWidth < last.offsetLeft + last.offsetWidth - list.offsetLeft - 4;
       setMore((was) => (was.before === before && was.after === after ? was : { before, after }));
     };
     look();
