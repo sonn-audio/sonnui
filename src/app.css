@@ -813,7 +813,7 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 .cx-sx-body > .cx-sx-sec:first-child > .cx-sx-lbl,
 .cx-sx-turn > .cx-sx-lbl:first-child,
 .cx-sx-turn > .cx-sx-sec:first-child > .cx-sx-lbl,
-.cx-svc > .cx-sx-sec:first-child > .cx-sx-lbl {
+.cx-acc > .cx-sx-sec:first-child > .cx-sx-lbl {
   margin-top: 8px;
 }
 
@@ -1151,22 +1151,22 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
 }
 
 /* An account of a service (`ServicePage`): its sound is what it is about, so that stands largest. */
-.cx-svc .cx-sx-row[data-big] .cx-sx-n {
+.cx-acc .cx-sx-row[data-big] .cx-sx-n {
   font-size: 34px;
   line-height: 1.15;
 }
 
-.cx-svc .cx-sx-row[data-big] > .cx-sx-line {
+.cx-acc .cx-sx-row[data-big] > .cx-sx-line {
   padding: 22px 0 20px;
 }
 
-.cx-svc .cx-sx-row[data-big] .cx-sx-d {
+.cx-acc .cx-sx-row[data-big] .cx-sx-d {
   font-size: var(--f-14);
   color: var(--t4);
 }
 
 /* With what it does it: who is signed in and the package, as the small print under it. */
-.cx-svc-fine {
+.cx-acc-fine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1178,32 +1178,32 @@ html:not([data-framed]) .cx-top-you-fold .cx-top-room-chev,
   color: var(--t5);
 }
 
-.cx-svc-fine > .cx-sx-btn {
+.cx-acc-fine > .cx-sx-btn {
   margin-left: auto;
 }
 
 /* What is seldom wanted of an account, as words on one line; taking it out stands apart. */
-.cx-svc-words {
+.cx-acc-words {
   display: flex;
   flex-wrap: wrap;
   gap: 0 30px;
   padding-top: 10px;
 }
 
-.cx-svc-words > .cx-sx-btn:last-child:not(:first-child) {
+.cx-acc-words > .cx-sx-btn:last-child:not(:first-child) {
   margin-left: auto;
 }
 
-.cx-root .cx-svc-words > .cx-sx-btn[aria-expanded='true'] {
+.cx-root .cx-acc-words > .cx-sx-btn[aria-expanded='true'] {
   color: var(--t1);
 }
 
-.cx-svc-under {
+.cx-acc-under {
   padding: 14px 0 20px;
   animation: cx-room-part-in 0.32s var(--cx-ease) both;
 }
 
-.cx-svc-under > .cx-set-say:first-child {
+.cx-acc-under > .cx-set-say:first-child {
   margin-top: 0;
 }
 
@@ -8148,7 +8148,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
   /* A short value stays beside its name, whose word on it takes two lines. */
   /* The Apple ID has its own line; the package keeps its word beside it. */
-  .cx-svc-fine > span:first-child:not(:nth-last-child(2)) {
+  .cx-acc-fine > span:first-child:not(:nth-last-child(2)) {
     flex-basis: 100%;
   }
 
@@ -9110,19 +9110,33 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 }
 
-/* Where a row came from, when a page mixes services: two capitals, not a colour. */
+/* Where a row came from, when a page mixes services: the marks, as quiet as the words beside them. */
 .cx-svc {
-  font-size: var(--f-8h5);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--t5);
+}
+
+.cx-svc > i {
+  display: inline-flex;
   font-style: normal;
-  font-weight: 500;
-  letter-spacing: calc(0.16em * var(--engrave));
-  color: var(--t6);
+}
+
+.cx-svc img,
+.cx-svc svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cx-svc img {
+  opacity: 0.55;
 }
 
 /* Under a sleeve the marks stand at the end of the line the artist is on. */
 .cx-tile-sub[data-marked] {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
 }
 
@@ -9148,7 +9162,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-trow-svc {
   margin-left: 10px;
-  vertical-align: 1px;
+  vertical-align: -2px;
 }
 
 /* --- a station has no running order; it has the dial ------------------------------------- */

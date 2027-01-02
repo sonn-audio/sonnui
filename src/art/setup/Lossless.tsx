@@ -102,7 +102,7 @@ export function Lossless() {
       </Row>
       {said?.what === 'off' && <Said text={said.text} />}
       {status.available && !signing && (
-        <p className="cx-svc-fine">
+        <p className="cx-acc-fine">
           {status.on && status.email && <span>{status.email}</span>}
           <span>{status.version ? t('lossless.packageVersion', { version: status.version }) : t('lossless.package')}</span>
           <Act quiet onClick={() => picker.current?.click()} busy={busy === 'package'}>

@@ -128,7 +128,7 @@ export function ServicePage({
   );
 
   return (
-    <div className="cx-svc">
+    <div className="cx-acc">
       {trouble?.signIn && <Said text={trouble.say} />}
 
       {/* What it sounds like first: it is what one comes back for. */}
@@ -173,7 +173,7 @@ export function ServicePage({
             {signIn}
           </Row>
         )}
-        <div className="cx-svc-words">
+        <div className="cx-acc-words">
           {!server && word('sign', t(tidal && !stored.tidal ? 'servicePage.signIn' : elsewhere ? 'servicePage.signInAgain' : 'servicePage.whatItSignsInWith'))}
           {another && word('add', t('sourcePanel.addAccount'))}
           {tidal && stored.tidal && word('out', t('servicePage.signOut'))}
@@ -181,7 +181,7 @@ export function ServicePage({
         </div>
         {/* Tidal's sign-in asks for a code as soon as it is shown. */}
         {open && !(server && open === 'sign') && (
-          <div className="cx-svc-under" key={open}>
+          <div className="cx-acc-under" key={open}>
             {signIn}
             {open === 'add' && another}
             {open === 'out' && (

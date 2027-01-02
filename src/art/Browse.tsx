@@ -44,7 +44,7 @@ import { Places } from '@/art/Places';
 import { useAlbumElsewhere, useResolved } from '@/art/useOrigin';
 import { ArtistWork, artistLine, useArtistRecords } from '@/art/Artist';
 import { LetterIndex, alphabetical } from '@/art/Index';
-import { serviceTag } from '@/art/serviceMark';
+import { ServiceMarks } from '@/art/serviceMark';
 import { Catalogue, CatalogueKinds } from '@/art/Catalogue';
 import { RecordPage, type HeldRecord, type Medium } from '@/art/Collection';
 import { Inputs } from '@/art/Inputs';
@@ -367,13 +367,6 @@ function shortName(name: string, under: string | undefined): string {
   return rest.trim() || name;
 }
 
-/** `AM · SP` — the services a row is held in, each in its capitals. */
-function serviceMarks(badge: string | string[] | undefined): string {
-  return (Array.isArray(badge) ? badge : badge ? [badge] : [])
-    .map((service) => serviceTag(service.split(':')[0] ?? service))
-    .join(' · ');
-}
-
 /*
  * Exported for the artist page, which is built from the same two pieces as every other listing — a
  * sleeve on a shelf and a row in a list. See `Artist`. The import runs the other way as well, which
@@ -396,7 +389,7 @@ export function Tile({
   /** This is the record we just came back from: its sleeve lands here. See `coverMorph`. */
   anchor?: boolean;
   /**
-   * The services this is held in, as their capitals under the sleeve. Only where services stand
+   * The services this is held in, as their marks under the sleeve. Only where services stand
    * side by side — a search across all of them, the catalogue — and never inside one, where the
    * page already says whose it is.
    */
@@ -422,7 +415,7 @@ export function Tile({
     said.trim().toLowerCase() !== under?.trim().toLowerCase()
       ? said
       : undefined;
-  const marks = serviceMarks(badge);
+  const marked = badge !== undefined && badge.length > 0;
 
   return (
     <div
@@ -491,13 +484,11 @@ export function Tile({
         )}
       </button>
       <span className="cx-tile-title">{shortName(item.name, under)}</span>
-      {marks ? (
+      {marked ? (
         /* Under the sleeve, not on it: the sleeve is the record's, and the only colour here. */
         <span className="cx-tile-sub" data-marked>
           <span className="cx-tile-by">{sub}</span>
-          <span className="cx-svc mono" aria-label={t('browse.heldIn', { services: marks })}>
-            {marks}
-          </span>
+          <ServiceMarks services={badge} />
         </span>
       ) : (
         sub && <span className="cx-tile-sub">{sub}</span>
@@ -781,11 +772,7 @@ export function TrackRow({
         <span className="cx-tmeta">
           <span className="cx-ttitle">
             {item.name}
-            {badge && (
-              <i className="cx-svc cx-trow-svc mono" aria-hidden="true">
-                {serviceMarks(badge)}
-              </i>
-            )}
+            {badge && <ServiceMarks services={badge} className="cx-trow-svc" silent />}
           </span>
           {sub ? (
             <span className="cx-tartist">{sub}</span>
