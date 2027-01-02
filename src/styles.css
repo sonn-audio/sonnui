@@ -305,6 +305,12 @@
   box-sizing: border-box;
 }
 
+/* iOS sets some of the letters larger once a phone has been on its side, and leaves them so. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);

@@ -58,6 +58,17 @@
  * glyphs clear of the home indicator. Only when installed — in a browser this would be the layout
  * viewport, which does not shrink with the toolbars, and the bar would hide behind them.
  */
+/*
+ * An app that was put on the home screen with a translucent status bar keeps it until it is put there
+ * again. There iOS makes the viewport, and with it everything that is fixed, as high as the screen only
+ * for a page that fills it; for a shorter one it ends the status bar's height above the edge (seen on
+ * iOS 26.3). It is the one with an inset at the top: with the bar above the page that is 0, and `100vh`
+ * would be higher than the window.
+ */
+html[data-standalone] body {
+  min-height: min(100vh, calc(env(safe-area-inset-top) * 100));
+}
+
 html[data-standalone] .face {
   position: fixed;
   inset: 0;

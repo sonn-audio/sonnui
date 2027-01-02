@@ -9201,6 +9201,8 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   justify-content: space-between;
   gap: 24px;
   padding: calc(env(safe-area-inset-top) + 8px) 22px 0;
+  /* The light of the page comes up out of the black of the bar over it. */
+  background: linear-gradient(180deg, #09090a, transparent);
 }
 
 /* The brand as on the desk's top line: the mark in its green and the name beside it. */
@@ -9256,7 +9258,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   z-index: 55;
   display: flex;
   height: var(--nav-h);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--foot, 0px);
   border-top: 1px solid var(--hair);
 }
 
@@ -14304,7 +14306,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     --t6: #8a93a0;
     --t7: #6b7280;
     --word: var(--t6);
-    --nav-h: calc(64px + env(safe-area-inset-bottom));
+    /* What the foot keeps free of the home indicator. iOS asks 34px where its line takes up 13: held to
+       the letter, the whole foot hung above the edge. */
+    --foot: max(0px, calc(env(safe-area-inset-bottom) - 16px));
+    --nav-h: calc(64px + var(--foot));
     --mini-h: 68px;
   }
 
