@@ -608,6 +608,7 @@ export function Stage({
   earlier,
   queue,
   onElse,
+  headed = false,
 }: {
   cur: Cur;
   /** What lies in the CD changer the room listens to. */
@@ -644,6 +645,8 @@ export function Stage({
   queue: ApiQueue;
   /** To Home, where something else is chosen. */
   onElse?: (() => void) | undefined;
+  /** It stands under Home's words, which have the way there. */
+  headed?: boolean;
   onOpenRooms: () => void;
   /** To give the music another room; none where it cannot go. */
   onMove?: (() => void) | undefined;
@@ -1059,7 +1062,7 @@ export function Stage({
              */}
             {/* Not for a source of the speaker's own: no stream of ours runs there, so there is no reading. */}
             {cur.hasTrack && !cur.outside && <Wire cur={cur} onSignal={onSignal} />}
-            {cur.hasTrack && onElse && !spread && !resting && (
+            {cur.hasTrack && onElse && !headed && !spread && !resting && (
               <button type="button" className="cx-wire mono cx-stage-away" title={t('stage.else.title', { room: cur.name })} onClick={onElse}>
                 {t('stage.else.go')}
                 <ForwardGlyph size={11} />

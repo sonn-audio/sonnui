@@ -190,11 +190,10 @@ html:not([data-arrived]) .cx-top-lit {
 /* The room you hold, at the far end of the line, and the door to the rooms (`TopLine`): what it is
    doing, its name in white and the way down. */
 .cx-root .cx-top-room {
-  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  align-self: stretch;
+  align-self: center;
   gap: 9px;
   margin-left: auto;
   padding: 6px 2px;
@@ -347,8 +346,6 @@ html:not([data-arrived]) .cx-top-lit {
   margin-left: auto;
 }
 
-/* The room has one too, for the player is its page: under the name, not under what stands at either side of it. */
-.cx-top-room::after,
 .cx-top-setup::after {
   position: absolute;
   right: 2px;
@@ -365,12 +362,6 @@ html:not([data-arrived]) .cx-top-lit {
     opacity var(--m-out) var(--m-ease);
 }
 
-.cx-top-room::after {
-  right: 26px;
-  left: 22px;
-}
-
-html[data-arrived] .cx-top-room[data-here]::after,
 html[data-arrived] .cx-top-setup[data-on]::after {
   opacity: 1;
   scale: 1 1;
@@ -3962,6 +3953,7 @@ span.cx-pbar-sub {
 }
 
 /* A change inside a page that keeps its heading: the heading and its filters are frame as well. */
+html[data-swap='inner'] .cx-listen-head,
 html[data-swap='inner'] .cx-browse-head {
   view-transition-name: cx-head;
 }
@@ -15281,7 +15273,7 @@ body > [style*='#logo'] {
 .cx-listen {
   justify-content: space-between;
   gap: 26px;
-  padding-top: 34px;
+  padding-top: var(--home-top);
   padding-bottom: 28px;
 }
 
@@ -15298,6 +15290,11 @@ body > [style*='#logo'] {
 }
 
 .cx-listen-head {
+  position: absolute;
+  top: 34px;
+  right: var(--pane-pad);
+  left: var(--pane-pad);
+  z-index: 2;
   display: flex;
   flex: none;
   align-items: baseline;
@@ -15333,7 +15330,7 @@ body > [style*='#logo'] {
 }
 
 /* What sounds elsewhere: the room, and what it plays. A press goes there. */
-.cx-listen .cx-home-head-far {
+.cx-listen-head .cx-home-head-far {
   display: flex;
   gap: 36px;
   min-width: 0;
@@ -15605,9 +15602,16 @@ body > [style*='#logo'] {
 }
 
 @media (max-height: 820px) {
+  .cx-main[data-home] {
+    --home-top: 82px;
+  }
+
+  .cx-listen-head {
+    top: 28px;
+  }
+
   .cx-listen {
     gap: 18px;
-    padding-top: 28px;
     padding-bottom: 20px;
   }
 
@@ -15942,4 +15946,79 @@ body > [style*='#logo'] {
 /* Folders are words: the first line of them stands at the top of the page too, not a button's height under it. */
 .cx-root .cx-browse-inner[data-dial] > .cx-browse-body > .cx-ways:first-child:not(.cx-setup-head) {
   margin-top: 22px;
+}
+
+/* --- Home's first word: what plays (`Stage` under `HomeHead`) -------------------------- */
+
+/* The words of Home stand over each of its pages, and each page begins at the same height under them. */
+.cx-main[data-home] {
+  --home-top: 96px;
+}
+
+.cx-main[data-home] > .cx-over {
+  padding-top: var(--home-top);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage {
+  padding: 0 var(--pane-pad) 24px;
+}
+
+/* The sleeve in the corner where the other pages have theirs, and the words out to the margin. */
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed]:not([data-changer]) {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed]:not([data-changer]) .cx-stage-inner {
+  --cx-cover-size: min(660px, 36vw, 100vh - 186px - var(--home-top));
+
+  align-items: flex-start;
+  width: 100%;
+  max-width: none;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed]:not([data-changer]) .cx-stage-meta {
+  flex: 1;
+  width: auto;
+  align-self: flex-start;
+  min-width: 0;
+  max-width: none;
+  height: clamp(var(--cx-cover-size), 240px + var(--list, 0px), max(var(--cx-cover-size), 100vh - 164px - var(--home-top)));
+}
+
+/* A queue of any length: the name stands under the sleeve, which leaves it the height, and the list runs to the margin. */
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-long]:not([data-changer]) .cx-stage-inner {
+  --cx-cover-size: min(560px, 32vw, 100vh - 336px - var(--home-top));
+
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-content: stretch;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-long]:not([data-changer]) .cx-stage-meta {
+  grid-template-columns: var(--cx-cover-size) minmax(0, 1fr);
+  height: calc(100vh - 164px - var(--home-top));
+}
+
+/* A machine closes the page at the right margin, with room past it for the name of a disc pointed at. */
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-changer] {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-changer] .cx-stage-inner {
+  --cx-cover-size: min(600px, 32vw, 100vh - 186px - var(--home-top));
+
+  align-items: flex-start;
+  width: 100%;
+  max-width: none;
+  padding-right: clamp(64px, 6vw, 180px);
+}
+
+.cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-changer] .cx-stage-meta {
+  flex: 1;
+  align-self: flex-start;
+  width: auto;
+  min-width: 0;
+  height: clamp(var(--cx-cover-size), 240px + max(var(--list, 0px), 6 * 49px), max(var(--cx-cover-size), 100vh - 164px - var(--home-top)));
 }

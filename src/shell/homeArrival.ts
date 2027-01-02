@@ -54,8 +54,10 @@ const cut = (side: Side, much: string): string => `inset(${(['top', 'right', 'bo
 
 /** Lets Home come up from `at` ms on. Answers with how to call it off, or null when Home is not there to move. */
 export function arriveHome(at: number): (() => void) | null {
-  const page = document.querySelector('.cx-listen');
-  const sleeve = page?.querySelector('.cx-listen-sleeve');
+  /* It opens on what plays, or in a quiet room on what to put on. */
+  const player = document.querySelector('.cx-over .cx-stage');
+  const page = player ?? document.querySelector('.cx-listen');
+  const sleeve = page?.querySelector(player ? '.cx-cover' : '.cx-listen-sleeve');
   if (!page || !sleeve || typeof sleeve.animate !== 'function') {
     return null;
   }
@@ -122,10 +124,10 @@ export function arriveHome(at: number): (() => void) | null {
 
   move(sleeve, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 0, SLEEVE_MS, WARM);
   move(document.querySelector('.cx-pane > .cx-light'), [{ opacity: 0 }, { opacity: 1 }], LIGHT.after, LIGHT.ms, WARM);
-  all('.cx-listen-say .cx-take-one > *, .cx-listen-play').forEach((line, index) =>
+  all('.cx-listen-say .cx-take-one > *, .cx-listen-play, .cx-stage-meta > *').forEach((line, index) =>
     move(line, [{ opacity: 0, translate: '0 22px' }, { opacity: 1, translate: '0 0' }], WORDS.after + index * WORDS.step, WORDS.ms, SETTLE),
   );
-  all('.cx-listen-head, .cx-listen-foot').forEach((part) => move(part, [{ opacity: 0 }, { opacity: 1 }], HEAD.after, HEAD.ms, WARM));
+  [...document.querySelectorAll('.cx-listen-head'), ...all('.cx-listen-foot')].forEach((part) => move(part, [{ opacity: 0 }, { opacity: 1 }], HEAD.after, HEAD.ms, WARM));
   covers.forEach((cover, index) => move(cover, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], ROW.after + index * ROW.step, ROW.ms, SETTLE));
   all('.cx-listen-name').forEach((name, index) => move(name, [{ opacity: 0 }, { opacity: 1 }], ROW.after + 160 + index * ROW.step, ROW.ms, WARM));
 
@@ -133,7 +135,7 @@ export function arriveHome(at: number): (() => void) | null {
   let off = false;
   moves.forEach((one) => one.pause());
   const asked = performance.now();
-  void pictured(sleeve.querySelector('.cx-listen-art')).then(() => {
+  void pictured(sleeve.querySelector('.cx-listen-art, [style*="url("]') ?? sleeve).then(() => {
     if (off) {
       return;
     }

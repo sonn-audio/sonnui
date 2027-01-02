@@ -17,7 +17,7 @@
  * way. Grouping, the queue and the settings are decisions about the house rather than places in it,
  * so they overlay what you were doing instead of replacing it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApi, useServer } from '@/state/ServerContext';
 import { useT } from '@/i18n';
 import { useSelectedZone } from '@/state/useSelectedZone';
@@ -35,7 +35,8 @@ import { Signal } from '@/art/Signal';
 import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
 import { canMove, RoomsSheet } from '@/art/Channels';
-import { Listen } from '@/art/Listen';
+import { HomeHead, type HomeWord } from '@/art/HomeHead';
+import { Listen, rowsThere, type HomeRow, type HomeRows } from '@/art/Listen';
 import { Gallery, Wall } from '@/art/Wall';
 import { useEdges, useEscape } from '@/art/useEdges';
 import { RoomSheet, roomTabFor, roomTabShown, type RoomTab } from '@/art/Rail';
@@ -73,7 +74,7 @@ import { artKeyOf } from '@/art/artKey';
 import { useClock, useIdle } from '@/art/useIdle';
 import { captureCover } from '@/shell/coverMorph';
 import { itemCoverCss, largeItemCoverCss } from '@/art/cover';
-import { SHEET_OUT_MS, swap, useLeaving } from '@/art/movement';
+import { SHEET_OUT_MS, swap, useLeaving, type SwapScope } from '@/art/movement';
 import { PlayerSheet } from '@/art/PlayerSheet';
 import { LanguageChoice } from '@/art/Language';
 import { AsApp } from '@/art/AsApp';
@@ -213,7 +214,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
    * phone the head and the tabs, hold still because they did not change. See `movement.ts`.
    */
   const covered = useRef(false);
-  const setView = useCallback((next: View): void => {
+  const setView = useCallback((next: View, scope?: SwapScope): void => {
     const go = (): void => {
       setViewNow(next);
       if (next.kind === 'house' || next.kind === 'favourites' || next.kind === 'heard' || next.kind === 'browse' || next.kind === 'server') {
@@ -226,7 +227,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     if (covered.current) {
       go();
     } else {
-      swap(go);
+      swap(go, scope);
     }
   }, []);
   /*
@@ -699,6 +700,60 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
       setPop(null);
     }
   }, [pop, phone, idle]);
+  /* Home on a desk: what plays here, and the rows to put something on from (`HomeHead`). */
+  const homeRows: HomeRows = {
+    now: forNow.filter((item) => ownMusic(item.uri)).map((item) => ({
+      key: item.uri,
+      title: item.title,
+      artist: item.artist,
+      why: item.why,
+      cover: itemCoverCss(item.coverUrl),
+      large: largeItemCoverCss(item.coverUrl),
+      play: () => zone && void api.play(zone.id, item.uri),
+    })),
+    kept: kept.shown.map((item) => ({
+      key: String(item.id),
+      title: item.name,
+      artist: [item.artist, item.album].find((part) => part && part !== item.name) ?? '',
+      why: '',
+      /* An input of the speaker, which has no sleeve. */
+      input: item.source.startsWith('speaker:'),
+      cover: itemCoverCss(item.coverUrl),
+      large: largeItemCoverCss(item.coverUrl),
+      play: () => zone && void api.play(zone.id, item.source),
+    })),
+    lately: lately.filter((item) => ownMusic(item.source)).map((item) => ({
+      key: item.source,
+      title: mainTitle(item.title || item.album || item.source),
+      artist: item.artist,
+      why: t('forNow.why.lately', { room: item.room }),
+      cover: itemCoverCss(item.coverUrl),
+      large: largeItemCoverCss(item.coverUrl),
+      play: () => zone && void api.play(zone.id, item.source),
+    })),
+  };
+  const [rowAsked, setRowAsked] = useState<HomeRow>('now');
+  const rowsOf = rowsThere(homeRows);
+  const homeRow = rowsOf.includes(rowAsked) ? rowAsked : (rowsOf[0] ?? 'now');
+  const playsHere = view.kind === 'home';
+  const headed = !phone && !firstRun && !roomless && !idle && (playsHere || view.kind === 'house');
+  const toWord = (word: HomeWord): void => {
+    if (word === 'playing') {
+      setView({ kind: 'home' }, 'inner');
+      return;
+    }
+    /* Under what plays the row changes unseen; between two rows only what stands in the places does. */
+    setRowAsked(word);
+    if (playsHere) setView({ kind: 'house' }, 'inner');
+  };
+  /* It opens on what plays. Which room that is asked of settles under the splash, so it is followed until that goes. */
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    if (phone || !zone || (arrived && opened.current)) return;
+    opened.current = true;
+    const first: View = quiet || roomless || firstRun ? { kind: 'house' } : { kind: 'home' };
+    setViewNow((now) => ((now.kind === 'house' || now.kind === 'home') && now.kind !== first.kind ? first : now));
+  }, [phone, zone, arrived, quiet, roomless, firstRun]);
   const openBrowse = (node: BrowseNode = {}): void => setView({ kind: 'browse', node });
   /* The words that lead to a front. From the player over it, back to where one was in it; pressed
      while it is what is open, to its beginning. */
@@ -873,7 +928,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     <div className="cx-body">
       <div className="cx-main-wrap">
         <div className="cx-content-row">
-          <main className="cx-main">
+          <main className="cx-main" data-home={headed || undefined}>
             {/*
              * On a desk with music in the house, the wall is the shell — and what the room is doing
              * goes *inside* its panel.
@@ -898,6 +953,23 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
              */}
             {!phone ? (
               <>
+                {headed && (
+                  <HomeHead
+                    zone={zone}
+                    words={[...(!quiet || playsHere ? (['playing'] as const) : []), ...rowsOf]}
+                    at={playsHere ? 'playing' : homeRow}
+                    onAt={toWord}
+                    elsewhere={channels
+                      .filter((channel) => channel.playing && !channel.members.some((member) => member.id === zoneId))
+                      .map((channel) => ({
+                        key: channel.key,
+                        room: channel.members.map((member) => member.name).join(' + '),
+                        title: channel.music.track?.title ? mainTitle(channel.music.track.title) : (channel.music.source?.name ?? ''),
+                        go: () => select(channel.members[0]!.id),
+                      }))}
+                    onRooms={openRooms}
+                  />
+                )}
                 {/*
                  * The place, and what stands over it.
                  *
@@ -931,45 +1003,9 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                           ? { title: mainTitle(cur.title), artist: cur.artist || cur.via || cur.source, album: cur.station?.name ?? cur.album }
                           : null
                       }
-                      elsewhere={channels
-                        .filter((channel) => channel.playing && !channel.members.some((member) => member.id === zoneId))
-                        .map((channel) => ({
-                          key: channel.key,
-                          room: channel.members.map((member) => member.name).join(' + '),
-                          title: channel.music.track?.title ? mainTitle(channel.music.track.title) : (channel.music.source?.name ?? ''),
-                          go: () => select(channel.members[0]!.id),
-                        }))}
-                      onRooms={openRooms}
                       onMusic={() => openBrowse()}
-                      now={forNow.filter((item) => ownMusic(item.uri)).map((item) => ({
-                        key: item.uri,
-                        title: item.title,
-                        artist: item.artist,
-                        why: item.why,
-                        cover: itemCoverCss(item.coverUrl),
-                        large: largeItemCoverCss(item.coverUrl),
-                        play: () => zone && void api.play(zone.id, item.uri),
-                      }))}
-                      kept={kept.shown.map((item) => ({
-                        key: String(item.id),
-                        title: item.name,
-                        artist: [item.artist, item.album].find((part) => part && part !== item.name) ?? '',
-                        why: '',
-                        /* An input of the speaker, which has no sleeve. */
-                        input: item.source.startsWith('speaker:'),
-                        cover: itemCoverCss(item.coverUrl),
-                        large: largeItemCoverCss(item.coverUrl),
-                        play: () => zone && void api.play(zone.id, item.source),
-                      }))}
-                      lately={lately.filter((item) => ownMusic(item.source)).map((item) => ({
-                        key: item.source,
-                        title: mainTitle(item.title || item.album || item.source),
-                        artist: item.artist,
-                        why: t('forNow.why.lately', { room: item.room }),
-                        cover: itemCoverCss(item.coverUrl),
-                        large: largeItemCoverCss(item.coverUrl),
-                        play: () => zone && void api.play(zone.id, item.source),
-                      }))}
+                      rows={homeRows}
+                      which={homeRow}
                       scenes={scenes.slice(0, 8).map((scene) => ({
                         key: scene.id,
                         title: scene.name,
@@ -1062,7 +1098,9 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                             upNextRows={7}
                             lately={roomLately}
                             dial={dial}
-                            kept={roomKept}
+                            /* Home has them, a word further. */
+                            kept={headed ? undefined : roomKept}
+                            headed={headed}
                             origin={origin}
                             onOpenOrigin={openOrigin}
                             queue={queue}
@@ -1261,7 +1299,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
             roomsOpen={roomsPop}
             onYou={() => togglePop('you')}
             youOpen={pop === 'you'}
-            onHouse={() => setView({ kind: 'house' })}
+            onHouse={() => (quiet || roomless ? chooseElse() : goHome())}
             front={view.kind === 'browse' ? view.node.tab : undefined}
             onBrowse={(node) => {
               /* Gone to another place, the question goes with the one it was asked in. */

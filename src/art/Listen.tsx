@@ -1,35 +1,27 @@
 /**
- * Home, for a house with rooms: what to put on.
+ * What to put on: the pages of Home beside what plays, for a house with rooms.
  *
  * One record put forward, a sleeve as large as the page allows with its name beside it, in that sleeve's own light,
  * and under it the row to choose another from. Pointing at a sleeve brings it forward, name and light with it, so
  * a choice is made by looking; a press plays it.
  *
- * What plays already is not here: it is the bar, and its page is the player, one press up from there. Home showed it
- * large as well, and then the two were one page twice. What sounds is only left out of what is offered.
+ * What plays already is not here: that is the first of Home's pages, the player. It is only left out of what is offered.
  *
- * Three rows, by the words at the head: what fits this moment, each with why; what this room keeps; what the
- * house played last. At the other end of the head stands what sounds elsewhere in the house. The rooms
- * themselves are one press away, under the room's name in the top line.
- *
- * From one row to another nothing moves: every place stays where it is, and what stands in it is taken over (`Over`).
+ * Three rows, by the words at the head (`HomeHead`): what fits this moment, each with why; what this room keeps; what
+ * the house played last. From one row to another nothing moves: every place stays where it is, and what stands in it
+ * is taken over (`Over`).
  */
 import { useEffect, useRef, useState } from 'react';
-import { locale, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { InputGlyph } from '@/art/Inputs';
 import { Over } from '@/art/Over';
 import { useLight } from '@/art/PaneLight';
-import { partOfDay } from '@/art/Stage';
-import { UnheardLines } from '@/art/Unheard';
 import { Mark } from '@/components/Mark';
 import type { Shelf } from '@/art/House';
 import type { ApiZoneState } from '@/api/types';
 
 /** What the room you hold plays, by name: that is not offered. */
 export type Playing = { title: string; artist: string; album: string };
-
-/** A music in another room. */
-export type Elsewhere = { key: string; room: string; title: string; go: () => void };
 
 export type Pick = {
   key: string;
@@ -45,15 +37,17 @@ export type Pick = {
   play: () => void;
 };
 
-type Which = 'now' | 'kept' | 'lately';
+export type HomeRow = 'now' | 'kept' | 'lately';
+export type HomeRows = Record<HomeRow, Pick[]>;
+
+/** The rows there is something in. */
+export const rowsThere = (rows: HomeRows): HomeRow[] => (['now', 'kept', 'lately'] as const).filter((row) => rows[row].length > 0);
 
 /** How long a sleeve is pointed at before it comes forward: passing over the row changes nothing. */
 export const REST_MS = 110;
 /** How long after the pointer left a row what stood there comes back, where it does (Discover): crossing a gap is not leaving. */
 export const BACK_MS = 500;
 const ROW = 8;
-/** How many of the other musics are named at the head; on a narrow page one (`app.css`). */
-const ELSE = 2;
 
 /** A name is set as large as its length allows. */
 export const sizeOf = (title: string): number => (title.length <= 14 ? 1 : title.length <= 26 ? 2 : title.length <= 44 ? 3 : 4);
@@ -85,43 +79,39 @@ function Blank({ input = false }: { input?: boolean | undefined }) {
 export function Listen({
   zone,
   playing,
-  elsewhere,
-  now,
-  kept,
-  lately,
+  rows,
+  which,
   scenes,
   onFavourites,
-  onRooms,
   onMusic,
 }: {
   zone: ApiZoneState | null;
   playing: Playing | null;
-  elsewhere: Elsewhere[];
-  /** What fits now. See `useForNow`. */
-  now: Pick[];
-  /** What this room keeps. */
-  kept: Pick[];
-  /** What the house played lately, newest first. */
-  lately: Pick[];
+  /** What fits now (`useForNow`), what this room keeps, and what the house played lately, newest first. */
+  rows: HomeRows;
+  /** The one that is open. */
+  which: HomeRow;
   scenes: Shelf;
   /** To what every room keeps. */
   onFavourites: () => void;
-  /** To the whole house, under the room's name. */
-  onRooms: () => void;
   /** To the catalogue, from a house that played nothing yet. */
   onMusic: () => void;
 }) {
   const t = useT();
-  const rows: Record<Which, Pick[]> = { now, kept, lately };
-  const there = (['now', 'kept', 'lately'] as const).filter((which) => rows[which].length > 0);
-  const [asked, setAsked] = useState<Which>('now');
-  const which = there.includes(asked) ? asked : (there[0] ?? 'now');
-  /* What stands large already is not offered under it, nor the record it is on. */
+  const { now, lately } = rows;
+  const there = rowsThere(rows);
+  /* What sounds already is not offered, nor the record it is on. */
   const heard = (item: Pick): boolean => playing !== null && item.artist === playing.artist && (item.title === playing.title || item.title === playing.album);
   /* A moment with few ideas is filled up with what was played lately, which says so itself. */
   const offered = which === 'now' ? varied([...now, ...lately.filter((item) => !now.some((one) => one.title === item.title && one.artist === item.artist))]) : rows[which];
   const row = offered.filter((item) => !heard(item)).slice(0, ROW);
   const [at, setAt] = useState<string | null>(null);
+  /* Another row begins at its own first. */
+  const [of, setOf] = useState(which);
+  if (of !== which) {
+    setOf(which);
+    setAt(null);
+  }
   const lead = row.find((item) => item.key === at) ?? row[0];
   useLight(lead?.cover ? { key: lead.key, cover: lead.cover } : null);
 
@@ -138,56 +128,14 @@ export function Listen({
   }, [ahead]);
 
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => clearTimeout(timer.current), [which]);
   const point = (key: string): void => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAt(key), REST_MS);
   };
-  const word = (each: Which): string => (each === 'now' ? t(`forNow.for.${partOfDay()}`) : each === 'kept' ? t('house.keptHere') : t('house.lately'));
 
   return (
     <div className="cx-home cx-listen">
-      <header className="cx-listen-head">
-        <nav className="cx-listen-words">
-          {there.map((each) => (
-            <button
-              type="button"
-              className="cx-listen-word disp"
-              key={each}
-              data-on={each === which || undefined}
-              onClick={() => {
-                clearTimeout(timer.current);
-                setAsked(each);
-                setAt(null);
-              }}
-            >
-              {word(each)}
-            </button>
-          ))}
-        </nav>
-        <div className="cx-home-head-far">
-          <UnheardLines zone={zone} />
-          {elsewhere.slice(0, ELSE).map((other) => (
-            <button type="button" className="cx-listen-else" key={other.key} onClick={other.go} title={t('channels.goTo', { room: other.room })}>
-              <span>{other.room}</span>
-              <span>{other.title}</span>
-            </button>
-          ))}
-          {/* Every music is counted: one that is not named is in the figure, which opens on them all. */}
-          {elsewhere.length > 1 && (
-            <button type="button" className="cx-listen-rest" data-rooms-door data-few={elsewhere.length === ELSE || undefined} onClick={onRooms} aria-label={t('channels.allRooms')}>
-              <span>+{elsewhere.length - ELSE}</span>
-              <span>+{elsewhere.length - 1}</span>
-            </button>
-          )}
-          {elsewhere.length === 0 && (
-            <span className="cx-home-lbl mono" data-dim>
-              {new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}
-            </span>
-          )}
-        </div>
-      </header>
-
       {lead && (
         <section className="cx-listen-lead">
           <button type="button" className="cx-listen-sleeve" onClick={lead.play} aria-label={t('house.play', { title: lead.title })}>
