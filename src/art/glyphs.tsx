@@ -62,6 +62,9 @@ export function PauseGlyph({ size = 22, className }: GlyphProps) {
 const CONTROLS = {
   previous: 'M29 11 17 24l12 13',
   next: 'm19 11 12 13-12 13',
+  /* On the phone's player, where the bare one is also what closes it: with the edge of the song it goes to. */
+  previousSong: 'M32 11 20 24l12 13M14 11v26',
+  nextSong: 'm16 11 12 13-12 13M34 11v26',
   play: 'M14 7.5v33L39 24z',
   pause: 'M16.5 7v34M31.5 7v34',
 };

@@ -8167,7 +8167,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 .cx-player-sheet {
   position: fixed;
-  inset: 0;
+  /* As high as the screen, with the piece under the clock that is not the page's (see `PlayerSheet`). */
+  inset: calc(-1 * var(--bar-over, 0px)) 0 0;
+  box-sizing: border-box;
+  padding-top: var(--bar-over, 0px);
   z-index: 60;
   background: #09090a;
   touch-action: none;
@@ -8196,6 +8199,24 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   pointer-events: none;
 }
 
+/* Over the top of a sleeve: the black it comes out of, letting go by degrees, as a straight run shows
+   where it ends. No more of it than that, as nothing is read there. */
+:root {
+  --np-in: env(safe-area-inset-top);
+}
+
+.cx-np,
+.cx-player-sleeve {
+  --np-top: linear-gradient(
+    180deg,
+    #09090a,
+    rgb(9 9 10 / 84%) calc(12px + var(--np-in)),
+    rgb(9 9 10 / 40%) calc(30px + var(--np-in)),
+    rgb(9 9 10 / 10%) calc(48px + var(--np-in)),
+    transparent calc(64px + var(--np-in))
+  );
+}
+
 /* The one sleeve between the bar and the player: see `PlayerSheet`. */
 .cx-player-sleeve {
   position: fixed;
@@ -8208,115 +8229,56 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   pointer-events: none;
 }
 
+.cx-player-sleeve[data-wide] {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Under way it has no lean of its own: it is part of the sheet. */
+.cx-player-sheet[data-moving] .cx-np-cover {
+  translate: none !important;
+  scale: none !important;
+  transition: none;
+}
+
+.cx-player-sleeve > i {
+  position: absolute;
+  inset: 0;
+  background:
+    var(--np-top),
+    linear-gradient(180deg, transparent 52%, #09090a calc(100% - 34px));
+}
+
 /* With the margin Home and the bar have. */
 .cx-np {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: max(10px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) 22px max(20px, var(--foot, 0px));
 }
 
-/* The head: down, the room, what follows. Three 44px reaches on one line. */
+/* The head: the handle, in the middle of a place as large as a thumb. */
 .cx-np-top {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  display: flex;
   flex: none;
-  align-items: center;
+  justify-content: center;
+  height: 26px;
+}
+
+.cx-root .cx-np-close {
+  display: flex;
+  justify-content: center;
+  width: 120px;
   height: 44px;
-  margin: 0 -12px;
+  padding-top: 8px;
 }
 
-.cx-np-close,
-.cx-np-queue {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: 44px;
-  height: 44px;
-  color: var(--t4);
-}
-
-.cx-np-queue {
-  position: relative;
-  grid-column: 3;
-}
-
-/* Beside the glyph and not in its row: the glyph stands where it stands, with a count or without. */
-.cx-np-queue b {
-  position: absolute;
-  right: calc(50% + 19px);
-  font-size: var(--f-10);
-  font-weight: 400;
-  color: var(--t5);
-}
-
-.cx-np-room {
-  display: flex;
-  grid-column: 2;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  justify-self: center;
-  gap: 2px;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 8px;
-}
-
-.cx-np-room-lbl {
-  position: relative;
-  font-size: var(--f-9h5);
-  letter-spacing: calc(0.2em * var(--engrave));
-  line-height: 1.3;
-  text-transform: uppercase;
-  color: var(--t5);
-}
-
-.cx-np-room-name {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  font-size: 16px;
-  line-height: 1.25;
-  color: var(--t1);
-}
-
-.cx-np-room-name > span,
-.cx-room-btn > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cx-np-room-name > span {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 0.28em;
-  min-width: 0;
-}
-
-.cx-np-room-name i {
-  max-width: 100%;
-  overflow: hidden;
-  font-style: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Beside the word and not in its row, so the word stands in the middle over the names. */
-.cx-np-room-lbl svg {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 6px);
-  translate: 0 -50%;
-}
-
-.cx-np-room-name[data-many] {
-  font-size: 15px;
+.cx-np-close > .cx-sheet-handle {
+  margin: 0;
+  /* Seen on a white sleeve and on a black one. */
+  height: 4px;
+  background: rgb(255 255 255 / 62%);
 }
 
 .cx-top-room-plus {
@@ -8361,6 +8323,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   background-size: cover;
 }
 
+.cx-np-cover-on {
+  display: none;
+}
+
 .cx-np-cover-empty {
   display: grid;
   place-items: center;
@@ -8383,7 +8349,7 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 /* The label: the name measured into one fixed box, so nothing under it moves from track to track. */
 :is(.cx-np-titles, .cx-np-ghost) {
   display: grid;
-  grid-template-columns: fit-content(64%) minmax(0, 1fr) var(--side, 31px);
+  grid-template-columns: fit-content(64%) minmax(0, 1fr);
   column-gap: 12px;
   align-content: start;
 }
@@ -8391,25 +8357,25 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 .cx-np-titles {
   position: relative;
   min-width: 0;
-  min-height: 72px;
+  min-height: 76px;
 }
 
 .cx-np-titlebox {
   grid-column: 1 / -1;
 }
 
-/* What stands at the end of that line: the heart, and LIVE before it. On a line-in, nothing. */
-.cx-np-head:not(:has(.cx-np-side)) {
-  --side: 0px;
+/* It stops short of what stands at its end: the heart, and LIVE before it. On a line-in, nothing. */
+.cx-np-head:has(.cx-np-side) .cx-np-titlebox {
+  margin-right: 42px;
 }
 
-.cx-np-head:has(.cx-np-live) {
-  --side: 64px;
+.cx-np-head:has(.cx-np-live) .cx-np-titlebox {
+  margin-right: 76px;
 }
 
 .cx-np-titlebox {
   display: block;
-  height: 34px;
+  height: 38px;
 }
 
 /* Which edition of a song: small behind its name. */
@@ -8447,10 +8413,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   display: block;
   height: 100%;
   overflow: hidden;
-  font-size: 27px;
+  font-size: 30px;
   font-weight: 300;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: 1.24;
   color: var(--t1);
 }
 
@@ -8479,6 +8445,12 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t5);
 }
 
+/* No record beside it: the line is its own. */
+.cx-np-titles > .cx-np-artist:not(:has(~ .cx-np-album)),
+.cx-np-ghost > .cx-np-artist:not(:has(~ .cx-np-album)) {
+  grid-column: 1 / -1;
+}
+
 /* Through what it comes in: a line of its own, after them. */
 .cx-np-artist.cx-outside-line {
   order: 1;
@@ -8492,13 +8464,21 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   pointer-events: none;
 }
 
-/* The clock: a hairline between its two figures. */
-/* The time and the level are two lines between the same two edges, figures at the ends. */
-:is(.cx-np-prog, .cx-np-vol) {
+/* The clock: a line from edge to edge with its two figures under its ends. */
+.cx-np-prog {
   display: grid;
-  grid-template-columns: minmax(44px, auto) minmax(0, 1fr) minmax(44px, auto);
-  align-items: center;
-  column-gap: 6px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.cx-np-prog > .cx-bar {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.cx-np-prog > span {
+  grid-row: 2;
+  margin-top: -13px;
+  pointer-events: none;
 }
 
 .cx-np-prog > span:last-child {
@@ -8548,27 +8528,18 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   color: var(--t4);
 }
 
-/* LIVE and the heart at the end of the names, on the artist's line, which stops short of them. */
+/* LIVE and the heart at the end of the song's name. */
 .cx-np-head {
   position: relative;
 }
 
 .cx-np-side {
   position: absolute;
-  top: 33px;
+  top: -3px;
   right: -13px;
   display: flex;
   align-items: center;
   height: 44px;
-}
-
-/* Of a changer only the title stands here, so it is on that line. */
-.cx-np-side[data-title] {
-  top: -5px;
-}
-
-.cx-np-head:has(.cx-np-side[data-title]) .cx-np-titlebox {
-  margin-right: 36px;
 }
 
 .cx-np-side .cx-fav {
@@ -8681,8 +8652,13 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   margin-top: 18px;
 }
 
-/* The level along the foot, as far under the controls as the line of the time is over them. */
+/* The level along the foot, the quieter of the two lines. */
 .cx-np-vol {
+  position: relative;
+  display: grid;
+  /* As wide on both sides, so the line lies under the middle of the controls. */
+  grid-template-columns: 54px minmax(0, 1fr) 54px;
+  align-items: center;
   height: 52px;
   margin-top: 4px;
   color: var(--t5);
@@ -8708,10 +8684,29 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 22px;
 }
 
-/* The line of the time again. Its needle is there while it is held, and the whole height is for the thumb. */
+/* Its drawing leaves more of its square open, so at one size it was the smaller. */
+.cx-root .cx-np-vol .cx-np-queue svg {
+  width: 25px;
+  height: 25px;
+  margin-right: -3px;
+}
+
+/* Over against it what follows, on the other edge. */
+.cx-np-queue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 54px;
+  height: 44px;
+  color: var(--t3);
+}
+
+/*
+ * The line of the time again, thinner and greyer, as the time comes first. It grows under the finger as that one
+ * does and turns white, and the whole height is for the thumb.
+ */
 .cx-np-vol .cx-vol-slider {
   position: relative;
-  flex: 1;
   width: auto;
   height: 100%;
 }
@@ -8724,6 +8719,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   height: 2px;
   border-radius: 1px;
   translate: 0 -50%;
+  transition:
+    height 0.18s,
+    background 0.18s;
 }
 
 .cx-np-vol .cx-vol-slider::before {
@@ -8733,23 +8731,16 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 }
 
 .cx-np-vol .cx-vol-slider i {
-  background: var(--g);
+  background: var(--t4);
 }
 
-.cx-np-vol .cx-vol-slider b {
-  position: absolute;
-  top: 50%;
-  width: 2px;
-  height: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
+.cx-np-vol .cx-vol-slider[data-held]::before,
+.cx-np-vol .cx-vol-slider[data-held] i {
+  height: 8px;
+}
+
+.cx-np-vol .cx-vol-slider[data-held] i {
   background: var(--t1);
-  translate: 0 -50%;
-  transition: height 0.2s var(--cx-ease);
-}
-
-.cx-np-vol .cx-vol-slider[data-held] b {
-  height: 36px;
 }
 
 /* The level while it is held, on the sleeve: there at once, and gone when it has been read. One after the
@@ -8826,7 +8817,178 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* Read out, not seen: the line says how loud it is, and while it is held the figure is on the sleeve. */
 .cx-np-vol-num {
-  opacity: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The sleeve from edge to edge, under the head, and the words on its foot where it has gone into the black. */
+@media (max-width: 979px) and (max-aspect-ratio: 4 / 5) {
+  .cx-np[data-wide] {
+    padding-top: 0;
+  }
+
+  .cx-np[data-wide] > .cx-np-top {
+    position: absolute;
+    inset: 0 22px auto;
+    z-index: 2;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .cx-root .cx-np[data-wide] .cx-fav:not([data-on]) {
+    color: var(--t2);
+  }
+
+  /* As high as it is wide; a window too short for that takes it off the sleeve, not off the controls. */
+  .cx-np[data-wide] > .cx-np-art {
+    flex: 0 1 100vw;
+    min-height: 0;
+    margin: 0 -22px;
+  }
+
+  .cx-np[data-wide] .cx-np-cover {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+    /* From edge to edge it does not come off them when it is pressed. */
+    scale: none !important;
+    /* Gone where the name starts: what is printed at a sleeve's foot does not run through it. */
+    mask-image: linear-gradient(180deg, #000 52%, transparent calc(100% - 34px));
+  }
+
+  .cx-np[data-wide] .cx-np-cover::after {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: calc(64px + env(safe-area-inset-top));
+    background: var(--np-top);
+    content: '';
+  }
+
+  .cx-np[data-wide] > .cx-np-meta {
+    flex: 1 0 auto;
+    margin-top: -34px;
+    padding-top: 0;
+  }
+
+  /* With the time they belong to; what is over is over the level. */
+  .cx-np[data-wide] .cx-np-ctl {
+    margin-block: clamp(0px, 9vh - 42px, 34px) auto;
+  }
+
+  /* Two lines of the smallest it is set in, whole. */
+  .cx-np[data-wide] .cx-np-titlebox {
+    height: 43px;
+  }
+}
+
+/* A tall one has the room to keep the words off the picture, and more of the picture. */
+@media (max-width: 979px) and (max-aspect-ratio: 4 / 5) and (min-height: 740px) {
+  /*
+   * The picture stands whole and a little lower, and goes on past its head and its foot: behind it its own
+   * edges are drawn out, and it lets go into those. So it is the colour that runs out into the
+   * black, and not the picture that is cut.
+   */
+  .cx-np[data-wide] {
+    --low: 30px;
+    --on: 44px;
+    --np-top: linear-gradient(180deg, #09090a, rgb(9 9 10 / 74%) 10px, rgb(9 9 10 / 34%) 24px, rgb(9 9 10 / 9%) 38px, transparent 52px);
+  }
+
+  .cx-np[data-wide] > .cx-np-art {
+    flex-basis: calc(100vw + var(--low) + var(--on));
+  }
+
+  .cx-np[data-wide] .cx-np-cover {
+    mask-image: linear-gradient(180deg, #000 72%, transparent);
+  }
+
+  .cx-np[data-wide] .cx-np-cover-art,
+  .cx-np[data-wide] .cx-np-cover > .cx-motion {
+    inset: var(--low) 0 var(--on);
+    height: calc(100% - var(--low) - var(--on));
+    mask-image: linear-gradient(180deg, transparent, #000 14px calc(100% - 46px), transparent);
+  }
+
+  .cx-np[data-wide] .cx-np-cover-on {
+    position: absolute;
+    inset: 0;
+    display: block;
+    /* It is only what its two ends are drawn from. */
+    background-size: 0 0;
+    background-repeat: no-repeat;
+  }
+
+  /*
+   * The outermost lines of the picture, drawn out to ten times their height: what is dark at the edge goes on dark
+   * and what is blue goes on blue, so there is no seam. As wide as the picture, and under it past where it lets go.
+   */
+  .cx-np[data-wide] .cx-np-cover-on::before,
+  .cx-np[data-wide] .cx-np-cover-on::after {
+    position: absolute;
+    inset: -24px -24px auto;
+    height: calc(var(--low) + 64px);
+    background-image: inherit;
+    background-position-x: 50%;
+    background-size: calc(100% - 48px) 1000vw;
+    background-repeat: repeat-x;
+    filter: blur(9px);
+    transition: filter 0.7s var(--m-ease) 0.6s;
+    content: '';
+  }
+
+  .cx-np[data-wide] .cx-np-cover-on::after {
+    inset: auto -24px -24px;
+    height: calc(var(--on) + 96px);
+    background-position-y: 100%;
+  }
+
+  /* A logo with air around it has no edge to draw out. */
+  .cx-np[data-wide] .cx-np-cover-on:has(+ [data-wide]) {
+    display: none;
+  }
+
+  /* Dark with the picture, while the level stands on it. */
+  .cx-np[data-wide] .cx-np-cover:has(.cx-np-level[data-held]) .cx-np-cover-on::before,
+  .cx-np[data-wide] .cx-np-cover:has(.cx-np-level[data-held]) .cx-np-cover-on::after {
+    filter: blur(9px) brightness(0.34);
+    transition: filter 0.16s;
+  }
+
+  /* What is over is shared out: a little over the name and under the level, and the controls in the
+     middle of the rest. All of it in one place read as a hole. */
+  .cx-np[data-wide] {
+    padding-bottom: clamp(20px, 4.4vh - 1px, 42px);
+  }
+
+  .cx-np[data-wide] > .cx-np-meta {
+    margin-top: clamp(-24px, 4.4vh - 51px, 0px);
+  }
+
+  .cx-np[data-wide] .cx-np-prog {
+    margin-top: 14px;
+  }
+
+  /* The level's line lies in the middle of a row, so the eye's middle is a little lower. */
+  .cx-np[data-wide] .cx-np-ctl {
+    top: 8px;
+    margin-block: auto;
+  }
+
+  /* Under way it is the picture alone, which begins where the black has all but gone. */
+  .cx-player-sleeve {
+    --np-top: linear-gradient(180deg, rgb(9 9 10 / 16%), transparent 22px);
+  }
+
+  .cx-player-sleeve > i {
+    background:
+      var(--np-top),
+      linear-gradient(180deg, transparent 72%, rgb(9 9 10 / 64%));
+  }
 }
 
 /* A short window: the sleeve has already given what it can, so the rows close up. */
@@ -11981,7 +12143,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-root .cx-np-prog,
-.cx-root .cx-np-queue,
 .cx-root .cx-qnum,
 .cx-root .cx-qdur,
 .cx-root .cx-qrun,
@@ -14392,7 +14553,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   }
 
   .cx-np-prog .cx-bar:not([data-scrub]) .cx-bar-rail {
-    height: 2px;
+    height: 3px;
   }
 
   /* A record's page: the sleeve gives way, so its songs begin on the screen it opens on. */
@@ -14427,21 +14588,6 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     min-height: 52px;
   }
 
-  .cx-np-top {
-    grid-template-columns: 48px 1fr 48px;
-    height: auto;
-    min-height: 48px;
-  }
-
-  .cx-root .cx-np .cx-np-close,
-  .cx-root .cx-np .cx-np-queue {
-    width: 48px;
-    height: 48px;
-    color: var(--t3);
-  }
-
-  .cx-np-close svg,
-  .cx-np-queue svg,
   .cx-np .cx-np-head .cx-fav svg {
     width: 24px;
     height: 24px;
@@ -14469,7 +14615,7 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 
 @media (max-width: 979px) {
   /* Every line gives a little, and the sleeve reaches the page's own edges. */
-  .cx-np[data-changer] .cx-np-art {
+  .cx-np[data-changer]:not([data-wide]) .cx-np-art {
     margin-top: 2px;
   }
 

@@ -1420,7 +1420,6 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
               openBrowse();
             }}
             /* The reading is a view under the player layer, so the layer goes first. */
-            upNextTotal={upNextTotal}
             origin={origin}
             onOpenOrigin={openOrigin}
             onOpenRecord={openRecord}

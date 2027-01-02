@@ -44,7 +44,6 @@ import { EarlierAside } from '@/art/useClearEarlier';
 import {
   ForwardGlyph,
   AddRoomGlyph,
-  ChevronGlyph,
   QueueGlyph,
   HeartGlyph,
   PowerGlyph,
@@ -213,7 +212,7 @@ function PhoneTransport({ cur }: { cur: Cur }) {
   return (
     <div className="cx-np-ctl">
       <button type="button" {...out(cur.can.skip)} aria-label={t('stage.transport.previous')} onClick={() => music && void api.previous(music.id)}>
-        <ControlGlyph kind="previous" />
+        <ControlGlyph kind="previousSong" />
       </button>
       <button
         type="button"
@@ -224,14 +223,11 @@ function PhoneTransport({ cur }: { cur: Cur }) {
         <ControlGlyph kind={cur.isPlaying ? 'pause' : 'play'} />
       </button>
       <button type="button" {...out(cur.can.skip)} aria-label={t('stage.transport.next')} onClick={() => music && void api.next(music.id)}>
-        <ControlGlyph kind="next" />
+        <ControlGlyph kind="nextSong" />
       </button>
     </div>
   );
 }
-
-/** This many rooms the player's head names; of a larger group the first, and how many more. */
-const NAMED_ROOMS = 3;
 
 /** How long the place that was let go of is shown, until the server reports from there. */
 const SEEK_SETTLE_MS = 1500;
@@ -434,12 +430,12 @@ export function VolumeRow({ cur, className }: { cur: Cur; className: string }) {
  * It moves from where it stands, wherever the thumb lands, and while it is held the sleeve is its
  * readout (`cx-np-level`): the one place on the screen the hand is not in front of.
  *
- * In a group it is the level of all its rooms, as pause and next are theirs together: the head names
- * them, and the sleeve says so while it is held. Each by itself is in the rooms' sheet, and the speaker
- * with a plus is the way there. It is a glyph with a group too: a word there pushed the line in, and
- * this line and the one of the time are a pair, drawn alike between the same two edges.
+ * In a group it is the level of all its rooms, as pause and next are theirs together, and the
+ * sleeve says so while it is held. Each by itself is in the rooms' sheet, and the speaker
+ * with a plus is the way there, a glyph with a group too. Over against it stands what follows: the two
+ * ways on from here, where the thumb is, with the level between them.
  */
-function PhoneVolume({ control, onOpenRooms }: { control: VolumeControl; onOpenRooms: () => void }) {
+function PhoneVolume({ control, onOpenRooms, onOpenQueue }: { control: VolumeControl; onOpenRooms: () => void; onOpenQueue?: (() => void) | undefined }) {
   const t = useT();
   return (
     <span className="cx-np-vol">
@@ -448,9 +444,14 @@ function PhoneVolume({ control, onOpenRooms }: { control: VolumeControl; onOpenR
       </button>
       <span className="cx-vol-slider" data-held={control.active || undefined} onPointerDown={control.onPointerDownBy}>
         <i style={{ width: control.pct }} />
-        <b style={{ left: control.pct }} />
       </span>
       <span className="cx-np-vol-num disp">{control.value}</span>
+      {/* The room's sheet: what follows, what was, what it keeps — so a stream has the door too. */}
+      {onOpenQueue && (
+        <button type="button" className="cx-np-queue" onClick={onOpenQueue} aria-label={t('stage.roomSheet')}>
+          <QueueGlyph size={22} />
+        </button>
+      )}
     </span>
   );
 }
@@ -1378,7 +1379,6 @@ export function MobileStage({
   onOpenQueue,
   onBrowse,
   onDismiss,
-  upNextTotal = 0,
   origin,
   onOpenOrigin,
   onOpenRecord,
@@ -1393,7 +1393,6 @@ export function MobileStage({
   onOpenQueue: () => void;
   onBrowse: () => void;
   /** How many entries follow the one playing; the foot's `up next` carries the number. */
-  upNextTotal?: number;
   /** The album and the artist this record belongs to — see `useOrigin`. */
   origin?: { album: ContentItem | null; artist: ContentItem | null } | undefined;
   onOpenOrigin?: ((item: ContentItem) => void) | undefined;
@@ -1456,7 +1455,7 @@ export function MobileStage({
     </>
   );
   const npTags = tooLong === cur.title ? '' : [...splitTitle(cur.title).tags, guest].filter(Boolean).join(' · ');
-  const fit = useFitText(`${mainTitle(cur.title)}|${npTags}`, { max: 27, min: 17 });
+  const fit = useFitText(`${mainTitle(cur.title)}|${npTags}`, { max: 30, min: 17 });
   /* Which edition stands small behind the name, and the name gives a little for it, not a lot. */
   useLayoutEffect(() => {
     if (npTags && fit.size !== undefined && fit.size < EDITION_MIN_PX) {
@@ -1578,52 +1577,27 @@ export function MobileStage({
     </span>
   );
 
+  /* Whatever plays has the top of the screen to itself: a sleeve, a station's logo, a record on a machine, and
+     the house's own sleeve for a source without a picture. */
+  const sleeve = itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music);
+  const wide = cur.hasTrack && !isStill(cur);
+
   return (
-    <div className="cx-np" data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={isStill(cur) || undefined}>
-      {/* The head: the way back down, which room this is, and what follows. */}
+    <div className="cx-np" data-wide={wide || undefined} data-quiet={!cur.hasTrack || undefined} data-changer={changer ? '' : undefined} data-turntable={turntable ? '' : undefined} data-shelf={isStill(cur) || undefined}>
+      {/* The head is the handle it is pulled down by, as a sheet has. Which room this is was pressed to get
+          here, and the rooms are behind the speaker at the foot: said here as well it was the same door twice. */}
       <div className="cx-np-top">
         {onDismiss && (
           <button type="button" className="cx-np-close" onClick={onDismiss} aria-label={t('stage.closePlayer')}>
-            <ChevronGlyph size={22} />
-          </button>
-        )}
-        {/* Named as what it is, a room, with all that play along: a name alone read as a title. */}
-        <button type="button" className="cx-np-room" onClick={onOpenRooms}>
-          <span className="cx-np-room-lbl mono">
-            {cur.hasTrack && cur.isPlaying
-              ? t('stage.playingIn', { count: Math.max(1, cur.groupExtra + 1) })
-              : t('stage.roomCount', { count: Math.max(1, cur.groupExtra + 1) })}
-            {/* With the word, not the names: those stand in the middle and need the width. */}
-            <ChevronGlyph size={11} />
-          </span>
-          <span className="cx-np-room-name" data-many={cur.rooms.length > 1 || undefined}>
-            {/* Every room by its whole name, on two lines when it takes two; more than that are counted. */}
-            <span>
-              {cur.rooms.length === 0 && t('stage.rooms')}
-              {(cur.rooms.length > NAMED_ROOMS ? cur.rooms.slice(0, 1) : cur.rooms).map((name, at) => (
-                <i key={name}>{at > 0 ? `+ ${name}` : name}</i>
-              ))}
-              {cur.rooms.length > NAMED_ROOMS && <i>+ {t('artApp.moreRooms', { count: cur.rooms.length - 1 })}</i>}
-            </span>
-          </span>
-        </button>
-        {/* The room's sheet: what follows, what was, what it keeps — so a stream has the door too. */}
-        {cur.zone && (
-          <button type="button" className="cx-np-queue mono" onClick={onOpenQueue} aria-label={t('stage.roomSheet')}>
-            {upNextTotal > 0 && <b>{upNextTotal}</b>}
-            <QueueGlyph size={18} />
+            <i className="cx-sheet-handle" />
           </button>
         )}
       </div>
 
       {/*
-       * The sleeve as a square, inset, with corners.
-       *
-       * It was full-bleed and *not* square — a landscape crop of the artwork bleeding to all four
-       * edges with its bottom third melting into black. On a wall panel that reads as the record
-       * taking the room; in a hand it reads as a picture that has been cut, and it cost the screen
-       * its centre of gravity. A square with margins is what a record is, and what every phone
-       * player shows, and it leaves the type below a clean edge to start from.
+       * The sleeve from edge to edge at the top, whole, its foot going into the black the words stand on
+       * (`data-wide`), whatever the source. Only a window too short for it takes something off. With nothing
+       * on, and on a phone on its side, it is a square with margins.
        */}
       {isStill(cur) ? (
         <div className="cx-np-shelf">
@@ -1635,7 +1609,6 @@ export function MobileStage({
         </div>
       ) : (
       <div className="cx-np-art">
-        {turntable && <RecordEdition record={record} />}
         {cur.hasTrack ? (
           <div
             className="cx-np-cover"
@@ -1654,16 +1627,20 @@ export function MobileStage({
                 two slots the desk's sleeve has had all along. */}
             <Crossfade
               artKey={cur.ahead ?? artKey}
-              cover={itemCoverCss(cur.ahead) ?? zoneSleeveCss(api, music)}
+              cover={sleeve}
               ms={900}
-              render={(slot) =>
-                slot.cover && isLogo(slot.cover) ? (
-                  /* Often see-through, so nothing of the house stands behind it. */
-                  <Sleeve className="cx-np-cover-art" cover={slot.cover} />
-                ) : (
-                  <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover && `${slot.cover}, var(--cx-sleeve)` }} />
-                )
-              }
+              render={(slot) => (
+                <>
+                  {/* What it goes on in past its edges, on a phone with the height for it (`app.css`). */}
+                  <span className="cx-np-cover-on" style={{ backgroundImage: slot.cover }} />
+                  {slot.cover && isLogo(slot.cover) ? (
+                    /* Often see-through, so nothing of the house stands behind it. */
+                    <Sleeve className="cx-np-cover-art" cover={slot.cover} />
+                  ) : (
+                    <span className="cx-np-cover-art" style={{ backgroundImage: slot.cover && `${slot.cover}, var(--cx-sleeve)` }} />
+                  )}
+                </>
+              )}
             />
             <Motion src={cur.motion} />
             {readout}
@@ -1745,7 +1722,7 @@ export function MobileStage({
               />
             )}
           </span>
-          {/* At the end of the names, on the artist's line: that it is live, and the heart. A line-in has
+          {/* At the end of the song's own line: that it is live, and the heart. A line-in has
               neither: it is always live, and what is on it cannot be asked for again. */}
           {cur.hasTrack && !cur.isLineIn && (
             <span className="cx-np-side">
@@ -1807,7 +1784,7 @@ export function MobileStage({
 
         <PhoneTransport cur={cur} />
 
-        <PhoneVolume control={level} onOpenRooms={onOpenRooms} />
+        <PhoneVolume control={level} onOpenRooms={onOpenRooms} onOpenQueue={cur.zone ? onOpenQueue : undefined} />
       </div>
     </div>
   );

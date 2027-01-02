@@ -43,8 +43,6 @@
   "elsewhere": { "playing": "{room} is playing {title}", "listen": "listen here" },
   "playEntry": "Play {title}",
   "playEntryBy": "Play {title} — {artist}",
-  "playingIn": { "one": "playing in", "other": "playing in {count} rooms" },
-  "roomCount": { "one": "room", "other": "{count} rooms" },
   "whoPlaysAlong": "Rooms: choose one, or add one to play along",
   "closePlayer": "Close the player",
   "roomSheet": "This room: queue and favourites",

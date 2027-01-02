@@ -7,11 +7,12 @@
  * 0 open and 1 away. The finger sets it, opening and closing run it to its end, and one that is
  * caught half way goes on from there.
  *
- * The sleeve is the one thing that is in the bar and in the player both, so between them it is one
- * sleeve: a copy goes from the one place to the other by the same number, and the two themselves are
- * held back for as long as it is under way. The way ends at the bar: what else is on the player is
- * gone by half of it, and over the last of it the sheet itself, so it does not go past the bar but
- * becomes it.
+ * For the first half of the way it is one piece, the sleeve and the words with it, as anything is that
+ * is pulled by its top. The sleeve is in the bar and in the player both, so over the second half it
+ * goes from the one place to the other: a copy does, by the same number, and the two themselves are
+ * held back for it. The bar under the clock is iOS's and stays where it is, so the sheet has a piece of
+ * its own on top, as black, which comes out from under it. What else is on the player goes then too, and over the last of it the sheet
+ * itself, so it does not go past the bar but becomes it.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { swallowClick, tick } from '@/art/pull';
@@ -25,15 +26,23 @@ const DECIDE_PX = 8;
 /** Let go past this, or thrown faster than this many px in a ms, and it goes away. */
 const AWAY_PX = 130;
 const THROWN = 0.45;
+/** Until here it is one piece; from here the sleeve goes to the bar. */
+const ONE_PIECE = 0.5;
 /** By how far down its words are gone, and from where the sheet itself goes. */
-const WORDS_GONE = 0.45;
+const WORDS_GONE = 0.7;
 const SHEET_GOES = 0.68;
 /** A run is drawn in this many stretches, as not all of it goes evenly along the way. */
 const STRETCHES = 16;
 /** What has a drag of its own. */
 const OWN_DRAG = '.cx-vol-slider, .cx-bar';
 
-type Flight = { copy: HTMLElement; from: DOMRect; to: DOMRect; back: () => void };
+type Flight = { big: HTMLElement; copy: HTMLElement; shade: HTMLElement | null; from: DOMRect; to: DOMRect; back: () => void };
+
+/** How high the bar under the clock is: only an installed app has one, and only upright. */
+function barOver(): number {
+  const over = window.screen.height - window.innerHeight;
+  return 'standalone' in document.documentElement.dataset && window.innerHeight > window.innerWidth && over > 0 && over < 80 ? over : 0;
+}
 
 const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -45,11 +54,12 @@ function takeOff(sheet: HTMLElement, down: number): Flight | null {
     return null;
   }
   const picture = (box: HTMLElement): string => {
-    const front = box.querySelector<HTMLElement>('[data-front] > *');
+    const front = box.querySelector<HTMLElement>('[data-front] > .cx-np-cover-art, [data-front] > :only-child');
     const own = front ? getComputedStyle(front).backgroundImage : 'none';
     return own !== 'none' ? own : getComputedStyle(box).backgroundImage;
   };
-  const rect = big.getBoundingClientRect();
+  /* The picture itself: on a tall phone its place is larger than that, as its colour goes on past it. */
+  const rect = (big.querySelector('[data-front] > .cx-np-cover-art') ?? big).getBoundingClientRect();
   const from = new DOMRect(rect.x, rect.y - down, rect.width, rect.height);
   const to = small.getBoundingClientRect();
   if (from.width === 0 || to.width === 0) {
@@ -59,17 +69,32 @@ function takeOff(sheet: HTMLElement, down: number): Flight | null {
   copy.className = 'cx-player-sleeve';
   /* The bar's picture under the player's: that one may have to be fetched still. */
   copy.style.backgroundImage = [picture(big), picture(small)].filter((one) => one !== 'none').join(', ');
+  /* A station's logo is drawn at a size of its own. */
+  const drawn = big.querySelector<HTMLElement>('[data-front] > .cx-np-cover-art');
+  if (drawn) {
+    const { backgroundSize, backgroundColor } = getComputedStyle(drawn);
+    copy.style.setProperty('background-size', backgroundSize.split(',')[0] ?? 'cover', 'important');
+    copy.style.backgroundColor = backgroundColor;
+  }
   copy.style.width = `${from.width}px`;
   copy.style.height = `${from.height}px`;
+  /* One that goes into the black at its foot does so here too, and comes out of it on its way to the bar. */
+  const mask = getComputedStyle(big).maskImage;
+  const shade = mask && mask !== 'none' ? document.createElement('i') : null;
+  if (shade) {
+    copy.dataset.wide = '';
+    copy.append(shade);
+  }
   sheet.parentElement?.append(copy);
-  big.style.visibility = 'hidden';
   small.style.visibility = 'hidden';
   return {
+    big,
     copy,
+    shade,
     from,
     to,
     back: () => {
-      big.style.visibility = '';
+      big.style.opacity = '';
       small.style.visibility = '';
       copy.remove();
     },
@@ -85,27 +110,42 @@ export function PlayerSheet({ open, onDismiss, children }: { open: boolean; onDi
   const running = useRef<Animation[]>([]);
 
   /** How far down is away: to the bar, or where there is none past the foot. */
-  const way = useRef({ px: 1, toBar: false });
+  const way = useRef({ px: 1, toBar: false, over: 0 });
   const measure = useCallback((): void => {
     const bar = document.querySelector('.cx-mini')?.getBoundingClientRect();
-    way.current = bar && bar.top > 0 ? { px: bar.top, toBar: true } : { px: sheet.current?.offsetHeight ?? 1, toBar: false };
+    const over = barOver();
+    sheet.current?.style.setProperty('--bar-over', `${over}px`);
+    way.current = bar && bar.top > 0 ? { px: bar.top, toBar: true, over } : { px: sheet.current?.offsetHeight ?? 1, toBar: false, over };
   }, []);
 
   /** Everything where it stands with the sheet this far down. */
   const looks = (p: number): Array<[Element | null | undefined, Record<string, string>]> => {
     const fly = flight.current;
-    const mix = (a: number, b: number): number => a + (b - a) * p;
-    const { px, toBar } = way.current;
+    const { px, toBar, over: above } = way.current;
+    /* How far the sleeve is on its own way; off gently, as the sheet goes on under it. */
+    const own = Math.max(0, (p - ONE_PIECE) / (1 - ONE_PIECE));
+    const q = own * own * (3 - 2 * own);
+    const mix = (a: number, b: number): number => a + (b - a) * q;
+    /* The copy comes over the sleeve itself, and only then that one goes. */
+    const over = Math.min(1, own / 0.12);
+    /* And it goes up over the piece that was under the clock, so that one is not left standing above it. */
+    const up = Math.min(1, own / 0.35);
+    const rise = fly?.shade ? above * up * up * (3 - 2 * up) * (1 - q) : 0;
     return [
       [sheet.current, { transform: `translateY(${p * px}px)`, opacity: String(toBar ? Math.min(1, (1 - p) / (1 - SHEET_GOES)) : 1) }],
-      [sheet.current?.firstElementChild, { opacity: String(Math.max(0, 1 - p / WORDS_GONE)) }],
+      [sheet.current?.firstElementChild, { opacity: String(Math.max(0, Math.min(1, (WORDS_GONE - p) / (WORDS_GONE - ONE_PIECE)))) }],
       [scrim.current, { opacity: String(1 - p) }],
       [
         fly?.copy,
         fly
-          ? { transform: `translate(${mix(fly.from.x, fly.to.x)}px, ${mix(fly.from.y, fly.to.y)}px) scale(${mix(1, fly.to.width / fly.from.width)})` }
+          ? {
+              transform: `translate(${mix(fly.from.x, fly.to.x)}px, ${p * px + mix(fly.from.y, fly.to.y - px) - rise}px) scale(${mix(1, fly.to.width / fly.from.width)})`,
+              opacity: String(over),
+            }
           : {},
       ],
+      [fly?.big, { opacity: over < 1 ? '1' : '0' }],
+      [fly?.shade, { opacity: String(1 - q) }],
     ];
   };
 
@@ -120,8 +160,8 @@ export function PlayerSheet({ open, onDismiss, children }: { open: boolean; onDi
 
   const lift = useCallback((): void => {
     if (sheet.current && !flight.current) {
-      flight.current = takeOff(sheet.current, at.current * way.current.px);
       sheet.current.dataset.moving = '';
+      flight.current = takeOff(sheet.current, at.current * way.current.px);
     }
   }, []);
 
