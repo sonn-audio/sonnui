@@ -538,6 +538,12 @@ function Playing({ config, readConfig }: { config: RoomsConfig | null; readConfi
       />
       <Field name={t('server.playing.fade')} type="number" value={String(fade)} placeholder="0" note={t('server.playing.fadeNote')} onSave={saveFade} />
       <Said text={wrong ?? said?.text} />
+      {/* How a fade works and what it does to the sound: it is the one choice here that changes the samples. */}
+      {(['fadeHow', 'fadeCost', 'fadeAdvice'] as const).map((part) => (
+        <p className="cx-sx-note" key={part}>
+          {t(`server.playing.${part}`)}
+        </p>
+      ))}
     </Group>
   );
 }

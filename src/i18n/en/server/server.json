@@ -110,6 +110,9 @@
     "gaplessName": "Gapless",
     "gaplessFade": "the fade takes its place while one is set",
     "gaplessNote": "one track runs into the next where the music allows",
+    "fadeHow": "A fade mixes the last seconds of a track with the first seconds of the next. What you hear then is no longer the recording itself.",
+    "fadeCost": "The next track also takes the format of the one before. After a track at 44.1 kHz, one at 96 kHz is converted to 44.1 kHz and stays so to its end.",
+    "fadeAdvice": "If sound quality comes first, leave the fade at 0.",
     "sub": "in every room"
   },
   "listening": {
