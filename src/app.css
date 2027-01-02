@@ -6890,18 +6890,40 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
 /* A phone: a list, the name at the left, how it stands at the right, the arrow at the edge. */
 @media (max-width: 979px) {
-  .cx-server .cx-cfg-dev {
-    display: block;
-    padding: 24px 0 12px;
+  /* On the margin and in the sizes of the other pages in the hand. */
+  .cx-root:not([data-shell]) .cx-server {
+    --pane-pad: 22px;
+
+    padding-top: 28px;
   }
 
+  .cx-server .cx-home-greet {
+    font-size: 30px;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  .cx-server .cx-home-head-words {
+    gap: 10px;
+  }
+
+  .cx-server .cx-cfg-house {
+    margin-top: 24px;
+  }
+
+  .cx-server .cx-cfg-dev {
+    display: block;
+    padding: 26px 0 10px;
+  }
+
+  /* What a subject is for is a desk's, beside its parts. Here it stood between every name and its list. */
   .cx-server-subject > p {
-    max-width: none;
+    display: none;
   }
 
   .cx-server .cx-server-parts {
     display: block;
-    margin-top: 6px;
+    margin-top: 4px;
   }
 
   .cx-root .cx-server-part {
@@ -6925,8 +6947,10 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
   .cx-root .cx-server-part svg {
     position: absolute;
-    top: calc(50% - 6px);
-    right: 2px;
+    top: calc(50% - 7px);
+    right: 0;
+    width: 14px;
+    height: 14px;
   }
 
   .cx-server-part > i {
@@ -8007,7 +8031,13 @@ html[data-swap='rooms'] .cx-narrow-cfg {
 
   /* The settings on a phone: its margins, and a thumb's height for every word that does something. */
   .cx-sx-head {
-    padding: 28px 20px 20px;
+    /* Over the whole screen, so the clock of the phone is its to make way for. */
+    padding: calc(env(safe-area-inset-top) + 28px) 22px 20px;
+  }
+
+  /* With nothing under it the title stands where it does with something. */
+  .cx-sx-head:not(:has(.cx-sx-mark)) {
+    align-items: flex-start;
   }
 
   .cx-root .cx-sx-name {
@@ -8015,11 +8045,11 @@ html[data-swap='rooms'] .cx-narrow-cfg {
   }
 
   .cx-sx-body {
-    padding: 0 20px 40px;
+    padding: 0 22px 40px;
   }
 
   .cx-sx-foot {
-    padding: 4px 20px;
+    padding: 4px 22px calc(env(safe-area-inset-bottom) + 4px);
   }
 
   .cx-root .cx-sx-btn,
@@ -8041,8 +8071,9 @@ html[data-swap='rooms'] .cx-narrow-cfg {
     height: 44px;
   }
 
+  /* On the line of the title. */
   .cx-root .cx-sx-x {
-    margin: -10px -12px 0 auto;
+    margin: -4px -12px 0 auto;
     padding: 13px;
   }
 }
