@@ -471,7 +471,7 @@ export function useLocalPlayback(): LocalPlaybackState {
                       bitDepth: f.bit_depth ?? 16,
                       channels: f.channels,
                       bitrate: null,
-                      highRes: f.sample_rate > 48000 || (f.bit_depth ?? 16) > 16,
+                      highRes: f.sample_rate > 48000,
                     },
                   }
                 : null });
