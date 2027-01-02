@@ -1554,7 +1554,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
               }}
             >
               <span className="cx-more-name">{t('artApp.more.signal')}</span>
-              <span className="cx-more-sub mono">{t('artApp.more.signalSub')}</span>
+              <span className="cx-more-sub">{t('artApp.more.signalSub')}</span>
               <span className="cx-more-go">
                 <ForwardGlyph size={15} />
               </span>
@@ -1575,7 +1575,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                 {t('artApp.more.server')}
                 <UpdateFigure />
               </span>
-              <span className="cx-more-sub mono">{t('artApp.more.serverSub')}</span>
+              <span className="cx-more-sub">{t('artApp.more.serverSub')}</span>
               <span className="cx-more-go">
                 <ForwardGlyph size={15} />
               </span>
@@ -1598,7 +1598,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
               }}
             >
               <span className="cx-more-name">{t('homeScreen.row')}</span>
-              <span className="cx-more-sub mono">{t('homeScreen.rowSub')}</span>
+              <span className="cx-more-sub">{t('homeScreen.rowSub')}</span>
               <span className="cx-more-go">
                 <ForwardGlyph size={15} />
               </span>
@@ -1607,7 +1607,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
           {way === 'android' && (
             <button type="button" className="cx-more-row" aria-pressed={full} onClick={() => setFullScreen(!full)}>
               <span className="cx-more-name">{t('homeScreen.fullRow')}</span>
-              <span className="cx-more-sub mono">{t('homeScreen.rowSub')}</span>
+              <span className="cx-more-sub">{t('homeScreen.rowSub')}</span>
               <span className="cx-more-state mono" data-on={full || undefined}>
                 {t(full ? 'homeScreen.on' : 'homeScreen.off')}
               </span>
@@ -1617,10 +1617,10 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
           {session && (
             <button type="button" className="cx-more-row" onClick={session.signOut}>
               <span className="cx-more-name">{t('artApp.more.signOut')}</span>
-              <span className="cx-more-sub mono">{t('artApp.more.signedInAs', { name: session.username })}</span>
+              <span className="cx-more-sub">{t('artApp.more.signedInAs', { name: session.username })}</span>
             </button>
           )}
-          <p className="cx-more-foot mono">
+          <p className="cx-more-foot">
             {status === 'open' ? t('artApp.more.footConnected', { count: zones.length }) : t('artApp.more.footReconnecting', { count: zones.length })}
           </p>
         </div>

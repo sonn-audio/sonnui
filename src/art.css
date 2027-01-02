@@ -1705,11 +1705,14 @@
   color: var(--t1);
 }
 
-.cx-more-sub {
+.cx-root .cx-more-sub {
   grid-column: 1;
-  font-size: var(--f-8h5);
-  letter-spacing: calc(0.16em * var(--engrave));
-  color: var(--t6);
+  font-size: var(--f-11);
+  color: var(--t5);
+}
+
+.cx-more-sub::first-letter {
+  text-transform: uppercase;
 }
 
 .cx-more-go {
@@ -1744,9 +1747,8 @@
 
 .cx-more-foot {
   margin-top: 18px;
-  font-size: var(--f-8h5);
-  letter-spacing: calc(0.2em * var(--engrave));
-  color: var(--t7);
+  font-size: var(--f-11);
+  color: var(--t6);
 }
 
 /* --- browse --------------------------------------------------------------- */

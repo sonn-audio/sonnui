@@ -9459,10 +9459,14 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   white-space: nowrap;
 }
 
-.cx-hplay-rooms {
-  font-size: var(--f-10);
-  letter-spacing: calc(0.24em * var(--engrave));
-  text-transform: uppercase;
+.cx-root .cx-hplay-rooms {
+  /* A name, not a label: a house says Hoofdslaapkamer, and so does the room's own sheet. */
+  font-family: var(--font-display);
+  font-size: var(--f-12);
+  font-size-adjust: none;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--t4);
 }
 
@@ -9540,8 +9544,8 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 }
 
 .cx-hroom-name {
-  font-size: 14.5px;
-  letter-spacing: -0.015em;
+  font-size: var(--f-13);
+  letter-spacing: -0.01em;
   color: var(--t3);
 }
 
@@ -11773,9 +11777,13 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
     min-height: 76px;
   }
 
+  /* One size for what heads a page, whichever page it is, as on a desk. */
+  .cx-root .cx-browse-title,
   .cx-root .cx-kind-name,
   .cx-root .cx-kind[data-on] .cx-kind-name {
-    font-size: 22px;
+    font-size: 24px;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
   }
 
   .cx-root .cx-kind-name {
@@ -11934,9 +11942,10 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
 .cx-root .cx-tnote,
 .cx-root .cx-level-scale,
 .cx-root .cx-sig-unit {
-  font-family: var(--font-mono);
-  font-size-adjust: none;
-  font-weight: 400;
+  font-family: var(--font-label);
+  font-size-adjust: 0.6;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- a record's page: the rhythm of the list ----------------------------------------------
