@@ -1256,7 +1256,6 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
         <div className="cx-shell">
           <TopLine
             view={view.kind === 'heard' ? 'server' : view.kind === 'favourites' ? 'house' : view.kind}
-            sheet={sheet}
             cur={cur}
             onRooms={openRooms}
             roomsOpen={roomsPop}

@@ -56,7 +56,6 @@ export type ShellView = 'home' | 'browse' | 'signal' | 'house' | 'server';
  */
 export function TopLine({
   view,
-  sheet,
   cur,
   onHouse,
   front,
@@ -79,7 +78,6 @@ export function TopLine({
   /** Who has it open, as a panel under their name — see `YouPanel`. */
   onYou: () => void;
   youOpen: boolean;
-  sheet: 'rooms' | 'queue' | 'more' | null;
   /** The house as light — the desk's home. */
   onHouse: () => void;
   /** Which front is open: the stations, what is wired in, or Music. */
@@ -100,8 +98,8 @@ export function TopLine({
   const { status } = useServer();
   const session = useSession();
   const admin = !setup && session?.admin === true;
-  /* Which of the words is on, counted from the left. Setup is not one of them: it stands at the other end. */
-  const at = view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 4 : front === 'collection' ? 3 : 2) : view === 'house' && !sheet ? 0 : null;
+  /* Which of the words is on, counted from the left. Setup and the room are not among them: they stand at the other end. */
+  const at = view === 'browse' ? (front === 'radio' ? 1 : front === 'inputs' ? 4 : front === 'collection' ? 3 : 2) : view === 'house' ? 0 : null;
   const lineAt = useRef(at ?? 0);
   if (at !== null) {
     lineAt.current = at;
@@ -150,7 +148,7 @@ export function TopLine({
           <button
             type="button"
             className="cx-top-place"
-            data-on={(view === 'house' && !sheet) || undefined}
+            data-on={at === 0 || undefined}
             onClick={onHouse}
             disabled={setup}
           >
@@ -218,6 +216,9 @@ export function TopLine({
          * Still while it plays, because the bar under the page is what moves with the music; but it
          * moves when the room does: stopping, the meter sinks and the dot comes up where it stood, and
          * starting, the dot goes and the bars rise one after another, as the splash's meter did.
+         *
+         * The player is this room's page, and so is the reading behind it: there the lit stretch stands under
+         * its name, as it does under the word of every other place.
          */}
         {!setup && rooms && (
           <button
@@ -225,6 +226,7 @@ export function TopLine({
             className="cx-top-room"
             data-rooms-door
             data-on={roomsOpen || undefined}
+            data-here={view === 'home' || view === 'signal' || undefined}
             aria-expanded={roomsOpen}
             aria-label={cur.name ? t('shell.roomNamed', { name: cur.name }) : t('shell.roomNone')}
             onClick={onRooms}
