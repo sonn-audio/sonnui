@@ -1308,7 +1308,8 @@ export function Browse({
     [api, zone],
   );
 
-  const container = listing?.container ?? null;
+  /* The front has none, also in the one render before the listing of what was left is dropped. */
+  const container = atRoot || here.held ? null : (listing?.container ?? null);
 
   /*
    * A list of the house: its rows can be taken off it, and it can be renamed and thrown away, all
