@@ -8,13 +8,14 @@
  * one's own, from what the network search found or by hand.
  */
 import { useCallback, useEffect, useState } from 'react';
-import type { FoundSpeaker, OutputKind, RoomOutput, SonnDevice, SonnPlayer } from '@/api/client';
+import type { FoundSpeaker, OutputKind, RoomConfig, RoomOutput, SonnDevice, SonnPlayer } from '@/api/client';
 import { copy } from '@/art/FirstMusic';
 import { LoudspeakerGlyph } from '@/art/glyphs';
 import { Mark } from '@/components/Mark';
 import { useApi } from '@/state/ServerContext';
 import { Act, Acts, ChoiceRow, Choose, Field, Lbl, PageHead, Part, Row, Said, useChange, numberOf, type Option } from '@/art/setup/parts';
 import { CardRows } from '@/art/setup/CardRows';
+import { besides, pairsOf, rateFor, shareable, withRoom } from '@/art/setup/sharedCard';
 import type { SetupPage, SetupProps } from '@/art/setup/RoomSetup';
 import {
   SONN_CLIENT_INSTALL,
@@ -247,6 +248,7 @@ function SonnChoice(props: SetupProps & { device: SonnDevice | null }) {
   const t = useT();
   const { busy, said, run } = useChange();
   const take = useTakeSonnClient(props);
+  const join = useJoinSonnClient(props);
   const [installing, setInstalling] = useState(false);
   const rooms = config.zones ?? [];
   return (
@@ -256,6 +258,7 @@ function SonnChoice(props: SetupProps & { device: SonnDevice | null }) {
         const elsewhere = device.claimed === false ? [] : roomsOfDevice(device, rooms, room.id);
         const noCard = (device.registration?.outputs ?? []).length === 0 && device.registration !== null;
         const here = device.deviceId === now?.deviceId;
+        const place = !here && elsewhere.length > 0 && joinable(device, rooms) !== null;
         const note = [device.registration?.model, here ? null : device.claimed === false ? t('speaker.newOnNetwork') : noCard ? t('speaker.noCard') : elsewhere.length ? t('speaker.plays', { rooms: elsewhere.map((r) => r.name).join(', ') }) : t('speaker.free'), device.online ? null : t('speaker.offline')].filter(Boolean).join(' · ');
         return (
           <Row
@@ -263,7 +266,23 @@ function SonnChoice(props: SetupProps & { device: SonnDevice | null }) {
             name={deviceLabel(device)}
             note={note}
             value={here ? t('speaker.inUse') : undefined}
-            act={noCard || here ? undefined : <Act onClick={() => void run(device.deviceId, () => take(device))} busy={busy === device.deviceId}>{elsewhere.length ? t('speaker.moveHere') : t('speaker.useHere')}</Act>}
+            act={
+              noCard || here ? undefined : (
+                <Acts>
+                  {place && (
+                    <Act onClick={() => void run(`join-${device.deviceId}`, () => join(device))} busy={busy === `join-${device.deviceId}`}>
+                      {t('speaker.alsoHere')}
+                    </Act>
+                  )}
+                  {/* With more rooms on it, moving it would silence them all. */}
+                  {elsewhere.length < 2 && (
+                    <Act quiet={place} onClick={() => void run(device.deviceId, () => take(device))} busy={busy === device.deviceId}>
+                      {elsewhere.length ? t('speaker.moveHere') : t('speaker.useHere')}
+                    </Act>
+                  )}
+                </Acts>
+              )
+            }
           />
         );
       })}
@@ -280,7 +299,31 @@ function SonnChoice(props: SetupProps & { device: SonnDevice | null }) {
   );
 }
 
-/* A Sonn Client plays one room: taken from another, that room is left without a speaker first. */
+/** The device's speakers with this room added; null when it has no card or channels left. */
+function joinable(device: SonnDevice, rooms: RoomConfig[]): ReturnType<typeof withRoom> {
+  const inUse = new Set(rooms.flatMap((room) => {
+    const output = outputOf(room);
+    return [sendspinClientOf(output), ...satellitesOf(output).map((satellite) => satellite.clientId)];
+  }));
+  return withRoom(device, inUse, nextClientId(device));
+}
+
+/* A Sonn Client that plays another room plays this one too, and the other goes on. */
+function useJoinSonnClient(props: SetupProps): (device: SonnDevice) => Promise<void> {
+  const { config, reloadDevices, reload } = props;
+  const api = useApi();
+  const use = useOutput(props);
+  return async (device) => {
+    const joined = joinable(device, config.zones ?? []);
+    if (!joined) return;
+    await api.saveSonnClient(device.deviceId, { players: joined.players });
+    await use({ id: 'sendspin', clientId: joined.player.clientId });
+    await reloadDevices();
+    await reload();
+  };
+}
+
+/* A Sonn Client taken from another, that room is left without a speaker first. */
 function useTakeSonnClient(props: SetupProps): (device: SonnDevice) => Promise<void> {
   const { room, config, reloadDevices, reload } = props;
   const api = useApi();
@@ -320,30 +363,65 @@ function SonnSettings({ device, clientId, reloadDevices }: SetupProps & { device
   const cards = device.registration?.outputs ?? [];
   const control = player.volumeControl ?? 'auto';
 
-  const update = (change: Partial<SonnPlayer>): Promise<boolean> =>
+  const card = shareable(device, player);
+  const others = besides(device, player);
+  const channels = player.outputChannels;
+  const taken = new Set(others.flatMap((other) => other.outputChannels ?? []));
+  const rate = card && channels ? rateFor(card, player) : undefined;
+
+  /** `along` is for the speakers on the same card. */
+  const update = (change: Partial<SonnPlayer>, along: Partial<SonnPlayer> = {}): Promise<boolean> =>
     run('player', async () => {
       // The whole list goes back: a device may have more than one speaker.
-      const players = (device.config?.players ?? []).map((entry) => (entry.clientId === player.clientId ? { ...entry, ...change } : entry));
+      const beside = new Set(others.map((other) => other.clientId));
+      const players = (device.config?.players ?? []).map((entry) => (entry.clientId === player.clientId ? { ...entry, ...change } : beside.has(entry.clientId) ? { ...entry, ...along } : entry));
       await api.saveSonnClient(device.deviceId, { players });
       await reloadDevices();
     });
 
   return (
     <Part name={t('speaker.parts.output')}>
-      <CardRows name={t('speaker.soundCard')} listed={cards} inUse={player.output} byDefault={t('speaker.cardDefault')} busy={busy === 'player'} onPick={(output) => void update({ output })} />
+      <CardRows name={t('speaker.soundCard')} listed={cards} inUse={player.output} byDefault={t('speaker.cardDefault')} busy={busy === 'player'} onPick={(output) => void update({ output, outputChannels: undefined, sampleRate: channels ? undefined : player.sampleRate })} />
+      {card && (
+        <ChoiceRow
+          name={t('speaker.channels')}
+          lead={t('speaker.channelsLead')}
+          value={channels?.join('-') ?? ''}
+          busy={busy === 'player'}
+          options={[
+            ...(others.length === 0 ? [{ value: '', label: t('speaker.channelsAll') }] : []),
+            ...[...pairsOf(card), ...Array.from({ length: card.channels ?? 0 }, (_, index) => [index + 1])].map((some) => ({
+              value: some.join('-'),
+              label: some.length === 2 ? t('speaker.channelsPair', { left: some[0]!, right: some[1]! }) : t('speaker.channelsOne', { channel: some[0]! }),
+              disabled: some.some((channel) => taken.has(channel)) ? t('speaker.channelsTaken') : undefined,
+            })),
+          ]}
+          onPick={(value) => void update(value ? { output: card.id, outputChannels: value.split('-').map(Number), sampleRate: rateFor(card, player) } : { outputChannels: undefined, sampleRate: undefined })}
+        />
+      )}
+      {card && rate && (card.sample_rates?.length ?? 0) > 1 && (
+        <ChoiceRow
+          name={t('speaker.rate')}
+          lead={t('speaker.rateLead')}
+          value={String(rate)}
+          busy={busy === 'player'}
+          options={card.sample_rates!.filter((one) => one >= 44_100).map((one) => ({ value: String(one), label: `${one / 1000} kHz` }))}
+          onPick={(value) => void update({ sampleRate: Number(value) }, { sampleRate: Number(value) })}
+        />
+      )}
       <ChoiceRow
         name={t('speaker.volume')}
-        value={control}
+        value={channels && control !== 'hook' ? 'software' : control}
         busy={busy === 'player'}
         options={[
-          { value: 'auto', label: t('speaker.volumeAuto') },
-          { value: 'alsa', label: t('speaker.volumeAlsa') },
+          // The card's own volume would turn every room on it.
+          ...(channels ? [] : [{ value: 'auto' as const, label: t('speaker.volumeAuto') }, { value: 'alsa' as const, label: t('speaker.volumeAlsa') }]),
           { value: 'software', label: t('speaker.volumeSoftware') },
           { value: 'hook', label: t('speaker.volumeHook') },
         ]}
         onPick={(value) => void update({ volumeControl: value })}
       />
-      {control !== 'software' && control !== 'hook' && (
+      {!channels && control !== 'software' && control !== 'hook' && (
         <ChoiceRow
           name={t('speaker.scale')}
           value={player.mixerMapped === undefined ? 'auto' : player.mixerMapped ? 'even' : 'own'}

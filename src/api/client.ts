@@ -1950,12 +1950,16 @@ export type LoxoneLink = {
   lastConfig: { at: number; outcome: 'applied' | 'unchanged' | 'rejected' } | null | undefined;
 };
 
-export type SonnCard = { id: string; name?: string; is_default?: boolean };
+export type SonnCard = { id: string; name?: string; is_default?: boolean; channels?: number; sample_rates?: number[] };
 
 export type SonnPlayer = {
   clientId: string;
   name?: string | undefined;
   output?: string | undefined;
+  /** Its channels on a card it shares, counted from one: left and right, or one for both. */
+  outputChannels?: number[] | undefined;
+  /** The rate of a card it shares, the same for every speaker there. */
+  sampleRate?: number | undefined;
   enabled?: boolean | undefined;
   volumeHook?: string | undefined;
   volumeControl?: 'auto' | 'software' | 'alsa' | 'hook' | undefined;
@@ -1992,6 +1996,7 @@ export type SonnDevice = {
     arch?: string;
     outputs: SonnCard[];
     inputs: SonnCard[];
+    capabilities?: { features?: string[] };
     components?: SonnComponent[];
   } | null;
   /** When it last said how it is; null when it never did. */

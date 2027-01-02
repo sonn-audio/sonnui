@@ -19,6 +19,11 @@ function parse(id: string): { kind: string; key: string } | null {
   return found ? { kind: found[1]!, key: `${found[2]}/${found[3] ?? '0'}` } : null;
 }
 
+/** What the names of one card have in common. */
+export function cardKey(id: string): string {
+  return parse(id)?.key ?? id;
+}
+
 /** The half of `card, device` that says most: a driver's name and a bare "USB Audio" say little. */
 function shortName(name: string | undefined, id: string): string {
   const parts = (name ?? '').split(',').map((part) => part.trim()).filter(Boolean);
