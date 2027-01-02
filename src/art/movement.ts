@@ -19,7 +19,7 @@
  */
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { arrive, arrives, handOver, hold, letGo, settled } from '@/art/arrive';
+import { arrive, arrives, handOver, hold, letGo, settled, stand } from '@/art/arrive';
 import { flightDue, stayWithin } from '@/shell/coverMorph';
 import { nameFlightDue } from '@/shell/nameMorph';
 
@@ -53,8 +53,8 @@ export function swap(update: () => void, scope: SwapScope = 'page', dir?: 1 | -1
    * at once, and its words come up round that.
    */
   const built = (scope === 'page' || scope === 'inner') && arrives();
-  const pane = built && 'startViewTransition' in doc && 'arrived' in html.dataset ? document.querySelector('.cx-root[data-shell] .cx-pane') : null;
-  if (pane) stayWithin(pane.getBoundingClientRect());
+  const pane = built && 'startViewTransition' in doc && 'arrived' in html.dataset ? stand() : null;
+  if (pane) stayWithin(pane.sight);
   const flies = flightDue();
   if (!doc.startViewTransition || !('arrived' in html.dataset) || flies || nameFlightDue()) {
     update();
@@ -66,7 +66,7 @@ export function swap(update: () => void, scope: SwapScope = 'page', dir?: 1 | -1
   }
   const mine = ++turn;
   html.dataset.swap = scope;
-  /* A page, or what is under its heading, is built as Home is out of the splash; a phone crosses the two. */
+  /* A page, or what is under its heading, is built as Home is out of the splash; what moves rooms about crosses the two. */
   if (built) html.dataset.swapBuilt = '';
   else delete html.dataset.swapBuilt;
   if (dir && !built) html.dataset.swapDir = dir > 0 ? 'on' : 'back';

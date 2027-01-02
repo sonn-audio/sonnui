@@ -9,7 +9,7 @@
  * What a page is made of is read off the page itself, by shape: a square is a picture, the largest one leads, those
  * at one height are a row, and what is left is words.
  *
- * Desk only. The frame, and a heading that stays, hold still.
+ * On a desk and in the hand alike. The frame, and a heading that stays, hold still.
  */
 const SETTLE = 'cubic-bezier(0.16, 0.84, 0.24, 1)';
 const WARM = 'cubic-bezier(0.4, 0, 0.3, 1)';
@@ -24,7 +24,7 @@ const WAIT_MS = 240;
 const PATIENCE_MS = 1400;
 
 const SMALLEST = 88;
-const LEADS = 200;
+const LEADS = { desk: 200, phone: 140 };
 const STAYS = '.cx-listen-head, .cx-browse-head, .cx-narrow';
 
 /** The sleeve in the browser's own crossing; its movement is in `app.css`. */
@@ -37,10 +37,29 @@ const PRESS_MS = 500;
 
 let off: (() => void) | null = null;
 
+/** The page and the part of the window it is seen in: a desk's pane, or what a phone has between its head and its foot. */
+export function stand(): { main: Element; sight: DOMRect; phone: boolean } | null {
+  const pane = document.querySelector('.cx-root[data-shell] .cx-pane');
+  const body = pane ?? document.querySelector('.cx-root:not([data-shell]) > .cx-body');
+  const main = body?.querySelector('.cx-main');
+  if (!body || !main) {
+    return null;
+  }
+  const sight = body.getBoundingClientRect();
+  if (pane) {
+    return { main, sight, phone: false };
+  }
+  /* The page runs on under both. */
+  const top = Math.max(sight.top, document.querySelector('.cx-root > .cx-mhead')?.getBoundingClientRect().bottom ?? 0);
+  const foot = document.querySelector('.cx-root > .cx-mini') ?? document.querySelector('.cx-root > .cx-bnav');
+  const bottom = Math.min(sight.bottom, foot?.getBoundingClientRect().top || window.innerHeight);
+  return { main, sight: new DOMRect(sight.left, top, sight.width, Math.max(0, bottom - top)), phone: true };
+}
+
 /** Whether a change is built like this; otherwise it is the plain crossing of `app.css`. */
 export function arrives(): boolean {
   return (
-    document.querySelector('.cx-root[data-shell] .cx-main') !== null &&
+    document.querySelector('.cx-main') !== null &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
     !(document.activeElement instanceof HTMLInputElement)
   );
@@ -88,9 +107,9 @@ function look(root: Element, sight: DOMRect, skip: string | null): Found {
 }
 
 /** The one that leads: the largest, and the only one of its size at its height. */
-function leading(pictures: Picture[]): Picture | null {
+function leading(pictures: Picture[], phone: boolean): Picture | null {
   const largest = pictures.reduce<Picture | null>((most, one) => (!most || one.box.width > most.box.width + 2 ? one : most), null);
-  if (!largest || largest.box.width < LEADS) {
+  if (!largest || largest.box.width < (phone ? LEADS.phone : LEADS.desk)) {
     return null;
   }
   return pictures.some((one) => one !== largest && Math.abs(one.box.top - largest.box.top) < 2 && Math.abs(one.box.width - largest.box.width) < 3) ? null : largest;
@@ -142,15 +161,14 @@ export function letGo(): void {
 export function hold(): void {
   letGo();
   held = null;
-  const pane = document.querySelector('.cx-root[data-shell] .cx-pane');
-  const main = pane?.querySelector('.cx-main');
-  if (!pane || !main) {
+  const on = stand();
+  if (!on) {
     return;
   }
-  const sight = pane.getBoundingClientRect();
+  const { main, sight, phone } = on;
   const { pictures } = look(main, sight, null);
   const under = pressed && performance.now() - pressed.at < PRESS_MS ? pressed.target : null;
-  const one = pictures.find(({ element }) => under && (element.contains(under) || (element.parentElement?.contains(under) && under !== main))) ?? leading(pictures);
+  const one = pictures.find(({ element }) => under && (element.contains(under) || (element.parentElement?.contains(under) && under !== main))) ?? leading(pictures, phone);
   /* One half out of sight would come out from under the frame. */
   if (one && one.box.top >= sight.top && one.box.bottom <= sight.bottom) {
     held = plain(address(one.element));
@@ -168,15 +186,14 @@ function take(element: HTMLElement): void {
 export async function handOver(): Promise<void> {
   const before = thread !== null;
   letGo();
-  const pane = document.querySelector('.cx-root[data-shell] .cx-pane');
-  const main = pane?.querySelector('.cx-main');
-  if (!before || !pane || !main) {
+  const on = stand();
+  if (!before || !on) {
     return;
   }
-  const sight = pane.getBoundingClientRect();
+  const { main, sight, phone } = on;
   const { pictures } = look(main, sight, null);
   const same = held ? leadingOf(pictures.filter(({ element }) => plain(address(element)) === held)) : null;
-  const one = same ?? leading(pictures);
+  const one = same ?? leading(pictures, phone);
   if (one && one.box.top >= sight.top && one.box.bottom <= sight.bottom) {
     await drawn(one.element, PICTURE_MS);
     take(one.element);
@@ -214,11 +231,11 @@ export function settled(): Promise<void> {
  */
 export function arrive(stays: boolean, flies = false): void {
   off?.();
-  const pane = document.querySelector<HTMLElement>('.cx-root[data-shell] .cx-pane');
-  const main = pane?.querySelector('.cx-main');
-  if (!pane || !main) {
+  const on = stand();
+  if (!on) {
     return;
   }
+  const { main, phone } = on;
   const moves: Animation[] = [];
   const known = new WeakSet<Element>();
   const move = (element: Element, frames: Keyframe[], after: number, ms: number, easing: string, when?: Promise<unknown>): void => {
@@ -235,7 +252,7 @@ export function arrive(stays: boolean, flies = false): void {
       /* A tile's own way in, for a list that fills itself, would be a second movement on top of this one. */
       main.getAnimations({ subtree: true }).forEach((one) => one instanceof CSSAnimation && one.animationName === 'cx-tile-in' && one.finish());
     }
-    const sight = pane.getBoundingClientRect();
+    const sight = stand()?.sight ?? on.sight;
     const { pictures, words } = look(main, sight, stays ? STAYS : null);
     const fresh = flies ? [] : pictures.filter(({ element }) => !known.has(element));
     if (late && fresh.length === 0 && words.every(({ element }) => known.has(element))) {
@@ -244,7 +261,7 @@ export function arrive(stays: boolean, flies = false): void {
     /* What came late has been waited for already. */
     const sooner = late || flies ? LIGHT.after : 0;
 
-    const lead = leading(fresh);
+    const lead = leading(fresh, phone);
 
     if (lead && lead.element !== thread) {
       move(lead.element, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], LIGHT.after - sooner, LIGHT.ms, WARM, drawn(lead.element, TILE_MS));
