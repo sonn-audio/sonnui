@@ -16140,6 +16140,43 @@ html[data-swap-built]::view-transition-old(cx-light) {
 html[data-swap-built]::view-transition-new(cx-light) {
   animation: none;
 }
+
+/* --- Music in the hand: what there is to hear starts at once ------------------------------------ */
+
+/*
+ * Search, the kinds with their figures and the sources took two fifths of the screen before the first sleeve.
+ * The kinds are one line, with a figure at the open one as on a desk, and search is the glass in the head.
+ */
+@media (max-width: 979px) {
+  .cx-browse-inner[data-root] .cx-kinds {
+    order: -2;
+  }
+
+  .cx-root .cx-browse-inner[data-root] .cx-kind {
+    flex-direction: row;
+    align-items: center;
+    min-height: 54px;
+  }
+
+  .cx-root .cx-browse-inner[data-root] .cx-kind:not([data-on]) .cx-kind-fig {
+    display: none;
+  }
+
+  .cx-root .cx-browse-inner[data-root] .cx-kind[data-on] .cx-kind-fig {
+    position: absolute;
+    top: 9px;
+    left: calc(100% + 3px);
+    font-size: var(--f-9h5);
+    color: var(--t4);
+  }
+
+  .cx-root .cx-browse-inner[data-root] .cx-browse-title-row {
+    align-items: center;
+    column-gap: 0;
+    row-gap: 4px;
+  }
+}
+
 /* The question in the hand: larger than what is found, small enough for a name and a title on it. */
 @media (max-width: 979px) {
   .cx-root .cx-ask-input {
@@ -16176,3 +16213,61 @@ html[data-swap-built]::view-transition-new(cx-light) {
   color: var(--t1);
 }
 
+/* The record put forward has the page, as what plays has the player. */
+@media (max-width: 979px) and (max-aspect-ratio: 4 / 5) and (min-height: 740px) {
+  .cx-root .cx-disc-lead {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .cx-root .cx-disc-lead-cov {
+    width: 100%;
+  }
+
+  /* A face stays a face, and not a disc the size of the page. */
+  .cx-root .cx-disc-lead-cov[data-person] {
+    align-self: center;
+    width: 72%;
+  }
+
+  .cx-disc-lead-txt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 20px;
+    padding: 0;
+  }
+
+  .cx-disc-why {
+    grid-column: 1 / -1;
+  }
+
+  .cx-root .cx-disc-lead-name {
+    grid-column: 1;
+    margin-top: 10px;
+    font-size: 30px;
+  }
+
+  .cx-disc-lead-who {
+    grid-column: 1;
+    margin-top: 6px;
+    font-size: var(--f-15);
+  }
+
+  .cx-disc-lead-acts {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+    align-self: center;
+    /* The figure on the page's margin, not the button. */
+    margin: 0 -9px 0 0;
+    padding: 0;
+  }
+
+  /* The sleeve is the way in. */
+  .cx-root .cx-disc-lead .cx-first-act {
+    display: none;
+  }
+
+  .cx-disc-top {
+    gap: 34px;
+  }
+}
