@@ -1552,6 +1552,19 @@
   pointer-events: none;
 }
 
+/* In the hand. Its corners are round from edge to edge, and the light ran out over them as a loose line. */
+@media (max-width: 979px) {
+  .cx-sheet::before {
+    content: none;
+  }
+
+  /* Whole: the words of the player under it came through between its own. */
+  .cx-sheet {
+    background: linear-gradient(var(--cx-surface), var(--cx-surface)), #09090a;
+    backdrop-filter: none;
+  }
+}
+
 .cx-sheet[data-open] {
   translate: -50% 0;
   visibility: visible;

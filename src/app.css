@@ -9943,6 +9943,28 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   border-radius: 0 0 3px 3px;
 }
 
+/* In the hand a group is its music once, with its rooms under it: the same picture cut three times
+   over read as broken. */
+.cx-rk[data-phone] .cx-rk-other[data-place] .cx-rk-cov {
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 3px;
+}
+
+.cx-rk[data-phone] .cx-rk-other:is([data-place='mid'], [data-place='last']) {
+  --rk-row: 48px;
+}
+
+.cx-rk[data-phone] .cx-rk-other:is([data-place='mid'], [data-place='last']) .cx-rk-cov {
+  visibility: hidden;
+}
+
+.cx-rk[data-phone] .cx-rk-music {
+  margin-bottom: 16px;
+}
+
 /*
  * What a word would stop, in place of what is on: on hover on a desk, and in the hand once the word
  * has been pressed — there is no hover there, so the first press says it and the second does it.
