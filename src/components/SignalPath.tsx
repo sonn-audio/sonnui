@@ -553,7 +553,8 @@ export function Line({ zone }: { zone: ApiZoneState }) {
     const [codec = '', ...rest] = shown ? describeFormat(shown).split(' · ') : [t('signalPath.notReported')];
     return [codec, rest.join(' · ')];
   };
-  const kbps = (shown: ApiStreamFormat | null): string | null => (shown?.bitrate ? `${Math.round(shown.bitrate / 1000)} kbps` : null);
+  /* Of a source that reached us decoded it would be the bitrate of our samples, and read as the service's own: left out there. */
+  const kbps = (shown: ApiStreamFormat | null): string | null => (shown?.bitrate ? `${Math.round(shown.bitrate / 1000).toLocaleString(locale())} kbps` : null);
   const quality = qualityOf(zone);
   const [inCodec, inFigures] = describe(source);
   const from = deliveredBy(zone);
@@ -570,7 +571,7 @@ export function Line({ zone }: { zone: ApiZoneState }) {
         label={t('signalPath.end.in')}
         name={zone.source?.name || inCodec}
         facts={[
-          quality && [t(`signalPath.quality.${quality}`), quality === 'lossy' && !from ? kbps(source) : null].filter(Boolean).join(', '),
+          quality && [t(`signalPath.quality.${quality}`), from ? null : kbps(source)].filter(Boolean).join(', '),
           [from ? null : inCodec, inFigures, from ? t('signalPath.asReceived') : null].filter(Boolean).join(' · '),
         ]}
       />
@@ -580,7 +581,7 @@ export function Line({ zone }: { zone: ApiZoneState }) {
         {...(compared ? { samples: compared.samples } : {})}
         facts={[t(compared ? 'signalPath.measured.sent' : causeOf(zone, []) ? 'signalPath.proof.changedOnPurpose' : 'signalPath.proof.notMeasured')]}
       />
-      <Station label={t('signalPath.end.out')} name={outCodec} facts={[outFigures, output && !isLosslessCodec(output.codec) ? kbps(output) : null]} />
+      <Station label={t('signalPath.end.out')} name={outCodec} facts={[outFigures, kbps(output)]} />
       <Stretch
         where={t(delivered?.direct ? 'signalPath.measured.atCard' : 'signalPath.measured.atPlayer')}
         found={found}
