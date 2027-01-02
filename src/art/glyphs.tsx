@@ -98,7 +98,7 @@ export function HeartGlyph({ size = 18, filled = false, className }: GlyphProps 
         {...stroke}
         fill={filled ? 'currentColor' : 'none'}
         strokeWidth={1.9}
-        d="M12 21s-7.5-4.6-10-9.5C.5 8 2.5 5 6 5c2 0 3.2 1.1 4 2.3C10.8 6.1 12 5 14 5c3.5 0 5.5 3 4 6.5C19.5 16.4 12 21 12 21z"
+        d="M12 20.5S4 15.6 2.4 11C1.2 7.4 3.4 4.5 6.7 4.5c2.3 0 4.1 1.2 5.3 3.2 1.2-2 3-3.2 5.3-3.2 3.3 0 5.5 2.9 4.3 6.5C20 15.6 12 20.5 12 20.5z"
       />
     </Svg>
   );
