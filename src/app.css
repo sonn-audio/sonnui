@@ -13881,6 +13881,23 @@ html:not([data-arrived]) .cx-bnav-tab[data-on] {
   box-shadow: 0 0 0 1px var(--t1);
 }
 
+/*
+ * Every logo was made to outshout the ones beside it. On a desk they stand in the
+ * dark of the page together; the one under the hand, and the one that is on the air, is lit.
+ */
+@media (min-width: 980px) and (hover: hover) {
+  .cx-station-logo {
+    filter: saturate(0.62) brightness(0.66);
+    transition: filter 0.32s cubic-bezier(0.4, 0, 0.3, 1);
+  }
+
+  .cx-station:hover .cx-station-logo,
+  .cx-station:focus-visible .cx-station-logo,
+  .cx-station[data-on] .cx-station-logo {
+    filter: none;
+  }
+}
+
 .cx-station-name {
   display: flex;
   align-items: center;
