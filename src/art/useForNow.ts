@@ -2,8 +2,8 @@
  * What Home puts forward: what the house would want to hear now, each with why (`/for-now`).
  *
  * The server knows a house from what it listened to. One it does not know well enough yet gets the
- * rest of its row from what is known of any house: what it played last, by the room, and what came
- * in lately. Asked again while Home stands there, because a morning becomes an afternoon.
+ * rest of its row from what is known of any house: what came in lately and, where that has no row of
+ * its own (`fill`), what it played last, by the room. Asked again while Home stands there, because a morning becomes an afternoon.
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { ApiForNowItem } from '@/api/types';
@@ -15,10 +15,21 @@ import { locale, t, useT } from '@/i18n';
 import { bareAlbum, mainTitle } from '@/lib/title';
 import { useServer } from '@/state/ServerContext';
 
-const COUNT = 8;
+const COUNT = 10;
 const AGAIN_MS = 10 * 60_000;
 
-export type ForNow = { uri: string; title: string; artist: string; coverUrl: string | undefined; why: string };
+export type ForNow = {
+  uri: string;
+  title: string;
+  artist: string;
+  coverUrl: string | undefined;
+  why: string;
+  /** What `title` is the name of. */
+  kind: string;
+  service: string;
+  /** `uri` is the thing itself, with a page of its own, and not a place in it or a stream. */
+  page: boolean;
+};
 
 /** Why it is there, as one would say it. */
 function whyOf(reason: ApiForNowItem['reason'], now = new Date()): string {
@@ -45,8 +56,8 @@ function whyOf(reason: ApiForNowItem['reason'], now = new Date()): string {
 /** A name as it is compared: without its edition, and by the first of who made it. */
 const firstOf = (artist: string): string => artist.split(/,|&/)[0]!.trim().toLowerCase();
 
-/** `up`: the titles the rooms have up already, over this row. */
-export function useForNow(lately: HouseLate[], added: CatalogueItem[], up: string): ForNow[] {
+/** `up`: the titles the rooms have up already, over this row. `fill`: what was played lately goes in as well. */
+export function useForNow(lately: HouseLate[], added: CatalogueItem[], up: string, fill: boolean): ForNow[] {
   const { api } = useServer();
   const words = useT();
   const [items, setItems] = useState<ApiForNowItem[] | null>(null);
@@ -76,11 +87,11 @@ export function useForNow(lately: HouseLate[], added: CatalogueItem[], up: strin
       }
     };
     for (const item of items) {
-      put({ uri: item.uri, title: item.kind === 'album' ? bareAlbum(item.title) : mainTitle(item.title), artist: item.artist, coverUrl: item.coverUrl ?? undefined, why: whyOf(item.reason) });
+      put({ uri: item.uri, title: item.kind === 'album' ? bareAlbum(item.title) : mainTitle(item.title), artist: item.artist, coverUrl: item.coverUrl ?? undefined, why: whyOf(item.reason), kind: item.kind, service: item.service, page: (item.kind === 'album' || item.kind === 'playlist') && item.reason.kind !== 'unfinished' });
     }
     /* Half of what is left each, so neither fills the row by itself. */
-    const last = lately.map((item): ForNow => ({ uri: item.source, title: called(mainTitle(nameOf(item))), artist: item.artist, coverUrl: item.coverUrl, why: t('forNow.why.lately', { room: item.room }) }));
-    const fresh = added.map((item): ForNow => ({ uri: item.id, title: bareAlbum(item.name), artist: item.artist ?? '', coverUrl: item.coverUrl, why: t('forNow.why.added', { when: addedWhen(item.addedAt!) }) }));
+    const last = (fill ? lately : []).map((item): ForNow => ({ uri: item.source, title: called(mainTitle(nameOf(item))), artist: item.artist, coverUrl: item.coverUrl, why: t('forNow.why.lately', { room: item.room }), kind: 'track', service: item.service, page: false }));
+    const fresh = added.map((item): ForNow => ({ uri: item.id, title: bareAlbum(item.name), artist: item.artist ?? '', coverUrl: item.coverUrl, why: t('forNow.why.added', { when: addedWhen(item.addedAt!) }), kind: item.kind, service: item.service, page: item.browsable }));
     const half = Math.ceil((COUNT - row.length) / 2);
     /*
      * It is filled with something else each time: an evening with one record would fill it with that record's
@@ -100,5 +111,5 @@ export function useForNow(lately: HouseLate[], added: CatalogueItem[], up: strin
     }
     again.forEach(put);
     return row;
-  }, [items, lately, added, up, words]);
+  }, [items, lately, added, up, fill, words]);
 }

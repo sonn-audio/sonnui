@@ -925,6 +925,7 @@ export function Browse({
   root,
   services = [],
   onExit,
+  from = false,
   onOpenRooms,
   onCollection,
   search,
@@ -939,6 +940,8 @@ export function Browse({
   root: BrowseNode;
   /** Called when the back link is pressed at the top of the stack. */
   onExit: () => void;
+  /** Opened from a row of Home: its first page has a way back as well. */
+  from?: boolean;
   /** The way to the desk, from the head of a record: "play in · this room" is a door, not a label. */
   onOpenRooms?: (() => void) | undefined;
   /** To the records or the CDs in Music, from the machine they were on. */
@@ -1676,6 +1679,7 @@ export function Browse({
         data-dial={dial || undefined}
         data-spotlight={(spotlight && !query) || undefined}
         data-depth={stack.length}
+        data-from={from || undefined}
       >
         {/* In the hand there is no Escape, so the way back stands where this says what it is. */}
         {asking && !phone ? (

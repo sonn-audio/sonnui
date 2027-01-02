@@ -36,7 +36,7 @@ import { PlayerBar, TopLine, YouPanel } from '@/art/Shell';
 import { ServerPlace } from '@/art/Server';
 import { canMove, RoomsSheet } from '@/art/Channels';
 import { HomeHead, type HomeWord } from '@/art/HomeHead';
-import { Listen, rowsThere, type HomeRow, type HomeRows } from '@/art/Listen';
+import { Listen, rowsThere, varied, type HomeRow, type HomeRows, type Pick as HomePick } from '@/art/Listen';
 import { Gallery, Wall } from '@/art/Wall';
 import { useEdges, useEscape } from '@/art/useEdges';
 import { RoomSheet, roomTabFor, roomTabShown, type RoomTab } from '@/art/Rail';
@@ -141,7 +141,8 @@ function browseKey(node: BrowseNode): string {
 
 type View =
   | { kind: 'home' }
-  | { kind: 'browse'; node: BrowseNode }
+  /* `from`: opened from a row of Home, and back to it. */
+  | { kind: 'browse'; node: BrowseNode; from?: 'house' }
   | { kind: 'signal' }
   /* The house as light: every room a window — the desk's home. See `House`. */
   | { kind: 'house' }
@@ -159,6 +160,22 @@ type Sheet = null | 'rooms' | 'queue' | 'more';
 
 /** Whether the house can start it itself. What a phone sent is the phone's, and its sleeve went with the stream. */
 const ownMusic = (source: string): boolean => !/^(bluetooth|airplay):/i.test(source);
+
+/** How long what was put on has to sound before the page is left as it is. */
+const STARTS_MS = 12_000;
+
+/** What a row of Home holds, as the catalogue would have it: for its menu, and for its page where it has one. */
+const asItem = (id: string, name: string, from: { artist?: string | undefined; service?: string; coverUrl?: string | undefined }, rest: Partial<ContentItem> = {}): ContentItem => ({
+  id,
+  name,
+  kind: 'track',
+  browsable: false,
+  playable: true,
+  service: from.service ?? '',
+  ...(from.artist ? { artist: from.artist } : {}),
+  ...(from.coverUrl ? { coverUrl: from.coverUrl } : {}),
+  ...rest,
+});
 
 export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boolean }) {
   const api = useApi();
@@ -323,7 +340,7 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   const lately = useHouseLately(zones, true);
   const added = useHouseAdded(true);
   /* What the house would want to hear now, for Home on both. */
-  const forNow = useForNow(lately, added, rooms.filter(isLit).map(({ music }) => mainTitle(music.track?.title ?? '')).join('\n'));
+  const forNow = useForNow(lately, added, rooms.filter(isLit).map(({ music }) => mainTitle(music.track?.title ?? '')).join('\n'), phone || roomless);
   /* The light under the page, as the page shown sets it (`PaneLight`). */
   const [light, setLight] = useState<Light | null>(null);
   const putForward = forNow.map((item) => ({
@@ -703,15 +720,18 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
   }, [pop, phone, idle]);
   /* Home on a desk: what plays here, and the rows to put something on from (`HomeHead`). */
   const homeRows: HomeRows = {
-    now: forNow.filter((item) => ownMusic(item.uri)).map((item) => ({
-      key: item.uri,
-      title: item.title,
-      artist: item.artist,
-      why: item.why,
-      cover: itemCoverCss(item.coverUrl),
-      large: largeItemCoverCss(item.coverUrl),
-      play: () => zone && void api.play(zone.id, item.uri),
-    })),
+    now: varied(
+      forNow.filter((item) => ownMusic(item.uri)).map((item) => ({
+        key: item.uri,
+        title: item.title,
+        artist: item.artist,
+        why: item.why,
+        cover: itemCoverCss(item.coverUrl),
+        large: largeItemCoverCss(item.coverUrl),
+        item: asItem(item.uri, item.title, item, { kind: item.kind as ContentItem['kind'], browsable: item.page }),
+        album: item.kind === 'album' ? item.title : '',
+      })),
+    ),
     kept: kept.shown.map((item) => ({
       key: String(item.id),
       title: item.name,
@@ -721,7 +741,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
       input: item.source.startsWith('speaker:'),
       cover: itemCoverCss(item.coverUrl),
       large: largeItemCoverCss(item.coverUrl),
-      play: () => zone && void api.play(zone.id, item.source),
+      item: asItem(item.source, item.name, item, { playable: !item.source.startsWith('speaker:') }),
+      album: item.album || item.name,
     })),
     lately: lately.filter((item) => ownMusic(item.source)).map((item) => ({
       key: item.source,
@@ -730,7 +751,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
       why: t('forNow.why.lately', { room: item.room }),
       cover: itemCoverCss(item.coverUrl),
       large: largeItemCoverCss(item.coverUrl),
-      play: () => zone && void api.play(zone.id, item.source),
+      item: asItem(item.source, mainTitle(item.title || item.album || item.source), item),
+      album: item.album,
     })),
   };
   const [rowAsked, setRowAsked] = useState<HomeRow>('now');
@@ -755,6 +777,31 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
     const first: View = quiet || roomless || firstRun ? { kind: 'house' } : { kind: 'home' };
     setViewNow((now) => ((now.kind === 'house' || now.kind === 'home') && now.kind !== first.kind ? first : now));
   }, [phone, zone, arrived, quiet, roomless, firstRun]);
+  /*
+   * Put on from a row of Home: when it sounds here, Home goes on to what plays, where its sleeve stands in the same
+   * place. Until then the row holds it in front. Gone elsewhere in the meantime, there is nothing to go on from.
+   */
+  const sounds = sounding ? `${music?.source?.id ?? ''}|${cur.title}|${cur.artist}` : '';
+  const [starting, setStarting] = useState<{ key: string; zoneId: number; was: string } | null>(null);
+  const putOn = (pick: HomePick): void => {
+    if (!zone) return;
+    setStarting({ key: pick.key, zoneId: zone.id, was: sounds });
+    api.play(zone.id, pick.item.id).catch(() => setStarting(null));
+  };
+  const choosing = view.kind === 'house' && starting?.zoneId === zone?.id;
+  useLayoutEffect(() => {
+    if (!starting) return undefined;
+    if (!choosing) {
+      setStarting(null);
+      return undefined;
+    }
+    if (sounds && sounds !== starting.was) {
+      setView({ kind: 'home' }, 'inner');
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setStarting(null), STARTS_MS);
+    return () => window.clearTimeout(timer);
+  }, [starting, choosing, sounds, setView]);
   const openBrowse = (node: BrowseNode = {}): void => setView({ kind: 'browse', node });
   /* The words that lead to a front. From the player over it, back to where one was in it; pressed
      while it is what is open, to its beginning. */
@@ -946,7 +993,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                 {headed && (
                   <HomeHead
                     zone={zone}
-                    words={[...(!quiet || playsHere ? (['playing'] as const) : []), ...rowsOf]}
+                    words={['playing', ...rowsOf]}
+                    quiet={quiet}
                     at={playsHere ? 'playing' : homeRow}
                     onAt={toWord}
                     elsewhere={channels
@@ -994,6 +1042,9 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                           : null
                       }
                       onMusic={() => openBrowse()}
+                      starting={starting?.key ?? null}
+                      onPlay={putOn}
+                      onOpen={(item) => setView({ kind: 'browse', from: 'house', node: { id: item.id, label: item.name, ...(item.coverUrl ? { seed: item } : {}) } })}
                       rows={homeRows}
                       which={homeRow}
                       scenes={scenes.slice(0, 8).map((scene) => ({
@@ -1054,7 +1105,8 @@ export function ArtApp({ arrived }: { /** The splash has gone. */ arrived: boole
                         root={place.node}
                         onCollection={openCollection}
                         services={services}
-                        onExit={goHome}
+                        onExit={place.from ? chooseElse : goHome}
+                        from={place.from !== undefined}
                         onOpenRooms={openRooms}
                         search={{ asked: finding, onEnd: endFind, onAgain: findAgain }}
                         phone={false}

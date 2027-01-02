@@ -26,6 +26,8 @@
   "unheard": "{input} is playing",
   "listenIn": "listen in {room}",
   "playsIn": "plays in {room}",
+  "rowBack": "Back in the row",
+  "rowOn": "On in the row",
   "roomsFrom": {
     "sonn": "Managed in Sonn",
     "loxone": "Loxone integrated",

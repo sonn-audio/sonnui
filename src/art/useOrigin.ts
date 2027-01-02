@@ -210,6 +210,33 @@ export function useRecordAlbums(record: ApiRecord): ContentItem[] | undefined {
   return found;
 }
 
+/**
+ * The page of a record that is known by its name alone, at the service it came from before another. Null while it is
+ * looked up, and when there is none: without who made it a name is no answer.
+ */
+export function useAlbumNamed(album: string, artist: string, service: string): ContentItem | null {
+  const { content } = useServer();
+  const key = album && artist ? `${album}\n${artist}\n${service}` : '';
+  const [found, setFound] = useState<{ key: string; item: ContentItem | null } | null>(null);
+  useEffect(() => {
+    if (!key || !content.available) {
+      return undefined;
+    }
+    let live = true;
+    /* Passing over a row of sleeves asks for none of them. */
+    const timer = window.setTimeout(() => {
+      void albumsOf(content, { album, artist }).then(
+        (places) => live && setFound({ key, item: places.find((place) => serviceAlone(place.service) === serviceAlone(service)) ?? places[0] ?? null }),
+      );
+    }, SETTLE_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [content, key, album, artist, service]);
+  return found !== null && found.key === key ? found.item : null;
+}
+
 /** An album that is open, and the same one at every other service that has it. Itself first, and alone until they answered. */
 export function useAlbumElsewhere(album: ContentItem | null): ContentItem[] {
   const { content } = useServer();

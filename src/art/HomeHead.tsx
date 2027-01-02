@@ -2,8 +2,8 @@
  * The head of Home on a desk: its pages as words, and at the other end what sounds elsewhere in the house.
  *
  * The first is what plays here, which is the player (`Stage`), and the others what to put on (`Listen`): so what you
- * hear and what you could hear stand beside each other, and neither shows the other again. A quiet room has no first
- * word. It stands over the pages and not in them, so it holds still while they change.
+ * hear and what you could hear stand beside each other, and neither shows the other again. In a quiet room the first
+ * word is dimmed and keeps its place, so that none of the others moves when the music stops. It stands over the pages and not in them, so it holds still while they change.
  */
 import { locale, useT } from '@/i18n';
 import { partOfDay } from '@/art/Stage';
@@ -23,6 +23,7 @@ export function HomeHead({
   zone,
   words,
   at,
+  quiet,
   onAt,
   elsewhere,
   onRooms,
@@ -30,6 +31,8 @@ export function HomeHead({
   zone: ApiZoneState | null;
   words: HomeWord[];
   at: HomeWord;
+  /** Nothing plays here. */
+  quiet: boolean;
   onAt: (word: HomeWord) => void;
   elsewhere: Elsewhere[];
   /** To the whole house, under the room's name. */
@@ -47,6 +50,7 @@ export function HomeHead({
             className="cx-listen-word disp"
             key={each}
             data-on={each === at || undefined}
+            disabled={each === 'playing' && quiet && at !== 'playing'}
             aria-current={each === at ? 'page' : undefined}
             onClick={() => each !== at && onAt(each)}
           >

@@ -1938,10 +1938,10 @@ span.cx-pbar-sub {
 /* A shelf opened out of a door inside a service (Spotify's Popular Playlists) heads itself the way the
    server's own sections do (Apple Music's Voor jou), so one page does not carry two kinds of shelf head. */
 
-/* The way back, only once there is somewhere to go back *to* inside this listing: from the front of a
+/* The way back, only once there is somewhere to go back *to* inside this listing, or to the row of Home it was opened from: from the front of a
    service the top line is the way out, and a word that duplicates it is furniture. A search keeps it,
    because backing out of a search is clearing it. */
-.cx-root[data-shell] .cx-browse-inner[data-depth='1']:not([data-search]) .cx-browse-back {
+.cx-root[data-shell] .cx-browse-inner[data-depth='1']:not([data-search], [data-from]) .cx-browse-back {
   display: none;
 }
 
@@ -15375,7 +15375,12 @@ body > [style*='#logo'] {
   text-transform: uppercase;
 }
 
-.cx-root .cx-listen-word:hover {
+.cx-root .cx-listen-word:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cx-root .cx-listen-word:not(:disabled):hover {
   color: var(--t2);
 }
 
@@ -15455,22 +15460,19 @@ body > [style*='#logo'] {
 }
 
 .cx-listen-lead {
-  --lead: min(46vh, 34cqw);
-
   position: relative;
   display: grid;
   flex: none;
-  grid-template-columns: var(--lead) minmax(0, 1fr);
-  column-gap: clamp(36px, 4.6cqw, 76px);
-  align-items: end;
+  grid-template-columns: var(--home-lead) minmax(0, 1fr);
+  column-gap: var(--home-apart);
 }
 
 .cx-listen-sleeve {
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--lead);
-  height: var(--lead);
+  width: var(--home-lead);
+  height: var(--home-lead);
   overflow: hidden;
   border-radius: 3px;
   background: #121316;
@@ -15505,22 +15507,25 @@ body > [style*='#logo'] {
   }
 }
 
+/* Why, the name and who, on the lines and at the sizes of what plays (`.cx-stage-meta`). */
 .cx-root .cx-listen-say .cx-home-lbl {
-  font-size: var(--f-11);
+  display: block;
+  font-size: var(--f-12);
+  line-height: 28px;
   color: rgb(255 255 255 / 58%);
 }
 
 .cx-listen-title {
   display: -webkit-box;
   max-width: 100%;
-  margin: 16px 0 0 -0.04em;
-  padding-bottom: 0.08em;
+  margin: 22px 0 -0.12em -0.05em;
+  padding-bottom: 0.18em;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-family: var(--font-display);
-  font-size: min(104px, 8.6cqw, 14vh);
-  font-weight: 200;
+  font-size: min(var(--fs, 72px), calc((100vw - 232px) * 0.058));
+  font-weight: 300;
   letter-spacing: -0.035em;
   line-height: 1.02;
   text-wrap: balance;
@@ -15528,29 +15533,42 @@ body > [style*='#logo'] {
 }
 
 .cx-listen-title[data-size='2'] {
-  font-size: min(84px, 6.8cqw, 11vh);
+  --fs: 56px;
 }
 
-.cx-listen-title[data-size='3'] {
-  font-size: min(60px, 5cqw, 8vh);
-}
-
+.cx-listen-title[data-size='3'],
 .cx-listen-title[data-size='4'] {
-  font-size: min(44px, 3.8cqw, 6vh);
-  letter-spacing: -0.02em;
+  --fs: 44px;
 }
 
 .cx-listen-by {
   max-width: 100%;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 300;
-  line-height: 30px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  line-height: 32px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgb(255 255 255 / 72%);
+  color: var(--t3);
+}
+
+/* At the sleeve's foot. */
+.cx-listen-acts {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: auto;
+}
+
+.cx-listen-title [role='link'] {
+  cursor: pointer;
+}
+
+/* Put on, and on its way: the figure is filled until it sounds. */
+.cx-listen-lead[data-starting] .cx-listen-play svg {
+  fill: currentColor;
 }
 
 .cx-listen-play {
@@ -15558,7 +15576,6 @@ body > [style*='#logo'] {
   gap: 20px;
   align-items: center;
   height: 44px;
-  margin-top: 26px;
   color: var(--t1);
 }
 
@@ -15584,11 +15601,66 @@ body > [style*='#logo'] {
 .cx-listen-row {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0 clamp(14px, 1.7cqw, 26px);
-  margin: 0;
-  padding: 0;
+  grid-auto-columns: calc((100% - (var(--row) - 1) * var(--row-gap)) / var(--row));
+  grid-auto-flow: column;
+  gap: 0 var(--row-gap);
+  /* Room for the line round the one that has the focus, which what scrolls would cut. */
+  margin: -4px;
+  padding: 4px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding: 4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
   list-style: none;
+}
+
+.cx-listen-row::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-listen-row > li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* A row that goes on fades where it does, with the way on over the fade. */
+.cx-listen-strip {
+  position: relative;
+  flex: none;
+}
+
+.cx-listen-strip[data-after] .cx-listen-row {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 110px), transparent);
+}
+
+.cx-listen-strip[data-before] .cx-listen-row {
+  mask-image: linear-gradient(270deg, #000 calc(100% - 110px), transparent);
+}
+
+.cx-listen-strip[data-before][data-after] .cx-listen-row {
+  mask-image: linear-gradient(90deg, transparent, #000 110px calc(100% - 110px), transparent);
+}
+
+.cx-listen-turn {
+  position: absolute;
+  top: 0;
+  right: -12px;
+  /* The height of the sleeves, without their names. */
+  bottom: 30px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--t2);
+}
+
+.cx-listen-turn[data-way='before'] {
+  right: auto;
+  left: -12px;
+}
+
+.cx-listen-turn:hover {
+  color: var(--t1);
 }
 
 .cx-listen-item {
@@ -15638,14 +15710,6 @@ body > [style*='#logo'] {
 }
 
 @container pane (max-width: 1060px) {
-  .cx-listen-row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .cx-listen-row > :nth-child(n + 7) {
-    display: none;
-  }
-
   .cx-root .cx-listen-word {
     font-size: 21px;
   }
@@ -15656,21 +15720,9 @@ body > [style*='#logo'] {
 }
 
 @media (max-height: 820px) {
-  .cx-main[data-home] {
-    --home-top: 82px;
-  }
-
   .cx-listen {
     gap: 18px;
     padding-bottom: 20px;
-  }
-
-  .cx-listen-lead {
-    --lead: min(42vh, 32cqw);
-  }
-
-  .cx-listen-play {
-    margin-top: 14px;
   }
 }
 
@@ -15684,7 +15736,7 @@ body > [style*='#logo'] {
 
 /* --- the other places, measured as Home is -------------------------------------------
  *
- * One head, one size for the sleeve that leads, one setting for its name, eight sleeves across, and the light of
+ * One head, one size for the sleeve that leads, one setting for its name, eight sleeves across (Home ten), and the light of
  * what leads over the whole pane. What a place puts there is its own; where it stands is the same everywhere, so
  * going from one to another only what there is to hear changes. Desk only: the hand has its own measure.
  */
@@ -15934,6 +15986,10 @@ body > [style*='#logo'] {
   align-self: end;
 }
 
+.cx-listen-say > .cx-take[data-words] > .cx-take-one {
+  align-self: start;
+}
+
 .cx-listen-sleeve > .cx-take,
 .cx-listen-cov > .cx-take {
   position: absolute;
@@ -16003,6 +16059,33 @@ body > [style*='#logo'] {
 /* The words of Home stand over each of its pages, and each page begins at the same height under them. */
 .cx-main[data-home] {
   --home-top: 96px;
+  --home-foot: 54px;
+  --row: 10;
+  --row-gap: clamp(14px, 1.5vw, 24px);
+  /*
+   * One sleeve for all of Home: as large as it can be with a row of sleeves and their names under it. What plays
+   * has no such row, but is the same size, so from word to word the sleeve stands still and only turns into another.
+   */
+  --home-lead: min(660px, 36vw, 100vh - 176px - var(--home-top) - var(--home-foot) - (100vw - 2 * var(--pane-pad) - (var(--row) - 1) * var(--row-gap)) / var(--row));
+  --home-apart: clamp(44px, 5vw, 96px);
+}
+
+@media (max-width: 1279px) {
+  .cx-main[data-home] {
+    --row: 8;
+  }
+}
+
+@media (max-width: 1060px) {
+  .cx-main[data-home] {
+    --row: 6;
+  }
+}
+
+@media (max-height: 820px) {
+  .cx-main[data-home] {
+    --home-foot: 38px;
+  }
 }
 
 .cx-main[data-home] > .cx-over {
@@ -16020,7 +16103,7 @@ body > [style*='#logo'] {
 }
 
 .cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed]:not([data-changer]) .cx-stage-inner {
-  --cx-cover-size: min(660px, 36vw, 100vh - 186px - var(--home-top));
+  --cx-cover-size: var(--home-lead);
 
   align-items: flex-start;
   width: 100%;
@@ -16033,12 +16116,13 @@ body > [style*='#logo'] {
   align-self: flex-start;
   min-width: 0;
   max-width: none;
-  height: clamp(var(--cx-cover-size), 240px + var(--list, 0px), max(var(--cx-cover-size), 100vh - 164px - var(--home-top)));
+  /* The list goes on to where the row of sleeves ends on the other pages. */
+  height: calc(100vh - 164px - var(--home-top));
 }
 
 /* A queue of any length: the name stands under the sleeve, which leaves it the height, and the list runs to the margin. */
 .cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-long]:not([data-changer]) .cx-stage-inner {
-  --cx-cover-size: min(560px, 32vw, 100vh - 336px - var(--home-top));
+  --cx-cover-size: var(--home-lead);
 
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -16057,7 +16141,7 @@ body > [style*='#logo'] {
 }
 
 .cx-root[data-shell]:not([data-idle]) .cx-main[data-home] .cx-stage[data-listed][data-changer] .cx-stage-inner {
-  --cx-cover-size: min(600px, 32vw, 100vh - 186px - var(--home-top));
+  --cx-cover-size: var(--home-lead);
 
   align-items: flex-start;
   width: 100%;
