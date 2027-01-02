@@ -122,7 +122,7 @@ export function arriveHome(at: number): (() => void) | null {
 
   move(sleeve, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 0, SLEEVE_MS, WARM);
   move(document.querySelector('.cx-pane > .cx-light'), [{ opacity: 0 }, { opacity: 1 }], LIGHT.after, LIGHT.ms, WARM);
-  all('.cx-listen-say .cx-over-one > *, .cx-listen-play').forEach((line, index) =>
+  all('.cx-listen-say .cx-take-one > *, .cx-listen-play').forEach((line, index) =>
     move(line, [{ opacity: 0, translate: '0 22px' }, { opacity: 1, translate: '0 0' }], WORDS.after + index * WORDS.step, WORDS.ms, SETTLE),
   );
   all('.cx-listen-head, .cx-listen-foot').forEach((part) => move(part, [{ opacity: 0 }, { opacity: 1 }], HEAD.after, HEAD.ms, WARM));

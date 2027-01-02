@@ -15857,38 +15857,38 @@ body > [style*='#logo'] {
 
 /* --- one thing taking the place of another (`Over`) ------------------------------------ */
 
-.cx-over {
+.cx-take {
   display: grid;
   width: 100%;
   min-width: 0;
 }
 
-.cx-over-one {
+.cx-take-one {
   display: grid;
   grid-area: 1 / 1;
   place-items: center;
   min-width: 0;
 }
 
-.cx-over-one[data-gone] {
+.cx-take-one[data-gone] {
   pointer-events: none;
 }
 
-.cx-over[data-words] > .cx-over-one {
+.cx-take[data-words] > .cx-take-one {
   display: block;
   place-items: normal;
   align-self: end;
 }
 
-.cx-listen-sleeve > .cx-over,
-.cx-listen-cov > .cx-over {
+.cx-listen-sleeve > .cx-take,
+.cx-listen-cov > .cx-take {
   position: absolute;
   inset: 0;
   height: 100%;
 }
 
-.cx-listen-sleeve .cx-over-one,
-.cx-listen-cov .cx-over-one {
+.cx-listen-sleeve .cx-take-one,
+.cx-listen-cov .cx-take-one {
   position: relative;
   overflow: hidden;
   border-radius: inherit;
@@ -15900,7 +15900,7 @@ body > [style*='#logo'] {
   overflow: hidden;
 }
 
-.cx-listen-name .cx-over-one {
+.cx-listen-name .cx-take-one {
   overflow: hidden;
   min-height: 18px;
   text-overflow: ellipsis;

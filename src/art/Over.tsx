@@ -53,9 +53,9 @@ export function Over({ id, words = false, children }: { id: string; words?: bool
   }, [id]);
 
   return (
-    <span className="cx-over" ref={box} data-words={words || undefined}>
+    <span className="cx-take" ref={box} data-words={words || undefined}>
       {[...gone.filter((one) => one.id !== id), { id, node: children }].map((one) => (
-        <span className="cx-over-one" key={one.id} data-gone={one.id !== id || undefined} aria-hidden={one.id !== id || undefined}>
+        <span className="cx-take-one" key={one.id} data-gone={one.id !== id || undefined} aria-hidden={one.id !== id || undefined}>
           {one.node}
         </span>
       ))}
