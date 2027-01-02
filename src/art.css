@@ -1563,6 +1563,11 @@
     background: linear-gradient(var(--cx-surface), var(--cx-surface)), #09090a;
     backdrop-filter: none;
   }
+
+  /* It can be pulled by it, so it can be seen. */
+  .cx-sheet > .cx-sheet-handle {
+    background: rgb(255 255 255 / 30%);
+  }
 }
 
 .cx-sheet[data-open] {

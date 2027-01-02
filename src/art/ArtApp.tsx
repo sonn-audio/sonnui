@@ -69,6 +69,7 @@ import { useForNow } from '@/art/useForNow';
 import { useRoomMore } from '@/art/useRoomMore';
 import { Favourites } from '@/art/Favourites';
 import { ItemMenuProvider } from '@/art/ItemMenu';
+import { useSheetPull } from '@/art/sheetPull';
 import { mainTitle } from '@/lib/title';
 import { artKeyOf } from '@/art/artKey';
 import { useClock, useIdle } from '@/art/useIdle';
@@ -1730,7 +1731,8 @@ function NavTab({
  *
  * Always mounted and moved with a transform rather than mounted on open, so it slides in and out
  * instead of appearing. `inert`-by-visibility is handled in CSS; the escape key is handled here
- * because a modal you cannot dismiss from the keyboard is a trap on a desktop.
+ * because a modal you cannot dismiss from the keyboard is a trap on a desktop. On a phone it goes down
+ * with the finger (`useSheetPull`).
  *
  * The head does not scroll and the body does, which is what lets the body be *masked* at both ends
  * rather than cut: a list that fades into the sheet's edge reads as a longer list continuing past the
@@ -1769,12 +1771,14 @@ function Sheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  const { sheet, scrim } = useSheetPull(open, onClose);
 
   return (
     <>
-      <div className="cx-scrim" data-open={open || undefined} role="presentation" onClick={onClose} />
+      <div className="cx-scrim" ref={scrim} data-open={open || undefined} role="presentation" onClick={onClose} />
       <div
         className="cx-sheet"
+        ref={sheet}
         data-open={open || undefined}
         data-steady={steady || undefined}
         role="dialog"
